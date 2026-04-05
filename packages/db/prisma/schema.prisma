@@ -1,0 +1,144 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// ENUMS
+// ---------------------------------------------------------------------------
+
+enum Role {
+  SUPERADMIN
+  ADMIN       // Principal / School Owner
+  TEACHER
+  STUDENT
+}
+
+enum Term {
+  FIRST
+  SECOND
+  THIRD
+}
+
+// ---------------------------------------------------------------------------
+// TENANT & AUTHENTICATION MODELS
+// ---------------------------------------------------------------------------
+
+model School {
+  id          String   @id @default(cuid())
+  name        String
+  subdomain   String   @unique
+  logoUrl     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  classes     Class[]
+  subjects    Subject[]
+}
+
+model User {
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  hashedPassword String
+  role           Role     @default(STUDENT)
+  
+  // Superadmins will NOT have a schoolId. Regular users MUST belong to a school.
+  schoolId       String?
+  school         School?  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  teacherProfile TeacherProfile?
+  studentProfile StudentProfile?
+}
+
+// ---------------------------------------------------------------------------
+// ROLE-SPECIFIC PROFILES
+// ---------------------------------------------------------------------------
+
+model TeacherProfile {
+  id        String  @id @default(cuid())
+  userId    String  @unique
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // A teacher can manage multiple classes natively or explicitly
+  classes   Class[] @relation("TeacherClasses")
+}
+
+model StudentProfile {
+  id              String  @id @default(cuid())
+  userId          String  @unique
+  user            User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  admissionNumber String  // Often unique per school, not globally
+  status          String  @default("ACTIVE") // ACTIVE, GRADUATED, SUSPENDED
+
+  classId         String
+  class           Class   @relation(fields: [classId], references: [id])
+
+  scores          Score[]
+  
+  @@unique([admissionNumber, classId]) // Admission No. must be unique within a school's context
+}
+
+// ---------------------------------------------------------------------------
+// ACADEMIC MODELS
+// ---------------------------------------------------------------------------
+
+model Class {
+  id        String   @id @default(cuid())
+  name      String   // E.g., "SS2 Science"
+  
+  schoolId  String
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  students  StudentProfile[]
+  teachers  TeacherProfile[] @relation("TeacherClasses")
+
+  @@unique([name, schoolId]) // A school can only have one "SS2 Science"
+}
+
+model Subject {
+  id        String   @id @default(cuid())
+  name      String   // E.g., "Mathematics"
+
+  schoolId  String
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  scores    Score[]
+
+  @@unique([name, schoolId])
+}
+
+model Score {
+  id              String   @id @default(cuid())
+  
+  studentId       String
+  student         StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  subjectId       String
+  subject         Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  caScore         Float?    // Out of 40 typically
+  examScore       Float?    // Out of 60 typically
+  totalScore      Float?    // caScore + examScore
+  
+  term            Term
+  academicSession String    // E.g., "2025/2026"
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([studentId, subjectId, term, academicSession]) // A student has 1 score per subject per term
+}

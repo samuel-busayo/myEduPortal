@@ -1,0 +1,112 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+import {
+    LayoutDashboard,
+    Users,
+    GraduationCap,
+    FileText,
+    Settings,
+    LogOut,
+    UploadCloud,
+    ChevronLeft,
+    Menu
+} from "lucide-react";
+
+export function Sidebar({ role = "admin" }: { role?: "admin" | "teacher" | "student" | "super" }) {
+    const pathname = usePathname();
+    const [isCollapsed, setIsCollapsed] = useState(false);
+
+    const navItems = {
+        admin: [
+            { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
+            { name: "Students", href: "/admin/students", icon: GraduationCap },
+            { name: "Teachers", href: "/admin/teachers", icon: Users },
+            { name: "Reports", href: "/admin/reports", icon: FileText },
+            { name: "Settings", href: "/admin/settings", icon: Settings },
+        ],
+        teacher: [
+            { name: "Dashboard", href: "/teacher", icon: LayoutDashboard },
+            { name: "My Class", href: "/teacher/classes", icon: Users },
+            { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
+            { name: "Reports", href: "/teacher/reports", icon: FileText },
+        ],
+        student: [
+            { name: "Dashboard", href: "/student", icon: LayoutDashboard },
+            { name: "My Reports", href: "/student/reports", icon: FileText },
+        ],
+        super: [
+            { name: "Overview", href: "/super", icon: LayoutDashboard },
+            { name: "Schools", href: "/super/schools", icon: GraduationCap },
+        ],
+    };
+
+    const currentNav = navItems[role];
+
+    return (
+        <div className={cn(
+            "flex h-full flex-col bg-primary text-slate-50 transition-all duration-300 relative shadow-xl z-20",
+            isCollapsed ? "w-[72px]" : "w-[240px]"
+        )}>
+            {/* Collapse Toggle */}
+            <button 
+                onClick={() => setIsCollapsed(!isCollapsed)}
+                className="absolute -right-3 top-5 flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-secondary-foreground shadow-md hover:bg-secondary/90 z-30 ring-2 ring-primary"
+            >
+                {isCollapsed ? <ChevronLeft className="h-3.5 w-3.5 rotate-180" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+            </button>
+
+            <div className="flex h-16 items-center border-b border-white/10 px-4">
+                <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-white hover:text-secondary transition-colors w-full overflow-hidden">
+                    {role === "super" ? (
+                        <>
+                            <Image src="/Myeduportal-logo.png" alt="MyEduPortal Logo" width={32} height={32} className="min-w-[32px] object-contain" style={{ height: '32px', width: 'auto' }} />
+                            {!isCollapsed && <span className="truncate text-xl">myEduportal</span>}
+                        </>
+                    ) : (
+                        <>
+                            <div className="min-w-[32px] h-8 w-8 flex items-center justify-center bg-white/10 rounded-md">
+                                <GraduationCap className="h-5 w-5 text-secondary" />
+                            </div>
+                            {!isCollapsed && <span className="truncate text-lg ml-1 font-extrabold tracking-wider">myEduPortal</span>}
+                        </>
+                    )}
+                </Link>
+            </div>
+
+            <div className="flex-1 overflow-x-hidden overflow-y-auto py-6">
+                <nav className="grid gap-2 px-3">
+                    {currentNav.map((item, index) => {
+                        const Icon = item.icon;
+                        const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+                        return (
+                            <Link
+                                key={index}
+                                href={item.href}
+                                className={cn(
+                                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-white/10",
+                                    isActive ? "bg-secondary text-secondary-foreground shadow hover:bg-secondary/90" : "text-slate-200"
+                                )}
+                                title={isCollapsed ? item.name : undefined}
+                            >
+                                <Icon className={cn("h-5 w-5 min-w-[20px]", isActive ? "text-secondary-foreground" : "text-slate-300")} />
+                                {!isCollapsed && <span className="truncate">{item.name}</span>}
+                            </Link>
+                        );
+                    })}
+                </nav>
+            </div>
+
+            <div className="p-3 border-t border-white/10 mb-2">
+                <Link href="/" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white" title={isCollapsed ? "Log out" : undefined}>
+                    <LogOut className="h-5 w-5 min-w-[20px]" />
+                    {!isCollapsed && <span>Log out</span>}
+                </Link>
+            </div>
+        </div>
+    );
+}

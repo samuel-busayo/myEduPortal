@@ -1,5 +1,5 @@
 {
-  "name": "techverse",
+  "name": "myeduportal",
   "private": true,
   "scripts": {
     "build": "turbo run build",
