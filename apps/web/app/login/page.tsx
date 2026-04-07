@@ -1,10 +1,31 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import Image from "next/image";
+import { headers } from "next/headers";
+import { prisma } from "@/lib/db";
+import { LoginClientForm } from "./client-form";
 
-export default function LoginPage() {
+export default async function LoginPage() {
+    const headersList = await headers();
+    const subdomain = headersList.get("x-subdomain");
+    
+    let schoolName = null;
+    let title = "Log In";
+    let subtitle = "Enter your account details to access the portal";
+
+    if (subdomain) {
+        // Query database to resolve school identity dynamically before paint
+        const school = await prisma.school.findUnique({
+            where: { subdomain },
+            select: { name: true }
+        });
+        
+        if (school) {
+            schoolName = school.name;
+            title = `Log In to ${schoolName}`;
+            subtitle = `Verify your credentials to access your dedicated portal`;
+        }
+    }
+
     return (
         <div className="flex min-h-screen bg-white">
             {/* Left side: Form */}
@@ -15,33 +36,16 @@ export default function LoginPage() {
                             <Image src="/Myeduportal-logo.png" alt="MyEduPortal Logo" width={40} height={40} className="object-contain" style={{ height: '40px', width: 'auto' }} />
                             <span>myEduportal</span>
                         </Link>
-                        <h2 className="mt-8 text-3xl font-bold tracking-tight text-slate-900">Log In</h2>
-                        <p className="mt-2 text-sm text-muted-foreground">Enter your account details to access the portal</p>
+                        <h2 className="mt-8 text-3xl font-bold tracking-tight text-slate-900 leading-tight">
+                            {title}
+                        </h2>
+                        <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
                     </div>
 
-                    <form className="mt-8 space-y-6">
-                        <div className="space-y-5">
-                            <div className="space-y-2">
-                                <Label htmlFor="email" className="text-slate-700">Email Address</Label>
-                                <Input id="email" type="email" required placeholder="admin@school.myeduportal.app" className="h-12 bg-slate-50 border-slate-200" />
-                            </div>
-                            <div className="space-y-2">
-                                <div className="flex items-center justify-between">
-                                    <Label htmlFor="password" className="text-slate-700">Password</Label>
-                                </div>
-                                <Input id="password" type="password" required className="h-12 bg-slate-50 border-slate-200" />
-                                <div className="flex justify-end pt-1">
-                                    <Link href="#" className="text-sm font-medium text-primary hover:underline">Forgot Password?</Link>
-                                </div>
-                            </div>
-                        </div>
-                        <Button type="button" className="w-full h-12 text-base font-semibold bg-gradient-to-r from-primary to-secondary text-white shadow-md hover:shadow-lg transition-all" asChild>
-                            <Link href="/admin">Login</Link>
-                        </Button>
-                    </form>
+                    <LoginClientForm />
 
                     <p className="mt-10 text-center text-sm text-slate-500">
-                        MyEduPortal Engine v1.0
+                        {schoolName ? `Powered by myEduPortal Engine v1.0` : `MyEduPortal Engine v1.0`}
                     </p>
                 </div>
             </div>

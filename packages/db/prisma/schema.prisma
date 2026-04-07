@@ -1,9 +1,6 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
-  output   = "../node_modules/.prisma/client"
+  output   = "C:/Users/user/myportal/node_modules/.prisma/client"
 }
 
 datasource db {
@@ -11,13 +8,160 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ---------------------------------------------------------------------------
-// ENUMS
-// ---------------------------------------------------------------------------
+model School {
+  id        String            @id @default(cuid())
+  name      String
+  subdomain String            @unique
+  logoUrl   String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  sessions  AcademicSession[]
+  terms     AcademicTerm[]
+  classes   Class[]
+  users     User[]
+}
+
+model User {
+  id             String          @id @default(cuid())
+  name           String
+  email          String          @unique
+  hashedPassword String
+  role           Role            @default(STUDENT)
+  schoolId       String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  studentProfile StudentProfile?
+  teacherProfile TeacherProfile?
+  school         School?         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model TeacherProfile {
+  id      String  @id @default(cuid())
+  userId  String  @unique
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  classes Class[] @relation("TeacherClasses")
+}
+
+model StudentProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  admissionNumber String
+  status          String   @default("ACTIVE")
+  classId         String
+  
+  firstName       String
+  lastName        String
+  middleName      String?
+  gender          String
+  dateOfBirth     DateTime
+  classArmId      String?
+  enrollmentDate  DateTime @default(now())
+  
+  parentName      String
+  parentPhone     String
+  parentEmail     String?
+  parentAddress   String?
+  
+  passportPhoto   String?
+
+  scores          Score[]
+  class           Class    @relation(fields: [classId], references: [id])
+  classArm        ClassArm? @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([admissionNumber, classId])
+}
+
+model AcademicSession {
+  id        String         @id @default(cuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean        @default(false)
+  schoolId  String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  school    School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  terms     AcademicTerm[]
+  scores    Score[]
+
+  @@unique([name, schoolId])
+}
+
+model AcademicTerm {
+  id        String          @id @default(cuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean         @default(false)
+  schoolId  String
+  sessionId String
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  school    School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  session   AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  scores    Score[]
+
+  @@unique([name, sessionId])
+}
+
+model Class {
+  id       String           @id @default(cuid())
+  name     String
+  schoolId String
+  status   String           @default("ACTIVE")
+  school   School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  students StudentProfile[]
+  teachers TeacherProfile[] @relation("TeacherClasses")
+  arms     ClassArm[]
+  subjects Subject[]
+
+  @@unique([name, schoolId])
+}
+
+model ClassArm {
+  id       String           @id @default(cuid())
+  name     String
+  classId  String
+  class    Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
+  students StudentProfile[]
+
+  @@unique([name, classId])
+}
+
+model Subject {
+  id       String  @id @default(cuid())
+  name     String
+  classId  String
+  status   String  @default("ACTIVE")
+  scores   Score[]
+  class    Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([name, classId])
+}
+
+model Score {
+  id         String          @id @default(cuid())
+  studentId  String
+  subjectId  String
+  caScore    Float?
+  examScore  Float?
+  totalScore Float?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  sessionId  String
+  termId     String
+  session    AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student    StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject    Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  term       AcademicTerm    @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, subjectId, termId, sessionId])
+}
 
 enum Role {
   SUPERADMIN
-  ADMIN       // Principal / School Owner
+  ADMIN
   TEACHER
   STUDENT
 }
@@ -26,119 +170,4 @@ enum Term {
   FIRST
   SECOND
   THIRD
-}
-
-// ---------------------------------------------------------------------------
-// TENANT & AUTHENTICATION MODELS
-// ---------------------------------------------------------------------------
-
-model School {
-  id          String   @id @default(cuid())
-  name        String
-  subdomain   String   @unique
-  logoUrl     String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  users       User[]
-  classes     Class[]
-  subjects    Subject[]
-}
-
-model User {
-  id             String   @id @default(cuid())
-  name           String
-  email          String   @unique
-  hashedPassword String
-  role           Role     @default(STUDENT)
-  
-  // Superadmins will NOT have a schoolId. Regular users MUST belong to a school.
-  schoolId       String?
-  school         School?  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  teacherProfile TeacherProfile?
-  studentProfile StudentProfile?
-}
-
-// ---------------------------------------------------------------------------
-// ROLE-SPECIFIC PROFILES
-// ---------------------------------------------------------------------------
-
-model TeacherProfile {
-  id        String  @id @default(cuid())
-  userId    String  @unique
-  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  // A teacher can manage multiple classes natively or explicitly
-  classes   Class[] @relation("TeacherClasses")
-}
-
-model StudentProfile {
-  id              String  @id @default(cuid())
-  userId          String  @unique
-  user            User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  admissionNumber String  // Often unique per school, not globally
-  status          String  @default("ACTIVE") // ACTIVE, GRADUATED, SUSPENDED
-
-  classId         String
-  class           Class   @relation(fields: [classId], references: [id])
-
-  scores          Score[]
-  
-  @@unique([admissionNumber, classId]) // Admission No. must be unique within a school's context
-}
-
-// ---------------------------------------------------------------------------
-// ACADEMIC MODELS
-// ---------------------------------------------------------------------------
-
-model Class {
-  id        String   @id @default(cuid())
-  name      String   // E.g., "SS2 Science"
-  
-  schoolId  String
-  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-
-  students  StudentProfile[]
-  teachers  TeacherProfile[] @relation("TeacherClasses")
-
-  @@unique([name, schoolId]) // A school can only have one "SS2 Science"
-}
-
-model Subject {
-  id        String   @id @default(cuid())
-  name      String   // E.g., "Mathematics"
-
-  schoolId  String
-  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-
-  scores    Score[]
-
-  @@unique([name, schoolId])
-}
-
-model Score {
-  id              String   @id @default(cuid())
-  
-  studentId       String
-  student         StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-
-  subjectId       String
-  subject         Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-
-  caScore         Float?    // Out of 40 typically
-  examScore       Float?    // Out of 60 typically
-  totalScore      Float?    // caScore + examScore
-  
-  term            Term
-  academicSession String    // E.g., "2025/2026"
-  
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-
-  @@unique([studentId, subjectId, term, academicSession]) // A student has 1 score per subject per term
 }

@@ -14,7 +14,8 @@ import {
     LogOut,
     UploadCloud,
     ChevronLeft,
-    Menu
+    Menu,
+    BookOpen
 } from "lucide-react";
 
 export function Sidebar({ role = "admin" }: { role?: "admin" | "teacher" | "student" | "super" }) {
@@ -24,6 +25,7 @@ export function Sidebar({ role = "admin" }: { role?: "admin" | "teacher" | "stud
     const navItems = {
         admin: [
             { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
+            { name: "Academics", href: "/admin/academics", icon: BookOpen },
             { name: "Students", href: "/admin/students", icon: GraduationCap },
             { name: "Teachers", href: "/admin/teachers", icon: Users },
             { name: "Reports", href: "/admin/reports", icon: FileText },
@@ -82,7 +84,9 @@ export function Sidebar({ role = "admin" }: { role?: "admin" | "teacher" | "stud
                 <nav className="grid gap-2 px-3">
                     {currentNav.map((item, index) => {
                         const Icon = item.icon;
-                        const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+                        const isActive = item.href === `/${role}` 
+                            ? pathname === item.href 
+                            : pathname === item.href || pathname?.startsWith(`${item.href}/`);
                         return (
                             <Link
                                 key={index}

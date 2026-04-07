@@ -1,14 +1,33 @@
 import { Sidebar } from "@/components/sidebar";
 import { MobileSidebar } from "@/components/mobile-sidebar";
 import { ChevronDown, Bell } from "lucide-react";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/db";
 
-export default function PortalLayout({
+export default async function PortalLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
-    // In a real app, role is derived from session/JWT. Hardcoded to 'admin' for UI scaffolding.
-    const userRole = "admin" as const;
+    const session = await getServerSession(authOptions);
+
+    if (!session || !session.user) {
+        redirect("/login");
+    }
+
+    const user = session.user as any;
+    const userRole = user.role?.toLowerCase() || "admin";
+    
+    let schoolName = "myEduPortal System";
+    if (user.schoolId) {
+        const school = await prisma.school.findUnique({
+            where: { id: user.schoolId },
+            select: { name: true }
+        });
+        if (school) schoolName = school.name;
+    }
 
     return (
         <div className="flex h-screen overflow-hidden bg-slate-50">
@@ -20,7 +39,7 @@ export default function PortalLayout({
                     <div className="flex items-center gap-4">
                         <MobileSidebar role={userRole} />
                         <div className="flex items-center gap-2 text-slate-800 hidden sm:flex">
-                            <span className="font-semibold text-lg">Bright Future Academy</span>
+                            <span className="font-semibold text-lg">{schoolName}</span>
                         </div>
                     </div>
 
@@ -31,12 +50,12 @@ export default function PortalLayout({
                         </button>
                         <div className="flex items-center gap-3 border-l pl-6">
                             <div className="flex flex-col items-end hidden sm:flex">
-                                <span className="text-sm font-semibold text-slate-900">Principal Adams</span>
+                                <span className="text-sm font-semibold text-slate-900">{user.name}</span>
                                 <span className="text-xs font-medium text-slate-500 uppercase tracking-widest">{userRole}</span>
                             </div>
                             <div className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity">
-                                <div className="h-9 w-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold shadow-sm">
-                                    PA
+                                <div className="h-9 w-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold shadow-sm uppercase">
+                                    {user.name?.substring(0, 2) || "U"}
                                 </div>
                                 <ChevronDown className="h-4 w-4 text-slate-400" />
                             </div>
