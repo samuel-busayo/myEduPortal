@@ -32,8 +32,8 @@ export default async function AddTeacherPage() {
                     </Link>
                 </Button>
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-slate-900">Onboard New Teacher</h1>
-                    <p className="text-slate-500 mt-1 font-medium">Create a new faculty account.</p>
+                    <h1 className="text-3xl font-bold tracking-tight text-slate-900">Add New Teacher</h1>
+                    <p className="text-slate-500 mt-1 font-medium">Create a new teacher account for your school.</p>
                 </div>
             </div>
 
@@ -45,8 +45,8 @@ export default async function AddTeacherPage() {
                             <UserPlus className="h-6 w-6" />
                         </div>
                         <div>
-                            <CardTitle className="text-xl font-extrabold text-slate-900">Faculty Identity</CardTitle>
-                            <CardDescription className="font-medium mt-1">Please issue standard credentials for the new member.</CardDescription>
+                            <CardTitle className="text-xl font-extrabold text-slate-900">Teacher Details</CardTitle>
+                            <CardDescription className="font-medium mt-1">Fill in the teacher's name, email, and set a password for them to log in.</CardDescription>
                         </div>
                     </div>
                 </CardHeader>

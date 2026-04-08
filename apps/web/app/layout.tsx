@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   description: "Phase 1 - Manage your school instantly.",
 };
 
+import { Toaster } from "sonner";
+
 export default function RootLayout({
   children,
 }: {
@@ -24,6 +26,7 @@ export default function RootLayout({
         roboto.variable
       )}>
         {children}
+        <Toaster position="top-center" richColors />
       </body>
     </html>
   );

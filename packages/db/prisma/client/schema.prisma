@@ -1,0 +1,211 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model School {
+  id        String            @id @default(cuid())
+  name      String
+  subdomain String            @unique
+  logoUrl   String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  sessions  AcademicSession[]
+  terms     AcademicTerm[]
+  classes   Class[]
+  users     User[]
+}
+
+model User {
+  id                 String          @id @default(cuid())
+  name               String
+  email              String          @unique
+  hashedPassword     String
+  role               Role            @default(STUDENT)
+  schoolId           String?
+  mustChangePassword Boolean         @default(false)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  studentProfile     StudentProfile?
+  teacherProfile     TeacherProfile?
+  school             School?         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model TeacherProfile {
+  id        String  @id @default(cuid())
+  userId    String  @unique
+  firstName String  @default("")
+  lastName  String  @default("")
+  phone     String  @default("")
+  gender    String?
+  address   String?
+
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjectAssignments TeacherSubject[]
+  classTeacherRoles  ClassTeacher[]
+}
+
+model TeacherSubject {
+  id         String   @id @default(cuid())
+  teacherId  String
+  subjectId  String
+  classId    String
+  classArmId String?
+  createdAt  DateTime @default(now())
+
+  teacher  TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subject  Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  class    Class          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classArm ClassArm?      @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+
+  @@unique([teacherId, subjectId, classId, classArmId])
+}
+
+model ClassTeacher {
+  id         String   @id @default(cuid())
+  teacherId  String
+  classId    String
+  classArmId String?
+  createdAt  DateTime @default(now())
+
+  teacher  TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  class    Class          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classArm ClassArm?      @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+}
+
+model StudentProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  admissionNumber String
+  status          String   @default("ACTIVE")
+  classId         String
+  firstName       String
+  lastName        String
+  middleName      String?
+  gender          String
+  dateOfBirth     DateTime
+  classArmId      String?
+  enrollmentDate  DateTime @default(now())
+  parentName      String
+  parentPhone     String
+  parentEmail     String?
+  parentAddress   String?
+  passportPhoto   String?
+
+  scores   Score[]
+  class    Class     @relation(fields: [classId], references: [id])
+  classArm ClassArm? @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([admissionNumber, classId])
+}
+
+model AcademicSession {
+  id        String         @id @default(cuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean        @default(false)
+  schoolId  String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  school    School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  terms     AcademicTerm[]
+  scores    Score[]
+
+  @@unique([name, schoolId])
+}
+
+model AcademicTerm {
+  id        String          @id @default(cuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean         @default(false)
+  schoolId  String
+  sessionId String
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  school    School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  session   AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  scores    Score[]
+
+  @@unique([name, sessionId])
+}
+
+model Class {
+  id                 String           @id @default(cuid())
+  name               String
+  schoolId           String
+  status             String           @default("ACTIVE")
+  school             School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  students           StudentProfile[]
+  arms               ClassArm[]
+  subjects           Subject[]
+  subjectAssignments TeacherSubject[]
+  classTeachers      ClassTeacher[]
+
+  @@unique([name, schoolId])
+}
+
+model ClassArm {
+  id                 String           @id @default(cuid())
+  name               String
+  classId            String
+  class              Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
+  students           StudentProfile[]
+  subjects           Subject[]
+  subjectAssignments TeacherSubject[]
+  classTeachers      ClassTeacher[]
+
+  @@unique([name, classId])
+}
+
+model Subject {
+  id                 String           @id @default(cuid())
+  name               String
+  classId            String
+  classArmId         String?
+  status             String           @default("ACTIVE")
+  scores             Score[]
+  teacherAssignments TeacherSubject[]
+  class              Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classArm           ClassArm?        @relation(fields: [classArmId], references: [id], onDelete: Cascade)
+}
+
+model Score {
+  id         String          @id @default(cuid())
+  studentId  String
+  subjectId  String
+  caScore    Float?
+  examScore  Float?
+  totalScore Float?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  sessionId  String
+  termId     String
+  session    AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student    StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject    Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  term       AcademicTerm    @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, subjectId, termId, sessionId])
+}
+
+enum Role {
+  SUPERADMIN
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum Term {
+  FIRST
+  SECOND
+  THIRD
+}

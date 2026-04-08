@@ -2,97 +2,100 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Trash2, Loader2, BookOpen, X, Check } from "lucide-react";
-import { deleteTeacher, assignClassToTeacher } from "@/app/actions/admin";
+import { Trash2, Loader2, Settings, UserCog } from "lucide-react";
+import { deleteTeacher } from "@/app/actions/admin";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from "@/components/ui/dialog";
+import Link from "next/link";
 
 export function TeacherRowActions({ 
     teacherProfileId, 
-    availableClasses,
-    assignedClassIds
+    teacherName
 }: { 
     teacherProfileId: string;
-    availableClasses: { id: string; name: string }[];
-    assignedClassIds: string[];
+    teacherName: string;
 }) {
     const [loading, setLoading] = useState(false);
-    const [assigning, setAssigning] = useState<string | null>(null);
-    const [showAssign, setShowAssign] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const handleDelete = async () => {
-        if (!confirm("Permanently remove this teacher and their account? This cannot be undone.")) return;
         setLoading(true);
         const res = await deleteTeacher(teacherProfileId);
         if (res?.error) {
             setError(res.error);
             setLoading(false);
         }
-    };
-
-    const handleAssign = async (classId: string, isCurrentlyAssigned: boolean) => {
-        setAssigning(classId);
-        await assignClassToTeacher(teacherProfileId, classId, !isCurrentlyAssigned);
-        setAssigning(null);
+        setDeleteOpen(false);
     };
 
     return (
-        <div className="flex items-center justify-end gap-2 relative">
+        <div className="flex items-center justify-end gap-2">
             {error && <span className="text-xs text-rose-500 font-medium">{error}</span>}
             
+            {/* Manage Assignments Link */}
             <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setShowAssign(!showAssign)}
-                className="h-8 px-3 text-xs font-bold text-slate-400 hover:text-primary hover:bg-primary/10"
-                title="Assign classes"
+                asChild
+                className="h-9 px-3 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-primary hover:bg-primary/10 rounded-xl"
+                title="Manage subject and class assignments"
             >
-                <BookOpen className="h-3.5 w-3.5 mr-1" />
-                Assign
+                <Link href={`/admin/teachers/${teacherProfileId}/assignments`}>
+                    <UserCog className="h-3.5 w-3.5 mr-2" />
+                    Manage
+                </Link>
             </Button>
 
+            {/* Delete Button */}
             <Button
                 variant="ghost"
                 size="sm"
-                onClick={handleDelete}
+                onClick={() => setDeleteOpen(true)}
                 disabled={loading}
-                className="h-8 w-8 p-0 text-slate-400 hover:text-rose-500 hover:bg-rose-50"
-                title="Remove teacher"
+                className="h-9 w-9 p-0 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-colors"
+                title="Remove this teacher"
             >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
             </Button>
 
-            {showAssign && (
-                <div className="absolute right-0 top-10 z-50 bg-white border border-slate-200 rounded-2xl shadow-xl p-3 w-56">
-                    <div className="flex items-center justify-between mb-2 pb-2 border-b border-slate-100">
-                        <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Assign Classes</span>
-                        <button onClick={() => setShowAssign(false)} className="text-slate-400 hover:text-slate-700">
-                            <X className="h-3.5 w-3.5" />
-                        </button>
+            {/* Delete Confirmation Dialog */}
+            <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+                <DialogContent className="sm:max-w-[400px] border-none shadow-2xl rounded-3xl overflow-hidden p-0">
+                    <div className="h-1.5 bg-rose-500 w-full" />
+                    <DialogHeader className="p-8 pb-0">
+                        <DialogTitle className="text-2xl font-black text-slate-900 tracking-tight">Remove Teacher?</DialogTitle>
+                    </DialogHeader>
+                    <div className="p-8 pt-4">
+                        <p className="text-slate-500 font-medium leading-relaxed">
+                            Are you sure you want to remove <span className="font-black text-slate-900 underline decoration-rose-200 underline-offset-4">{teacherName}</span>? 
+                            This will permanently delete their account and all record associated with them.
+                        </p>
                     </div>
-                    {availableClasses.length === 0 ? (
-                        <p className="text-xs text-slate-500 italic p-2">No classes created yet.</p>
-                    ) : (
-                        availableClasses.map(cls => {
-                            const isAssigned = assignedClassIds.includes(cls.id);
-                            return (
-                                <button
-                                    key={cls.id}
-                                    onClick={() => handleAssign(cls.id, isAssigned)}
-                                    disabled={assigning === cls.id}
-                                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
-                                >
-                                    <span className={isAssigned ? "text-primary font-bold" : "text-slate-700"}>{cls.name}</span>
-                                    {assigning === cls.id ? (
-                                        <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />
-                                    ) : isAssigned ? (
-                                        <Check className="h-3.5 w-3.5 text-emerald-500" />
-                                    ) : null}
-                                </button>
-                            );
-                        })
-                    )}
-                </div>
-            )}
+                    <DialogFooter className="p-8 pt-0 flex gap-2">
+                        <Button 
+                            variant="ghost" 
+                            onClick={() => setDeleteOpen(false)} 
+                            className="flex-1 rounded-xl font-bold text-slate-400 hover:bg-slate-50 h-12"
+                        >
+                            No, keep them
+                        </Button>
+                        <Button
+                            onClick={handleDelete}
+                            disabled={loading}
+                            className="flex-1 rounded-xl font-bold bg-rose-600 hover:bg-rose-700 text-white h-12 shadow-lg shadow-rose-200 transition-all active:scale-95"
+                        >
+                            {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                            Yes, Remove
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

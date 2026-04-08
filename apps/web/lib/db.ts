@@ -1,4 +1,4 @@
-import { PrismaClient } from "../../../node_modules/.prisma/client";
+import { PrismaClient } from "../../../packages/db/prisma/client";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -11,3 +11,5 @@ export const prisma =
   });
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+
+// Prisma Client Version: 2.0.1 (Local Build Invalidation)

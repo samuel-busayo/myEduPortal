@@ -139,56 +139,94 @@ export async function addStudent(formData: FormData) {
 }
 
 /**
- * Onboards a new Teacher to the platform
+ * Adds a new Teacher to the platform with profile details and auto-generated password
  */
 export async function addTeacher(formData: FormData) {
     try {
         const { schoolId } = await authenticateAdmin();
 
-        const name = formData.get("name") as string;
+        const firstName = formData.get("firstName") as string;
+        const lastName = formData.get("lastName") as string;
         const email = formData.get("email") as string;
+        const phone = formData.get("phone") as string;
+        const gender = formData.get("gender") as string;
+        const address = formData.get("address") as string;
 
-        if (!name || !email) {
-            return { error: "Name and email are required" };
+        if (!firstName || !lastName || !email || !phone) {
+            return { error: "First Name, Last Name, Email, and Phone are required." };
         }
 
         // Check if email exists
         const existingUser = await db.user.findUnique({ where: { email } });
         if (existingUser) {
-            return { error: "A user with this email already exists" };
+            return { error: "This email address is already registered." };
         }
 
-        // Create the user core account
-        const defaultPassword = "teacherpassword123";
-        const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+        // Auto-generate temporary strong password
+        const tempPassword = generateTempPassword();
+        const hashedPassword = await bcrypt.hash(tempPassword, 10);
 
-        await db.$transaction(async (tx: any) => {
+        const fullName = `${firstName} ${lastName}`;
+
+        const result = await db.$transaction(async (tx: any) => {
             const newUser = await tx.user.create({
                 data: {
-                    name,
+                    name: fullName,
                     email,
                     hashedPassword,
                     role: "TEACHER",
-                    schoolId
+                    schoolId,
+                    mustChangePassword: true
                 }
             });
 
-            // Create internal TeacherProfile
-            await tx.teacherProfile.create({
+            const profile = await tx.teacherProfile.create({
                 data: {
-                    userId: newUser.id
+                    userId: newUser.id,
+                    firstName,
+                    lastName,
+                    phone,
+                    gender,
+                    address
                 }
             });
+
+            return { userId: newUser.id, teacherProfileId: profile.id };
         });
 
         revalidatePath("/admin/teachers");
-        return { success: true };
+        return { 
+            success: true, 
+            tempPassword, 
+            teacherProfileId: result.teacherProfileId 
+        };
 
     } catch (e: any) {
         console.error("Failed to add teacher:", e);
-        return { error: e.message || "An unexpected error occurred" };
+        return { error: e.message || "An unexpected error occurred." };
     }
 }
+
+function generateTempPassword() {
+    const uppercase = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const lowercase = "abcdefghijkmnopqrstuvwxyz";
+    const numbers = "23456789";
+    const symbols = "@$!%*?&";
+    const all = uppercase + lowercase + numbers + symbols;
+
+    let pw = "";
+    pw += uppercase[Math.floor(Math.random() * uppercase.length)];
+    pw += lowercase[Math.floor(Math.random() * lowercase.length)];
+    pw += numbers[Math.floor(Math.random() * numbers.length)];
+    pw += symbols[Math.floor(Math.random() * symbols.length)];
+
+    for (let i = 0; i < 6; i++) {
+        pw += all[Math.floor(Math.random() * all.length)];
+    }
+
+    return pw.split('').sort(() => 0.5 - Math.random()).join('');
+}
+
 
 /**
  * Removes a student profile and their associated user account

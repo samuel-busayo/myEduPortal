@@ -34,7 +34,8 @@ export default async function ProfilePage() {
                     <ProfileForm 
                         initialData={{
                             name: user.name || "",
-                            email: user.email || ""
+                            email: user.email || "",
+                            role: user.role || "STUDENT"
                         }} 
                     />
                 </CardContent>

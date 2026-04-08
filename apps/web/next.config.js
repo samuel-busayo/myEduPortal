@@ -4,3 +4,5 @@ const nextConfig = {
 };
 
 export default nextConfig;
+
+// Force Turbopack cache invalidation to recognize new Prisma client path

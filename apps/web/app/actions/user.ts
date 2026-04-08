@@ -38,10 +38,27 @@ export async function updateUserProfile(data: { name: string; email: string; pas
 
         // Conditionally hash and update password
         if (data.password && data.password.trim().length > 0) {
-            if (data.password.length < 6) {
-                throw new Error("Password must be at least 6 characters long");
+            const user = await db.user.findUnique({
+                where: { id: userId },
+                select: { role: true }
+            });
+
+            if (!user) throw new Error("User not found");
+
+            // Enforce password policies
+            if (user.role === "ADMIN" || user.role === "TEACHER") {
+                const strongRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+                if (!strongRegex.test(data.password)) {
+                    throw new Error("Admins and Teachers must use a strong password (8+ characters, including uppercase, lowercase, number, and a special character).");
+                }
+            } else {
+                if (data.password.length < 6) {
+                    throw new Error("Password must be at least 6 characters long.");
+                }
             }
+
             updatePayload.hashedPassword = await bcrypt.hash(data.password, 10);
+            updatePayload.mustChangePassword = false;
         }
 
         await db.user.update({
@@ -50,9 +67,11 @@ export async function updateUserProfile(data: { name: string; email: string; pas
         });
 
         revalidatePath("/", "layout");
+        revalidatePath("/profile");
         
         return { success: true };
     } catch (e: any) {
         return { error: e.message || "Failed to update profile" };
     }
 }
+
