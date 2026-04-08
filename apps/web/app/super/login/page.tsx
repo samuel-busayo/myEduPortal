@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 
 export default function SuperAdminLoginPage() {
@@ -26,10 +27,8 @@ export default function SuperAdminLoginPage() {
                                 <Input id="email" type="email" required placeholder="staff@myeduportal.com" className="h-11 bg-slate-50 border-slate-700 text-white placeholder:text-slate-600" />
                             </div>
                             <div className="space-y-2">
-                                <div className="flex items-center justify-between">
-                                    <Label htmlFor="password" className="text-slate-300">Password</Label>
-                                </div>
-                                <Input id="password" type="password" required className="h-12 bg-slate-950 border-slate-700 text-white" />
+                                <Label htmlFor="password" className="text-slate-300">Password</Label>
+                                <PasswordInput id="password" type="password" required className="h-12 bg-slate-950 border-slate-700 text-white" />
                             </div>
                             <div className="space-y-2 pt-2">
                                 <Label htmlFor="2fa" className="text-slate-300">2FA Security Code</Label>

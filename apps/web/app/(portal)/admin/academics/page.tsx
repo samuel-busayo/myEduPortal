@@ -26,9 +26,9 @@ export default async function AcademicsPage() {
             include: { arms: true },
             orderBy: { name: 'asc' }
         }),
-        db.subject.findMany({
+        (db as any).subject.findMany({
             where: { class: { schoolId } }, // Through class
-            include: { class: true },
+            include: { class: true, classArm: true },
             orderBy: { name: 'asc' }
         })
     ]);

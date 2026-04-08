@@ -112,6 +112,17 @@ export default async function ReportsManagementPage() {
                                 <p className="font-black text-slate-900 text-xl">{activeSession?.terms?.[0] ? activeSession.terms[0].name : "Not Set"}</p>
                             </div>
                             
+                            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-100">
+                                <div>
+                                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Total Classes</p>
+                                    <p className="font-black text-slate-900 text-xl">{classes.length}</p>
+                                </div>
+                                <div>
+                                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Total Enrolled</p>
+                                    <p className="font-black text-emerald-600 text-xl">{classes.reduce((sum: number, c: any) => sum + c._count.students, 0)}</p>
+                                </div>
+                            </div>
+                            
                             <div className="pt-4 border-t border-slate-100 space-y-3">
                                 <Button className="w-full font-bold bg-slate-900 text-white" disabled>
                                     Publish All Reports

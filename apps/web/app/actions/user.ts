@@ -1,0 +1,58 @@
+"use server";
+
+import { prisma as db } from "@/lib/db";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import { revalidatePath } from "next/cache";
+import bcrypt from "bcryptjs";
+
+export async function updateUserProfile(data: { name: string; email: string; password?: string }) {
+    try {
+        const session = await getServerSession(authOptions);
+        if (!session || !session.user) {
+            throw new Error("Unauthorized");
+        }
+
+        const userId = (session.user as any).id;
+        if (!userId) throw new Error("Invalid session context");
+
+        // Input validation
+        if (!data.name?.trim() || !data.email?.trim()) {
+            throw new Error("Name and Email are required fields");
+        }
+
+        // Check if the new email is already taken by another user
+        if (data.email.trim() !== session.user.email) {
+            const existing = await db.user.findUnique({
+                where: { email: data.email.trim() }
+            });
+            if (existing) {
+                throw new Error("This email is already registered to another account");
+            }
+        }
+
+        const updatePayload: any = {
+            name: data.name.trim(),
+            email: data.email.trim(),
+        };
+
+        // Conditionally hash and update password
+        if (data.password && data.password.trim().length > 0) {
+            if (data.password.length < 6) {
+                throw new Error("Password must be at least 6 characters long");
+            }
+            updatePayload.hashedPassword = await bcrypt.hash(data.password, 10);
+        }
+
+        await db.user.update({
+            where: { id: userId },
+            data: updatePayload
+        });
+
+        revalidatePath("/", "layout");
+        
+        return { success: true };
+    } catch (e: any) {
+        return { error: e.message || "Failed to update profile" };
+    }
+}

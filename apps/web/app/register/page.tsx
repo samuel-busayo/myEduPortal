@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, ArrowRight, Loader2, ExternalLink } from "lucide-react";
 
@@ -137,7 +138,7 @@ export default function RegisterPage() {
                                     </div>
                                     <div className="space-y-1.5">
                                         <Label htmlFor="password" className="text-sm text-slate-700">Password</Label>
-                                        <Input id="password" name="password" type="password" required className="h-10 bg-slate-50" minLength={6} disabled={isLoading} />
+                                        <PasswordInput id="password" name="password" required className="h-10 bg-slate-50" minLength={8} disabled={isLoading} />
                                     </div>
                                 </div>
 

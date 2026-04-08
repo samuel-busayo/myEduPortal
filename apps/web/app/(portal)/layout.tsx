@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import Link from "next/link";
 
 export default async function PortalLayout({
     children,
@@ -53,12 +54,12 @@ export default async function PortalLayout({
                                 <span className="text-sm font-semibold text-slate-900">{user.name}</span>
                                 <span className="text-xs font-medium text-slate-500 uppercase tracking-widest">{userRole}</span>
                             </div>
-                            <div className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity">
-                                <div className="h-9 w-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold shadow-sm uppercase">
+                            <Link href="/profile" className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity group">
+                                <div className="h-9 w-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold shadow-sm uppercase group-hover:bg-primary group-hover:text-white transition-colors duration-300">
                                     {user.name?.substring(0, 2) || "U"}
                                 </div>
-                                <ChevronDown className="h-4 w-4 text-slate-400" />
-                            </div>
+                                <ChevronDown className="h-4 w-4 text-slate-400 group-hover:text-slate-800 transition-colors duration-300" />
+                            </Link>
                         </div>
                     </div>
                 </header>

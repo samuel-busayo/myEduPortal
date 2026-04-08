@@ -26,7 +26,7 @@ export default async function AdminDashboardPage() {
     const schoolId = user.schoolId;
 
     // Fetch real stats
-    const [studentCount, teacherCount, classCount, latestStudents] = await Promise.all([
+    const [studentCount, teacherCount, classCount, latestStudents, activeSessionData] = await Promise.all([
         db.studentProfile.count({ where: { user: { schoolId } } }),
         db.teacherProfile.count({ where: { user: { schoolId } } }),
         db.class.count({ where: { schoolId } }),
@@ -38,8 +38,15 @@ export default async function AdminDashboardPage() {
                 user: { select: { name: true, email: true } },
                 class: { select: { name: true } }
             }
+        }),
+        (db as any).academicSession.findFirst({
+            where: { schoolId, isActive: true },
+            include: { terms: { where: { isActive: true } } }
         })
     ]);
+
+    const activeSession = activeSessionData ? activeSessionData.name : "Not Set";
+    const activeTerm = activeSessionData?.terms?.[0] ? activeSessionData.terms[0].name : "Not Set";
 
     return (
         <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-10">
@@ -53,6 +60,20 @@ export default async function AdminDashboardPage() {
                         <p className="text-slate-600 mt-2 text-lg font-medium max-w-xl">
                             Here is what's happening in your school today.
                         </p>
+                        <div className="flex flex-wrap items-center gap-2 mt-4">
+                            <div className="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest border border-primary/20 flex items-center shadow-sm">
+                                Session: {activeSession}
+                            </div>
+                            <div className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-widest border border-emerald-200 flex items-center shadow-sm">
+                                Term: {activeTerm}
+                            </div>
+                            <div className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-widest border border-blue-200 flex items-center shadow-sm">
+                                Students: {studentCount}
+                            </div>
+                            <div className="px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-bold uppercase tracking-widest border border-purple-200 flex items-center shadow-sm">
+                                Classes: {classCount}
+                            </div>
+                        </div>
                     </div>
                     <div className="flex items-center gap-3">
                         <Button className="shadow-md border-none font-semibold transition-all hover:-translate-y-0.5 px-6" asChild>

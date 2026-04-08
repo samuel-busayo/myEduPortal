@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 
@@ -59,7 +60,7 @@ export function LoginClientForm() {
                     <div className="flex items-center justify-between">
                         <Label htmlFor="password" className="text-slate-700">Password</Label>
                     </div>
-                    <Input id="password" name="password" type="password" required className="h-12 bg-slate-50 border-slate-200" disabled={isLoading} />
+                    <PasswordInput id="password" name="password" required className="h-12 bg-slate-50 border-slate-200" disabled={isLoading} />
                     <div className="flex justify-end pt-1">
                         <Link href="#" className="text-sm font-medium text-primary hover:underline">Forgot Password?</Link>
                     </div>

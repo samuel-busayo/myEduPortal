@@ -125,19 +125,20 @@ model ClassArm {
   classId  String
   class    Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
   students StudentProfile[]
+  subjects Subject[]
 
   @@unique([name, classId])
 }
 
 model Subject {
-  id       String  @id @default(cuid())
-  name     String
-  classId  String
-  status   String  @default("ACTIVE")
-  scores   Score[]
-  class    Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
-
-  @@unique([name, classId])
+  id         String    @id @default(cuid())
+  name       String
+  classId    String
+  classArmId String?
+  status     String    @default("ACTIVE")
+  scores     Score[]
+  class      Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classArm   ClassArm? @relation(fields: [classArmId], references: [id], onDelete: Cascade)
 }
 
 model Score {
