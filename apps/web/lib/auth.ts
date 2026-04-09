@@ -16,8 +16,13 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Missing email or password");
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
+        const user = await prisma.user.findFirst({
+          where: {
+            OR: [
+              { email: credentials.email },
+              { studentProfile: { admissionNumber: credentials.email } }
+            ]
+          },
           include: { school: true }
         });
 

@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { getPortalRole } from "@/app/actions/user-role";
 
 export default async function PortalLayout({
     children,
@@ -20,7 +21,7 @@ export default async function PortalLayout({
     }
 
     const user = session.user as any;
-    const userRole = user.role?.toLowerCase() || "admin";
+    const userRole = await getPortalRole(user.id, user.role);
     
     let schoolName = "myEduPortal System";
     let mustChangePassword = false;

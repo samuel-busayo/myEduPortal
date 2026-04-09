@@ -35,7 +35,8 @@ export function LoginClientForm() {
                 setError("Invalid email or password");
                 setIsLoading(false);
             } else {
-                router.push("/admin");
+                // Redirect to the unified success bridge
+                router.push("/login/callback");
                 router.refresh();
             }
         } catch (err: any) {

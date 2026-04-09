@@ -43,7 +43,7 @@ export async function addStudent(formData: FormData) {
 
         // Academic Info
         const classId = formData.get("classId") as string;
-        const classArm = formData.get("classArm") as string || "";
+        const classArmId = formData.get("classArmId") as string || null;
         let admissionNumber = formData.get("admissionNumber") as string;
         const enrollmentDate = formData.get("enrollmentDate") as string;
 
@@ -52,8 +52,9 @@ export async function addStudent(formData: FormData) {
         const parentPhone = formData.get("parentPhone") as string;
         const parentEmail = formData.get("parentEmail") as string || "";
         const parentAddress = formData.get("parentAddress") as string || "";
+        const address = formData.get("address") as string || "";
 
-        if (!firstName || !lastName || !gender || !classId || !admissionNumber || !parentName || !parentPhone) {
+        if (!firstName || !lastName || !gender || !classId || !parentName || !parentPhone) {
             return { error: "Required core fields are missing" };
         }
 
@@ -68,73 +69,322 @@ export async function addStudent(formData: FormData) {
             return { error: "Invalid class selection or unauthorized" };
         }
 
-        // Fetch School for domain formatting
-        const school = await db.school.findUnique({ where: { id: schoolId } });
-        if (!school) return { error: "School profile not found" };
+        // Logic for Sequential ID if not manually overridden or empty
+        if (!admissionNumber || admissionNumber.trim() === "") {
+            const yearStr = new Date().getFullYear().toString().substring(2);
+            const prefix = `STD/${yearStr}/`;
+            
+            const lastStudent = await db.studentProfile.findFirst({
+                where: { 
+                    schoolId,
+                    admissionNumber: { startsWith: prefix }
+                },
+                orderBy: { admissionNumber: 'desc' }
+            });
 
-        // Generate email: firstname.lastname@schoolsubdomain.com
-        const cleanFirst = firstName.toLowerCase().replace(/[^a-z0-9]/g, '');
-        const cleanLast = lastName.toLowerCase().replace(/[^a-z0-9]/g, '');
-        const baseEmail = `${cleanFirst}.${cleanLast}@${school.subdomain}.com`;
-        let email = baseEmail;
-
-        // Ensure email isn't globally active / taken
-        let counter = 1;
-        while (await db.user.findUnique({ where: { email } })) {
-            const domainSplit = baseEmail.split('@');
-            email = `${domainSplit[0]}${counter}@${domainSplit[1]}`;
-            counter++;
+            let nextNum = 1;
+            if (lastStudent) {
+                const parts = lastStudent.admissionNumber.split('/');
+                const lastNumStr = parts[parts.length - 1] || "0";
+                const lastNum = parseInt(lastNumStr);
+                if (!isNaN(lastNum)) nextNum = lastNum + 1;
+            }
+            admissionNumber = `${prefix}${nextNum.toString().padStart(4, '0')}`;
         }
 
         // Validate admissionNumber is unique within tenant scope
         const existingProfile = await db.studentProfile.findFirst({
-            where: { admissionNumber, user: { schoolId } }
+            where: { admissionNumber, schoolId }
         });
         if (existingProfile) {
-            return { error: `The Admission ID (${admissionNumber}) is already securely registered in this workspace` };
+            return { error: `The Admission ID (${admissionNumber}) is already registered. Please use a unique ID.` };
         }
 
-        const defaultPassword = "studentpassword123";
+        // Standardized Password: f.lastname
+        const firstInitial = firstName.charAt(0).toLowerCase();
+        const defaultPassword = `${firstInitial}.${lastName.toLowerCase().replace(/\s+/g, '')}`;
         const hashedPassword = await bcrypt.hash(defaultPassword, 10);
 
-        await db.$transaction(async (tx: any) => {
+        // Student Login uses the Admission Number in specific format: id@school.edu.ng
+        const school = await db.school.findUnique({ where: { id: schoolId } });
+        const emailPrefix = (admissionNumber || "").toLowerCase().replace(/\//g, '');
+        const portalEmail = `${emailPrefix}@${school?.subdomain || 'portal'}.edu.ng`;
+
+        const result = await db.$transaction(async (tx: any) => {
             const newUser = await tx.user.create({
                 data: {
                     name,
-                    email,
+                    email: portalEmail,
                     hashedPassword,
                     role: "STUDENT",
                     schoolId
                 }
             });
 
-            await tx.studentProfile.create({
+            const profile = await tx.studentProfile.create({
                 data: {
                     userId: newUser.id,
+                    schoolId,
                     admissionNumber,
                     status: "ACTIVE",
                     classId,
+                    classArmId: classArmId === "NONE" ? null : classArmId,
                     firstName,
                     lastName,
                     middleName: middleName || null,
                     gender,
-                    dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : new Date(),
-                    classArm: classArm || null,
+                    dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
                     enrollmentDate: enrollmentDate ? new Date(enrollmentDate) : new Date(),
                     parentName,
                     parentPhone,
                     parentEmail: parentEmail || null,
                     parentAddress: parentAddress || null,
+                    address: address || null,
+                }
+            });
+
+            return profile;
+        });
+
+        revalidatePath("/admin/students");
+        return { success: true, studentId: result.id, admissionNumber };
+
+    } catch (e: any) {
+        console.error("Failed to add student:", e);
+        return { error: e.message || "An unexpected error occurred processing admission" };
+    }
+}
+
+/**
+ * Updates a student profile
+ */
+export async function updateStudent(studentProfileId: string, formData: FormData) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+
+        const firstName = formData.get("firstName") as string;
+        const lastName = formData.get("lastName") as string;
+        const middleName = formData.get("middleName") as string || "";
+        const gender = formData.get("gender") as string;
+        const dateOfBirth = formData.get("dateOfBirth") as string;
+        const classId = formData.get("classId") as string;
+        const classArmId = formData.get("classArmId") as string || null;
+        const enrollmentDate = formData.get("enrollmentDate") as string;
+        const parentName = formData.get("parentName") as string;
+        const parentPhone = formData.get("parentPhone") as string;
+        const parentEmail = formData.get("parentEmail") as string || "";
+        const parentAddress = formData.get("parentAddress") as string || "";
+        const address = formData.get("address") as string || "";
+        const status = formData.get("status") as string || "ACTIVE";
+
+        if (!firstName || !lastName || !gender || !classId || !parentName || !parentPhone) {
+            return { error: "Required core fields are missing" };
+        }
+
+        const student = await db.studentProfile.findFirst({
+            where: { id: studentProfileId, schoolId }
+        });
+
+        if (!student) return { error: "Student not found or unauthorized" };
+
+        const school = await db.school.findUnique({ where: { id: schoolId } });
+        const emailPrefix = student.admissionNumber.toLowerCase().replace(/\//g, '');
+        const portalEmail = `${emailPrefix}@${school?.subdomain || 'portal'}.edu.ng`;
+
+        await db.$transaction(async (tx: any) => {
+            // Update User record (sync name and force new email format)
+            await tx.user.update({
+                where: { id: student.userId },
+                data: { 
+                    name: `${firstName} ${lastName}`.trim(),
+                    email: portalEmail 
+                }
+            });
+
+            // Update Profile - NOTE: admissionNumber is omitted to remain immutable
+            await tx.studentProfile.update({
+                where: { id: studentProfileId },
+                data: {
+                    firstName,
+                    lastName,
+                    middleName: middleName || null,
+                    gender,
+                    status,
+                    dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
+                    enrollmentDate: enrollmentDate ? new Date(enrollmentDate) : new Date(),
+                    classId,
+                    classArmId: classArmId === "NONE" ? null : classArmId,
+                    parentName,
+                    parentPhone,
+                    parentEmail: parentEmail || null,
+                    parentAddress: parentAddress || null,
+                    address: address || null,
                 }
             });
         });
 
         revalidatePath("/admin/students");
+        revalidatePath(`/admin/students/profile/${studentProfileId}`);
         return { success: true };
 
     } catch (e: any) {
-        console.error("Failed to add student:", e);
-        return { error: e.message || "An unexpected error occurred processing admission" };
+        return { error: e.message || "Failed to update student profile" };
+    }
+}
+
+/**
+ * Resets a student password to the default format: f.lastname
+ */
+export async function resetStudentPassword(studentProfileId: string) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+
+        const student = await db.studentProfile.findFirst({
+            where: { id: studentProfileId, schoolId }
+        });
+
+        if (!student) return { error: "Student not found" };
+
+        const firstInitial = student.firstName.charAt(0).toLowerCase();
+        const defaultPassword = `${firstInitial}.${student.lastName.toLowerCase().replace(/\s+/g, '')}`;
+        const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+
+        await db.user.update({
+            where: { id: student.userId },
+            data: { hashedPassword }
+        });
+
+        return { success: true, newPassword: defaultPassword };
+    } catch (e: any) {
+        return { error: e.message || "Failed to reset password" };
+    }
+}
+
+/**
+ * Bulk enrolls students from a data array (usually from CSV)
+ */
+export async function bulkEnrollStudents(studentsData: any[]) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+        const school = await db.school.findUnique({ where: { id: schoolId } });
+
+        // 1. Fetch Class/Arm data for mapping
+        const [classes, arms] = await Promise.all([
+            db.class.findMany({ where: { schoolId } }),
+            db.classArm.findMany({ where: { class: { schoolId } } })
+        ]);
+
+        // 2. Prepare Sequential ID Seed
+        const yearStr = new Date().getFullYear().toString().substring(2);
+        const prefix = `STD/${yearStr}/`;
+        const lastStudent = await db.studentProfile.findFirst({
+            where: { schoolId, admissionNumber: { startsWith: prefix } },
+            orderBy: { admissionNumber: 'desc' }
+        });
+
+        let currentNextNum = 1;
+        if (lastStudent) {
+            const parts = lastStudent.admissionNumber.split('/');
+            const lastNumStr = parts[parts.length - 1] || "0";
+            const lastNum = parseInt(lastNumStr);
+            if (!isNaN(lastNum)) currentNextNum = lastNum + 1;
+        }
+
+        const results = {
+            countSucceeded: 0,
+            countFailed: 0,
+            errors: [] as { row: number, name: string, error: string }[]
+        };
+
+        // 3. Process Batch
+        // Using a loop instead of Promise.all to ensure sequential ID incrementing is accurate
+        for (let i = 0; i < studentsData.length; i++) {
+            const row = studentsData[i];
+            const rowNum = i + 1;
+            const name = `${row.firstName || ''} ${row.lastName || ''}`.trim() || `Row ${rowNum}`;
+
+            try {
+                // Validation
+                if (!row.firstName || !row.lastName || !row.gender || !row.class) {
+                    throw new Error("Missing required fields (First Name, Last Name, Gender, Class)");
+                }
+
+                // Mapping Class Name to ID
+                const targetClass = classes.find(c => c.name.toLowerCase() === row.class.trim().toLowerCase());
+                if (!targetClass) throw new Error(`Class "${row.class}" not found in system.`);
+
+                // Mapping Arm Name to ID (optional)
+                let targetArmId = null;
+                if (row.classArm) {
+                    const targetArm = arms.find(a => 
+                        a.classId === targetClass.id && 
+                        a.name.toLowerCase() === row.classArm.trim().toLowerCase()
+                    );
+                    if (targetArm) targetArmId = targetArm.id;
+                }
+
+                // Generate Sequential ID
+                const admissionNumber = `${prefix}${currentNextNum.toString().padStart(4, '0')}`;
+                
+                // Generate Password (f.lastname)
+                const firstInitial = row.firstName.charAt(0).toLowerCase();
+                const lastNameClean = row.lastName.toLowerCase().replace(/\s+/g, '');
+                const defaultPassword = `${firstInitial}.${lastNameClean}`;
+                const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+
+                // Generate Portal Email (id@school.edu.ng)
+                const emailPrefix = admissionNumber.toLowerCase().replace(/\//g, '');
+                const portalEmail = `${emailPrefix}@${school?.subdomain || 'portal'}.edu.ng`;
+
+                // Transactional Create
+                await db.$transaction(async (tx: any) => {
+                    const newUser = await tx.user.create({
+                        data: {
+                            name,
+                            email: portalEmail,
+                            hashedPassword,
+                            role: "STUDENT",
+                            schoolId
+                        }
+                    });
+
+                    await tx.studentProfile.create({
+                        data: {
+                            userId: newUser.id,
+                            schoolId,
+                            admissionNumber,
+                            status: "ACTIVE",
+                            classId: targetClass.id,
+                            classArmId: targetArmId,
+                            firstName: row.firstName,
+                            lastName: row.lastName,
+                            middleName: row.middleName || null,
+                            gender: row.gender,
+                            dateOfBirth: row.dateOfBirth ? new Date(row.dateOfBirth) : null,
+                            enrollmentDate: row.enrollmentDate ? new Date(row.enrollmentDate) : new Date(),
+                            parentName: row.parentName || "Primary Guardian",
+                            parentPhone: row.parentPhone || "000",
+                            parentEmail: row.parentEmail || null,
+                            parentAddress: row.parentAddress || null,
+                            address: row.address || null,
+                        }
+                    });
+                });
+
+                results.countSucceeded++;
+                currentNextNum++; // Increment for next student in batch
+
+            } catch (err: any) {
+                results.countFailed++;
+                results.errors.push({ row: rowNum, name, error: err.message });
+            }
+        }
+
+        revalidatePath("/admin/students");
+        return { success: true, ...results };
+
+    } catch (e: any) {
+        return { error: e.message || "Bulk enrollment failed" };
     }
 }
 
@@ -310,29 +560,3 @@ export async function updateSchoolName(formData: FormData) {
     }
 }
 
-/**
- * Assigns a class to a teacher (or un-assigns)
- */
-export async function assignClassToTeacher(teacherProfileId: string, classId: string, assign: boolean) {
-    try {
-        const { schoolId } = await authenticateAdmin();
-
-        // Verify class belongs to this school
-        const cls = await db.class.findFirst({ where: { id: classId, schoolId } });
-        if (!cls) return { error: "Class not found" };
-
-        await db.teacherProfile.update({
-            where: { id: teacherProfileId },
-            data: {
-                classes: assign
-                    ? { connect: { id: classId } }
-                    : { disconnect: { id: classId } }
-            }
-        });
-
-        revalidatePath("/admin/teachers");
-        return { success: true };
-    } catch (e: any) {
-        return { error: e.message };
-    }
-}

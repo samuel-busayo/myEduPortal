@@ -1,175 +1,210 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Users, UploadCloud, FileText, CheckCircle2, ChevronDown, ListFilter, AlertCircle } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { prisma as db } from "@/lib/db";
-import { getServerSession } from "next-auth/next";
+import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { prisma } from "@/lib/db";
+import { Card } from "@/components/ui/card";
+import { BookOpen, Users, ArrowRight, GraduationCap, ShieldAlert, CheckCircle2, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default async function TeacherDashboardPage() {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user) {
-        redirect("/login");
-    }
+    if (!session || !session.user) redirect("/login");
     const user = session.user as any;
-    
-    if (user.role !== "TEACHER") {
-        redirect("/login");
-    }
+    if (user.role !== "TEACHER") redirect("/login");
 
-    // Fetch Teacher Profile and their Classes
-    const teacherProfile = await db.teacherProfile.findUnique({
+    const teacherProfile = await (prisma as any).teacherProfile.findUnique({
         where: { userId: user.id },
         include: {
-            classes: {
+            subjectAssignments: {
                 include: {
-                    _count: { select: { students: true } },
-                    students: {
-                        include: {
-                            user: { select: { name: true } }
-                        }
-                    }
+                    subject: true,
+                    class: true,
+                    classArm: true
                 }
             }
         }
     });
 
     if (!teacherProfile) {
-        return <div className="p-10 font-bold text-rose-500">Error: Teacher profile not found.</div>;
+        console.error(`[TEACHER-DASHBOARD] No profile found for UserID: ${user.id}`);
+        return (
+            <div className="p-10 text-center flex flex-col items-center gap-4 bg-white rounded-3xl shadow-xl mt-10">
+                <div className="h-16 w-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center">
+                    <ShieldAlert className="h-8 w-8" />
+                </div>
+                <div>
+                    <h2 className="text-2xl font-black text-slate-800 uppercase tracking-tight">No Teacher Profile Found</h2>
+                    <p className="text-slate-500 font-medium mt-1">Please contact your administrator to set up your profile.</p>
+                </div>
+                <Button asChild variant="outline" className="mt-4 rounded-xl font-bold">
+                    <Link href="/login">Return to Login</Link>
+                </Button>
+            </div>
+        );
     }
 
-    const activeClass = teacherProfile.classes[0]; // Take the first class for the dashboard highlight
+    const assignments = teacherProfile.subjectAssignments;
+
+    // Calculate Extended Statistics
+    const uniqueSubjects = Array.from(new Set(assignments.map((a: any) => a.subject.name.toUpperCase())));
+    const uniqueClassArmPairs = assignments.reduce((acc: any[], curr: any) => {
+        const exists = acc.find(a => a.classId === curr.classId && a.classArmId === curr.classArmId);
+        if (!exists) acc.push({ 
+            classId: curr.classId, 
+            classArmId: curr.classArmId,
+            name: `${curr.class.name} ${curr.classArm?.name || ""}`.trim()
+        });
+        return acc;
+    }, []);
+
+    // Individual class breakdowns for the "Formula" style
+    const classCountBreakdowns = await Promise.all(uniqueClassArmPairs.map(async (p: any) => {
+        const count = await (prisma as any).studentProfile.count({
+            where: {
+                classId: p.classId,
+                classArmId: p.classArmId || null,
+                status: 'ACTIVE'
+            }
+        });
+        return `${p.name}: ${count}`;
+    }));
+
+    const studentCountAcrossBoard = await (prisma as any).studentProfile.count({
+        where: {
+            OR: uniqueClassArmPairs.map((p: any) => ({
+                classId: p.classId,
+                classArmId: p.classArmId || null
+            }))
+        }
+    });
+
+    const [activeSession, activeTerm] = await Promise.all([
+        (prisma as any).academicSession.findFirst({
+            where: { schoolId: user.schoolId, isActive: true }
+        }),
+        (prisma as any).academicTerm.findFirst({
+            where: { schoolId: user.schoolId, isActive: true }
+        })
+    ]);
+
+    const subjectsFormula = `[${uniqueSubjects.join(", ")}]`;
+    const classesFormula = `[${uniqueClassArmPairs.map((p: any) => p.name).join(", ")}]`;
+    const studentsFormula = `[${classCountBreakdowns.join(", ")}]`;
+
+    // Fetch submission statuses
+    const submissions = await (prisma as any).scoreSubmission.findMany({
+        where: { 
+            teacherId: teacherProfile.id,
+            sessionId: activeSession?.id,
+            termId: activeTerm?.id
+        }
+    });
+    const pendingCount = submissions.filter((s: any) => s.status === "PENDING").length;
+    const approvedCount = submissions.filter((s: any) => s.status === "APPROVED").length;
 
     return (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-10">
-            {/* Header & Quick Actions */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2 border-b border-slate-200">
-                <div>
-                    <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Teacher Workspace</h1>
-                    <p className="text-slate-500 mt-2 font-medium">Input scores and generate reports for <span className="text-primary font-bold">{user.name}</span></p>
-                </div>
-                
-                <div className="flex flex-wrap items-center gap-3">
-                    <Button variant="outline" className="shadow-sm border-slate-200 hover:bg-slate-50 font-medium">
-                        <UploadCloud className="mr-2 h-4 w-4 text-primary" /> Upload CA
-                    </Button>
-                    <Button variant="outline" className="shadow-sm border-slate-200 hover:bg-slate-50 font-medium">
-                        <UploadCloud className="mr-2 h-4 w-4 text-primary" /> Upload Exam
-                    </Button>
-                    <Button className="bg-primary text-white hover:bg-primary/95 shadow-md font-medium transition-all hover:-translate-y-0.5">
-                        <FileText className="mr-2 h-4 w-4" /> Process Term Report
-                    </Button>
+        <div className="space-y-5 animate-in fade-in duration-500 pb-10">
+            {/* Hero Section - Refined */}
+            <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm text-slate-900 p-5 md:p-6">
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                        <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none mb-1">
+                            <GraduationCap className="h-3 w-3" /> Faculty Hub
+                        </div>
+                        <h1 className="text-2xl font-black tracking-tight text-slate-900 leading-tight">
+                            Welcome, {user.name}
+                        </h1>
+                        <p className="text-slate-400 font-medium max-w-xl italic text-[13px]">
+                            Academic overview for <span className="text-slate-900 font-bold">{activeTerm?.name || "current"}</span> term.
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <Button className="shadow-sm border-none font-semibold transition-all hover:-translate-y-0.5 px-6 rounded-lg h-9 uppercase tracking-wider text-[10px]" asChild>
+                            <Link href="/teacher/classes">My Subjects</Link>
+                        </Button>
+                    </div>
                 </div>
             </div>
 
-            {/* Active Class Highlight */}
-            {activeClass ? (
-                <div className="bg-secondary rounded-2xl p-5 md:p-6 shadow-lg relative overflow-hidden text-white">
-                    <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                        <div className="flex items-center gap-4">
-                            <div className="h-12 w-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center shadow-inner">
-                                <Users className="h-6 w-6 text-white" />
-                            </div>
-                            <div>
-                                <p className="text-white/80 font-semibold uppercase tracking-wider text-xs mb-1">Active Class Assignment</p>
-                                <h2 className="text-3xl font-black tracking-tight drop-shadow-sm">{activeClass.name}</h2>
+            {/* Triple Stats Overview - Refined Density */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden">
+                    <div className="p-4">
+                        <div className="flex items-center justify-between space-y-0 pb-2">
+                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Subjects</p>
+                            <div className="p-1.5 bg-blue-50 text-blue-600 rounded-md">
+                                <BookOpen className="h-3.5 w-3.5" />
                             </div>
                         </div>
-                        
-                        <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-3 flex flex-col items-center justify-center min-w-[120px] shadow-sm">
-                            <div className="text-2xl font-bold">{activeClass._count.students}</div>
-                            <div className="text-[11px] font-semibold uppercase tracking-wide text-white/80 mt-1">Total Students</div>
+                        <div className="text-2xl font-black text-slate-900 tracking-tight">{assignments.length}</div>
+                        <div className="mt-2 flex flex-col gap-0.5">
+                            <div className="text-[9px] font-bold text-slate-400 uppercase">Formula:</div>
+                            <div className="text-[10px] font-medium text-slate-500 truncate bg-slate-50 p-1 px-1.5 rounded-md border border-slate-100" title={subjectsFormula}>
+                                {subjectsFormula}
+                            </div>
                         </div>
                     </div>
+                </Card>
 
-                    {/* Subtle Decorative Elements */}
-                    <div className="absolute right-0 top-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 pointer-events-none" />
-                    <div className="absolute left-1/2 bottom-0 w-48 h-48 bg-black/10 rounded-full blur-2xl translate-y-1/2 pointer-events-none" />
-                </div>
-            ) : (
-                <div className="bg-slate-100 rounded-2xl p-10 text-center border-2 border-dashed border-slate-300">
-                    <p className="text-slate-500 font-bold">No classes currently assigned to you. Please contact the administrator.</p>
-                </div>
-            )}
+                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden">
+                    <div className="p-4">
+                        <div className="flex items-center justify-between space-y-0 pb-2">
+                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Class groups</p>
+                            <div className="p-1.5 bg-purple-50 text-purple-600 rounded-md">
+                                <GraduationCap className="h-3.5 w-3.5" />
+                            </div>
+                        </div>
+                        <div className="text-2xl font-black text-slate-900 tracking-tight">{uniqueClassArmPairs.length}</div>
+                        <div className="mt-2 flex flex-col gap-0.5">
+                            <div className="text-[9px] font-bold text-slate-400 uppercase">Class & Arm =</div>
+                            <div className="text-[10px] font-medium text-slate-500 truncate bg-slate-50 p-1 px-1.5 rounded-md border border-slate-100" title={classesFormula}>
+                                {classesFormula}
+                            </div>
+                        </div>
+                    </div>
+                </Card>
 
-            {/* Score Input Matrix */}
-            <Card className="shadow-sm border-slate-200 overflow-hidden rounded-2xl">
-                <CardHeader className="border-b bg-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden">
+                    <div className="p-4">
+                        <div className="flex items-center justify-between space-y-0 pb-2">
+                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Total Students</p>
+                            <div className="p-1.5 bg-emerald-50 text-emerald-600 rounded-md">
+                                <Users className="h-3.5 w-3.5" />
+                            </div>
+                        </div>
+                        <div className="text-2xl font-black text-slate-900 tracking-tight">{studentCountAcrossBoard}</div>
+                        <div className="mt-2 flex flex-col gap-0.5">
+                            <div className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Calculation =</div>
+                            <div className="text-[10px] font-medium text-slate-500 truncate bg-slate-50 p-1 px-1.5 rounded-md border border-slate-100" title={studentsFormula}>
+                                {studentsFormula}
+                            </div>
+                        </div>
+                    </div>
+                </Card>
+            </div>
+
+            {/* Submission Status Hub - New Refined Component */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                <div className="p-4 bg-amber-50/50 border border-amber-100 rounded-xl flex items-center justify-between">
                     <div>
-                        <CardTitle className="text-lg font-bold text-slate-900 flex items-center gap-3">
-                            Score Input Matrix
-                            <span className="text-xs font-bold bg-primary/10 text-primary px-2.5 py-1 rounded-md uppercase tracking-wide">
-                                All Students
-                            </span>
-                        </CardTitle>
-                        <CardDescription className="font-medium mt-1 text-slate-500">
-                            Updates automatically save when you move to the next field.
-                        </CardDescription>
+                        <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest">Awaiting Review</p>
+                        <h4 className="text-xl font-black text-amber-900">{pendingCount} <span className="text-sm font-medium">Submissions</span></h4>
                     </div>
-                    
-                    <Button variant="outline" size="sm" className="h-9 font-medium text-slate-600">
-                        <ListFilter className="w-4 h-4 mr-2" /> Filter & Sort
-                    </Button>
-                </CardHeader>
-                <CardContent className="p-0">
-                    <Table>
-                        <TableHeader>
-                            <TableRow className="bg-slate-50/80 hover:bg-slate-50/80 border-b border-slate-100">
-                                <TableHead className="font-bold text-slate-600 py-3 px-4 uppercase text-[11px] tracking-wider">Student Name</TableHead>
-                                <TableHead className="font-bold text-slate-600 py-3 px-4 uppercase text-[11px] tracking-wider w-32 text-center">CA Score / 40</TableHead>
-                                <TableHead className="font-bold text-slate-600 py-3 px-4 uppercase text-[11px] tracking-wider w-32 text-center">Exam Score / 60</TableHead>
-                                <TableHead className="font-bold text-slate-600 py-3 px-4 uppercase text-[11px] tracking-wider text-center">Status</TableHead>
-                                <TableHead className="text-right font-bold text-slate-600 py-3 px-4 uppercase text-[11px] tracking-wider w-24">Action</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {activeClass && activeClass.students.length > 0 ? (
-                                activeClass.students.map((student: any, idx: number) => (
-                                    <TableRow key={idx} className="hover:bg-slate-50 transition-colors border-b border-slate-100 group">
-                                        <TableCell className="font-semibold text-slate-900 px-4 py-3.5 group-hover:text-primary transition-colors">
-                                            {student.user.name}
-                                        </TableCell>
-                                        <TableCell className="px-4 py-2">
-                                            <div className="relative flex items-center justify-center">
-                                                <Input 
-                                                    placeholder="--" 
-                                                    className="h-9 w-16 border-slate-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary px-1 text-center font-bold text-slate-800 bg-white shadow-sm transition-all text-sm rounded-lg" 
-                                                />
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="px-4 py-2">
-                                            <div className="relative flex items-center justify-center">
-                                                <Input 
-                                                    placeholder="--" 
-                                                    className="h-9 w-16 border-slate-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary px-1 text-center font-bold text-slate-800 bg-white shadow-sm transition-all text-sm rounded-lg" 
-                                                />
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="text-center px-4 py-3.5">
-                                            <div className={`inline-flex items-center justify-center rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 border-slate-200`}>
-                                                {student.status}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="text-right px-4 py-3.5">
-                                            <Button size="sm" variant="ghost" className="h-8 font-bold text-slate-400 opacity-0 group-hover:opacity-100 group-hover:text-primary hover:bg-primary/10 transition-all text-xs">
-                                                Save
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            ) : (
-                                <TableRow>
-                                    <TableCell colSpan={5} className="text-center py-10 text-slate-500 font-medium italic">
-                                        {activeClass ? "No students in this class yet." : "No active class to display students."}
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+                    <div className="h-10 w-10 bg-amber-100 rounded-lg flex items-center justify-center text-amber-600">
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                    </div>
+                </div>
+                <div className="p-4 bg-emerald-50/50 border border-emerald-100 rounded-xl flex items-center justify-between">
+                    <div>
+                        <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Finalized & Approved</p>
+                        <h4 className="text-xl font-black text-emerald-900">{approvedCount} <span className="text-sm font-medium">Subjects</span></h4>
+                    </div>
+                    <div className="h-10 w-10 bg-emerald-100 rounded-lg flex items-center justify-center text-emerald-600">
+                        <CheckCircle2 className="h-5 w-5" />
+                    </div>
+                </div>
+            </div>
         </div>
     );
 }

@@ -1,6 +1,6 @@
 generator client {
   provider = "prisma-client-js"
-  output   = "./client"
+  output   = "./generated"
 }
 
 datasource db {
@@ -49,6 +49,7 @@ model TeacherProfile {
   user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   subjectAssignments TeacherSubject[]
   classTeacherRoles  ClassTeacher[]
+  scoreSubmissions   ScoreSubmission[]
 }
 
 model TeacherSubject {
@@ -89,7 +90,7 @@ model StudentProfile {
   lastName        String
   middleName      String?
   gender          String
-  dateOfBirth     DateTime
+  dateOfBirth     DateTime?
   classArmId      String?
   enrollmentDate  DateTime  @default(now())
   parentName      String
@@ -99,6 +100,8 @@ model StudentProfile {
   address         String?
   passportPhoto   String?
   schoolId        String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   scores   Score[]
   class    Class         @relation(fields: [classId], references: [id])
@@ -121,6 +124,7 @@ model AcademicSession {
   school    School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   terms     AcademicTerm[]
   scores    Score[]
+  scoreSubmissions ScoreSubmission[]
 
   @@unique([name, schoolId])
 }
@@ -138,6 +142,7 @@ model AcademicTerm {
   school    School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   session   AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   scores    Score[]
+  scoreSubmissions ScoreSubmission[]
 
   @@unique([name, sessionId])
 }
@@ -153,6 +158,7 @@ model Class {
   subjects           Subject[]
   subjectAssignments TeacherSubject[]
   classTeachers      ClassTeacher[]
+  scoreSubmissions   ScoreSubmission[]
 
   @@unique([name, schoolId])
 }
@@ -178,6 +184,7 @@ model Subject {
   status             String           @default("ACTIVE")
   scores             Score[]
   teacherAssignments TeacherSubject[]
+  scoreSubmissions   ScoreSubmission[]
   class              Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
   classArm           ClassArm?        @relation(fields: [classArmId], references: [id], onDelete: Cascade)
 }
@@ -212,4 +219,25 @@ enum Term {
   FIRST
   SECOND
   THIRD
+}
+
+model ScoreSubmission {
+  id         String   @id @default(cuid())
+  subjectId  String
+  classId    String
+  classArmId String?
+  termId     String
+  sessionId  String
+  teacherId  String
+  status     String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  class     Class    @relation(fields: [classId], references: [id])
+  term      AcademicTerm @relation(fields: [termId], references: [id])
+  session   AcademicSession @relation(fields: [sessionId], references: [id])
+  teacher   TeacherProfile @relation(fields: [teacherId], references: [id])
+  
+  @@unique([subjectId, classId, classArmId, termId, sessionId])
 }

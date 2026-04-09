@@ -5,7 +5,7 @@ import { Sidebar } from "./sidebar";
 import { Menu } from "lucide-react";
 import { Button } from "./ui/button";
 
-export function MobileSidebar({ role }: { role: "admin" | "teacher" | "student" | "super" }) {
+export function MobileSidebar({ role }: { role: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest" }) {
     return (
         <Sheet>
             <SheetTrigger asChild>

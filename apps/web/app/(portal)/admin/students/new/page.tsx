@@ -24,15 +24,22 @@ export default async function AddStudentPage() {
         return <div className="p-10 font-bold text-rose-500">Error: Admin not bound to a school database.</div>;
     }
 
-    // 2. Fetch available classes for this school
-    const classes = await db.class.findMany({
-        where: { schoolId: user.schoolId },
-        select: { id: true, name: true },
-        orderBy: { name: 'asc' }
-    });
+    // 2. Fetch available classes and arms for this school
+    const [classes, arms] = await Promise.all([
+        db.class.findMany({
+            where: { schoolId: user.schoolId },
+            select: { id: true, name: true },
+            orderBy: { name: 'asc' }
+        }),
+        db.classArm.findMany({
+            where: { class: { schoolId: user.schoolId } },
+            select: { id: true, name: true, classId: true },
+            orderBy: { name: 'asc' }
+        })
+    ]);
 
     return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10 max-w-4xl mx-auto">
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10 max-w-5xl mx-auto">
             <div className="flex items-center gap-4">
                 <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 border-slate-200 text-slate-500 hover:text-slate-900 shadow-sm" asChild>
                     <Link href="/admin/students">
@@ -46,10 +53,10 @@ export default async function AddStudentPage() {
             </div>
 
             <Card className="shadow-lg border-slate-200 overflow-hidden rounded-2xl">
-                <div className="h-2 bg-gradient-to-r from-primary via-emerald-500 to-secondary" />
+                <div className="h-2 bg-gradient-to-r from-indigo-600 via-emerald-500 to-indigo-400" />
                 <CardHeader className="bg-white border-b px-8 py-6">
                     <div className="flex items-center gap-3">
-                        <div className="p-3 bg-secondary/10 text-secondary rounded-xl">
+                        <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
                             <UserPlus className="h-6 w-6" />
                         </div>
                         <div>
@@ -59,7 +66,7 @@ export default async function AddStudentPage() {
                     </div>
                 </CardHeader>
                 <CardContent className="p-8 bg-white">
-                    <StudentRegistrationForm classes={classes} />
+                    <StudentRegistrationForm classes={classes} allArms={arms} />
                 </CardContent>
             </Card>
         </div>

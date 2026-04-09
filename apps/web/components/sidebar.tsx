@@ -18,7 +18,7 @@ import {
     BookOpen
 } from "lucide-react";
 
-export function Sidebar({ role = "admin" }: { role?: "admin" | "teacher" | "student" | "super" }) {
+export function Sidebar({ role = "admin" }: { role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest" }) {
     const pathname = usePathname();
     const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -28,14 +28,20 @@ export function Sidebar({ role = "admin" }: { role?: "admin" | "teacher" | "stud
             { name: "Academics", href: "/admin/academics", icon: BookOpen },
             { name: "Students", href: "/admin/students", icon: GraduationCap },
             { name: "Teachers", href: "/admin/teachers", icon: Users },
+            { name: "Submissions", href: "/admin/submissions", icon: UploadCloud },
             { name: "Reports", href: "/admin/reports", icon: FileText },
             { name: "Settings", href: "/admin/settings", icon: Settings },
         ],
         teacher: [
             { name: "Dashboard", href: "/teacher", icon: LayoutDashboard },
-            { name: "My Class", href: "/teacher/classes", icon: Users },
+            { name: "My Classes", href: "/teacher/classes", icon: GraduationCap },
             { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
-            { name: "Reports", href: "/teacher/reports", icon: FileText },
+        ],
+        "class-teacher": [
+            { name: "Dashboard", href: "/class", icon: LayoutDashboard },
+            { name: "Class Management", href: "/class/students", icon: GraduationCap },
+            { name: "Work on Subjects", href: "/teacher/classes", icon: BookOpen },
+            { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
         ],
         student: [
             { name: "Dashboard", href: "/student", icon: LayoutDashboard },
@@ -45,9 +51,12 @@ export function Sidebar({ role = "admin" }: { role?: "admin" | "teacher" | "stud
             { name: "Overview", href: "/super", icon: LayoutDashboard },
             { name: "Schools", href: "/super/schools", icon: GraduationCap },
         ],
+        guest: [
+            { name: "Profile", href: "/profile", icon: Settings },
+        ]
     };
 
-    const currentNav = navItems[role];
+    const currentNav = navItems[role as keyof typeof navItems] || navItems.guest;
 
     return (
         <div className={cn(

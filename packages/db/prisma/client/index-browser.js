@@ -186,7 +186,11 @@ exports.Prisma.StudentProfileScalarFieldEnum = {
   parentPhone: 'parentPhone',
   parentEmail: 'parentEmail',
   parentAddress: 'parentAddress',
-  passportPhoto: 'passportPhoto'
+  address: 'address',
+  passportPhoto: 'passportPhoto',
+  schoolId: 'schoolId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.AcademicSessionScalarFieldEnum = {
@@ -246,6 +250,19 @@ exports.Prisma.ScoreScalarFieldEnum = {
   termId: 'termId'
 };
 
+exports.Prisma.ScoreSubmissionScalarFieldEnum = {
+  id: 'id',
+  subjectId: 'subjectId',
+  classId: 'classId',
+  classArmId: 'classArmId',
+  termId: 'termId',
+  sessionId: 'sessionId',
+  teacherId: 'teacherId',
+  status: 'status',
+  submittedAt: 'submittedAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -279,7 +296,8 @@ exports.Prisma.ModelName = {
   Class: 'Class',
   ClassArm: 'ClassArm',
   Subject: 'Subject',
-  Score: 'Score'
+  Score: 'Score',
+  ScoreSubmission: 'ScoreSubmission'
 };
 
 /**

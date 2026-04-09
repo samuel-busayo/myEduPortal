@@ -1,4 +1,4 @@
-import { PrismaClient } from "../../../packages/db/prisma/client";
+import { PrismaClient } from "../../../packages/db/prisma/generated";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
