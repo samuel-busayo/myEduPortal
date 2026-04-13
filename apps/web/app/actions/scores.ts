@@ -66,16 +66,18 @@ export async function submitScoresForReview(data: {
     termId: string;
     sessionId: string;
     teacherId: string;
+    schoolId: string;
 }) {
     try {
         const submission = await (prisma as any).scoreSubmission.upsert({
             where: {
-                subjectId_classId_classArmId_termId_sessionId: {
+                subjectId_classId_classArmId_termId_sessionId_schoolId: {
                     subjectId: data.subjectId,
                     classId: data.classId,
                     classArmId: data.classArmId || null,
                     termId: data.termId,
-                    sessionId: data.sessionId
+                    sessionId: data.sessionId,
+                    schoolId: data.schoolId
                 }
             },
             update: {
@@ -122,16 +124,18 @@ export async function getSubmissionStatus(params: {
     classArmId?: string | null;
     termId: string;
     sessionId: string;
+    schoolId: string;
 }) {
     try {
         const submission = await (prisma as any).scoreSubmission.findUnique({
             where: {
-                subjectId_classId_classArmId_termId_sessionId: {
+                subjectId_classId_classArmId_termId_sessionId_schoolId: {
                     subjectId: params.subjectId,
                     classId: params.classId,
                     classArmId: params.classArmId || null,
                     termId: params.termId,
-                    sessionId: params.sessionId
+                    sessionId: params.sessionId,
+                    schoolId: params.schoolId
                 }
             }
         });

@@ -24,6 +24,7 @@ interface ScoreTableProps {
     sessionId: string;
     termId: string;
     teacherId: string;
+    schoolId: string;
     initialStatus: string;
 }
 
@@ -35,6 +36,7 @@ export function ScoreEntryTable({
     sessionId, 
     termId,
     teacherId,
+    schoolId,
     initialStatus 
 }: ScoreTableProps) {
     const [students, setStudents] = useState(initialStudents);
@@ -105,7 +107,8 @@ export function ScoreEntryTable({
                 classArmId,
                 termId,
                 sessionId,
-                teacherId
+                teacherId,
+                schoolId
             });
 
             if (result.success) {

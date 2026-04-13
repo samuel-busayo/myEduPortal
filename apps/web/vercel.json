@@ -1,0 +1,9 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/backup",
+      "schedule": "0 0 * * *",
+      "title": "Daily Database Backup to Vercel Blob"
+    }
+  ]
+}

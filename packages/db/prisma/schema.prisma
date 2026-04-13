@@ -4,8 +4,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model School {
@@ -20,6 +21,10 @@ model School {
   classes   Class[]
   users     User[]
   students  StudentProfile[]
+  scoreSubmissions ScoreSubmission[]
+  gradingSystems   GradingSystem[]
+  reportSettings   ReportSettings?
+  termlyReportSubmissions TermlyReportSubmission[]
 }
 
 model User {
@@ -108,6 +113,7 @@ model StudentProfile {
   classArm ClassArm?     @relation(fields: [classArmId], references: [id], onDelete: SetNull)
   user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   school   School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  reportStatuses StudentReportStatus[]
 
   @@unique([admissionNumber, classId])
 }
@@ -125,6 +131,8 @@ model AcademicSession {
   terms     AcademicTerm[]
   scores    Score[]
   scoreSubmissions ScoreSubmission[]
+  termlyReportSubmissions TermlyReportSubmission[]
+  studentReportStatuses   StudentReportStatus[]
 
   @@unique([name, schoolId])
 }
@@ -143,6 +151,8 @@ model AcademicTerm {
   session   AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   scores    Score[]
   scoreSubmissions ScoreSubmission[]
+  termlyReportSubmissions TermlyReportSubmission[]
+  studentReportStatuses   StudentReportStatus[]
 
   @@unique([name, sessionId])
 }
@@ -159,6 +169,7 @@ model Class {
   subjectAssignments TeacherSubject[]
   classTeachers      ClassTeacher[]
   scoreSubmissions   ScoreSubmission[]
+  termlyReportSubmissions TermlyReportSubmission[]
 
   @@unique([name, schoolId])
 }
@@ -172,6 +183,8 @@ model ClassArm {
   subjects           Subject[]
   subjectAssignments TeacherSubject[]
   classTeachers      ClassTeacher[]
+  scoreSubmissions   ScoreSubmission[]
+  termlyReportSubmissions TermlyReportSubmission[]
 
   @@unique([name, classId])
 }
@@ -229,6 +242,7 @@ model ScoreSubmission {
   termId     String
   sessionId  String
   teacherId  String
+  schoolId   String
   status     String   @default("PENDING") // PENDING, APPROVED, REJECTED
   submittedAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -238,6 +252,86 @@ model ScoreSubmission {
   term      AcademicTerm @relation(fields: [termId], references: [id])
   session   AcademicSession @relation(fields: [sessionId], references: [id])
   teacher   TeacherProfile @relation(fields: [teacherId], references: [id])
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classArm  ClassArm? @relation(fields: [classArmId], references: [id])
   
-  @@unique([subjectId, classId, classArmId, termId, sessionId])
+  @@unique([subjectId, classId, classArmId, termId, sessionId, schoolId])
+}
+
+enum ReportStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  PUBLISHED
+}
+
+model GradingSystem {
+  id        String      @id @default(cuid())
+  name      String
+  schoolId  String
+  rules     GradeRule[]
+  school    School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  isDefault Boolean     @default(false)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  reportSettings ReportSettings[]
+
+  @@unique([name, schoolId])
+}
+
+model GradeRule {
+  id              String        @id @default(cuid())
+  gradingSystemId String
+  minScore        Float
+  maxScore        Float
+  grade           String
+  remark          String
+  gradingSystem   GradingSystem @relation(fields: [gradingSystemId], references: [id], onDelete: Cascade)
+}
+
+model ReportSettings {
+  id                 String         @id @default(cuid())
+  schoolId           String         @unique
+  showRanking        Boolean        @default(true)
+  autoPublish        Boolean        @default(false)
+  principalComments  Boolean        @default(true)
+  gradingSystemId    String?
+  gradingSystem      GradingSystem? @relation(fields: [gradingSystemId], references: [id])
+  school             School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model TermlyReportSubmission {
+  id         String       @id @default(cuid())
+  classId    String
+  classArmId String?
+  termId     String
+  sessionId  String
+  status     ReportStatus @default(DRAFT)
+  schoolId   String
+  
+  class      Class        @relation(fields: [classId], references: [id])
+  classArm   ClassArm?    @relation(fields: [classArmId], references: [id])
+  term       AcademicTerm @relation(fields: [termId], references: [id])
+  session    AcademicSession @relation(fields: [sessionId], references: [id])
+  school     School       @relation(fields: [schoolId], references: [id])
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([classId, classArmId, termId, sessionId, schoolId])
+}
+
+model StudentReportStatus {
+  id          String   @id @default(cuid())
+  studentId   String
+  termId      String
+  sessionId   String
+  isPublished     Boolean  @default(false)
+  teacherComment  String?
+  principalComment String?
+  
+  student     StudentProfile @relation(fields: [studentId], references: [id])
+  term        AcademicTerm   @relation(fields: [termId], references: [id])
+  session     AcademicSession @relation(fields: [sessionId], references: [id])
+  
+  @@unique([studentId, termId, sessionId])
 }

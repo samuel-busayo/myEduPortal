@@ -16,7 +16,7 @@ export default async function TeacherScoresSelectionPage() {
         if (user.role === "ADMIN" || user.role === "SUPERADMIN") redirect("/admin");
     }
 
-    const teacherProfile = await (prisma as any).teacherProfile.findUnique({
+    const teacherProfile = await prisma.teacherProfile.findUnique({
         where: { userId: user.id },
         include: {
             subjectAssignments: {
@@ -47,16 +47,16 @@ export default async function TeacherScoresSelectionPage() {
     }
 
     const [activeSession, activeTerm] = await Promise.all([
-        (prisma as any).academicSession.findFirst({
+        prisma.academicSession.findFirst({
             where: { schoolId: user.schoolId, isActive: true }
         }),
-        (prisma as any).academicTerm.findFirst({
+        prisma.academicTerm.findFirst({
             where: { schoolId: user.schoolId, isActive: true }
         })
     ]);
 
     // Fetch submission status for these assignments
-    const submissions = await (prisma as any).scoreSubmission.findMany({
+    const submissions = await prisma.scoreSubmission.findMany({
         where: {
             teacherId: teacherProfile.id,
             sessionId: activeSession?.id,

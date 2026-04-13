@@ -13,7 +13,7 @@ export default async function TeacherDashboardPage() {
     const user = session.user as any;
     if (user.role !== "TEACHER") redirect("/login");
 
-    const teacherProfile = await (prisma as any).teacherProfile.findUnique({
+    const teacherProfile = await prisma.teacherProfile.findUnique({
         where: { userId: user.id },
         include: {
             subjectAssignments: {
@@ -60,7 +60,7 @@ export default async function TeacherDashboardPage() {
 
     // Individual class breakdowns for the "Formula" style
     const classCountBreakdowns = await Promise.all(uniqueClassArmPairs.map(async (p: any) => {
-        const count = await (prisma as any).studentProfile.count({
+        const count = await prisma.studentProfile.count({
             where: {
                 classId: p.classId,
                 classArmId: p.classArmId || null,
@@ -70,7 +70,7 @@ export default async function TeacherDashboardPage() {
         return `${p.name}: ${count}`;
     }));
 
-    const studentCountAcrossBoard = await (prisma as any).studentProfile.count({
+    const studentCountAcrossBoard = await prisma.studentProfile.count({
         where: {
             OR: uniqueClassArmPairs.map((p: any) => ({
                 classId: p.classId,
@@ -80,10 +80,10 @@ export default async function TeacherDashboardPage() {
     });
 
     const [activeSession, activeTerm] = await Promise.all([
-        (prisma as any).academicSession.findFirst({
+        prisma.academicSession.findFirst({
             where: { schoolId: user.schoolId, isActive: true }
         }),
-        (prisma as any).academicTerm.findFirst({
+        prisma.academicTerm.findFirst({
             where: { schoolId: user.schoolId, isActive: true }
         })
     ]);
@@ -93,7 +93,7 @@ export default async function TeacherDashboardPage() {
     const studentsFormula = `[${classCountBreakdowns.join(", ")}]`;
 
     // Fetch submission statuses
-    const submissions = await (prisma as any).scoreSubmission.findMany({
+    const submissions = await prisma.scoreSubmission.findMany({
         where: { 
             teacherId: teacherProfile.id,
             sessionId: activeSession?.id,

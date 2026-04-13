@@ -1,0 +1,73 @@
+{
+  "school": [
+    {
+      "id": "cmnsz3njd0000tolscbugbq39",
+      "name": "Techverse Innovation",
+      "subdomain": "techverse",
+      "logoUrl": null,
+      "createdAt": "2026-04-10T14:00:13.798Z",
+      "updatedAt": "2026-04-10T14:00:13.798Z"
+    },
+    {
+      "id": "cmnszqc220000tox8bcq2hley",
+      "name": "Rose College",
+      "subdomain": "rosecollege",
+      "logoUrl": null,
+      "createdAt": "2026-04-10T14:17:52.008Z",
+      "updatedAt": "2026-04-10T14:17:52.008Z"
+    },
+    {
+      "id": "cmnszqc310003tox8sq544drv",
+      "name": "Patriotic School",
+      "subdomain": "patriotic",
+      "logoUrl": null,
+      "createdAt": "2026-04-10T14:17:52.045Z",
+      "updatedAt": "2026-04-10T14:17:52.045Z"
+    }
+  ],
+  "user": [
+    {
+      "id": "cmnsz3njj0001tolslzomvyqp",
+      "name": "Samuel Busayo Olatunbosun",
+      "email": "samuelbusayo86@gmail.com",
+      "hashedPassword": "$2b$12$IDx40NAipxixEJoGw3UI0uQ3AUtplH7SeEpX158CMBbopVW/sRSiW",
+      "role": "ADMIN",
+      "schoolId": "cmnsz3njd0000tolscbugbq39",
+      "mustChangePassword": false,
+      "createdAt": "2026-04-10T14:00:13.798Z",
+      "updatedAt": "2026-04-10T14:00:13.798Z"
+    },
+    {
+      "id": "cmnszqc2t0002tox84otofn6u",
+      "name": "Rose College Admin",
+      "email": "admin@rosecollege.edu",
+      "hashedPassword": "$2b$10$V0/i1s3tgOhqUswYJSTe2e8LrYBIVaOQTQbWcsuopEjSIgRwLVvWq",
+      "role": "ADMIN",
+      "schoolId": "cmnszqc220000tox8bcq2hley",
+      "mustChangePassword": true,
+      "createdAt": "2026-04-10T14:17:52.037Z",
+      "updatedAt": "2026-04-10T14:17:52.037Z"
+    },
+    {
+      "id": "cmnszqc340005tox8clwztrxu",
+      "name": "Patriotic School Admin",
+      "email": "admin@patriotic.edu",
+      "hashedPassword": "$2b$10$V0/i1s3tgOhqUswYJSTe2e8LrYBIVaOQTQbWcsuopEjSIgRwLVvWq",
+      "role": "ADMIN",
+      "schoolId": "cmnszqc310003tox8sq544drv",
+      "mustChangePassword": true,
+      "createdAt": "2026-04-10T14:17:52.048Z",
+      "updatedAt": "2026-04-10T14:17:52.048Z"
+    }
+  ],
+  "academicSession": [],
+  "academicTerm": [],
+  "class": [],
+  "classArm": [],
+  "studentProfile": [],
+  "teacherProfile": [],
+  "subject": [],
+  "teacherSubject": [],
+  "classTeacher": [],
+  "scoreSubmission": []
+}

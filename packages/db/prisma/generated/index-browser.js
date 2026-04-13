@@ -258,9 +258,59 @@ exports.Prisma.ScoreSubmissionScalarFieldEnum = {
   termId: 'termId',
   sessionId: 'sessionId',
   teacherId: 'teacherId',
+  schoolId: 'schoolId',
   status: 'status',
   submittedAt: 'submittedAt',
   updatedAt: 'updatedAt'
+};
+
+exports.Prisma.GradingSystemScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  schoolId: 'schoolId',
+  isDefault: 'isDefault',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.GradeRuleScalarFieldEnum = {
+  id: 'id',
+  gradingSystemId: 'gradingSystemId',
+  minScore: 'minScore',
+  maxScore: 'maxScore',
+  grade: 'grade',
+  remark: 'remark'
+};
+
+exports.Prisma.ReportSettingsScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  showRanking: 'showRanking',
+  autoPublish: 'autoPublish',
+  principalComments: 'principalComments',
+  gradingSystemId: 'gradingSystemId'
+};
+
+exports.Prisma.TermlyReportSubmissionScalarFieldEnum = {
+  id: 'id',
+  classId: 'classId',
+  classArmId: 'classArmId',
+  termId: 'termId',
+  sessionId: 'sessionId',
+  status: 'status',
+  schoolId: 'schoolId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.StudentReportStatusScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  termId: 'termId',
+  sessionId: 'sessionId',
+  isPublished: 'isPublished',
+  teacherComment: 'teacherComment',
+  principalComment: 'principalComment'
 };
 
 exports.Prisma.SortOrder = {
@@ -284,6 +334,13 @@ exports.Role = exports.$Enums.Role = {
   STUDENT: 'STUDENT'
 };
 
+exports.ReportStatus = exports.$Enums.ReportStatus = {
+  DRAFT: 'DRAFT',
+  SUBMITTED: 'SUBMITTED',
+  APPROVED: 'APPROVED',
+  PUBLISHED: 'PUBLISHED'
+};
+
 exports.Prisma.ModelName = {
   School: 'School',
   User: 'User',
@@ -297,7 +354,12 @@ exports.Prisma.ModelName = {
   ClassArm: 'ClassArm',
   Subject: 'Subject',
   Score: 'Score',
-  ScoreSubmission: 'ScoreSubmission'
+  ScoreSubmission: 'ScoreSubmission',
+  GradingSystem: 'GradingSystem',
+  GradeRule: 'GradeRule',
+  ReportSettings: 'ReportSettings',
+  TermlyReportSubmission: 'TermlyReportSubmission',
+  StudentReportStatus: 'StudentReportStatus'
 };
 
 /**

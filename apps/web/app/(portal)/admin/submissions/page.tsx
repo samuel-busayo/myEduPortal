@@ -13,7 +13,7 @@ export default async function AdminSubmissionsPage() {
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
 
     // Fetch All Pending Submissions
-    const submissions = await (prisma as any).scoreSubmission.findMany({
+    const submissions = await prisma.scoreSubmission.findMany({
         where: { 
             schoolId: user.schoolId,
             status: "PENDING" 

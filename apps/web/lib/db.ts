@@ -1,15 +1,2 @@
-import { PrismaClient } from "../../../packages/db/prisma/generated";
-
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-};
-
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
-  });
-
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
-
-// Prisma Client Version: 2.0.1 (Local Build Invalidation)
+export { prisma } from "@repo/db";
+export type { PrismaClient } from "@repo/db";

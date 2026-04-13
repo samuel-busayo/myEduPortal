@@ -29,7 +29,7 @@ export function Sidebar({ role = "admin" }: { role?: "admin" | "teacher" | "stud
             { name: "Students", href: "/admin/students", icon: GraduationCap },
             { name: "Teachers", href: "/admin/teachers", icon: Users },
             { name: "Submissions", href: "/admin/submissions", icon: UploadCloud },
-            { name: "Reports", href: "/admin/reports", icon: FileText },
+            { name: "Report Sheet Management", href: "/admin/reports", icon: FileText },
             { name: "Settings", href: "/admin/settings", icon: Settings },
         ],
         teacher: [

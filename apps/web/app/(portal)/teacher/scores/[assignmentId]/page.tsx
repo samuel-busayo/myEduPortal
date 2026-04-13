@@ -74,12 +74,13 @@ export default async function ScoreEntryPage({
     // 4. Fetch Submission Status
     const submission = await (prisma as any).scoreSubmission.findUnique({
         where: {
-            subjectId_classId_classArmId_termId_sessionId: {
+            subjectId_classId_classArmId_termId_sessionId_schoolId: {
                 subjectId: assignment.subjectId,
                 classId: assignment.classId,
                 classArmId: assignment.classArmId || null,
                 termId: activeTerm.id,
-                sessionId: activeSession.id
+                sessionId: activeSession.id,
+                schoolId: user.schoolId
             }
         }
     });
@@ -118,6 +119,7 @@ export default async function ScoreEntryPage({
                 sessionId={activeSession.id}
                 termId={activeTerm.id}
                 teacherId={assignment.teacher.id}
+                schoolId={user.schoolId}
                 initialStatus={submission?.status || "DRAFT"}
             />
         </div>

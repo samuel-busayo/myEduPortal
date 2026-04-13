@@ -75,7 +75,8 @@ export function BulkUploadButton() {
                 return;
             }
 
-            const headers = lines[0].split(",");
+            const headerLine = lines[0] || "";
+            const headers = headerLine.split(",");
             const students = lines.slice(1).map(line => {
                 const values = line.split(",");
                 const obj: any = {};
