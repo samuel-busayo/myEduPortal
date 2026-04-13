@@ -13,7 +13,9 @@ import {
     BookOpen, 
     ChevronRight,
     Eye,
-    Printer
+    Printer,
+    FlaskConical,
+    BadgeCheck
 } from "lucide-react";
 import { format } from "date-fns";
 import { generateTermlyReportPDF } from "@/lib/report-export-utils";
@@ -32,6 +34,7 @@ interface StudentDashboardClientProps {
     activeSession: any;
     activeTerm: any;
     reports: any[];
+    mockExams?: any[];
     subjectsCount: number;
 }
 
@@ -40,6 +43,7 @@ export function StudentDashboardClient({
     activeSession, 
     activeTerm, 
     reports,
+    mockExams = [],
     subjectsCount 
 }: StudentDashboardClientProps) {
     const [selectedReport, setSelectedReport] = useState<any>(null);
@@ -51,7 +55,10 @@ export function StudentDashboardClient({
         setIsFetching(true);
         setSelectedReport(report);
         try {
-            const res = await fetch(`/api/student/reports/details?studentId=${student.id}&termId=${report.termId}&sessionId=${report.sessionId}`);
+            const url = report.isMock 
+                ? `/api/student/reports/details?studentId=${student.id}&termId=${report.termId}&sessionId=${report.sessionId}&mockId=${report.id}`
+                : `/api/student/reports/details?studentId=${student.id}&termId=${report.termId}&sessionId=${report.sessionId}`;
+            const res = await fetch(url);
             const data = await res.json();
             setReportDetails(data);
             setIsViewModalOpen(true);
@@ -66,7 +73,10 @@ export function StudentDashboardClient({
         setIsFetching(true);
         setSelectedReport(report);
         try {
-            const res = await fetch(`/api/student/reports/details?studentId=${student.id}&termId=${report.termId}&sessionId=${report.sessionId}`);
+            const url = report.isMock 
+                ? `/api/student/reports/details?studentId=${student.id}&termId=${report.termId}&sessionId=${report.sessionId}&mockId=${report.id}`
+                : `/api/student/reports/details?studentId=${student.id}&termId=${report.termId}&sessionId=${report.sessionId}`;
+            const res = await fetch(url);
             const data = await res.json();
             await generateTermlyReportPDF(data);
         } catch (error) {

@@ -12,26 +12,30 @@ export default async function AdminSubmissionsPage() {
     
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
 
-    // Fetch All Pending Submissions
-    const submissions = await prisma.scoreSubmission.findMany({
-        where: { 
-            schoolId: user.schoolId,
-            status: "PENDING" 
-        },
+    // Fetch All Pending Submissions (Termly)
+    const termSubmissions = await prisma.scoreSubmission.findMany({
+        where: { schoolId: user.schoolId, status: "PENDING" },
         include: {
-            subject: true,
-            class: true,
-            classArm: true,
-            teacher: {
-                include: {
-                    user: {
-                        select: { name: true }
-                    }
-                }
-            }
+            subject: true, class: true, classArm: true,
+            teacher: { include: { user: { select: { name: true } } } }
         },
         orderBy: { submittedAt: 'desc' }
     });
+
+    // Fetch Pending Mock Submissions
+    const mockSubmissionsRaw = await (prisma as any).mockSubmission.findMany({
+        where: { schoolId: user.schoolId, status: "PENDING" },
+        include: {
+            subject: true, class: true, classArm: true, mock: true,
+            teacher: { include: { user: { select: { name: true } } } }
+        },
+        orderBy: { submittedAt: 'desc' }
+    });
+
+    const unifiedSubmissions = [
+        ...termSubmissions.map(s => ({ ...s, isMock: false, typeLabel: "Term Results" })),
+        ...mockSubmissionsRaw.map((s: any) => ({ ...s, isMock: true, typeLabel: s.mock.name }))
+    ].sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime());
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
@@ -48,7 +52,7 @@ export default async function AdminSubmissionsPage() {
                     <ShieldAlert className="h-6 w-6" />
                 </div>
                 <div>
-                    <h3 className="font-bold text-slate-900 uppercase text-sm tracking-tight">{submissions.length} Pending Actions</h3>
+                    <h3 className="font-bold text-slate-900 uppercase text-sm tracking-tight">{unifiedSubmissions.length} Pending Actions</h3>
                     <p className="text-slate-500 text-xs font-medium italic">Final approval is required before results can be exported to broadsheets.</p>
                 </div>
                 <div className="ml-auto">
@@ -58,7 +62,7 @@ export default async function AdminSubmissionsPage() {
                 </div>
             </div>
 
-            <SubmissionList submissions={submissions} />
+            <SubmissionList submissions={unifiedSubmissions} />
         </div>
     );
 }

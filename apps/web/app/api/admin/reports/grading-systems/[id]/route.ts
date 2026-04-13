@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma as db } from "@/lib/db";
@@ -9,21 +9,22 @@ async function getOwnedSystem(id: string, schoolId: string) {
 }
 
 /** PUT /api/admin/reports/grading-systems/[id]  — full update (name + rules) */
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const session = await getServerSession(authOptions);
     if (!session?.user) return new NextResponse("Unauthorized", { status: 401 });
     const schoolId = (session.user as any).schoolId;
+    const { id } = await params;
 
-    const system = await getOwnedSystem(params.id, schoolId);
+    const system = await getOwnedSystem(id, schoolId);
     if (!system) return new NextResponse("Not Found", { status: 404 });
 
     const { name, rules } = await req.json();
 
     // Atomic: delete old rules then recreate
-    await db.gradingRule.deleteMany({ where: { gradingSystemId: params.id } });
+    await db.gradeRule.deleteMany({ where: { gradingSystemId: id } });
 
     const updated = await db.gradingSystem.update({
-        where: { id: params.id },
+        where: { id },
         data: {
             name,
             rules: {
@@ -42,18 +43,19 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 }
 
 /** PATCH /api/admin/reports/grading-systems/[id]  — set as default */
-export async function PATCH(_req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const session = await getServerSession(authOptions);
     if (!session?.user) return new NextResponse("Unauthorized", { status: 401 });
     const schoolId = (session.user as any).schoolId;
+    const { id } = await params;
 
-    const system = await getOwnedSystem(params.id, schoolId);
+    const system = await getOwnedSystem(id, schoolId);
     if (!system) return new NextResponse("Not Found", { status: 404 });
 
     // Unset all then set this one
     await db.gradingSystem.updateMany({ where: { schoolId }, data: { isDefault: false } });
     const updated = await db.gradingSystem.update({
-        where: { id: params.id },
+        where: { id },
         data: { isDefault: true },
         include: { rules: { orderBy: { minScore: "desc" } } },
     });
@@ -62,14 +64,15 @@ export async function PATCH(_req: Request, { params }: { params: { id: string } 
 }
 
 /** DELETE /api/admin/reports/grading-systems/[id] */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const session = await getServerSession(authOptions);
     if (!session?.user) return new NextResponse("Unauthorized", { status: 401 });
     const schoolId = (session.user as any).schoolId;
+    const { id } = await params;
 
-    const system = await getOwnedSystem(params.id, schoolId);
+    const system = await getOwnedSystem(id, schoolId);
     if (!system) return new NextResponse("Not Found", { status: 404 });
 
-    await db.gradingSystem.delete({ where: { id: params.id } });
+    await db.gradingSystem.delete({ where: { id } });
     return NextResponse.json({ success: true });
 }

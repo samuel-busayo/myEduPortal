@@ -2,18 +2,25 @@
 
 import { useTransition } from "react";
 import { approveSubmission } from "@/app/actions/scores";
+import { approveMockSubmission } from "@/app/actions/mock-scores";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CheckCircle2, Clock, User, BookOpen, AlertCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, Clock, User, BookOpen, AlertCircle, Loader2, FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export function SubmissionList({ submissions }: { submissions: any[] }) {
     const [isPending, startTransition] = useTransition();
 
-    const handleApprove = async (id: string) => {
+    const handleApprove = async (sub: any) => {
         startTransition(async () => {
-            const result = await approveSubmission(id);
+            let result;
+            if (sub.isMock) {
+                result = await approveMockSubmission(sub.id);
+            } else {
+                result = await approveSubmission(sub.id);
+            }
+
             if (result.success) {
                 toast.success("Submission approved successfully!");
             } else {
@@ -39,15 +46,26 @@ export function SubmissionList({ submissions }: { submissions: any[] }) {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {submissions.map((sub: any) => (
-                <Card key={sub.id} className="overflow-hidden border-slate-100 hover:border-emerald-500 transition-all group shadow-sm hover:shadow-md bg-white rounded-xl">
+                <Card key={sub.id} className={cn(
+                    "overflow-hidden transition-all group shadow-sm hover:shadow-md bg-white rounded-xl border",
+                    sub.isMock ? "border-indigo-100 hover:border-indigo-400" : "border-slate-100 hover:border-emerald-500"
+                )}>
                     <div className="p-5 space-y-4">
                         <div className="flex items-start justify-between">
                             <div className="p-2.5 bg-amber-50 text-amber-600 rounded-lg">
                                 <Clock className="h-5 w-5 animate-pulse" />
                             </div>
-                            <span className="text-[9px] font-black uppercase text-amber-600 bg-amber-50 px-2 py-1 rounded-md">
-                                Pending Review
-                            </span>
+                            <div className="flex flex-col items-end">
+                                <span className="text-[9px] font-black uppercase text-amber-600 bg-amber-50 px-2 py-1 rounded-md mb-1">
+                                    Pending Review
+                                </span>
+                                <span className={cn(
+                                    "text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded flex items-center gap-1",
+                                    sub.isMock ? "bg-indigo-50 text-indigo-600" : "bg-slate-100 text-slate-500"
+                                )}>
+                                    {sub.isMock && <FlaskConical className="h-2.5 w-2.5" />} {sub.typeLabel}
+                                </span>
+                            </div>
                         </div>
 
                         <div>
@@ -67,18 +85,23 @@ export function SubmissionList({ submissions }: { submissions: any[] }) {
                             <div className="text-[10px]">
                                 <p className="text-slate-400 font-bold uppercase tracking-tighter leading-none">Submitted By</p>
                                 <p className="text-slate-900 font-black mt-0.5 uppercase truncate max-w-[120px]">
-                                    {sub.teacher.userId} {/* Fallback, should use name if available */}
+                                    {sub.teacher?.user?.name || sub.teacher?.userId || "Unknown"}
                                 </p>
                             </div>
                         </div>
 
                         <Button 
-                            onClick={() => handleApprove(sub.id)}
+                            onClick={() => handleApprove(sub)}
                             disabled={isPending}
-                            className="w-full bg-slate-900 hover:bg-emerald-600 text-white rounded-lg h-9 font-bold transition-all uppercase tracking-widest text-[10px]"
+                            className={cn(
+                                "w-full text-white rounded-lg h-9 font-bold transition-all uppercase tracking-widest text-[10px]",
+                                sub.isMock 
+                                    ? "bg-indigo-600 hover:bg-indigo-700" 
+                                    : "bg-slate-900 hover:bg-emerald-600"
+                            )}
                         >
                             {isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
-                            Approve Results
+                            Approve {sub.isMock ? "Mock" : "Term"} Results
                         </Button>
                     </div>
                 </Card>

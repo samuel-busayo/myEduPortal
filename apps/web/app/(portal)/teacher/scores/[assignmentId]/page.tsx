@@ -3,7 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ScoreEntryTable } from "./score-table";
-import { BookOpen, GraduationCap } from "lucide-react";
+import { BookOpen } from "lucide-react";
 
 export default async function ScoreEntryPage({ 
     params 
@@ -51,7 +51,13 @@ export default async function ScoreEntryPage({
         );
     }
 
-    // 3. Fetch Students for this Class/Arm
+    // 3. Fetch active Mocks for this term
+    const activeMocks = await (prisma as any).mockExam.findMany({
+        where: { termId: activeTerm.id, schoolId: user.schoolId, isActive: true },
+        orderBy: { name: "asc" }
+    });
+
+    // 4. Fetch Students for this Class/Arm
     const students = await (prisma as any).studentProfile.findMany({
         where: {
             classId: assignment.classId,
@@ -66,12 +72,18 @@ export default async function ScoreEntryPage({
                     sessionId: activeSession.id,
                     termId: activeTerm.id
                 }
+            },
+            mockScores: {
+                where: {
+                    subjectId: assignment.subjectId,
+                    mock: { termId: activeTerm.id }
+                }
             }
         },
         orderBy: { lastName: 'asc' }
     });
 
-    // 4. Fetch Submission Status
+    // 5. Fetch term submission status
     const submission = await (prisma as any).scoreSubmission.findUnique({
         where: {
             subjectId_classId_classArmId_termId_sessionId_schoolId: {
@@ -85,6 +97,19 @@ export default async function ScoreEntryPage({
         }
     });
 
+    // 6. Fetch mock submission statuses
+    const mockSubmissions = activeMocks.length > 0
+        ? await (prisma as any).mockSubmission.findMany({
+            where: {
+                subjectId: assignment.subjectId,
+                classId: assignment.classId,
+                classArmId: assignment.classArmId || null,
+                mockId: { in: activeMocks.map((m: any) => m.id) },
+                schoolId: user.schoolId
+            }
+        })
+        : [];
+
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-20">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
@@ -95,9 +120,6 @@ export default async function ScoreEntryPage({
                     <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
                         {assignment.subject.name} <span className="text-slate-400 font-medium">— Results</span>
                     </h1>
-                    <p className="text-slate-400 font-medium mt-0.5 italic text-[13px]">
-                        Recording for <span className="text-slate-900 font-bold">{activeTerm.name}</span> term.
-                    </p>
                 </div>
                 <div className="flex items-center gap-3 bg-white p-2.5 rounded-xl shadow-sm border border-slate-100">
                     <div className="h-9 w-9 bg-indigo-50 rounded-lg flex items-center justify-center text-indigo-600 font-bold text-sm">
@@ -110,7 +132,6 @@ export default async function ScoreEntryPage({
                 </div>
             </div>
 
-            {/* Performance Oriented Score Table */}
             <ScoreEntryTable 
                 initialStudents={students}
                 subjectId={assignment.subjectId}
@@ -118,9 +139,12 @@ export default async function ScoreEntryPage({
                 classArmId={assignment.classArmId}
                 sessionId={activeSession.id}
                 termId={activeTerm.id}
+                termName={activeTerm.name}
                 teacherId={assignment.teacher.id}
                 schoolId={user.schoolId}
                 initialStatus={submission?.status || "DRAFT"}
+                activeMocks={activeMocks}
+                mockSubmissions={mockSubmissions}
             />
         </div>
     );

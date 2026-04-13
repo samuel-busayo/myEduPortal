@@ -313,6 +313,44 @@ exports.Prisma.StudentReportStatusScalarFieldEnum = {
   principalComment: 'principalComment'
 };
 
+exports.Prisma.MockExamScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  termId: 'termId',
+  sessionId: 'sessionId',
+  schoolId: 'schoolId',
+  isActive: 'isActive',
+  gradingSystemId: 'gradingSystemId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.MockScoreScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  subjectId: 'subjectId',
+  mockId: 'mockId',
+  examScore: 'examScore',
+  totalScore: 'totalScore',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.MockSubmissionScalarFieldEnum = {
+  id: 'id',
+  mockId: 'mockId',
+  subjectId: 'subjectId',
+  classId: 'classId',
+  classArmId: 'classArmId',
+  teacherId: 'teacherId',
+  schoolId: 'schoolId',
+  status: 'status',
+  submittedAt: 'submittedAt',
+  updatedAt: 'updatedAt',
+  sessionId: 'sessionId',
+  termId: 'termId'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -359,7 +397,10 @@ exports.Prisma.ModelName = {
   GradeRule: 'GradeRule',
   ReportSettings: 'ReportSettings',
   TermlyReportSubmission: 'TermlyReportSubmission',
-  StudentReportStatus: 'StudentReportStatus'
+  StudentReportStatus: 'StudentReportStatus',
+  MockExam: 'MockExam',
+  MockScore: 'MockScore',
+  MockSubmission: 'MockSubmission'
 };
 
 /**

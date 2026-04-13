@@ -392,3 +392,75 @@ export async function syncSubjectGroup(oldName: string, newName: string, subject
         return { error: e.message };
     }
 }
+
+// --- MOCK EXAMS ---
+
+const MOCK_NAMES = ["Mock 1", "Mock 2", "Mock 3", "Mock 4"];
+
+export async function createMock(termId: string, sessionId: string) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+
+        // Count existing mocks for this term
+        const existingMocks = await (db as any).mockExam.findMany({
+            where: { termId, schoolId },
+            orderBy: { name: "asc" }
+        });
+
+        if (existingMocks.length >= 4) {
+            return { error: "Maximum of 4 Mocks per term has been reached." };
+        }
+
+        // Pick the next available name
+        const usedNames = existingMocks.map((m: any) => m.name);
+        const nextName = MOCK_NAMES.find(n => !usedNames.includes(n));
+        if (!nextName) return { error: "No available mock names." };
+
+        const mock = await (db as any).mockExam.create({
+            data: { name: nextName, termId, sessionId, schoolId, isActive: false }
+        });
+
+        revalidatePath("/admin/academics");
+        return { success: true, mock };
+    } catch (e: any) {
+        return { error: e.message };
+    }
+}
+
+export async function toggleMockStatus(id: string, isActive: boolean) {
+    try {
+        await authenticateAdmin();
+        // Mocks are independent — multiple can be active at once
+        await (db as any).mockExam.update({ where: { id }, data: { isActive } });
+        revalidatePath("/admin/academics");
+        return { success: true };
+    } catch (e: any) {
+        return { error: e.message };
+    }
+}
+
+export async function deleteMock(id: string) {
+    try {
+        await authenticateAdmin();
+        await (db as any).mockExam.delete({ where: { id } });
+        revalidatePath("/admin/academics");
+        return { success: true };
+    } catch (e: any) {
+        return { error: "Cannot delete mock with existing score data." };
+    }
+}
+
+export async function updateMockGradingSystem(id: string, gradingSystemId: string | null) {
+    try {
+        await authenticateAdmin();
+        await (db as any).mockExam.update({
+            where: { id },
+            data: { gradingSystemId: gradingSystemId || null }
+        });
+        revalidatePath("/admin/academics");
+        revalidatePath("/admin/reports");
+        return { success: true };
+    } catch (e: any) {
+        return { error: e.message };
+    }
+}

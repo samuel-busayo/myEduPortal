@@ -70,16 +70,16 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     classId: data.classId,
-                    classArmId: data.classArmId,
-                    status: "SUBMITTED"
+                    classArmId: data.classArmId
                 })
             });
 
             if (res.ok) {
-                toast.success("Batch reports submitted for approval!");
+                toast.success("Class reports submitted for approval!");
                 fetchSummary();
             } else {
-                toast.error("Failed to submit batch");
+                const err = await res.json();
+                toast.error(err?.error || "Failed to submit batch");
             }
         } catch (error) {
             toast.error("Something went wrong");
@@ -235,10 +235,10 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
                                     <TableCell className="text-center">
                                         <Badge className={`rounded-lg px-3 py-1 font-black text-[10px] uppercase tracking-[0.1em] ${
                                             row.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' :
-                                            row.status === 'SUBMITTED' ? 'bg-indigo-100 text-indigo-700' :
+                                            row.status === 'PENDING' ? 'bg-indigo-100 text-indigo-700' :
                                             'bg-slate-100 text-slate-400 border border-slate-200'
                                         }`}>
-                                            {row.status}
+                                            {row.status === 'NOT_SUBMITTED' ? 'Not Submitted' : row.status}
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right px-8">

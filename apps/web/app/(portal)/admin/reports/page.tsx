@@ -39,7 +39,12 @@ export default async function ReportsManagementPage() {
         }),
         db.academicSession.findFirst({
             where: { schoolId, isActive: true },
-            include: { terms: { where: { isActive: true } } }
+            include: { 
+                terms: { 
+                    where: { isActive: true },
+                    include: { mockExams: { orderBy: { name: 'asc' } } }
+                } 
+            }
         }),
         db.gradingSystem.findMany({
             where: { schoolId },

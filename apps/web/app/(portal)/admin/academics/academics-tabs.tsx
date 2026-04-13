@@ -8,9 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Calendar, Layers, BookOpen, Plus, Trash2, CheckCircle, XCircle, Search } from "lucide-react";
+import { Calendar, Layers, BookOpen, Plus, Trash2, CheckCircle, XCircle, Search, FlaskConical } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { createSession, toggleSessionStatus, deleteSession, updateSession, createTerm, toggleTermStatus, deleteTerm } from "@/app/actions/admin-academics";
+import { createSession, toggleSessionStatus, deleteSession, updateSession, createTerm, toggleTermStatus, deleteTerm, createMock, toggleMockStatus, deleteMock } from "@/app/actions/admin-academics";
 import { createClass, toggleClassStatus, updateClass, createClassArm, updateClassArm, createSubject, createSubjects, toggleSubjectStatus, updateSubject, deleteClass, deleteClassArm, deleteSubject, deleteSubjectGroup, toggleSubjectGroupStatus, syncSubjectGroup } from "@/app/actions/admin-academics";
 
 function ConfirmDeleteDialog({ open, onOpenChange, onConfirm, title, description }: any) {
@@ -41,7 +41,7 @@ function ConfirmDeleteDialog({ open, onOpenChange, onConfirm, title, description
 }
 
 
-export function AcademicsTabs({ sessions, classes, subjects }: any) {
+export function AcademicsTabs({ sessions, classes, subjects, gradingSystems }: any) {
     const [activeTab, setActiveTab] = useState('sessions');
 
     return (
@@ -73,7 +73,7 @@ export function AcademicsTabs({ sessions, classes, subjects }: any) {
             </div>
 
             <div className="animate-in fade-in slide-in-from-top-2 duration-500">
-                {activeTab === 'sessions' && <SessionsTab sessions={sessions} />}
+                {activeTab === 'sessions' && <SessionsTab sessions={sessions} gradingSystems={gradingSystems} />}
                 {activeTab === 'classes' && <ClassesTab classes={classes} />}
                 {activeTab === 'subjects' && <SubjectsTab subjects={subjects} classes={classes} />}
             </div>
@@ -81,7 +81,7 @@ export function AcademicsTabs({ sessions, classes, subjects }: any) {
     );
 }
 
-function SessionsTab({ sessions }: any) {
+function SessionsTab({ sessions, gradingSystems }: any) {
     const [open, setOpen] = useState(false);
     const [name, setName] = useState("");
     const [startDate, setStartDate] = useState("");
@@ -185,7 +185,7 @@ function SessionsTab({ sessions }: any) {
                                     <TableCell colSpan={4} className="h-32 text-center text-slate-500 italic font-medium">No sessions found. Click &quot;New Session&quot; to get started.</TableCell>
                                 </TableRow>
                             ) : sessions.map((session: any) => (
-                                <SessionRow key={session.id} session={session} />
+                                <SessionRow key={session.id} session={session} gradingSystems={gradingSystems} />
                             ))}
                         </TableBody>
                     </Table>
@@ -194,6 +194,97 @@ function SessionsTab({ sessions }: any) {
         </div>
     );
 }
+
+// ─── Mock Manager ────────────────────────────────────────────────────────────
+function MockManager({ term, sessionId, gradingSystems }: { term: any; sessionId: string; gradingSystems: any[] }) {
+    const [loading, setLoading] = useState(false);
+
+    const handleAddMock = async () => {
+        setLoading(true);
+        const res = await createMock(term.id, sessionId);
+        if (res?.error) alert(res.error);
+        setLoading(false);
+    };
+
+    const mocks: any[] = term.mockExams || [];
+    const canAdd = mocks.length < 4;
+
+    return (
+        <div className="mt-2 space-y-1.5">
+            <div className="flex items-center justify-between">
+                <p className="text-[8px] font-black uppercase tracking-[0.15em] text-slate-400 flex items-center gap-1">
+                    <FlaskConical className="h-2.5 w-2.5" /> Mock Exams
+                </p>
+                {canAdd && (
+                    <button
+                        onClick={handleAddMock}
+                        disabled={loading}
+                        className="flex items-center gap-0.5 text-[8px] font-black uppercase tracking-widest text-indigo-600 hover:text-indigo-700 disabled:opacity-40"
+                    >
+                        {loading ? "..." : <><Plus className="h-2.5 w-2.5" />Add</>}
+                    </button>
+                )}
+            </div>
+
+            {mocks.length === 0 && (
+                <p className="text-[8px] text-slate-300 italic">No mocks yet</p>
+            )}
+
+            {mocks.map((mock: any) => (
+                <MockBadge key={mock.id} mock={mock} />
+            ))}
+        </div>
+    );
+}
+
+function MockBadge({ mock }: { mock: any }) {
+    const [deleteOpen, setDeleteOpen] = useState(false);
+
+    return (
+        <div className="bg-white border border-slate-100 rounded-xl px-2 py-1.5 shadow-sm">
+            <div className="flex items-center justify-between gap-1">
+                <div className="flex items-center gap-1.5">
+                    <div className={cn(
+                        "h-1.5 w-1.5 rounded-full",
+                        mock.isActive ? "bg-indigo-500 animate-pulse" : "bg-slate-200"
+                    )} />
+                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-700">{mock.name}</span>
+                    {mock.isActive && (
+                        <span className="text-[7px] font-black bg-indigo-100 text-indigo-600 px-1 rounded uppercase tracking-widest">Active</span>
+                    )}
+                </div>
+                <div className="flex items-center gap-1">
+                    <button
+                        onClick={() => toggleMockStatus(mock.id, !mock.isActive)}
+                        className={cn(
+                            "text-[7px] font-black uppercase px-1.5 py-0.5 rounded-md transition-all",
+                            mock.isActive
+                                ? "bg-slate-100 text-slate-500 hover:bg-rose-50 hover:text-rose-500"
+                                : "bg-indigo-50 text-indigo-600 hover:bg-indigo-100"
+                        )}
+                    >
+                        {mock.isActive ? "Deactivate" : "Activate"}
+                    </button>
+                    <button
+                        onClick={() => setDeleteOpen(true)}
+                        className="h-4 w-4 rounded flex items-center justify-center text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all"
+                    >
+                        <Trash2 className="h-2.5 w-2.5" />
+                    </button>
+                </div>
+            </div>
+
+            <ConfirmDeleteDialog
+                open={deleteOpen}
+                onOpenChange={setDeleteOpen}
+                onConfirm={() => deleteMock(mock.id)}
+                title="Delete Mock Exam"
+                description={`Delete "${mock.name}"? All scores recorded for this mock will be permanently removed.`}
+            />
+        </div>
+    );
+}
+// ─────────────────────────────────────────────────────────────────────────────
 
 function TermBadge({ term }: { term: any }) {
     const [deleteOpen, setDeleteOpen] = useState(false);
@@ -230,7 +321,7 @@ function TermBadge({ term }: { term: any }) {
     );
 }
 
-function SessionRow({ session }: { session: any }) {
+function SessionRow({ session, gradingSystems }: { session: any; gradingSystems: any[] }) {
     const [openEdit, setOpenEdit] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [editName, setEditName] = useState(session.name);
@@ -273,7 +364,10 @@ function SessionRow({ session }: { session: any }) {
             <TableCell className="text-center px-4 py-3">
                 <div className="flex flex-col items-center gap-1.5">
                     {session.terms.map((t: any) => (
-                        <TermBadge key={t.id} term={t} />
+                        <div key={t.id} className="w-full space-y-1">
+                            <TermBadge term={t} />
+                            <MockManager term={t} sessionId={session.id} gradingSystems={gradingSystems} />
+                        </div>
                     ))}
                     {session.terms.length === 0 && <span className="text-xs text-slate-400 italic">No terms mapped</span>}
                 </div>

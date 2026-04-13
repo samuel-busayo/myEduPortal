@@ -103,6 +103,21 @@ export type TermlyReportSubmission = $Result.DefaultSelection<Prisma.$TermlyRepo
  * 
  */
 export type StudentReportStatus = $Result.DefaultSelection<Prisma.$StudentReportStatusPayload>
+/**
+ * Model MockExam
+ * 
+ */
+export type MockExam = $Result.DefaultSelection<Prisma.$MockExamPayload>
+/**
+ * Model MockScore
+ * 
+ */
+export type MockScore = $Result.DefaultSelection<Prisma.$MockScorePayload>
+/**
+ * Model MockSubmission
+ * 
+ */
+export type MockSubmission = $Result.DefaultSelection<Prisma.$MockSubmissionPayload>
 
 /**
  * Enums
@@ -447,6 +462,36 @@ export class PrismaClient<
     * ```
     */
   get studentReportStatus(): Prisma.StudentReportStatusDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.mockExam`: Exposes CRUD operations for the **MockExam** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more MockExams
+    * const mockExams = await prisma.mockExam.findMany()
+    * ```
+    */
+  get mockExam(): Prisma.MockExamDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.mockScore`: Exposes CRUD operations for the **MockScore** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more MockScores
+    * const mockScores = await prisma.mockScore.findMany()
+    * ```
+    */
+  get mockScore(): Prisma.MockScoreDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.mockSubmission`: Exposes CRUD operations for the **MockSubmission** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more MockSubmissions
+    * const mockSubmissions = await prisma.mockSubmission.findMany()
+    * ```
+    */
+  get mockSubmission(): Prisma.MockSubmissionDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -905,7 +950,10 @@ export namespace Prisma {
     GradeRule: 'GradeRule',
     ReportSettings: 'ReportSettings',
     TermlyReportSubmission: 'TermlyReportSubmission',
-    StudentReportStatus: 'StudentReportStatus'
+    StudentReportStatus: 'StudentReportStatus',
+    MockExam: 'MockExam',
+    MockScore: 'MockScore',
+    MockSubmission: 'MockSubmission'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -924,7 +972,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "school" | "user" | "teacherProfile" | "teacherSubject" | "classTeacher" | "studentProfile" | "academicSession" | "academicTerm" | "class" | "classArm" | "subject" | "score" | "scoreSubmission" | "gradingSystem" | "gradeRule" | "reportSettings" | "termlyReportSubmission" | "studentReportStatus"
+      modelProps: "school" | "user" | "teacherProfile" | "teacherSubject" | "classTeacher" | "studentProfile" | "academicSession" | "academicTerm" | "class" | "classArm" | "subject" | "score" | "scoreSubmission" | "gradingSystem" | "gradeRule" | "reportSettings" | "termlyReportSubmission" | "studentReportStatus" | "mockExam" | "mockScore" | "mockSubmission"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -2260,6 +2308,228 @@ export namespace Prisma {
           }
         }
       }
+      MockExam: {
+        payload: Prisma.$MockExamPayload<ExtArgs>
+        fields: Prisma.MockExamFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.MockExamFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockExamPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.MockExamFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockExamPayload>
+          }
+          findFirst: {
+            args: Prisma.MockExamFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockExamPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.MockExamFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockExamPayload>
+          }
+          findMany: {
+            args: Prisma.MockExamFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockExamPayload>[]
+          }
+          create: {
+            args: Prisma.MockExamCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockExamPayload>
+          }
+          createMany: {
+            args: Prisma.MockExamCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.MockExamCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockExamPayload>[]
+          }
+          delete: {
+            args: Prisma.MockExamDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockExamPayload>
+          }
+          update: {
+            args: Prisma.MockExamUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockExamPayload>
+          }
+          deleteMany: {
+            args: Prisma.MockExamDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.MockExamUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.MockExamUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockExamPayload>[]
+          }
+          upsert: {
+            args: Prisma.MockExamUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockExamPayload>
+          }
+          aggregate: {
+            args: Prisma.MockExamAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateMockExam>
+          }
+          groupBy: {
+            args: Prisma.MockExamGroupByArgs<ExtArgs>
+            result: $Utils.Optional<MockExamGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.MockExamCountArgs<ExtArgs>
+            result: $Utils.Optional<MockExamCountAggregateOutputType> | number
+          }
+        }
+      }
+      MockScore: {
+        payload: Prisma.$MockScorePayload<ExtArgs>
+        fields: Prisma.MockScoreFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.MockScoreFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockScorePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.MockScoreFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockScorePayload>
+          }
+          findFirst: {
+            args: Prisma.MockScoreFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockScorePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.MockScoreFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockScorePayload>
+          }
+          findMany: {
+            args: Prisma.MockScoreFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockScorePayload>[]
+          }
+          create: {
+            args: Prisma.MockScoreCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockScorePayload>
+          }
+          createMany: {
+            args: Prisma.MockScoreCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.MockScoreCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockScorePayload>[]
+          }
+          delete: {
+            args: Prisma.MockScoreDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockScorePayload>
+          }
+          update: {
+            args: Prisma.MockScoreUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockScorePayload>
+          }
+          deleteMany: {
+            args: Prisma.MockScoreDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.MockScoreUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.MockScoreUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockScorePayload>[]
+          }
+          upsert: {
+            args: Prisma.MockScoreUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockScorePayload>
+          }
+          aggregate: {
+            args: Prisma.MockScoreAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateMockScore>
+          }
+          groupBy: {
+            args: Prisma.MockScoreGroupByArgs<ExtArgs>
+            result: $Utils.Optional<MockScoreGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.MockScoreCountArgs<ExtArgs>
+            result: $Utils.Optional<MockScoreCountAggregateOutputType> | number
+          }
+        }
+      }
+      MockSubmission: {
+        payload: Prisma.$MockSubmissionPayload<ExtArgs>
+        fields: Prisma.MockSubmissionFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.MockSubmissionFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockSubmissionPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.MockSubmissionFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockSubmissionPayload>
+          }
+          findFirst: {
+            args: Prisma.MockSubmissionFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockSubmissionPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.MockSubmissionFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockSubmissionPayload>
+          }
+          findMany: {
+            args: Prisma.MockSubmissionFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockSubmissionPayload>[]
+          }
+          create: {
+            args: Prisma.MockSubmissionCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockSubmissionPayload>
+          }
+          createMany: {
+            args: Prisma.MockSubmissionCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.MockSubmissionCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockSubmissionPayload>[]
+          }
+          delete: {
+            args: Prisma.MockSubmissionDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockSubmissionPayload>
+          }
+          update: {
+            args: Prisma.MockSubmissionUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockSubmissionPayload>
+          }
+          deleteMany: {
+            args: Prisma.MockSubmissionDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.MockSubmissionUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.MockSubmissionUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockSubmissionPayload>[]
+          }
+          upsert: {
+            args: Prisma.MockSubmissionUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MockSubmissionPayload>
+          }
+          aggregate: {
+            args: Prisma.MockSubmissionAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateMockSubmission>
+          }
+          groupBy: {
+            args: Prisma.MockSubmissionGroupByArgs<ExtArgs>
+            result: $Utils.Optional<MockSubmissionGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.MockSubmissionCountArgs<ExtArgs>
+            result: $Utils.Optional<MockSubmissionCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -2374,6 +2644,9 @@ export namespace Prisma {
     reportSettings?: ReportSettingsOmit
     termlyReportSubmission?: TermlyReportSubmissionOmit
     studentReportStatus?: StudentReportStatusOmit
+    mockExam?: MockExamOmit
+    mockScore?: MockScoreOmit
+    mockSubmission?: MockSubmissionOmit
   }
 
   /* Types for Logging */
@@ -2462,6 +2735,8 @@ export namespace Prisma {
     scoreSubmissions: number
     gradingSystems: number
     termlyReportSubmissions: number
+    mockExams: number
+    mockSubmissions: number
   }
 
   export type SchoolCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2473,6 +2748,8 @@ export namespace Prisma {
     scoreSubmissions?: boolean | SchoolCountOutputTypeCountScoreSubmissionsArgs
     gradingSystems?: boolean | SchoolCountOutputTypeCountGradingSystemsArgs
     termlyReportSubmissions?: boolean | SchoolCountOutputTypeCountTermlyReportSubmissionsArgs
+    mockExams?: boolean | SchoolCountOutputTypeCountMockExamsArgs
+    mockSubmissions?: boolean | SchoolCountOutputTypeCountMockSubmissionsArgs
   }
 
   // Custom InputTypes
@@ -2542,6 +2819,20 @@ export namespace Prisma {
     where?: TermlyReportSubmissionWhereInput
   }
 
+  /**
+   * SchoolCountOutputType without action
+   */
+  export type SchoolCountOutputTypeCountMockExamsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockExamWhereInput
+  }
+
+  /**
+   * SchoolCountOutputType without action
+   */
+  export type SchoolCountOutputTypeCountMockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockSubmissionWhereInput
+  }
+
 
   /**
    * Count Type TeacherProfileCountOutputType
@@ -2551,12 +2842,14 @@ export namespace Prisma {
     subjectAssignments: number
     classTeacherRoles: number
     scoreSubmissions: number
+    mockSubmissions: number
   }
 
   export type TeacherProfileCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     subjectAssignments?: boolean | TeacherProfileCountOutputTypeCountSubjectAssignmentsArgs
     classTeacherRoles?: boolean | TeacherProfileCountOutputTypeCountClassTeacherRolesArgs
     scoreSubmissions?: boolean | TeacherProfileCountOutputTypeCountScoreSubmissionsArgs
+    mockSubmissions?: boolean | TeacherProfileCountOutputTypeCountMockSubmissionsArgs
   }
 
   // Custom InputTypes
@@ -2591,6 +2884,13 @@ export namespace Prisma {
     where?: ScoreSubmissionWhereInput
   }
 
+  /**
+   * TeacherProfileCountOutputType without action
+   */
+  export type TeacherProfileCountOutputTypeCountMockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockSubmissionWhereInput
+  }
+
 
   /**
    * Count Type StudentProfileCountOutputType
@@ -2598,11 +2898,13 @@ export namespace Prisma {
 
   export type StudentProfileCountOutputType = {
     scores: number
+    mockScores: number
     reportStatuses: number
   }
 
   export type StudentProfileCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     scores?: boolean | StudentProfileCountOutputTypeCountScoresArgs
+    mockScores?: boolean | StudentProfileCountOutputTypeCountMockScoresArgs
     reportStatuses?: boolean | StudentProfileCountOutputTypeCountReportStatusesArgs
   }
 
@@ -2627,6 +2929,13 @@ export namespace Prisma {
   /**
    * StudentProfileCountOutputType without action
    */
+  export type StudentProfileCountOutputTypeCountMockScoresArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockScoreWhereInput
+  }
+
+  /**
+   * StudentProfileCountOutputType without action
+   */
   export type StudentProfileCountOutputTypeCountReportStatusesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: StudentReportStatusWhereInput
   }
@@ -2642,6 +2951,8 @@ export namespace Prisma {
     scoreSubmissions: number
     termlyReportSubmissions: number
     studentReportStatuses: number
+    mockExams: number
+    mockSubmissions: number
   }
 
   export type AcademicSessionCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2650,6 +2961,8 @@ export namespace Prisma {
     scoreSubmissions?: boolean | AcademicSessionCountOutputTypeCountScoreSubmissionsArgs
     termlyReportSubmissions?: boolean | AcademicSessionCountOutputTypeCountTermlyReportSubmissionsArgs
     studentReportStatuses?: boolean | AcademicSessionCountOutputTypeCountStudentReportStatusesArgs
+    mockExams?: boolean | AcademicSessionCountOutputTypeCountMockExamsArgs
+    mockSubmissions?: boolean | AcademicSessionCountOutputTypeCountMockSubmissionsArgs
   }
 
   // Custom InputTypes
@@ -2698,6 +3011,20 @@ export namespace Prisma {
     where?: StudentReportStatusWhereInput
   }
 
+  /**
+   * AcademicSessionCountOutputType without action
+   */
+  export type AcademicSessionCountOutputTypeCountMockExamsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockExamWhereInput
+  }
+
+  /**
+   * AcademicSessionCountOutputType without action
+   */
+  export type AcademicSessionCountOutputTypeCountMockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockSubmissionWhereInput
+  }
+
 
   /**
    * Count Type AcademicTermCountOutputType
@@ -2708,6 +3035,8 @@ export namespace Prisma {
     scoreSubmissions: number
     termlyReportSubmissions: number
     studentReportStatuses: number
+    mockExams: number
+    mockSubmissions: number
   }
 
   export type AcademicTermCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2715,6 +3044,8 @@ export namespace Prisma {
     scoreSubmissions?: boolean | AcademicTermCountOutputTypeCountScoreSubmissionsArgs
     termlyReportSubmissions?: boolean | AcademicTermCountOutputTypeCountTermlyReportSubmissionsArgs
     studentReportStatuses?: boolean | AcademicTermCountOutputTypeCountStudentReportStatusesArgs
+    mockExams?: boolean | AcademicTermCountOutputTypeCountMockExamsArgs
+    mockSubmissions?: boolean | AcademicTermCountOutputTypeCountMockSubmissionsArgs
   }
 
   // Custom InputTypes
@@ -2756,6 +3087,20 @@ export namespace Prisma {
     where?: StudentReportStatusWhereInput
   }
 
+  /**
+   * AcademicTermCountOutputType without action
+   */
+  export type AcademicTermCountOutputTypeCountMockExamsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockExamWhereInput
+  }
+
+  /**
+   * AcademicTermCountOutputType without action
+   */
+  export type AcademicTermCountOutputTypeCountMockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockSubmissionWhereInput
+  }
+
 
   /**
    * Count Type ClassCountOutputType
@@ -2769,6 +3114,7 @@ export namespace Prisma {
     classTeachers: number
     scoreSubmissions: number
     termlyReportSubmissions: number
+    mockSubmissions: number
   }
 
   export type ClassCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2779,6 +3125,7 @@ export namespace Prisma {
     classTeachers?: boolean | ClassCountOutputTypeCountClassTeachersArgs
     scoreSubmissions?: boolean | ClassCountOutputTypeCountScoreSubmissionsArgs
     termlyReportSubmissions?: boolean | ClassCountOutputTypeCountTermlyReportSubmissionsArgs
+    mockSubmissions?: boolean | ClassCountOutputTypeCountMockSubmissionsArgs
   }
 
   // Custom InputTypes
@@ -2841,6 +3188,13 @@ export namespace Prisma {
     where?: TermlyReportSubmissionWhereInput
   }
 
+  /**
+   * ClassCountOutputType without action
+   */
+  export type ClassCountOutputTypeCountMockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockSubmissionWhereInput
+  }
+
 
   /**
    * Count Type ClassArmCountOutputType
@@ -2853,6 +3207,7 @@ export namespace Prisma {
     classTeachers: number
     scoreSubmissions: number
     termlyReportSubmissions: number
+    mockSubmissions: number
   }
 
   export type ClassArmCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2862,6 +3217,7 @@ export namespace Prisma {
     classTeachers?: boolean | ClassArmCountOutputTypeCountClassTeachersArgs
     scoreSubmissions?: boolean | ClassArmCountOutputTypeCountScoreSubmissionsArgs
     termlyReportSubmissions?: boolean | ClassArmCountOutputTypeCountTermlyReportSubmissionsArgs
+    mockSubmissions?: boolean | ClassArmCountOutputTypeCountMockSubmissionsArgs
   }
 
   // Custom InputTypes
@@ -2917,6 +3273,13 @@ export namespace Prisma {
     where?: TermlyReportSubmissionWhereInput
   }
 
+  /**
+   * ClassArmCountOutputType without action
+   */
+  export type ClassArmCountOutputTypeCountMockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockSubmissionWhereInput
+  }
+
 
   /**
    * Count Type SubjectCountOutputType
@@ -2924,14 +3287,18 @@ export namespace Prisma {
 
   export type SubjectCountOutputType = {
     scores: number
+    mockScores: number
     teacherAssignments: number
     scoreSubmissions: number
+    mockSubmissions: number
   }
 
   export type SubjectCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     scores?: boolean | SubjectCountOutputTypeCountScoresArgs
+    mockScores?: boolean | SubjectCountOutputTypeCountMockScoresArgs
     teacherAssignments?: boolean | SubjectCountOutputTypeCountTeacherAssignmentsArgs
     scoreSubmissions?: boolean | SubjectCountOutputTypeCountScoreSubmissionsArgs
+    mockSubmissions?: boolean | SubjectCountOutputTypeCountMockSubmissionsArgs
   }
 
   // Custom InputTypes
@@ -2955,6 +3322,13 @@ export namespace Prisma {
   /**
    * SubjectCountOutputType without action
    */
+  export type SubjectCountOutputTypeCountMockScoresArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockScoreWhereInput
+  }
+
+  /**
+   * SubjectCountOutputType without action
+   */
   export type SubjectCountOutputTypeCountTeacherAssignmentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: TeacherSubjectWhereInput
   }
@@ -2966,6 +3340,13 @@ export namespace Prisma {
     where?: ScoreSubmissionWhereInput
   }
 
+  /**
+   * SubjectCountOutputType without action
+   */
+  export type SubjectCountOutputTypeCountMockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockSubmissionWhereInput
+  }
+
 
   /**
    * Count Type GradingSystemCountOutputType
@@ -2974,11 +3355,13 @@ export namespace Prisma {
   export type GradingSystemCountOutputType = {
     rules: number
     reportSettings: number
+    mockExams: number
   }
 
   export type GradingSystemCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     rules?: boolean | GradingSystemCountOutputTypeCountRulesArgs
     reportSettings?: boolean | GradingSystemCountOutputTypeCountReportSettingsArgs
+    mockExams?: boolean | GradingSystemCountOutputTypeCountMockExamsArgs
   }
 
   // Custom InputTypes
@@ -3004,6 +3387,53 @@ export namespace Prisma {
    */
   export type GradingSystemCountOutputTypeCountReportSettingsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: ReportSettingsWhereInput
+  }
+
+  /**
+   * GradingSystemCountOutputType without action
+   */
+  export type GradingSystemCountOutputTypeCountMockExamsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockExamWhereInput
+  }
+
+
+  /**
+   * Count Type MockExamCountOutputType
+   */
+
+  export type MockExamCountOutputType = {
+    scores: number
+    submissions: number
+  }
+
+  export type MockExamCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    scores?: boolean | MockExamCountOutputTypeCountScoresArgs
+    submissions?: boolean | MockExamCountOutputTypeCountSubmissionsArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * MockExamCountOutputType without action
+   */
+  export type MockExamCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExamCountOutputType
+     */
+    select?: MockExamCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * MockExamCountOutputType without action
+   */
+  export type MockExamCountOutputTypeCountScoresArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockScoreWhereInput
+  }
+
+  /**
+   * MockExamCountOutputType without action
+   */
+  export type MockExamCountOutputTypeCountSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockSubmissionWhereInput
   }
 
 
@@ -3192,6 +3622,8 @@ export namespace Prisma {
     gradingSystems?: boolean | School$gradingSystemsArgs<ExtArgs>
     reportSettings?: boolean | School$reportSettingsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | School$termlyReportSubmissionsArgs<ExtArgs>
+    mockExams?: boolean | School$mockExamsArgs<ExtArgs>
+    mockSubmissions?: boolean | School$mockSubmissionsArgs<ExtArgs>
     _count?: boolean | SchoolCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["school"]>
 
@@ -3233,6 +3665,8 @@ export namespace Prisma {
     gradingSystems?: boolean | School$gradingSystemsArgs<ExtArgs>
     reportSettings?: boolean | School$reportSettingsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | School$termlyReportSubmissionsArgs<ExtArgs>
+    mockExams?: boolean | School$mockExamsArgs<ExtArgs>
+    mockSubmissions?: boolean | School$mockSubmissionsArgs<ExtArgs>
     _count?: boolean | SchoolCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type SchoolIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -3250,6 +3684,8 @@ export namespace Prisma {
       gradingSystems: Prisma.$GradingSystemPayload<ExtArgs>[]
       reportSettings: Prisma.$ReportSettingsPayload<ExtArgs> | null
       termlyReportSubmissions: Prisma.$TermlyReportSubmissionPayload<ExtArgs>[]
+      mockExams: Prisma.$MockExamPayload<ExtArgs>[]
+      mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -3661,6 +4097,8 @@ export namespace Prisma {
     gradingSystems<T extends School$gradingSystemsArgs<ExtArgs> = {}>(args?: Subset<T, School$gradingSystemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GradingSystemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     reportSettings<T extends School$reportSettingsArgs<ExtArgs> = {}>(args?: Subset<T, School$reportSettingsArgs<ExtArgs>>): Prisma__ReportSettingsClient<$Result.GetResult<Prisma.$ReportSettingsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     termlyReportSubmissions<T extends School$termlyReportSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, School$termlyReportSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TermlyReportSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockExams<T extends School$mockExamsArgs<ExtArgs> = {}>(args?: Subset<T, School$mockExamsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockSubmissions<T extends School$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, School$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4292,6 +4730,54 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: TermlyReportSubmissionScalarFieldEnum | TermlyReportSubmissionScalarFieldEnum[]
+  }
+
+  /**
+   * School.mockExams
+   */
+  export type School$mockExamsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    where?: MockExamWhereInput
+    orderBy?: MockExamOrderByWithRelationInput | MockExamOrderByWithRelationInput[]
+    cursor?: MockExamWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockExamScalarFieldEnum | MockExamScalarFieldEnum[]
+  }
+
+  /**
+   * School.mockSubmissions
+   */
+  export type School$mockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    where?: MockSubmissionWhereInput
+    orderBy?: MockSubmissionOrderByWithRelationInput | MockSubmissionOrderByWithRelationInput[]
+    cursor?: MockSubmissionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
   }
 
   /**
@@ -5672,6 +6158,7 @@ export namespace Prisma {
     subjectAssignments?: boolean | TeacherProfile$subjectAssignmentsArgs<ExtArgs>
     classTeacherRoles?: boolean | TeacherProfile$classTeacherRolesArgs<ExtArgs>
     scoreSubmissions?: boolean | TeacherProfile$scoreSubmissionsArgs<ExtArgs>
+    mockSubmissions?: boolean | TeacherProfile$mockSubmissionsArgs<ExtArgs>
     _count?: boolean | TeacherProfileCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["teacherProfile"]>
 
@@ -5713,6 +6200,7 @@ export namespace Prisma {
     subjectAssignments?: boolean | TeacherProfile$subjectAssignmentsArgs<ExtArgs>
     classTeacherRoles?: boolean | TeacherProfile$classTeacherRolesArgs<ExtArgs>
     scoreSubmissions?: boolean | TeacherProfile$scoreSubmissionsArgs<ExtArgs>
+    mockSubmissions?: boolean | TeacherProfile$mockSubmissionsArgs<ExtArgs>
     _count?: boolean | TeacherProfileCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type TeacherProfileIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5729,6 +6217,7 @@ export namespace Prisma {
       subjectAssignments: Prisma.$TeacherSubjectPayload<ExtArgs>[]
       classTeacherRoles: Prisma.$ClassTeacherPayload<ExtArgs>[]
       scoreSubmissions: Prisma.$ScoreSubmissionPayload<ExtArgs>[]
+      mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -6136,6 +6625,7 @@ export namespace Prisma {
     subjectAssignments<T extends TeacherProfile$subjectAssignmentsArgs<ExtArgs> = {}>(args?: Subset<T, TeacherProfile$subjectAssignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TeacherSubjectPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     classTeacherRoles<T extends TeacherProfile$classTeacherRolesArgs<ExtArgs> = {}>(args?: Subset<T, TeacherProfile$classTeacherRolesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ClassTeacherPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     scoreSubmissions<T extends TeacherProfile$scoreSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, TeacherProfile$scoreSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ScoreSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockSubmissions<T extends TeacherProfile$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, TeacherProfile$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6637,6 +7127,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: ScoreSubmissionScalarFieldEnum | ScoreSubmissionScalarFieldEnum[]
+  }
+
+  /**
+   * TeacherProfile.mockSubmissions
+   */
+  export type TeacherProfile$mockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    where?: MockSubmissionWhereInput
+    orderBy?: MockSubmissionOrderByWithRelationInput | MockSubmissionOrderByWithRelationInput[]
+    cursor?: MockSubmissionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
   }
 
   /**
@@ -9158,6 +9672,7 @@ export namespace Prisma {
     createdAt?: boolean
     updatedAt?: boolean
     scores?: boolean | StudentProfile$scoresArgs<ExtArgs>
+    mockScores?: boolean | StudentProfile$mockScoresArgs<ExtArgs>
     class?: boolean | ClassDefaultArgs<ExtArgs>
     classArm?: boolean | StudentProfile$classArmArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -9249,6 +9764,7 @@ export namespace Prisma {
   export type StudentProfileOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "admissionNumber" | "status" | "classId" | "firstName" | "lastName" | "middleName" | "gender" | "dateOfBirth" | "classArmId" | "enrollmentDate" | "parentName" | "parentPhone" | "parentEmail" | "parentAddress" | "address" | "passportPhoto" | "schoolId" | "createdAt" | "updatedAt", ExtArgs["result"]["studentProfile"]>
   export type StudentProfileInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     scores?: boolean | StudentProfile$scoresArgs<ExtArgs>
+    mockScores?: boolean | StudentProfile$mockScoresArgs<ExtArgs>
     class?: boolean | ClassDefaultArgs<ExtArgs>
     classArm?: boolean | StudentProfile$classArmArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -9273,6 +9789,7 @@ export namespace Prisma {
     name: "StudentProfile"
     objects: {
       scores: Prisma.$ScorePayload<ExtArgs>[]
+      mockScores: Prisma.$MockScorePayload<ExtArgs>[]
       class: Prisma.$ClassPayload<ExtArgs>
       classArm: Prisma.$ClassArmPayload<ExtArgs> | null
       user: Prisma.$UserPayload<ExtArgs>
@@ -9696,6 +10213,7 @@ export namespace Prisma {
   export interface Prisma__StudentProfileClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     scores<T extends StudentProfile$scoresArgs<ExtArgs> = {}>(args?: Subset<T, StudentProfile$scoresArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ScorePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockScores<T extends StudentProfile$mockScoresArgs<ExtArgs> = {}>(args?: Subset<T, StudentProfile$mockScoresArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     class<T extends ClassDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ClassDefaultArgs<ExtArgs>>): Prisma__ClassClient<$Result.GetResult<Prisma.$ClassPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     classArm<T extends StudentProfile$classArmArgs<ExtArgs> = {}>(args?: Subset<T, StudentProfile$classArmArgs<ExtArgs>>): Prisma__ClassArmClient<$Result.GetResult<Prisma.$ClassArmPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
@@ -10171,6 +10689,30 @@ export namespace Prisma {
   }
 
   /**
+   * StudentProfile.mockScores
+   */
+  export type StudentProfile$mockScoresArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+    where?: MockScoreWhereInput
+    orderBy?: MockScoreOrderByWithRelationInput | MockScoreOrderByWithRelationInput[]
+    cursor?: MockScoreWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockScoreScalarFieldEnum | MockScoreScalarFieldEnum[]
+  }
+
+  /**
    * StudentProfile.classArm
    */
   export type StudentProfile$classArmArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -10426,6 +10968,8 @@ export namespace Prisma {
     scoreSubmissions?: boolean | AcademicSession$scoreSubmissionsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | AcademicSession$termlyReportSubmissionsArgs<ExtArgs>
     studentReportStatuses?: boolean | AcademicSession$studentReportStatusesArgs<ExtArgs>
+    mockExams?: boolean | AcademicSession$mockExamsArgs<ExtArgs>
+    mockSubmissions?: boolean | AcademicSession$mockSubmissionsArgs<ExtArgs>
     _count?: boolean | AcademicSessionCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["academicSession"]>
 
@@ -10472,6 +11016,8 @@ export namespace Prisma {
     scoreSubmissions?: boolean | AcademicSession$scoreSubmissionsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | AcademicSession$termlyReportSubmissionsArgs<ExtArgs>
     studentReportStatuses?: boolean | AcademicSession$studentReportStatusesArgs<ExtArgs>
+    mockExams?: boolean | AcademicSession$mockExamsArgs<ExtArgs>
+    mockSubmissions?: boolean | AcademicSession$mockSubmissionsArgs<ExtArgs>
     _count?: boolean | AcademicSessionCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type AcademicSessionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -10490,6 +11036,8 @@ export namespace Prisma {
       scoreSubmissions: Prisma.$ScoreSubmissionPayload<ExtArgs>[]
       termlyReportSubmissions: Prisma.$TermlyReportSubmissionPayload<ExtArgs>[]
       studentReportStatuses: Prisma.$StudentReportStatusPayload<ExtArgs>[]
+      mockExams: Prisma.$MockExamPayload<ExtArgs>[]
+      mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -10900,6 +11448,8 @@ export namespace Prisma {
     scoreSubmissions<T extends AcademicSession$scoreSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSession$scoreSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ScoreSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     termlyReportSubmissions<T extends AcademicSession$termlyReportSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSession$termlyReportSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TermlyReportSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     studentReportStatuses<T extends AcademicSession$studentReportStatusesArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSession$studentReportStatusesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportStatusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockExams<T extends AcademicSession$mockExamsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSession$mockExamsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockSubmissions<T extends AcademicSession$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSession$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -11453,6 +12003,54 @@ export namespace Prisma {
   }
 
   /**
+   * AcademicSession.mockExams
+   */
+  export type AcademicSession$mockExamsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    where?: MockExamWhereInput
+    orderBy?: MockExamOrderByWithRelationInput | MockExamOrderByWithRelationInput[]
+    cursor?: MockExamWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockExamScalarFieldEnum | MockExamScalarFieldEnum[]
+  }
+
+  /**
+   * AcademicSession.mockSubmissions
+   */
+  export type AcademicSession$mockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    where?: MockSubmissionWhereInput
+    orderBy?: MockSubmissionOrderByWithRelationInput | MockSubmissionOrderByWithRelationInput[]
+    cursor?: MockSubmissionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
+  }
+
+  /**
    * AcademicSession without action
    */
   export type AcademicSessionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -11673,6 +12271,8 @@ export namespace Prisma {
     scoreSubmissions?: boolean | AcademicTerm$scoreSubmissionsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | AcademicTerm$termlyReportSubmissionsArgs<ExtArgs>
     studentReportStatuses?: boolean | AcademicTerm$studentReportStatusesArgs<ExtArgs>
+    mockExams?: boolean | AcademicTerm$mockExamsArgs<ExtArgs>
+    mockSubmissions?: boolean | AcademicTerm$mockSubmissionsArgs<ExtArgs>
     _count?: boolean | AcademicTermCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["academicTerm"]>
 
@@ -11724,6 +12324,8 @@ export namespace Prisma {
     scoreSubmissions?: boolean | AcademicTerm$scoreSubmissionsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | AcademicTerm$termlyReportSubmissionsArgs<ExtArgs>
     studentReportStatuses?: boolean | AcademicTerm$studentReportStatusesArgs<ExtArgs>
+    mockExams?: boolean | AcademicTerm$mockExamsArgs<ExtArgs>
+    mockSubmissions?: boolean | AcademicTerm$mockSubmissionsArgs<ExtArgs>
     _count?: boolean | AcademicTermCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type AcademicTermIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -11744,6 +12346,8 @@ export namespace Prisma {
       scoreSubmissions: Prisma.$ScoreSubmissionPayload<ExtArgs>[]
       termlyReportSubmissions: Prisma.$TermlyReportSubmissionPayload<ExtArgs>[]
       studentReportStatuses: Prisma.$StudentReportStatusPayload<ExtArgs>[]
+      mockExams: Prisma.$MockExamPayload<ExtArgs>[]
+      mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -12155,6 +12759,8 @@ export namespace Prisma {
     scoreSubmissions<T extends AcademicTerm$scoreSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTerm$scoreSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ScoreSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     termlyReportSubmissions<T extends AcademicTerm$termlyReportSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTerm$termlyReportSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TermlyReportSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     studentReportStatuses<T extends AcademicTerm$studentReportStatusesArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTerm$studentReportStatusesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportStatusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockExams<T extends AcademicTerm$mockExamsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTerm$mockExamsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockSubmissions<T extends AcademicTerm$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTerm$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -12685,6 +13291,54 @@ export namespace Prisma {
   }
 
   /**
+   * AcademicTerm.mockExams
+   */
+  export type AcademicTerm$mockExamsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    where?: MockExamWhereInput
+    orderBy?: MockExamOrderByWithRelationInput | MockExamOrderByWithRelationInput[]
+    cursor?: MockExamWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockExamScalarFieldEnum | MockExamScalarFieldEnum[]
+  }
+
+  /**
+   * AcademicTerm.mockSubmissions
+   */
+  export type AcademicTerm$mockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    where?: MockSubmissionWhereInput
+    orderBy?: MockSubmissionOrderByWithRelationInput | MockSubmissionOrderByWithRelationInput[]
+    cursor?: MockSubmissionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
+  }
+
+  /**
    * AcademicTerm without action
    */
   export type AcademicTermDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -12867,6 +13521,7 @@ export namespace Prisma {
     classTeachers?: boolean | Class$classTeachersArgs<ExtArgs>
     scoreSubmissions?: boolean | Class$scoreSubmissionsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | Class$termlyReportSubmissionsArgs<ExtArgs>
+    mockSubmissions?: boolean | Class$mockSubmissionsArgs<ExtArgs>
     _count?: boolean | ClassCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["class"]>
 
@@ -12903,6 +13558,7 @@ export namespace Prisma {
     classTeachers?: boolean | Class$classTeachersArgs<ExtArgs>
     scoreSubmissions?: boolean | Class$scoreSubmissionsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | Class$termlyReportSubmissionsArgs<ExtArgs>
+    mockSubmissions?: boolean | Class$mockSubmissionsArgs<ExtArgs>
     _count?: boolean | ClassCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type ClassIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -12923,6 +13579,7 @@ export namespace Prisma {
       classTeachers: Prisma.$ClassTeacherPayload<ExtArgs>[]
       scoreSubmissions: Prisma.$ScoreSubmissionPayload<ExtArgs>[]
       termlyReportSubmissions: Prisma.$TermlyReportSubmissionPayload<ExtArgs>[]
+      mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -13331,6 +13988,7 @@ export namespace Prisma {
     classTeachers<T extends Class$classTeachersArgs<ExtArgs> = {}>(args?: Subset<T, Class$classTeachersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ClassTeacherPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     scoreSubmissions<T extends Class$scoreSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, Class$scoreSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ScoreSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     termlyReportSubmissions<T extends Class$termlyReportSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, Class$termlyReportSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TermlyReportSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockSubmissions<T extends Class$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, Class$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -13928,6 +14586,30 @@ export namespace Prisma {
   }
 
   /**
+   * Class.mockSubmissions
+   */
+  export type Class$mockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    where?: MockSubmissionWhereInput
+    orderBy?: MockSubmissionOrderByWithRelationInput | MockSubmissionOrderByWithRelationInput[]
+    cursor?: MockSubmissionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
+  }
+
+  /**
    * Class without action
    */
   export type ClassDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -14101,6 +14783,7 @@ export namespace Prisma {
     classTeachers?: boolean | ClassArm$classTeachersArgs<ExtArgs>
     scoreSubmissions?: boolean | ClassArm$scoreSubmissionsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | ClassArm$termlyReportSubmissionsArgs<ExtArgs>
+    mockSubmissions?: boolean | ClassArm$mockSubmissionsArgs<ExtArgs>
     _count?: boolean | ClassArmCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["classArm"]>
 
@@ -14133,6 +14816,7 @@ export namespace Prisma {
     classTeachers?: boolean | ClassArm$classTeachersArgs<ExtArgs>
     scoreSubmissions?: boolean | ClassArm$scoreSubmissionsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | ClassArm$termlyReportSubmissionsArgs<ExtArgs>
+    mockSubmissions?: boolean | ClassArm$mockSubmissionsArgs<ExtArgs>
     _count?: boolean | ClassArmCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type ClassArmIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -14152,6 +14836,7 @@ export namespace Prisma {
       classTeachers: Prisma.$ClassTeacherPayload<ExtArgs>[]
       scoreSubmissions: Prisma.$ScoreSubmissionPayload<ExtArgs>[]
       termlyReportSubmissions: Prisma.$TermlyReportSubmissionPayload<ExtArgs>[]
+      mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -14558,6 +15243,7 @@ export namespace Prisma {
     classTeachers<T extends ClassArm$classTeachersArgs<ExtArgs> = {}>(args?: Subset<T, ClassArm$classTeachersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ClassTeacherPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     scoreSubmissions<T extends ClassArm$scoreSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, ClassArm$scoreSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ScoreSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     termlyReportSubmissions<T extends ClassArm$termlyReportSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, ClassArm$termlyReportSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TermlyReportSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockSubmissions<T extends ClassArm$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, ClassArm$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -15130,6 +15816,30 @@ export namespace Prisma {
   }
 
   /**
+   * ClassArm.mockSubmissions
+   */
+  export type ClassArm$mockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    where?: MockSubmissionWhereInput
+    orderBy?: MockSubmissionOrderByWithRelationInput | MockSubmissionOrderByWithRelationInput[]
+    cursor?: MockSubmissionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
+  }
+
+  /**
    * ClassArm without action
    */
   export type ClassArmDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -15313,8 +16023,10 @@ export namespace Prisma {
     classArmId?: boolean
     status?: boolean
     scores?: boolean | Subject$scoresArgs<ExtArgs>
+    mockScores?: boolean | Subject$mockScoresArgs<ExtArgs>
     teacherAssignments?: boolean | Subject$teacherAssignmentsArgs<ExtArgs>
     scoreSubmissions?: boolean | Subject$scoreSubmissionsArgs<ExtArgs>
+    mockSubmissions?: boolean | Subject$mockSubmissionsArgs<ExtArgs>
     class?: boolean | ClassDefaultArgs<ExtArgs>
     classArm?: boolean | Subject$classArmArgs<ExtArgs>
     _count?: boolean | SubjectCountOutputTypeDefaultArgs<ExtArgs>
@@ -15351,8 +16063,10 @@ export namespace Prisma {
   export type SubjectOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "classId" | "classArmId" | "status", ExtArgs["result"]["subject"]>
   export type SubjectInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     scores?: boolean | Subject$scoresArgs<ExtArgs>
+    mockScores?: boolean | Subject$mockScoresArgs<ExtArgs>
     teacherAssignments?: boolean | Subject$teacherAssignmentsArgs<ExtArgs>
     scoreSubmissions?: boolean | Subject$scoreSubmissionsArgs<ExtArgs>
+    mockSubmissions?: boolean | Subject$mockSubmissionsArgs<ExtArgs>
     class?: boolean | ClassDefaultArgs<ExtArgs>
     classArm?: boolean | Subject$classArmArgs<ExtArgs>
     _count?: boolean | SubjectCountOutputTypeDefaultArgs<ExtArgs>
@@ -15370,8 +16084,10 @@ export namespace Prisma {
     name: "Subject"
     objects: {
       scores: Prisma.$ScorePayload<ExtArgs>[]
+      mockScores: Prisma.$MockScorePayload<ExtArgs>[]
       teacherAssignments: Prisma.$TeacherSubjectPayload<ExtArgs>[]
       scoreSubmissions: Prisma.$ScoreSubmissionPayload<ExtArgs>[]
+      mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
       class: Prisma.$ClassPayload<ExtArgs>
       classArm: Prisma.$ClassArmPayload<ExtArgs> | null
     }
@@ -15776,8 +16492,10 @@ export namespace Prisma {
   export interface Prisma__SubjectClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     scores<T extends Subject$scoresArgs<ExtArgs> = {}>(args?: Subset<T, Subject$scoresArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ScorePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockScores<T extends Subject$mockScoresArgs<ExtArgs> = {}>(args?: Subset<T, Subject$mockScoresArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     teacherAssignments<T extends Subject$teacherAssignmentsArgs<ExtArgs> = {}>(args?: Subset<T, Subject$teacherAssignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TeacherSubjectPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     scoreSubmissions<T extends Subject$scoreSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, Subject$scoreSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ScoreSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockSubmissions<T extends Subject$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, Subject$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     class<T extends ClassDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ClassDefaultArgs<ExtArgs>>): Prisma__ClassClient<$Result.GetResult<Prisma.$ClassPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     classArm<T extends Subject$classArmArgs<ExtArgs> = {}>(args?: Subset<T, Subject$classArmArgs<ExtArgs>>): Prisma__ClassArmClient<$Result.GetResult<Prisma.$ClassArmPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
@@ -16234,6 +16952,30 @@ export namespace Prisma {
   }
 
   /**
+   * Subject.mockScores
+   */
+  export type Subject$mockScoresArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+    where?: MockScoreWhereInput
+    orderBy?: MockScoreOrderByWithRelationInput | MockScoreOrderByWithRelationInput[]
+    cursor?: MockScoreWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockScoreScalarFieldEnum | MockScoreScalarFieldEnum[]
+  }
+
+  /**
    * Subject.teacherAssignments
    */
   export type Subject$teacherAssignmentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -16279,6 +17021,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: ScoreSubmissionScalarFieldEnum | ScoreSubmissionScalarFieldEnum[]
+  }
+
+  /**
+   * Subject.mockSubmissions
+   */
+  export type Subject$mockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    where?: MockSubmissionWhereInput
+    orderBy?: MockSubmissionOrderByWithRelationInput | MockSubmissionOrderByWithRelationInput[]
+    cursor?: MockSubmissionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
   }
 
   /**
@@ -18886,6 +19652,7 @@ export namespace Prisma {
     rules?: boolean | GradingSystem$rulesArgs<ExtArgs>
     school?: boolean | SchoolDefaultArgs<ExtArgs>
     reportSettings?: boolean | GradingSystem$reportSettingsArgs<ExtArgs>
+    mockExams?: boolean | GradingSystem$mockExamsArgs<ExtArgs>
     _count?: boolean | GradingSystemCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["gradingSystem"]>
 
@@ -18923,6 +19690,7 @@ export namespace Prisma {
     rules?: boolean | GradingSystem$rulesArgs<ExtArgs>
     school?: boolean | SchoolDefaultArgs<ExtArgs>
     reportSettings?: boolean | GradingSystem$reportSettingsArgs<ExtArgs>
+    mockExams?: boolean | GradingSystem$mockExamsArgs<ExtArgs>
     _count?: boolean | GradingSystemCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type GradingSystemIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -18938,6 +19706,7 @@ export namespace Prisma {
       rules: Prisma.$GradeRulePayload<ExtArgs>[]
       school: Prisma.$SchoolPayload<ExtArgs>
       reportSettings: Prisma.$ReportSettingsPayload<ExtArgs>[]
+      mockExams: Prisma.$MockExamPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -19343,6 +20112,7 @@ export namespace Prisma {
     rules<T extends GradingSystem$rulesArgs<ExtArgs> = {}>(args?: Subset<T, GradingSystem$rulesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GradeRulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     school<T extends SchoolDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SchoolDefaultArgs<ExtArgs>>): Prisma__SchoolClient<$Result.GetResult<Prisma.$SchoolPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     reportSettings<T extends GradingSystem$reportSettingsArgs<ExtArgs> = {}>(args?: Subset<T, GradingSystem$reportSettingsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSettingsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mockExams<T extends GradingSystem$mockExamsArgs<ExtArgs> = {}>(args?: Subset<T, GradingSystem$mockExamsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -19819,6 +20589,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: ReportSettingsScalarFieldEnum | ReportSettingsScalarFieldEnum[]
+  }
+
+  /**
+   * GradingSystem.mockExams
+   */
+  export type GradingSystem$mockExamsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    where?: MockExamWhereInput
+    orderBy?: MockExamOrderByWithRelationInput | MockExamOrderByWithRelationInput[]
+    cursor?: MockExamWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockExamScalarFieldEnum | MockExamScalarFieldEnum[]
   }
 
   /**
@@ -24309,6 +25103,3592 @@ export namespace Prisma {
 
 
   /**
+   * Model MockExam
+   */
+
+  export type AggregateMockExam = {
+    _count: MockExamCountAggregateOutputType | null
+    _min: MockExamMinAggregateOutputType | null
+    _max: MockExamMaxAggregateOutputType | null
+  }
+
+  export type MockExamMinAggregateOutputType = {
+    id: string | null
+    name: string | null
+    termId: string | null
+    sessionId: string | null
+    schoolId: string | null
+    isActive: boolean | null
+    gradingSystemId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type MockExamMaxAggregateOutputType = {
+    id: string | null
+    name: string | null
+    termId: string | null
+    sessionId: string | null
+    schoolId: string | null
+    isActive: boolean | null
+    gradingSystemId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type MockExamCountAggregateOutputType = {
+    id: number
+    name: number
+    termId: number
+    sessionId: number
+    schoolId: number
+    isActive: number
+    gradingSystemId: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type MockExamMinAggregateInputType = {
+    id?: true
+    name?: true
+    termId?: true
+    sessionId?: true
+    schoolId?: true
+    isActive?: true
+    gradingSystemId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type MockExamMaxAggregateInputType = {
+    id?: true
+    name?: true
+    termId?: true
+    sessionId?: true
+    schoolId?: true
+    isActive?: true
+    gradingSystemId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type MockExamCountAggregateInputType = {
+    id?: true
+    name?: true
+    termId?: true
+    sessionId?: true
+    schoolId?: true
+    isActive?: true
+    gradingSystemId?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type MockExamAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which MockExam to aggregate.
+     */
+    where?: MockExamWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MockExams to fetch.
+     */
+    orderBy?: MockExamOrderByWithRelationInput | MockExamOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: MockExamWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MockExams from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MockExams.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned MockExams
+    **/
+    _count?: true | MockExamCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: MockExamMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: MockExamMaxAggregateInputType
+  }
+
+  export type GetMockExamAggregateType<T extends MockExamAggregateArgs> = {
+        [P in keyof T & keyof AggregateMockExam]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateMockExam[P]>
+      : GetScalarType<T[P], AggregateMockExam[P]>
+  }
+
+
+
+
+  export type MockExamGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockExamWhereInput
+    orderBy?: MockExamOrderByWithAggregationInput | MockExamOrderByWithAggregationInput[]
+    by: MockExamScalarFieldEnum[] | MockExamScalarFieldEnum
+    having?: MockExamScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: MockExamCountAggregateInputType | true
+    _min?: MockExamMinAggregateInputType
+    _max?: MockExamMaxAggregateInputType
+  }
+
+  export type MockExamGroupByOutputType = {
+    id: string
+    name: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    isActive: boolean
+    gradingSystemId: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: MockExamCountAggregateOutputType | null
+    _min: MockExamMinAggregateOutputType | null
+    _max: MockExamMaxAggregateOutputType | null
+  }
+
+  type GetMockExamGroupByPayload<T extends MockExamGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<MockExamGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof MockExamGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], MockExamGroupByOutputType[P]>
+            : GetScalarType<T[P], MockExamGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type MockExamSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    termId?: boolean
+    sessionId?: boolean
+    schoolId?: boolean
+    isActive?: boolean
+    gradingSystemId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+    gradingSystem?: boolean | MockExam$gradingSystemArgs<ExtArgs>
+    scores?: boolean | MockExam$scoresArgs<ExtArgs>
+    submissions?: boolean | MockExam$submissionsArgs<ExtArgs>
+    _count?: boolean | MockExamCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["mockExam"]>
+
+  export type MockExamSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    termId?: boolean
+    sessionId?: boolean
+    schoolId?: boolean
+    isActive?: boolean
+    gradingSystemId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+    gradingSystem?: boolean | MockExam$gradingSystemArgs<ExtArgs>
+  }, ExtArgs["result"]["mockExam"]>
+
+  export type MockExamSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    termId?: boolean
+    sessionId?: boolean
+    schoolId?: boolean
+    isActive?: boolean
+    gradingSystemId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+    gradingSystem?: boolean | MockExam$gradingSystemArgs<ExtArgs>
+  }, ExtArgs["result"]["mockExam"]>
+
+  export type MockExamSelectScalar = {
+    id?: boolean
+    name?: boolean
+    termId?: boolean
+    sessionId?: boolean
+    schoolId?: boolean
+    isActive?: boolean
+    gradingSystemId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type MockExamOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "termId" | "sessionId" | "schoolId" | "isActive" | "gradingSystemId" | "createdAt" | "updatedAt", ExtArgs["result"]["mockExam"]>
+  export type MockExamInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+    gradingSystem?: boolean | MockExam$gradingSystemArgs<ExtArgs>
+    scores?: boolean | MockExam$scoresArgs<ExtArgs>
+    submissions?: boolean | MockExam$submissionsArgs<ExtArgs>
+    _count?: boolean | MockExamCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type MockExamIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+    gradingSystem?: boolean | MockExam$gradingSystemArgs<ExtArgs>
+  }
+  export type MockExamIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+    gradingSystem?: boolean | MockExam$gradingSystemArgs<ExtArgs>
+  }
+
+  export type $MockExamPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "MockExam"
+    objects: {
+      term: Prisma.$AcademicTermPayload<ExtArgs>
+      session: Prisma.$AcademicSessionPayload<ExtArgs>
+      school: Prisma.$SchoolPayload<ExtArgs>
+      gradingSystem: Prisma.$GradingSystemPayload<ExtArgs> | null
+      scores: Prisma.$MockScorePayload<ExtArgs>[]
+      submissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      name: string
+      termId: string
+      sessionId: string
+      schoolId: string
+      isActive: boolean
+      gradingSystemId: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["mockExam"]>
+    composites: {}
+  }
+
+  type MockExamGetPayload<S extends boolean | null | undefined | MockExamDefaultArgs> = $Result.GetResult<Prisma.$MockExamPayload, S>
+
+  type MockExamCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<MockExamFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: MockExamCountAggregateInputType | true
+    }
+
+  export interface MockExamDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['MockExam'], meta: { name: 'MockExam' } }
+    /**
+     * Find zero or one MockExam that matches the filter.
+     * @param {MockExamFindUniqueArgs} args - Arguments to find a MockExam
+     * @example
+     * // Get one MockExam
+     * const mockExam = await prisma.mockExam.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends MockExamFindUniqueArgs>(args: SelectSubset<T, MockExamFindUniqueArgs<ExtArgs>>): Prisma__MockExamClient<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one MockExam that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {MockExamFindUniqueOrThrowArgs} args - Arguments to find a MockExam
+     * @example
+     * // Get one MockExam
+     * const mockExam = await prisma.mockExam.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends MockExamFindUniqueOrThrowArgs>(args: SelectSubset<T, MockExamFindUniqueOrThrowArgs<ExtArgs>>): Prisma__MockExamClient<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first MockExam that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockExamFindFirstArgs} args - Arguments to find a MockExam
+     * @example
+     * // Get one MockExam
+     * const mockExam = await prisma.mockExam.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends MockExamFindFirstArgs>(args?: SelectSubset<T, MockExamFindFirstArgs<ExtArgs>>): Prisma__MockExamClient<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first MockExam that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockExamFindFirstOrThrowArgs} args - Arguments to find a MockExam
+     * @example
+     * // Get one MockExam
+     * const mockExam = await prisma.mockExam.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends MockExamFindFirstOrThrowArgs>(args?: SelectSubset<T, MockExamFindFirstOrThrowArgs<ExtArgs>>): Prisma__MockExamClient<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more MockExams that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockExamFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all MockExams
+     * const mockExams = await prisma.mockExam.findMany()
+     * 
+     * // Get first 10 MockExams
+     * const mockExams = await prisma.mockExam.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const mockExamWithIdOnly = await prisma.mockExam.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends MockExamFindManyArgs>(args?: SelectSubset<T, MockExamFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a MockExam.
+     * @param {MockExamCreateArgs} args - Arguments to create a MockExam.
+     * @example
+     * // Create one MockExam
+     * const MockExam = await prisma.mockExam.create({
+     *   data: {
+     *     // ... data to create a MockExam
+     *   }
+     * })
+     * 
+     */
+    create<T extends MockExamCreateArgs>(args: SelectSubset<T, MockExamCreateArgs<ExtArgs>>): Prisma__MockExamClient<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many MockExams.
+     * @param {MockExamCreateManyArgs} args - Arguments to create many MockExams.
+     * @example
+     * // Create many MockExams
+     * const mockExam = await prisma.mockExam.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends MockExamCreateManyArgs>(args?: SelectSubset<T, MockExamCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many MockExams and returns the data saved in the database.
+     * @param {MockExamCreateManyAndReturnArgs} args - Arguments to create many MockExams.
+     * @example
+     * // Create many MockExams
+     * const mockExam = await prisma.mockExam.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many MockExams and only return the `id`
+     * const mockExamWithIdOnly = await prisma.mockExam.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends MockExamCreateManyAndReturnArgs>(args?: SelectSubset<T, MockExamCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a MockExam.
+     * @param {MockExamDeleteArgs} args - Arguments to delete one MockExam.
+     * @example
+     * // Delete one MockExam
+     * const MockExam = await prisma.mockExam.delete({
+     *   where: {
+     *     // ... filter to delete one MockExam
+     *   }
+     * })
+     * 
+     */
+    delete<T extends MockExamDeleteArgs>(args: SelectSubset<T, MockExamDeleteArgs<ExtArgs>>): Prisma__MockExamClient<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one MockExam.
+     * @param {MockExamUpdateArgs} args - Arguments to update one MockExam.
+     * @example
+     * // Update one MockExam
+     * const mockExam = await prisma.mockExam.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends MockExamUpdateArgs>(args: SelectSubset<T, MockExamUpdateArgs<ExtArgs>>): Prisma__MockExamClient<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more MockExams.
+     * @param {MockExamDeleteManyArgs} args - Arguments to filter MockExams to delete.
+     * @example
+     * // Delete a few MockExams
+     * const { count } = await prisma.mockExam.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends MockExamDeleteManyArgs>(args?: SelectSubset<T, MockExamDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more MockExams.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockExamUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many MockExams
+     * const mockExam = await prisma.mockExam.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends MockExamUpdateManyArgs>(args: SelectSubset<T, MockExamUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more MockExams and returns the data updated in the database.
+     * @param {MockExamUpdateManyAndReturnArgs} args - Arguments to update many MockExams.
+     * @example
+     * // Update many MockExams
+     * const mockExam = await prisma.mockExam.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more MockExams and only return the `id`
+     * const mockExamWithIdOnly = await prisma.mockExam.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends MockExamUpdateManyAndReturnArgs>(args: SelectSubset<T, MockExamUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one MockExam.
+     * @param {MockExamUpsertArgs} args - Arguments to update or create a MockExam.
+     * @example
+     * // Update or create a MockExam
+     * const mockExam = await prisma.mockExam.upsert({
+     *   create: {
+     *     // ... data to create a MockExam
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the MockExam we want to update
+     *   }
+     * })
+     */
+    upsert<T extends MockExamUpsertArgs>(args: SelectSubset<T, MockExamUpsertArgs<ExtArgs>>): Prisma__MockExamClient<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of MockExams.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockExamCountArgs} args - Arguments to filter MockExams to count.
+     * @example
+     * // Count the number of MockExams
+     * const count = await prisma.mockExam.count({
+     *   where: {
+     *     // ... the filter for the MockExams we want to count
+     *   }
+     * })
+    **/
+    count<T extends MockExamCountArgs>(
+      args?: Subset<T, MockExamCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], MockExamCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a MockExam.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockExamAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends MockExamAggregateArgs>(args: Subset<T, MockExamAggregateArgs>): Prisma.PrismaPromise<GetMockExamAggregateType<T>>
+
+    /**
+     * Group by MockExam.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockExamGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends MockExamGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: MockExamGroupByArgs['orderBy'] }
+        : { orderBy?: MockExamGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, MockExamGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetMockExamGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the MockExam model
+   */
+  readonly fields: MockExamFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for MockExam.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__MockExamClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    term<T extends AcademicTermDefaultArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTermDefaultArgs<ExtArgs>>): Prisma__AcademicTermClient<$Result.GetResult<Prisma.$AcademicTermPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    session<T extends AcademicSessionDefaultArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSessionDefaultArgs<ExtArgs>>): Prisma__AcademicSessionClient<$Result.GetResult<Prisma.$AcademicSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    school<T extends SchoolDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SchoolDefaultArgs<ExtArgs>>): Prisma__SchoolClient<$Result.GetResult<Prisma.$SchoolPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    gradingSystem<T extends MockExam$gradingSystemArgs<ExtArgs> = {}>(args?: Subset<T, MockExam$gradingSystemArgs<ExtArgs>>): Prisma__GradingSystemClient<$Result.GetResult<Prisma.$GradingSystemPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    scores<T extends MockExam$scoresArgs<ExtArgs> = {}>(args?: Subset<T, MockExam$scoresArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    submissions<T extends MockExam$submissionsArgs<ExtArgs> = {}>(args?: Subset<T, MockExam$submissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the MockExam model
+   */
+  interface MockExamFieldRefs {
+    readonly id: FieldRef<"MockExam", 'String'>
+    readonly name: FieldRef<"MockExam", 'String'>
+    readonly termId: FieldRef<"MockExam", 'String'>
+    readonly sessionId: FieldRef<"MockExam", 'String'>
+    readonly schoolId: FieldRef<"MockExam", 'String'>
+    readonly isActive: FieldRef<"MockExam", 'Boolean'>
+    readonly gradingSystemId: FieldRef<"MockExam", 'String'>
+    readonly createdAt: FieldRef<"MockExam", 'DateTime'>
+    readonly updatedAt: FieldRef<"MockExam", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * MockExam findUnique
+   */
+  export type MockExamFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    /**
+     * Filter, which MockExam to fetch.
+     */
+    where: MockExamWhereUniqueInput
+  }
+
+  /**
+   * MockExam findUniqueOrThrow
+   */
+  export type MockExamFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    /**
+     * Filter, which MockExam to fetch.
+     */
+    where: MockExamWhereUniqueInput
+  }
+
+  /**
+   * MockExam findFirst
+   */
+  export type MockExamFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    /**
+     * Filter, which MockExam to fetch.
+     */
+    where?: MockExamWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MockExams to fetch.
+     */
+    orderBy?: MockExamOrderByWithRelationInput | MockExamOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for MockExams.
+     */
+    cursor?: MockExamWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MockExams from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MockExams.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MockExams.
+     */
+    distinct?: MockExamScalarFieldEnum | MockExamScalarFieldEnum[]
+  }
+
+  /**
+   * MockExam findFirstOrThrow
+   */
+  export type MockExamFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    /**
+     * Filter, which MockExam to fetch.
+     */
+    where?: MockExamWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MockExams to fetch.
+     */
+    orderBy?: MockExamOrderByWithRelationInput | MockExamOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for MockExams.
+     */
+    cursor?: MockExamWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MockExams from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MockExams.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MockExams.
+     */
+    distinct?: MockExamScalarFieldEnum | MockExamScalarFieldEnum[]
+  }
+
+  /**
+   * MockExam findMany
+   */
+  export type MockExamFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    /**
+     * Filter, which MockExams to fetch.
+     */
+    where?: MockExamWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MockExams to fetch.
+     */
+    orderBy?: MockExamOrderByWithRelationInput | MockExamOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing MockExams.
+     */
+    cursor?: MockExamWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MockExams from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MockExams.
+     */
+    skip?: number
+    distinct?: MockExamScalarFieldEnum | MockExamScalarFieldEnum[]
+  }
+
+  /**
+   * MockExam create
+   */
+  export type MockExamCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    /**
+     * The data needed to create a MockExam.
+     */
+    data: XOR<MockExamCreateInput, MockExamUncheckedCreateInput>
+  }
+
+  /**
+   * MockExam createMany
+   */
+  export type MockExamCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many MockExams.
+     */
+    data: MockExamCreateManyInput | MockExamCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * MockExam createManyAndReturn
+   */
+  export type MockExamCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * The data used to create many MockExams.
+     */
+    data: MockExamCreateManyInput | MockExamCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * MockExam update
+   */
+  export type MockExamUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    /**
+     * The data needed to update a MockExam.
+     */
+    data: XOR<MockExamUpdateInput, MockExamUncheckedUpdateInput>
+    /**
+     * Choose, which MockExam to update.
+     */
+    where: MockExamWhereUniqueInput
+  }
+
+  /**
+   * MockExam updateMany
+   */
+  export type MockExamUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update MockExams.
+     */
+    data: XOR<MockExamUpdateManyMutationInput, MockExamUncheckedUpdateManyInput>
+    /**
+     * Filter which MockExams to update
+     */
+    where?: MockExamWhereInput
+    /**
+     * Limit how many MockExams to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * MockExam updateManyAndReturn
+   */
+  export type MockExamUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * The data used to update MockExams.
+     */
+    data: XOR<MockExamUpdateManyMutationInput, MockExamUncheckedUpdateManyInput>
+    /**
+     * Filter which MockExams to update
+     */
+    where?: MockExamWhereInput
+    /**
+     * Limit how many MockExams to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * MockExam upsert
+   */
+  export type MockExamUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    /**
+     * The filter to search for the MockExam to update in case it exists.
+     */
+    where: MockExamWhereUniqueInput
+    /**
+     * In case the MockExam found by the `where` argument doesn't exist, create a new MockExam with this data.
+     */
+    create: XOR<MockExamCreateInput, MockExamUncheckedCreateInput>
+    /**
+     * In case the MockExam was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<MockExamUpdateInput, MockExamUncheckedUpdateInput>
+  }
+
+  /**
+   * MockExam delete
+   */
+  export type MockExamDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+    /**
+     * Filter which MockExam to delete.
+     */
+    where: MockExamWhereUniqueInput
+  }
+
+  /**
+   * MockExam deleteMany
+   */
+  export type MockExamDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which MockExams to delete
+     */
+    where?: MockExamWhereInput
+    /**
+     * Limit how many MockExams to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * MockExam.gradingSystem
+   */
+  export type MockExam$gradingSystemArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GradingSystem
+     */
+    select?: GradingSystemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GradingSystem
+     */
+    omit?: GradingSystemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GradingSystemInclude<ExtArgs> | null
+    where?: GradingSystemWhereInput
+  }
+
+  /**
+   * MockExam.scores
+   */
+  export type MockExam$scoresArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+    where?: MockScoreWhereInput
+    orderBy?: MockScoreOrderByWithRelationInput | MockScoreOrderByWithRelationInput[]
+    cursor?: MockScoreWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockScoreScalarFieldEnum | MockScoreScalarFieldEnum[]
+  }
+
+  /**
+   * MockExam.submissions
+   */
+  export type MockExam$submissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    where?: MockSubmissionWhereInput
+    orderBy?: MockSubmissionOrderByWithRelationInput | MockSubmissionOrderByWithRelationInput[]
+    cursor?: MockSubmissionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
+  }
+
+  /**
+   * MockExam without action
+   */
+  export type MockExamDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockExam
+     */
+    select?: MockExamSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockExam
+     */
+    omit?: MockExamOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockExamInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model MockScore
+   */
+
+  export type AggregateMockScore = {
+    _count: MockScoreCountAggregateOutputType | null
+    _avg: MockScoreAvgAggregateOutputType | null
+    _sum: MockScoreSumAggregateOutputType | null
+    _min: MockScoreMinAggregateOutputType | null
+    _max: MockScoreMaxAggregateOutputType | null
+  }
+
+  export type MockScoreAvgAggregateOutputType = {
+    examScore: number | null
+    totalScore: number | null
+  }
+
+  export type MockScoreSumAggregateOutputType = {
+    examScore: number | null
+    totalScore: number | null
+  }
+
+  export type MockScoreMinAggregateOutputType = {
+    id: string | null
+    studentId: string | null
+    subjectId: string | null
+    mockId: string | null
+    examScore: number | null
+    totalScore: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type MockScoreMaxAggregateOutputType = {
+    id: string | null
+    studentId: string | null
+    subjectId: string | null
+    mockId: string | null
+    examScore: number | null
+    totalScore: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type MockScoreCountAggregateOutputType = {
+    id: number
+    studentId: number
+    subjectId: number
+    mockId: number
+    examScore: number
+    totalScore: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type MockScoreAvgAggregateInputType = {
+    examScore?: true
+    totalScore?: true
+  }
+
+  export type MockScoreSumAggregateInputType = {
+    examScore?: true
+    totalScore?: true
+  }
+
+  export type MockScoreMinAggregateInputType = {
+    id?: true
+    studentId?: true
+    subjectId?: true
+    mockId?: true
+    examScore?: true
+    totalScore?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type MockScoreMaxAggregateInputType = {
+    id?: true
+    studentId?: true
+    subjectId?: true
+    mockId?: true
+    examScore?: true
+    totalScore?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type MockScoreCountAggregateInputType = {
+    id?: true
+    studentId?: true
+    subjectId?: true
+    mockId?: true
+    examScore?: true
+    totalScore?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type MockScoreAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which MockScore to aggregate.
+     */
+    where?: MockScoreWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MockScores to fetch.
+     */
+    orderBy?: MockScoreOrderByWithRelationInput | MockScoreOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: MockScoreWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MockScores from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MockScores.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned MockScores
+    **/
+    _count?: true | MockScoreCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: MockScoreAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: MockScoreSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: MockScoreMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: MockScoreMaxAggregateInputType
+  }
+
+  export type GetMockScoreAggregateType<T extends MockScoreAggregateArgs> = {
+        [P in keyof T & keyof AggregateMockScore]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateMockScore[P]>
+      : GetScalarType<T[P], AggregateMockScore[P]>
+  }
+
+
+
+
+  export type MockScoreGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockScoreWhereInput
+    orderBy?: MockScoreOrderByWithAggregationInput | MockScoreOrderByWithAggregationInput[]
+    by: MockScoreScalarFieldEnum[] | MockScoreScalarFieldEnum
+    having?: MockScoreScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: MockScoreCountAggregateInputType | true
+    _avg?: MockScoreAvgAggregateInputType
+    _sum?: MockScoreSumAggregateInputType
+    _min?: MockScoreMinAggregateInputType
+    _max?: MockScoreMaxAggregateInputType
+  }
+
+  export type MockScoreGroupByOutputType = {
+    id: string
+    studentId: string
+    subjectId: string
+    mockId: string
+    examScore: number
+    totalScore: number
+    createdAt: Date
+    updatedAt: Date
+    _count: MockScoreCountAggregateOutputType | null
+    _avg: MockScoreAvgAggregateOutputType | null
+    _sum: MockScoreSumAggregateOutputType | null
+    _min: MockScoreMinAggregateOutputType | null
+    _max: MockScoreMaxAggregateOutputType | null
+  }
+
+  type GetMockScoreGroupByPayload<T extends MockScoreGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<MockScoreGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof MockScoreGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], MockScoreGroupByOutputType[P]>
+            : GetScalarType<T[P], MockScoreGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type MockScoreSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    studentId?: boolean
+    subjectId?: boolean
+    mockId?: boolean
+    examScore?: boolean
+    totalScore?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+    mock?: boolean | MockExamDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["mockScore"]>
+
+  export type MockScoreSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    studentId?: boolean
+    subjectId?: boolean
+    mockId?: boolean
+    examScore?: boolean
+    totalScore?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+    mock?: boolean | MockExamDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["mockScore"]>
+
+  export type MockScoreSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    studentId?: boolean
+    subjectId?: boolean
+    mockId?: boolean
+    examScore?: boolean
+    totalScore?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+    mock?: boolean | MockExamDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["mockScore"]>
+
+  export type MockScoreSelectScalar = {
+    id?: boolean
+    studentId?: boolean
+    subjectId?: boolean
+    mockId?: boolean
+    examScore?: boolean
+    totalScore?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type MockScoreOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "studentId" | "subjectId" | "mockId" | "examScore" | "totalScore" | "createdAt" | "updatedAt", ExtArgs["result"]["mockScore"]>
+  export type MockScoreInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+    mock?: boolean | MockExamDefaultArgs<ExtArgs>
+  }
+  export type MockScoreIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+    mock?: boolean | MockExamDefaultArgs<ExtArgs>
+  }
+  export type MockScoreIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+    mock?: boolean | MockExamDefaultArgs<ExtArgs>
+  }
+
+  export type $MockScorePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "MockScore"
+    objects: {
+      student: Prisma.$StudentProfilePayload<ExtArgs>
+      subject: Prisma.$SubjectPayload<ExtArgs>
+      mock: Prisma.$MockExamPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      studentId: string
+      subjectId: string
+      mockId: string
+      examScore: number
+      totalScore: number
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["mockScore"]>
+    composites: {}
+  }
+
+  type MockScoreGetPayload<S extends boolean | null | undefined | MockScoreDefaultArgs> = $Result.GetResult<Prisma.$MockScorePayload, S>
+
+  type MockScoreCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<MockScoreFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: MockScoreCountAggregateInputType | true
+    }
+
+  export interface MockScoreDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['MockScore'], meta: { name: 'MockScore' } }
+    /**
+     * Find zero or one MockScore that matches the filter.
+     * @param {MockScoreFindUniqueArgs} args - Arguments to find a MockScore
+     * @example
+     * // Get one MockScore
+     * const mockScore = await prisma.mockScore.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends MockScoreFindUniqueArgs>(args: SelectSubset<T, MockScoreFindUniqueArgs<ExtArgs>>): Prisma__MockScoreClient<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one MockScore that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {MockScoreFindUniqueOrThrowArgs} args - Arguments to find a MockScore
+     * @example
+     * // Get one MockScore
+     * const mockScore = await prisma.mockScore.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends MockScoreFindUniqueOrThrowArgs>(args: SelectSubset<T, MockScoreFindUniqueOrThrowArgs<ExtArgs>>): Prisma__MockScoreClient<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first MockScore that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockScoreFindFirstArgs} args - Arguments to find a MockScore
+     * @example
+     * // Get one MockScore
+     * const mockScore = await prisma.mockScore.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends MockScoreFindFirstArgs>(args?: SelectSubset<T, MockScoreFindFirstArgs<ExtArgs>>): Prisma__MockScoreClient<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first MockScore that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockScoreFindFirstOrThrowArgs} args - Arguments to find a MockScore
+     * @example
+     * // Get one MockScore
+     * const mockScore = await prisma.mockScore.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends MockScoreFindFirstOrThrowArgs>(args?: SelectSubset<T, MockScoreFindFirstOrThrowArgs<ExtArgs>>): Prisma__MockScoreClient<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more MockScores that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockScoreFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all MockScores
+     * const mockScores = await prisma.mockScore.findMany()
+     * 
+     * // Get first 10 MockScores
+     * const mockScores = await prisma.mockScore.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const mockScoreWithIdOnly = await prisma.mockScore.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends MockScoreFindManyArgs>(args?: SelectSubset<T, MockScoreFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a MockScore.
+     * @param {MockScoreCreateArgs} args - Arguments to create a MockScore.
+     * @example
+     * // Create one MockScore
+     * const MockScore = await prisma.mockScore.create({
+     *   data: {
+     *     // ... data to create a MockScore
+     *   }
+     * })
+     * 
+     */
+    create<T extends MockScoreCreateArgs>(args: SelectSubset<T, MockScoreCreateArgs<ExtArgs>>): Prisma__MockScoreClient<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many MockScores.
+     * @param {MockScoreCreateManyArgs} args - Arguments to create many MockScores.
+     * @example
+     * // Create many MockScores
+     * const mockScore = await prisma.mockScore.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends MockScoreCreateManyArgs>(args?: SelectSubset<T, MockScoreCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many MockScores and returns the data saved in the database.
+     * @param {MockScoreCreateManyAndReturnArgs} args - Arguments to create many MockScores.
+     * @example
+     * // Create many MockScores
+     * const mockScore = await prisma.mockScore.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many MockScores and only return the `id`
+     * const mockScoreWithIdOnly = await prisma.mockScore.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends MockScoreCreateManyAndReturnArgs>(args?: SelectSubset<T, MockScoreCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a MockScore.
+     * @param {MockScoreDeleteArgs} args - Arguments to delete one MockScore.
+     * @example
+     * // Delete one MockScore
+     * const MockScore = await prisma.mockScore.delete({
+     *   where: {
+     *     // ... filter to delete one MockScore
+     *   }
+     * })
+     * 
+     */
+    delete<T extends MockScoreDeleteArgs>(args: SelectSubset<T, MockScoreDeleteArgs<ExtArgs>>): Prisma__MockScoreClient<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one MockScore.
+     * @param {MockScoreUpdateArgs} args - Arguments to update one MockScore.
+     * @example
+     * // Update one MockScore
+     * const mockScore = await prisma.mockScore.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends MockScoreUpdateArgs>(args: SelectSubset<T, MockScoreUpdateArgs<ExtArgs>>): Prisma__MockScoreClient<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more MockScores.
+     * @param {MockScoreDeleteManyArgs} args - Arguments to filter MockScores to delete.
+     * @example
+     * // Delete a few MockScores
+     * const { count } = await prisma.mockScore.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends MockScoreDeleteManyArgs>(args?: SelectSubset<T, MockScoreDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more MockScores.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockScoreUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many MockScores
+     * const mockScore = await prisma.mockScore.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends MockScoreUpdateManyArgs>(args: SelectSubset<T, MockScoreUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more MockScores and returns the data updated in the database.
+     * @param {MockScoreUpdateManyAndReturnArgs} args - Arguments to update many MockScores.
+     * @example
+     * // Update many MockScores
+     * const mockScore = await prisma.mockScore.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more MockScores and only return the `id`
+     * const mockScoreWithIdOnly = await prisma.mockScore.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends MockScoreUpdateManyAndReturnArgs>(args: SelectSubset<T, MockScoreUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one MockScore.
+     * @param {MockScoreUpsertArgs} args - Arguments to update or create a MockScore.
+     * @example
+     * // Update or create a MockScore
+     * const mockScore = await prisma.mockScore.upsert({
+     *   create: {
+     *     // ... data to create a MockScore
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the MockScore we want to update
+     *   }
+     * })
+     */
+    upsert<T extends MockScoreUpsertArgs>(args: SelectSubset<T, MockScoreUpsertArgs<ExtArgs>>): Prisma__MockScoreClient<$Result.GetResult<Prisma.$MockScorePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of MockScores.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockScoreCountArgs} args - Arguments to filter MockScores to count.
+     * @example
+     * // Count the number of MockScores
+     * const count = await prisma.mockScore.count({
+     *   where: {
+     *     // ... the filter for the MockScores we want to count
+     *   }
+     * })
+    **/
+    count<T extends MockScoreCountArgs>(
+      args?: Subset<T, MockScoreCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], MockScoreCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a MockScore.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockScoreAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends MockScoreAggregateArgs>(args: Subset<T, MockScoreAggregateArgs>): Prisma.PrismaPromise<GetMockScoreAggregateType<T>>
+
+    /**
+     * Group by MockScore.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockScoreGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends MockScoreGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: MockScoreGroupByArgs['orderBy'] }
+        : { orderBy?: MockScoreGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, MockScoreGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetMockScoreGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the MockScore model
+   */
+  readonly fields: MockScoreFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for MockScore.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__MockScoreClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    student<T extends StudentProfileDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StudentProfileDefaultArgs<ExtArgs>>): Prisma__StudentProfileClient<$Result.GetResult<Prisma.$StudentProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    subject<T extends SubjectDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SubjectDefaultArgs<ExtArgs>>): Prisma__SubjectClient<$Result.GetResult<Prisma.$SubjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    mock<T extends MockExamDefaultArgs<ExtArgs> = {}>(args?: Subset<T, MockExamDefaultArgs<ExtArgs>>): Prisma__MockExamClient<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the MockScore model
+   */
+  interface MockScoreFieldRefs {
+    readonly id: FieldRef<"MockScore", 'String'>
+    readonly studentId: FieldRef<"MockScore", 'String'>
+    readonly subjectId: FieldRef<"MockScore", 'String'>
+    readonly mockId: FieldRef<"MockScore", 'String'>
+    readonly examScore: FieldRef<"MockScore", 'Float'>
+    readonly totalScore: FieldRef<"MockScore", 'Float'>
+    readonly createdAt: FieldRef<"MockScore", 'DateTime'>
+    readonly updatedAt: FieldRef<"MockScore", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * MockScore findUnique
+   */
+  export type MockScoreFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+    /**
+     * Filter, which MockScore to fetch.
+     */
+    where: MockScoreWhereUniqueInput
+  }
+
+  /**
+   * MockScore findUniqueOrThrow
+   */
+  export type MockScoreFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+    /**
+     * Filter, which MockScore to fetch.
+     */
+    where: MockScoreWhereUniqueInput
+  }
+
+  /**
+   * MockScore findFirst
+   */
+  export type MockScoreFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+    /**
+     * Filter, which MockScore to fetch.
+     */
+    where?: MockScoreWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MockScores to fetch.
+     */
+    orderBy?: MockScoreOrderByWithRelationInput | MockScoreOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for MockScores.
+     */
+    cursor?: MockScoreWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MockScores from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MockScores.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MockScores.
+     */
+    distinct?: MockScoreScalarFieldEnum | MockScoreScalarFieldEnum[]
+  }
+
+  /**
+   * MockScore findFirstOrThrow
+   */
+  export type MockScoreFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+    /**
+     * Filter, which MockScore to fetch.
+     */
+    where?: MockScoreWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MockScores to fetch.
+     */
+    orderBy?: MockScoreOrderByWithRelationInput | MockScoreOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for MockScores.
+     */
+    cursor?: MockScoreWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MockScores from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MockScores.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MockScores.
+     */
+    distinct?: MockScoreScalarFieldEnum | MockScoreScalarFieldEnum[]
+  }
+
+  /**
+   * MockScore findMany
+   */
+  export type MockScoreFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+    /**
+     * Filter, which MockScores to fetch.
+     */
+    where?: MockScoreWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MockScores to fetch.
+     */
+    orderBy?: MockScoreOrderByWithRelationInput | MockScoreOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing MockScores.
+     */
+    cursor?: MockScoreWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MockScores from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MockScores.
+     */
+    skip?: number
+    distinct?: MockScoreScalarFieldEnum | MockScoreScalarFieldEnum[]
+  }
+
+  /**
+   * MockScore create
+   */
+  export type MockScoreCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+    /**
+     * The data needed to create a MockScore.
+     */
+    data: XOR<MockScoreCreateInput, MockScoreUncheckedCreateInput>
+  }
+
+  /**
+   * MockScore createMany
+   */
+  export type MockScoreCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many MockScores.
+     */
+    data: MockScoreCreateManyInput | MockScoreCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * MockScore createManyAndReturn
+   */
+  export type MockScoreCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * The data used to create many MockScores.
+     */
+    data: MockScoreCreateManyInput | MockScoreCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * MockScore update
+   */
+  export type MockScoreUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+    /**
+     * The data needed to update a MockScore.
+     */
+    data: XOR<MockScoreUpdateInput, MockScoreUncheckedUpdateInput>
+    /**
+     * Choose, which MockScore to update.
+     */
+    where: MockScoreWhereUniqueInput
+  }
+
+  /**
+   * MockScore updateMany
+   */
+  export type MockScoreUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update MockScores.
+     */
+    data: XOR<MockScoreUpdateManyMutationInput, MockScoreUncheckedUpdateManyInput>
+    /**
+     * Filter which MockScores to update
+     */
+    where?: MockScoreWhereInput
+    /**
+     * Limit how many MockScores to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * MockScore updateManyAndReturn
+   */
+  export type MockScoreUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * The data used to update MockScores.
+     */
+    data: XOR<MockScoreUpdateManyMutationInput, MockScoreUncheckedUpdateManyInput>
+    /**
+     * Filter which MockScores to update
+     */
+    where?: MockScoreWhereInput
+    /**
+     * Limit how many MockScores to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * MockScore upsert
+   */
+  export type MockScoreUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+    /**
+     * The filter to search for the MockScore to update in case it exists.
+     */
+    where: MockScoreWhereUniqueInput
+    /**
+     * In case the MockScore found by the `where` argument doesn't exist, create a new MockScore with this data.
+     */
+    create: XOR<MockScoreCreateInput, MockScoreUncheckedCreateInput>
+    /**
+     * In case the MockScore was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<MockScoreUpdateInput, MockScoreUncheckedUpdateInput>
+  }
+
+  /**
+   * MockScore delete
+   */
+  export type MockScoreDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+    /**
+     * Filter which MockScore to delete.
+     */
+    where: MockScoreWhereUniqueInput
+  }
+
+  /**
+   * MockScore deleteMany
+   */
+  export type MockScoreDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which MockScores to delete
+     */
+    where?: MockScoreWhereInput
+    /**
+     * Limit how many MockScores to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * MockScore without action
+   */
+  export type MockScoreDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockScore
+     */
+    select?: MockScoreSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockScore
+     */
+    omit?: MockScoreOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockScoreInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model MockSubmission
+   */
+
+  export type AggregateMockSubmission = {
+    _count: MockSubmissionCountAggregateOutputType | null
+    _min: MockSubmissionMinAggregateOutputType | null
+    _max: MockSubmissionMaxAggregateOutputType | null
+  }
+
+  export type MockSubmissionMinAggregateOutputType = {
+    id: string | null
+    mockId: string | null
+    subjectId: string | null
+    classId: string | null
+    classArmId: string | null
+    teacherId: string | null
+    schoolId: string | null
+    status: string | null
+    submittedAt: Date | null
+    updatedAt: Date | null
+    sessionId: string | null
+    termId: string | null
+  }
+
+  export type MockSubmissionMaxAggregateOutputType = {
+    id: string | null
+    mockId: string | null
+    subjectId: string | null
+    classId: string | null
+    classArmId: string | null
+    teacherId: string | null
+    schoolId: string | null
+    status: string | null
+    submittedAt: Date | null
+    updatedAt: Date | null
+    sessionId: string | null
+    termId: string | null
+  }
+
+  export type MockSubmissionCountAggregateOutputType = {
+    id: number
+    mockId: number
+    subjectId: number
+    classId: number
+    classArmId: number
+    teacherId: number
+    schoolId: number
+    status: number
+    submittedAt: number
+    updatedAt: number
+    sessionId: number
+    termId: number
+    _all: number
+  }
+
+
+  export type MockSubmissionMinAggregateInputType = {
+    id?: true
+    mockId?: true
+    subjectId?: true
+    classId?: true
+    classArmId?: true
+    teacherId?: true
+    schoolId?: true
+    status?: true
+    submittedAt?: true
+    updatedAt?: true
+    sessionId?: true
+    termId?: true
+  }
+
+  export type MockSubmissionMaxAggregateInputType = {
+    id?: true
+    mockId?: true
+    subjectId?: true
+    classId?: true
+    classArmId?: true
+    teacherId?: true
+    schoolId?: true
+    status?: true
+    submittedAt?: true
+    updatedAt?: true
+    sessionId?: true
+    termId?: true
+  }
+
+  export type MockSubmissionCountAggregateInputType = {
+    id?: true
+    mockId?: true
+    subjectId?: true
+    classId?: true
+    classArmId?: true
+    teacherId?: true
+    schoolId?: true
+    status?: true
+    submittedAt?: true
+    updatedAt?: true
+    sessionId?: true
+    termId?: true
+    _all?: true
+  }
+
+  export type MockSubmissionAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which MockSubmission to aggregate.
+     */
+    where?: MockSubmissionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MockSubmissions to fetch.
+     */
+    orderBy?: MockSubmissionOrderByWithRelationInput | MockSubmissionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: MockSubmissionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MockSubmissions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MockSubmissions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned MockSubmissions
+    **/
+    _count?: true | MockSubmissionCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: MockSubmissionMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: MockSubmissionMaxAggregateInputType
+  }
+
+  export type GetMockSubmissionAggregateType<T extends MockSubmissionAggregateArgs> = {
+        [P in keyof T & keyof AggregateMockSubmission]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateMockSubmission[P]>
+      : GetScalarType<T[P], AggregateMockSubmission[P]>
+  }
+
+
+
+
+  export type MockSubmissionGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MockSubmissionWhereInput
+    orderBy?: MockSubmissionOrderByWithAggregationInput | MockSubmissionOrderByWithAggregationInput[]
+    by: MockSubmissionScalarFieldEnum[] | MockSubmissionScalarFieldEnum
+    having?: MockSubmissionScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: MockSubmissionCountAggregateInputType | true
+    _min?: MockSubmissionMinAggregateInputType
+    _max?: MockSubmissionMaxAggregateInputType
+  }
+
+  export type MockSubmissionGroupByOutputType = {
+    id: string
+    mockId: string
+    subjectId: string
+    classId: string
+    classArmId: string | null
+    teacherId: string
+    schoolId: string
+    status: string
+    submittedAt: Date
+    updatedAt: Date
+    sessionId: string
+    termId: string
+    _count: MockSubmissionCountAggregateOutputType | null
+    _min: MockSubmissionMinAggregateOutputType | null
+    _max: MockSubmissionMaxAggregateOutputType | null
+  }
+
+  type GetMockSubmissionGroupByPayload<T extends MockSubmissionGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<MockSubmissionGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof MockSubmissionGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], MockSubmissionGroupByOutputType[P]>
+            : GetScalarType<T[P], MockSubmissionGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type MockSubmissionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    mockId?: boolean
+    subjectId?: boolean
+    classId?: boolean
+    classArmId?: boolean
+    teacherId?: boolean
+    schoolId?: boolean
+    status?: boolean
+    submittedAt?: boolean
+    updatedAt?: boolean
+    sessionId?: boolean
+    termId?: boolean
+    mock?: boolean | MockExamDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+    class?: boolean | ClassDefaultArgs<ExtArgs>
+    classArm?: boolean | MockSubmission$classArmArgs<ExtArgs>
+    teacher?: boolean | TeacherProfileDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["mockSubmission"]>
+
+  export type MockSubmissionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    mockId?: boolean
+    subjectId?: boolean
+    classId?: boolean
+    classArmId?: boolean
+    teacherId?: boolean
+    schoolId?: boolean
+    status?: boolean
+    submittedAt?: boolean
+    updatedAt?: boolean
+    sessionId?: boolean
+    termId?: boolean
+    mock?: boolean | MockExamDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+    class?: boolean | ClassDefaultArgs<ExtArgs>
+    classArm?: boolean | MockSubmission$classArmArgs<ExtArgs>
+    teacher?: boolean | TeacherProfileDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["mockSubmission"]>
+
+  export type MockSubmissionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    mockId?: boolean
+    subjectId?: boolean
+    classId?: boolean
+    classArmId?: boolean
+    teacherId?: boolean
+    schoolId?: boolean
+    status?: boolean
+    submittedAt?: boolean
+    updatedAt?: boolean
+    sessionId?: boolean
+    termId?: boolean
+    mock?: boolean | MockExamDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+    class?: boolean | ClassDefaultArgs<ExtArgs>
+    classArm?: boolean | MockSubmission$classArmArgs<ExtArgs>
+    teacher?: boolean | TeacherProfileDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["mockSubmission"]>
+
+  export type MockSubmissionSelectScalar = {
+    id?: boolean
+    mockId?: boolean
+    subjectId?: boolean
+    classId?: boolean
+    classArmId?: boolean
+    teacherId?: boolean
+    schoolId?: boolean
+    status?: boolean
+    submittedAt?: boolean
+    updatedAt?: boolean
+    sessionId?: boolean
+    termId?: boolean
+  }
+
+  export type MockSubmissionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "mockId" | "subjectId" | "classId" | "classArmId" | "teacherId" | "schoolId" | "status" | "submittedAt" | "updatedAt" | "sessionId" | "termId", ExtArgs["result"]["mockSubmission"]>
+  export type MockSubmissionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    mock?: boolean | MockExamDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+    class?: boolean | ClassDefaultArgs<ExtArgs>
+    classArm?: boolean | MockSubmission$classArmArgs<ExtArgs>
+    teacher?: boolean | TeacherProfileDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type MockSubmissionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    mock?: boolean | MockExamDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+    class?: boolean | ClassDefaultArgs<ExtArgs>
+    classArm?: boolean | MockSubmission$classArmArgs<ExtArgs>
+    teacher?: boolean | TeacherProfileDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type MockSubmissionIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    mock?: boolean | MockExamDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+    class?: boolean | ClassDefaultArgs<ExtArgs>
+    classArm?: boolean | MockSubmission$classArmArgs<ExtArgs>
+    teacher?: boolean | TeacherProfileDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+
+  export type $MockSubmissionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "MockSubmission"
+    objects: {
+      mock: Prisma.$MockExamPayload<ExtArgs>
+      subject: Prisma.$SubjectPayload<ExtArgs>
+      class: Prisma.$ClassPayload<ExtArgs>
+      classArm: Prisma.$ClassArmPayload<ExtArgs> | null
+      teacher: Prisma.$TeacherProfilePayload<ExtArgs>
+      session: Prisma.$AcademicSessionPayload<ExtArgs>
+      term: Prisma.$AcademicTermPayload<ExtArgs>
+      school: Prisma.$SchoolPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      mockId: string
+      subjectId: string
+      classId: string
+      classArmId: string | null
+      teacherId: string
+      schoolId: string
+      status: string
+      submittedAt: Date
+      updatedAt: Date
+      sessionId: string
+      termId: string
+    }, ExtArgs["result"]["mockSubmission"]>
+    composites: {}
+  }
+
+  type MockSubmissionGetPayload<S extends boolean | null | undefined | MockSubmissionDefaultArgs> = $Result.GetResult<Prisma.$MockSubmissionPayload, S>
+
+  type MockSubmissionCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<MockSubmissionFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: MockSubmissionCountAggregateInputType | true
+    }
+
+  export interface MockSubmissionDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['MockSubmission'], meta: { name: 'MockSubmission' } }
+    /**
+     * Find zero or one MockSubmission that matches the filter.
+     * @param {MockSubmissionFindUniqueArgs} args - Arguments to find a MockSubmission
+     * @example
+     * // Get one MockSubmission
+     * const mockSubmission = await prisma.mockSubmission.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends MockSubmissionFindUniqueArgs>(args: SelectSubset<T, MockSubmissionFindUniqueArgs<ExtArgs>>): Prisma__MockSubmissionClient<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one MockSubmission that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {MockSubmissionFindUniqueOrThrowArgs} args - Arguments to find a MockSubmission
+     * @example
+     * // Get one MockSubmission
+     * const mockSubmission = await prisma.mockSubmission.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends MockSubmissionFindUniqueOrThrowArgs>(args: SelectSubset<T, MockSubmissionFindUniqueOrThrowArgs<ExtArgs>>): Prisma__MockSubmissionClient<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first MockSubmission that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockSubmissionFindFirstArgs} args - Arguments to find a MockSubmission
+     * @example
+     * // Get one MockSubmission
+     * const mockSubmission = await prisma.mockSubmission.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends MockSubmissionFindFirstArgs>(args?: SelectSubset<T, MockSubmissionFindFirstArgs<ExtArgs>>): Prisma__MockSubmissionClient<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first MockSubmission that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockSubmissionFindFirstOrThrowArgs} args - Arguments to find a MockSubmission
+     * @example
+     * // Get one MockSubmission
+     * const mockSubmission = await prisma.mockSubmission.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends MockSubmissionFindFirstOrThrowArgs>(args?: SelectSubset<T, MockSubmissionFindFirstOrThrowArgs<ExtArgs>>): Prisma__MockSubmissionClient<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more MockSubmissions that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockSubmissionFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all MockSubmissions
+     * const mockSubmissions = await prisma.mockSubmission.findMany()
+     * 
+     * // Get first 10 MockSubmissions
+     * const mockSubmissions = await prisma.mockSubmission.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const mockSubmissionWithIdOnly = await prisma.mockSubmission.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends MockSubmissionFindManyArgs>(args?: SelectSubset<T, MockSubmissionFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a MockSubmission.
+     * @param {MockSubmissionCreateArgs} args - Arguments to create a MockSubmission.
+     * @example
+     * // Create one MockSubmission
+     * const MockSubmission = await prisma.mockSubmission.create({
+     *   data: {
+     *     // ... data to create a MockSubmission
+     *   }
+     * })
+     * 
+     */
+    create<T extends MockSubmissionCreateArgs>(args: SelectSubset<T, MockSubmissionCreateArgs<ExtArgs>>): Prisma__MockSubmissionClient<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many MockSubmissions.
+     * @param {MockSubmissionCreateManyArgs} args - Arguments to create many MockSubmissions.
+     * @example
+     * // Create many MockSubmissions
+     * const mockSubmission = await prisma.mockSubmission.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends MockSubmissionCreateManyArgs>(args?: SelectSubset<T, MockSubmissionCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many MockSubmissions and returns the data saved in the database.
+     * @param {MockSubmissionCreateManyAndReturnArgs} args - Arguments to create many MockSubmissions.
+     * @example
+     * // Create many MockSubmissions
+     * const mockSubmission = await prisma.mockSubmission.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many MockSubmissions and only return the `id`
+     * const mockSubmissionWithIdOnly = await prisma.mockSubmission.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends MockSubmissionCreateManyAndReturnArgs>(args?: SelectSubset<T, MockSubmissionCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a MockSubmission.
+     * @param {MockSubmissionDeleteArgs} args - Arguments to delete one MockSubmission.
+     * @example
+     * // Delete one MockSubmission
+     * const MockSubmission = await prisma.mockSubmission.delete({
+     *   where: {
+     *     // ... filter to delete one MockSubmission
+     *   }
+     * })
+     * 
+     */
+    delete<T extends MockSubmissionDeleteArgs>(args: SelectSubset<T, MockSubmissionDeleteArgs<ExtArgs>>): Prisma__MockSubmissionClient<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one MockSubmission.
+     * @param {MockSubmissionUpdateArgs} args - Arguments to update one MockSubmission.
+     * @example
+     * // Update one MockSubmission
+     * const mockSubmission = await prisma.mockSubmission.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends MockSubmissionUpdateArgs>(args: SelectSubset<T, MockSubmissionUpdateArgs<ExtArgs>>): Prisma__MockSubmissionClient<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more MockSubmissions.
+     * @param {MockSubmissionDeleteManyArgs} args - Arguments to filter MockSubmissions to delete.
+     * @example
+     * // Delete a few MockSubmissions
+     * const { count } = await prisma.mockSubmission.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends MockSubmissionDeleteManyArgs>(args?: SelectSubset<T, MockSubmissionDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more MockSubmissions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockSubmissionUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many MockSubmissions
+     * const mockSubmission = await prisma.mockSubmission.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends MockSubmissionUpdateManyArgs>(args: SelectSubset<T, MockSubmissionUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more MockSubmissions and returns the data updated in the database.
+     * @param {MockSubmissionUpdateManyAndReturnArgs} args - Arguments to update many MockSubmissions.
+     * @example
+     * // Update many MockSubmissions
+     * const mockSubmission = await prisma.mockSubmission.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more MockSubmissions and only return the `id`
+     * const mockSubmissionWithIdOnly = await prisma.mockSubmission.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends MockSubmissionUpdateManyAndReturnArgs>(args: SelectSubset<T, MockSubmissionUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one MockSubmission.
+     * @param {MockSubmissionUpsertArgs} args - Arguments to update or create a MockSubmission.
+     * @example
+     * // Update or create a MockSubmission
+     * const mockSubmission = await prisma.mockSubmission.upsert({
+     *   create: {
+     *     // ... data to create a MockSubmission
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the MockSubmission we want to update
+     *   }
+     * })
+     */
+    upsert<T extends MockSubmissionUpsertArgs>(args: SelectSubset<T, MockSubmissionUpsertArgs<ExtArgs>>): Prisma__MockSubmissionClient<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of MockSubmissions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockSubmissionCountArgs} args - Arguments to filter MockSubmissions to count.
+     * @example
+     * // Count the number of MockSubmissions
+     * const count = await prisma.mockSubmission.count({
+     *   where: {
+     *     // ... the filter for the MockSubmissions we want to count
+     *   }
+     * })
+    **/
+    count<T extends MockSubmissionCountArgs>(
+      args?: Subset<T, MockSubmissionCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], MockSubmissionCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a MockSubmission.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockSubmissionAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends MockSubmissionAggregateArgs>(args: Subset<T, MockSubmissionAggregateArgs>): Prisma.PrismaPromise<GetMockSubmissionAggregateType<T>>
+
+    /**
+     * Group by MockSubmission.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MockSubmissionGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends MockSubmissionGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: MockSubmissionGroupByArgs['orderBy'] }
+        : { orderBy?: MockSubmissionGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, MockSubmissionGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetMockSubmissionGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the MockSubmission model
+   */
+  readonly fields: MockSubmissionFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for MockSubmission.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__MockSubmissionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    mock<T extends MockExamDefaultArgs<ExtArgs> = {}>(args?: Subset<T, MockExamDefaultArgs<ExtArgs>>): Prisma__MockExamClient<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    subject<T extends SubjectDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SubjectDefaultArgs<ExtArgs>>): Prisma__SubjectClient<$Result.GetResult<Prisma.$SubjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    class<T extends ClassDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ClassDefaultArgs<ExtArgs>>): Prisma__ClassClient<$Result.GetResult<Prisma.$ClassPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    classArm<T extends MockSubmission$classArmArgs<ExtArgs> = {}>(args?: Subset<T, MockSubmission$classArmArgs<ExtArgs>>): Prisma__ClassArmClient<$Result.GetResult<Prisma.$ClassArmPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    teacher<T extends TeacherProfileDefaultArgs<ExtArgs> = {}>(args?: Subset<T, TeacherProfileDefaultArgs<ExtArgs>>): Prisma__TeacherProfileClient<$Result.GetResult<Prisma.$TeacherProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    session<T extends AcademicSessionDefaultArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSessionDefaultArgs<ExtArgs>>): Prisma__AcademicSessionClient<$Result.GetResult<Prisma.$AcademicSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    term<T extends AcademicTermDefaultArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTermDefaultArgs<ExtArgs>>): Prisma__AcademicTermClient<$Result.GetResult<Prisma.$AcademicTermPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    school<T extends SchoolDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SchoolDefaultArgs<ExtArgs>>): Prisma__SchoolClient<$Result.GetResult<Prisma.$SchoolPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the MockSubmission model
+   */
+  interface MockSubmissionFieldRefs {
+    readonly id: FieldRef<"MockSubmission", 'String'>
+    readonly mockId: FieldRef<"MockSubmission", 'String'>
+    readonly subjectId: FieldRef<"MockSubmission", 'String'>
+    readonly classId: FieldRef<"MockSubmission", 'String'>
+    readonly classArmId: FieldRef<"MockSubmission", 'String'>
+    readonly teacherId: FieldRef<"MockSubmission", 'String'>
+    readonly schoolId: FieldRef<"MockSubmission", 'String'>
+    readonly status: FieldRef<"MockSubmission", 'String'>
+    readonly submittedAt: FieldRef<"MockSubmission", 'DateTime'>
+    readonly updatedAt: FieldRef<"MockSubmission", 'DateTime'>
+    readonly sessionId: FieldRef<"MockSubmission", 'String'>
+    readonly termId: FieldRef<"MockSubmission", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * MockSubmission findUnique
+   */
+  export type MockSubmissionFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    /**
+     * Filter, which MockSubmission to fetch.
+     */
+    where: MockSubmissionWhereUniqueInput
+  }
+
+  /**
+   * MockSubmission findUniqueOrThrow
+   */
+  export type MockSubmissionFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    /**
+     * Filter, which MockSubmission to fetch.
+     */
+    where: MockSubmissionWhereUniqueInput
+  }
+
+  /**
+   * MockSubmission findFirst
+   */
+  export type MockSubmissionFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    /**
+     * Filter, which MockSubmission to fetch.
+     */
+    where?: MockSubmissionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MockSubmissions to fetch.
+     */
+    orderBy?: MockSubmissionOrderByWithRelationInput | MockSubmissionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for MockSubmissions.
+     */
+    cursor?: MockSubmissionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MockSubmissions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MockSubmissions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MockSubmissions.
+     */
+    distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
+  }
+
+  /**
+   * MockSubmission findFirstOrThrow
+   */
+  export type MockSubmissionFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    /**
+     * Filter, which MockSubmission to fetch.
+     */
+    where?: MockSubmissionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MockSubmissions to fetch.
+     */
+    orderBy?: MockSubmissionOrderByWithRelationInput | MockSubmissionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for MockSubmissions.
+     */
+    cursor?: MockSubmissionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MockSubmissions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MockSubmissions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MockSubmissions.
+     */
+    distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
+  }
+
+  /**
+   * MockSubmission findMany
+   */
+  export type MockSubmissionFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    /**
+     * Filter, which MockSubmissions to fetch.
+     */
+    where?: MockSubmissionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MockSubmissions to fetch.
+     */
+    orderBy?: MockSubmissionOrderByWithRelationInput | MockSubmissionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing MockSubmissions.
+     */
+    cursor?: MockSubmissionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MockSubmissions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MockSubmissions.
+     */
+    skip?: number
+    distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
+  }
+
+  /**
+   * MockSubmission create
+   */
+  export type MockSubmissionCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    /**
+     * The data needed to create a MockSubmission.
+     */
+    data: XOR<MockSubmissionCreateInput, MockSubmissionUncheckedCreateInput>
+  }
+
+  /**
+   * MockSubmission createMany
+   */
+  export type MockSubmissionCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many MockSubmissions.
+     */
+    data: MockSubmissionCreateManyInput | MockSubmissionCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * MockSubmission createManyAndReturn
+   */
+  export type MockSubmissionCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * The data used to create many MockSubmissions.
+     */
+    data: MockSubmissionCreateManyInput | MockSubmissionCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * MockSubmission update
+   */
+  export type MockSubmissionUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    /**
+     * The data needed to update a MockSubmission.
+     */
+    data: XOR<MockSubmissionUpdateInput, MockSubmissionUncheckedUpdateInput>
+    /**
+     * Choose, which MockSubmission to update.
+     */
+    where: MockSubmissionWhereUniqueInput
+  }
+
+  /**
+   * MockSubmission updateMany
+   */
+  export type MockSubmissionUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update MockSubmissions.
+     */
+    data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyInput>
+    /**
+     * Filter which MockSubmissions to update
+     */
+    where?: MockSubmissionWhereInput
+    /**
+     * Limit how many MockSubmissions to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * MockSubmission updateManyAndReturn
+   */
+  export type MockSubmissionUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * The data used to update MockSubmissions.
+     */
+    data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyInput>
+    /**
+     * Filter which MockSubmissions to update
+     */
+    where?: MockSubmissionWhereInput
+    /**
+     * Limit how many MockSubmissions to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * MockSubmission upsert
+   */
+  export type MockSubmissionUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    /**
+     * The filter to search for the MockSubmission to update in case it exists.
+     */
+    where: MockSubmissionWhereUniqueInput
+    /**
+     * In case the MockSubmission found by the `where` argument doesn't exist, create a new MockSubmission with this data.
+     */
+    create: XOR<MockSubmissionCreateInput, MockSubmissionUncheckedCreateInput>
+    /**
+     * In case the MockSubmission was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<MockSubmissionUpdateInput, MockSubmissionUncheckedUpdateInput>
+  }
+
+  /**
+   * MockSubmission delete
+   */
+  export type MockSubmissionDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+    /**
+     * Filter which MockSubmission to delete.
+     */
+    where: MockSubmissionWhereUniqueInput
+  }
+
+  /**
+   * MockSubmission deleteMany
+   */
+  export type MockSubmissionDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which MockSubmissions to delete
+     */
+    where?: MockSubmissionWhereInput
+    /**
+     * Limit how many MockSubmissions to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * MockSubmission.classArm
+   */
+  export type MockSubmission$classArmArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassArm
+     */
+    select?: ClassArmSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassArm
+     */
+    omit?: ClassArmOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassArmInclude<ExtArgs> | null
+    where?: ClassArmWhereInput
+  }
+
+  /**
+   * MockSubmission without action
+   */
+  export type MockSubmissionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MockSubmission
+     */
+    select?: MockSubmissionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MockSubmission
+     */
+    omit?: MockSubmissionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MockSubmissionInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -24568,6 +28948,53 @@ export namespace Prisma {
   export type StudentReportStatusScalarFieldEnum = (typeof StudentReportStatusScalarFieldEnum)[keyof typeof StudentReportStatusScalarFieldEnum]
 
 
+  export const MockExamScalarFieldEnum: {
+    id: 'id',
+    name: 'name',
+    termId: 'termId',
+    sessionId: 'sessionId',
+    schoolId: 'schoolId',
+    isActive: 'isActive',
+    gradingSystemId: 'gradingSystemId',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type MockExamScalarFieldEnum = (typeof MockExamScalarFieldEnum)[keyof typeof MockExamScalarFieldEnum]
+
+
+  export const MockScoreScalarFieldEnum: {
+    id: 'id',
+    studentId: 'studentId',
+    subjectId: 'subjectId',
+    mockId: 'mockId',
+    examScore: 'examScore',
+    totalScore: 'totalScore',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type MockScoreScalarFieldEnum = (typeof MockScoreScalarFieldEnum)[keyof typeof MockScoreScalarFieldEnum]
+
+
+  export const MockSubmissionScalarFieldEnum: {
+    id: 'id',
+    mockId: 'mockId',
+    subjectId: 'subjectId',
+    classId: 'classId',
+    classArmId: 'classArmId',
+    teacherId: 'teacherId',
+    schoolId: 'schoolId',
+    status: 'status',
+    submittedAt: 'submittedAt',
+    updatedAt: 'updatedAt',
+    sessionId: 'sessionId',
+    termId: 'termId'
+  };
+
+  export type MockSubmissionScalarFieldEnum = (typeof MockSubmissionScalarFieldEnum)[keyof typeof MockSubmissionScalarFieldEnum]
+
+
   export const SortOrder: {
     asc: 'asc',
     desc: 'desc'
@@ -24710,6 +29137,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemListRelationFilter
     reportSettings?: XOR<ReportSettingsNullableScalarRelationFilter, ReportSettingsWhereInput> | null
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
+    mockExams?: MockExamListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
   }
 
   export type SchoolOrderByWithRelationInput = {
@@ -24728,6 +29157,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemOrderByRelationAggregateInput
     reportSettings?: ReportSettingsOrderByWithRelationInput
     termlyReportSubmissions?: TermlyReportSubmissionOrderByRelationAggregateInput
+    mockExams?: MockExamOrderByRelationAggregateInput
+    mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
   }
 
   export type SchoolWhereUniqueInput = Prisma.AtLeast<{
@@ -24749,6 +29180,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemListRelationFilter
     reportSettings?: XOR<ReportSettingsNullableScalarRelationFilter, ReportSettingsWhereInput> | null
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
+    mockExams?: MockExamListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
   }, "id" | "subdomain">
 
   export type SchoolOrderByWithAggregationInput = {
@@ -24871,6 +29304,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectListRelationFilter
     classTeacherRoles?: ClassTeacherListRelationFilter
     scoreSubmissions?: ScoreSubmissionListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
   }
 
   export type TeacherProfileOrderByWithRelationInput = {
@@ -24885,6 +29319,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectOrderByRelationAggregateInput
     classTeacherRoles?: ClassTeacherOrderByRelationAggregateInput
     scoreSubmissions?: ScoreSubmissionOrderByRelationAggregateInput
+    mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
   }
 
   export type TeacherProfileWhereUniqueInput = Prisma.AtLeast<{
@@ -24902,6 +29337,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectListRelationFilter
     classTeacherRoles?: ClassTeacherListRelationFilter
     scoreSubmissions?: ScoreSubmissionListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
   }, "id" | "userId">
 
   export type TeacherProfileOrderByWithAggregationInput = {
@@ -25087,6 +29523,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"StudentProfile"> | Date | string
     updatedAt?: DateTimeFilter<"StudentProfile"> | Date | string
     scores?: ScoreListRelationFilter
+    mockScores?: MockScoreListRelationFilter
     class?: XOR<ClassScalarRelationFilter, ClassWhereInput>
     classArm?: XOR<ClassArmNullableScalarRelationFilter, ClassArmWhereInput> | null
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -25117,6 +29554,7 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     scores?: ScoreOrderByRelationAggregateInput
+    mockScores?: MockScoreOrderByRelationAggregateInput
     class?: ClassOrderByWithRelationInput
     classArm?: ClassArmOrderByWithRelationInput
     user?: UserOrderByWithRelationInput
@@ -25151,6 +29589,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"StudentProfile"> | Date | string
     updatedAt?: DateTimeFilter<"StudentProfile"> | Date | string
     scores?: ScoreListRelationFilter
+    mockScores?: MockScoreListRelationFilter
     class?: XOR<ClassScalarRelationFilter, ClassWhereInput>
     classArm?: XOR<ClassArmNullableScalarRelationFilter, ClassArmWhereInput> | null
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -25230,6 +29669,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionListRelationFilter
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
     studentReportStatuses?: StudentReportStatusListRelationFilter
+    mockExams?: MockExamListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
   }
 
   export type AcademicSessionOrderByWithRelationInput = {
@@ -25247,6 +29688,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionOrderByRelationAggregateInput
     termlyReportSubmissions?: TermlyReportSubmissionOrderByRelationAggregateInput
     studentReportStatuses?: StudentReportStatusOrderByRelationAggregateInput
+    mockExams?: MockExamOrderByRelationAggregateInput
+    mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
   }
 
   export type AcademicSessionWhereUniqueInput = Prisma.AtLeast<{
@@ -25268,6 +29711,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionListRelationFilter
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
     studentReportStatuses?: StudentReportStatusListRelationFilter
+    mockExams?: MockExamListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
   }, "id" | "name_schoolId">
 
   export type AcademicSessionOrderByWithAggregationInput = {
@@ -25317,6 +29762,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionListRelationFilter
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
     studentReportStatuses?: StudentReportStatusListRelationFilter
+    mockExams?: MockExamListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
   }
 
   export type AcademicTermOrderByWithRelationInput = {
@@ -25335,6 +29782,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionOrderByRelationAggregateInput
     termlyReportSubmissions?: TermlyReportSubmissionOrderByRelationAggregateInput
     studentReportStatuses?: StudentReportStatusOrderByRelationAggregateInput
+    mockExams?: MockExamOrderByRelationAggregateInput
+    mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
   }
 
   export type AcademicTermWhereUniqueInput = Prisma.AtLeast<{
@@ -25357,6 +29806,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionListRelationFilter
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
     studentReportStatuses?: StudentReportStatusListRelationFilter
+    mockExams?: MockExamListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
   }, "id" | "name_sessionId">
 
   export type AcademicTermOrderByWithAggregationInput = {
@@ -25405,6 +29856,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherListRelationFilter
     scoreSubmissions?: ScoreSubmissionListRelationFilter
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
   }
 
   export type ClassOrderByWithRelationInput = {
@@ -25420,6 +29872,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherOrderByRelationAggregateInput
     scoreSubmissions?: ScoreSubmissionOrderByRelationAggregateInput
     termlyReportSubmissions?: TermlyReportSubmissionOrderByRelationAggregateInput
+    mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
   }
 
   export type ClassWhereUniqueInput = Prisma.AtLeast<{
@@ -25439,6 +29892,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherListRelationFilter
     scoreSubmissions?: ScoreSubmissionListRelationFilter
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
   }, "id" | "name_schoolId">
 
   export type ClassOrderByWithAggregationInput = {
@@ -25475,6 +29929,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherListRelationFilter
     scoreSubmissions?: ScoreSubmissionListRelationFilter
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
   }
 
   export type ClassArmOrderByWithRelationInput = {
@@ -25488,6 +29943,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherOrderByRelationAggregateInput
     scoreSubmissions?: ScoreSubmissionOrderByRelationAggregateInput
     termlyReportSubmissions?: TermlyReportSubmissionOrderByRelationAggregateInput
+    mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
   }
 
   export type ClassArmWhereUniqueInput = Prisma.AtLeast<{
@@ -25505,6 +29961,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherListRelationFilter
     scoreSubmissions?: ScoreSubmissionListRelationFilter
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
   }, "id" | "name_classId">
 
   export type ClassArmOrderByWithAggregationInput = {
@@ -25535,8 +29992,10 @@ export namespace Prisma {
     classArmId?: StringNullableFilter<"Subject"> | string | null
     status?: StringFilter<"Subject"> | string
     scores?: ScoreListRelationFilter
+    mockScores?: MockScoreListRelationFilter
     teacherAssignments?: TeacherSubjectListRelationFilter
     scoreSubmissions?: ScoreSubmissionListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
     class?: XOR<ClassScalarRelationFilter, ClassWhereInput>
     classArm?: XOR<ClassArmNullableScalarRelationFilter, ClassArmWhereInput> | null
   }
@@ -25548,8 +30007,10 @@ export namespace Prisma {
     classArmId?: SortOrderInput | SortOrder
     status?: SortOrder
     scores?: ScoreOrderByRelationAggregateInput
+    mockScores?: MockScoreOrderByRelationAggregateInput
     teacherAssignments?: TeacherSubjectOrderByRelationAggregateInput
     scoreSubmissions?: ScoreSubmissionOrderByRelationAggregateInput
+    mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
     class?: ClassOrderByWithRelationInput
     classArm?: ClassArmOrderByWithRelationInput
   }
@@ -25564,8 +30025,10 @@ export namespace Prisma {
     classArmId?: StringNullableFilter<"Subject"> | string | null
     status?: StringFilter<"Subject"> | string
     scores?: ScoreListRelationFilter
+    mockScores?: MockScoreListRelationFilter
     teacherAssignments?: TeacherSubjectListRelationFilter
     scoreSubmissions?: ScoreSubmissionListRelationFilter
+    mockSubmissions?: MockSubmissionListRelationFilter
     class?: XOR<ClassScalarRelationFilter, ClassWhereInput>
     classArm?: XOR<ClassArmNullableScalarRelationFilter, ClassArmWhereInput> | null
   }, "id">
@@ -25801,6 +30264,7 @@ export namespace Prisma {
     rules?: GradeRuleListRelationFilter
     school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
     reportSettings?: ReportSettingsListRelationFilter
+    mockExams?: MockExamListRelationFilter
   }
 
   export type GradingSystemOrderByWithRelationInput = {
@@ -25813,6 +30277,7 @@ export namespace Prisma {
     rules?: GradeRuleOrderByRelationAggregateInput
     school?: SchoolOrderByWithRelationInput
     reportSettings?: ReportSettingsOrderByRelationAggregateInput
+    mockExams?: MockExamOrderByRelationAggregateInput
   }
 
   export type GradingSystemWhereUniqueInput = Prisma.AtLeast<{
@@ -25829,6 +30294,7 @@ export namespace Prisma {
     rules?: GradeRuleListRelationFilter
     school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
     reportSettings?: ReportSettingsListRelationFilter
+    mockExams?: MockExamListRelationFilter
   }, "id" | "name_schoolId">
 
   export type GradingSystemOrderByWithAggregationInput = {
@@ -26140,6 +30606,288 @@ export namespace Prisma {
     principalComment?: StringNullableWithAggregatesFilter<"StudentReportStatus"> | string | null
   }
 
+  export type MockExamWhereInput = {
+    AND?: MockExamWhereInput | MockExamWhereInput[]
+    OR?: MockExamWhereInput[]
+    NOT?: MockExamWhereInput | MockExamWhereInput[]
+    id?: StringFilter<"MockExam"> | string
+    name?: StringFilter<"MockExam"> | string
+    termId?: StringFilter<"MockExam"> | string
+    sessionId?: StringFilter<"MockExam"> | string
+    schoolId?: StringFilter<"MockExam"> | string
+    isActive?: BoolFilter<"MockExam"> | boolean
+    gradingSystemId?: StringNullableFilter<"MockExam"> | string | null
+    createdAt?: DateTimeFilter<"MockExam"> | Date | string
+    updatedAt?: DateTimeFilter<"MockExam"> | Date | string
+    term?: XOR<AcademicTermScalarRelationFilter, AcademicTermWhereInput>
+    session?: XOR<AcademicSessionScalarRelationFilter, AcademicSessionWhereInput>
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+    gradingSystem?: XOR<GradingSystemNullableScalarRelationFilter, GradingSystemWhereInput> | null
+    scores?: MockScoreListRelationFilter
+    submissions?: MockSubmissionListRelationFilter
+  }
+
+  export type MockExamOrderByWithRelationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    isActive?: SortOrder
+    gradingSystemId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    term?: AcademicTermOrderByWithRelationInput
+    session?: AcademicSessionOrderByWithRelationInput
+    school?: SchoolOrderByWithRelationInput
+    gradingSystem?: GradingSystemOrderByWithRelationInput
+    scores?: MockScoreOrderByRelationAggregateInput
+    submissions?: MockSubmissionOrderByRelationAggregateInput
+  }
+
+  export type MockExamWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    name_termId_schoolId?: MockExamNameTermIdSchoolIdCompoundUniqueInput
+    AND?: MockExamWhereInput | MockExamWhereInput[]
+    OR?: MockExamWhereInput[]
+    NOT?: MockExamWhereInput | MockExamWhereInput[]
+    name?: StringFilter<"MockExam"> | string
+    termId?: StringFilter<"MockExam"> | string
+    sessionId?: StringFilter<"MockExam"> | string
+    schoolId?: StringFilter<"MockExam"> | string
+    isActive?: BoolFilter<"MockExam"> | boolean
+    gradingSystemId?: StringNullableFilter<"MockExam"> | string | null
+    createdAt?: DateTimeFilter<"MockExam"> | Date | string
+    updatedAt?: DateTimeFilter<"MockExam"> | Date | string
+    term?: XOR<AcademicTermScalarRelationFilter, AcademicTermWhereInput>
+    session?: XOR<AcademicSessionScalarRelationFilter, AcademicSessionWhereInput>
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+    gradingSystem?: XOR<GradingSystemNullableScalarRelationFilter, GradingSystemWhereInput> | null
+    scores?: MockScoreListRelationFilter
+    submissions?: MockSubmissionListRelationFilter
+  }, "id" | "name_termId_schoolId">
+
+  export type MockExamOrderByWithAggregationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    isActive?: SortOrder
+    gradingSystemId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: MockExamCountOrderByAggregateInput
+    _max?: MockExamMaxOrderByAggregateInput
+    _min?: MockExamMinOrderByAggregateInput
+  }
+
+  export type MockExamScalarWhereWithAggregatesInput = {
+    AND?: MockExamScalarWhereWithAggregatesInput | MockExamScalarWhereWithAggregatesInput[]
+    OR?: MockExamScalarWhereWithAggregatesInput[]
+    NOT?: MockExamScalarWhereWithAggregatesInput | MockExamScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"MockExam"> | string
+    name?: StringWithAggregatesFilter<"MockExam"> | string
+    termId?: StringWithAggregatesFilter<"MockExam"> | string
+    sessionId?: StringWithAggregatesFilter<"MockExam"> | string
+    schoolId?: StringWithAggregatesFilter<"MockExam"> | string
+    isActive?: BoolWithAggregatesFilter<"MockExam"> | boolean
+    gradingSystemId?: StringNullableWithAggregatesFilter<"MockExam"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"MockExam"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"MockExam"> | Date | string
+  }
+
+  export type MockScoreWhereInput = {
+    AND?: MockScoreWhereInput | MockScoreWhereInput[]
+    OR?: MockScoreWhereInput[]
+    NOT?: MockScoreWhereInput | MockScoreWhereInput[]
+    id?: StringFilter<"MockScore"> | string
+    studentId?: StringFilter<"MockScore"> | string
+    subjectId?: StringFilter<"MockScore"> | string
+    mockId?: StringFilter<"MockScore"> | string
+    examScore?: FloatFilter<"MockScore"> | number
+    totalScore?: FloatFilter<"MockScore"> | number
+    createdAt?: DateTimeFilter<"MockScore"> | Date | string
+    updatedAt?: DateTimeFilter<"MockScore"> | Date | string
+    student?: XOR<StudentProfileScalarRelationFilter, StudentProfileWhereInput>
+    subject?: XOR<SubjectScalarRelationFilter, SubjectWhereInput>
+    mock?: XOR<MockExamScalarRelationFilter, MockExamWhereInput>
+  }
+
+  export type MockScoreOrderByWithRelationInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    subjectId?: SortOrder
+    mockId?: SortOrder
+    examScore?: SortOrder
+    totalScore?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    student?: StudentProfileOrderByWithRelationInput
+    subject?: SubjectOrderByWithRelationInput
+    mock?: MockExamOrderByWithRelationInput
+  }
+
+  export type MockScoreWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    studentId_subjectId_mockId?: MockScoreStudentIdSubjectIdMockIdCompoundUniqueInput
+    AND?: MockScoreWhereInput | MockScoreWhereInput[]
+    OR?: MockScoreWhereInput[]
+    NOT?: MockScoreWhereInput | MockScoreWhereInput[]
+    studentId?: StringFilter<"MockScore"> | string
+    subjectId?: StringFilter<"MockScore"> | string
+    mockId?: StringFilter<"MockScore"> | string
+    examScore?: FloatFilter<"MockScore"> | number
+    totalScore?: FloatFilter<"MockScore"> | number
+    createdAt?: DateTimeFilter<"MockScore"> | Date | string
+    updatedAt?: DateTimeFilter<"MockScore"> | Date | string
+    student?: XOR<StudentProfileScalarRelationFilter, StudentProfileWhereInput>
+    subject?: XOR<SubjectScalarRelationFilter, SubjectWhereInput>
+    mock?: XOR<MockExamScalarRelationFilter, MockExamWhereInput>
+  }, "id" | "studentId_subjectId_mockId">
+
+  export type MockScoreOrderByWithAggregationInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    subjectId?: SortOrder
+    mockId?: SortOrder
+    examScore?: SortOrder
+    totalScore?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: MockScoreCountOrderByAggregateInput
+    _avg?: MockScoreAvgOrderByAggregateInput
+    _max?: MockScoreMaxOrderByAggregateInput
+    _min?: MockScoreMinOrderByAggregateInput
+    _sum?: MockScoreSumOrderByAggregateInput
+  }
+
+  export type MockScoreScalarWhereWithAggregatesInput = {
+    AND?: MockScoreScalarWhereWithAggregatesInput | MockScoreScalarWhereWithAggregatesInput[]
+    OR?: MockScoreScalarWhereWithAggregatesInput[]
+    NOT?: MockScoreScalarWhereWithAggregatesInput | MockScoreScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"MockScore"> | string
+    studentId?: StringWithAggregatesFilter<"MockScore"> | string
+    subjectId?: StringWithAggregatesFilter<"MockScore"> | string
+    mockId?: StringWithAggregatesFilter<"MockScore"> | string
+    examScore?: FloatWithAggregatesFilter<"MockScore"> | number
+    totalScore?: FloatWithAggregatesFilter<"MockScore"> | number
+    createdAt?: DateTimeWithAggregatesFilter<"MockScore"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"MockScore"> | Date | string
+  }
+
+  export type MockSubmissionWhereInput = {
+    AND?: MockSubmissionWhereInput | MockSubmissionWhereInput[]
+    OR?: MockSubmissionWhereInput[]
+    NOT?: MockSubmissionWhereInput | MockSubmissionWhereInput[]
+    id?: StringFilter<"MockSubmission"> | string
+    mockId?: StringFilter<"MockSubmission"> | string
+    subjectId?: StringFilter<"MockSubmission"> | string
+    classId?: StringFilter<"MockSubmission"> | string
+    classArmId?: StringNullableFilter<"MockSubmission"> | string | null
+    teacherId?: StringFilter<"MockSubmission"> | string
+    schoolId?: StringFilter<"MockSubmission"> | string
+    status?: StringFilter<"MockSubmission"> | string
+    submittedAt?: DateTimeFilter<"MockSubmission"> | Date | string
+    updatedAt?: DateTimeFilter<"MockSubmission"> | Date | string
+    sessionId?: StringFilter<"MockSubmission"> | string
+    termId?: StringFilter<"MockSubmission"> | string
+    mock?: XOR<MockExamScalarRelationFilter, MockExamWhereInput>
+    subject?: XOR<SubjectScalarRelationFilter, SubjectWhereInput>
+    class?: XOR<ClassScalarRelationFilter, ClassWhereInput>
+    classArm?: XOR<ClassArmNullableScalarRelationFilter, ClassArmWhereInput> | null
+    teacher?: XOR<TeacherProfileScalarRelationFilter, TeacherProfileWhereInput>
+    session?: XOR<AcademicSessionScalarRelationFilter, AcademicSessionWhereInput>
+    term?: XOR<AcademicTermScalarRelationFilter, AcademicTermWhereInput>
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+  }
+
+  export type MockSubmissionOrderByWithRelationInput = {
+    id?: SortOrder
+    mockId?: SortOrder
+    subjectId?: SortOrder
+    classId?: SortOrder
+    classArmId?: SortOrderInput | SortOrder
+    teacherId?: SortOrder
+    schoolId?: SortOrder
+    status?: SortOrder
+    submittedAt?: SortOrder
+    updatedAt?: SortOrder
+    sessionId?: SortOrder
+    termId?: SortOrder
+    mock?: MockExamOrderByWithRelationInput
+    subject?: SubjectOrderByWithRelationInput
+    class?: ClassOrderByWithRelationInput
+    classArm?: ClassArmOrderByWithRelationInput
+    teacher?: TeacherProfileOrderByWithRelationInput
+    session?: AcademicSessionOrderByWithRelationInput
+    term?: AcademicTermOrderByWithRelationInput
+    school?: SchoolOrderByWithRelationInput
+  }
+
+  export type MockSubmissionWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    subjectId_classId_classArmId_mockId_schoolId?: MockSubmissionSubjectIdClassIdClassArmIdMockIdSchoolIdCompoundUniqueInput
+    AND?: MockSubmissionWhereInput | MockSubmissionWhereInput[]
+    OR?: MockSubmissionWhereInput[]
+    NOT?: MockSubmissionWhereInput | MockSubmissionWhereInput[]
+    mockId?: StringFilter<"MockSubmission"> | string
+    subjectId?: StringFilter<"MockSubmission"> | string
+    classId?: StringFilter<"MockSubmission"> | string
+    classArmId?: StringNullableFilter<"MockSubmission"> | string | null
+    teacherId?: StringFilter<"MockSubmission"> | string
+    schoolId?: StringFilter<"MockSubmission"> | string
+    status?: StringFilter<"MockSubmission"> | string
+    submittedAt?: DateTimeFilter<"MockSubmission"> | Date | string
+    updatedAt?: DateTimeFilter<"MockSubmission"> | Date | string
+    sessionId?: StringFilter<"MockSubmission"> | string
+    termId?: StringFilter<"MockSubmission"> | string
+    mock?: XOR<MockExamScalarRelationFilter, MockExamWhereInput>
+    subject?: XOR<SubjectScalarRelationFilter, SubjectWhereInput>
+    class?: XOR<ClassScalarRelationFilter, ClassWhereInput>
+    classArm?: XOR<ClassArmNullableScalarRelationFilter, ClassArmWhereInput> | null
+    teacher?: XOR<TeacherProfileScalarRelationFilter, TeacherProfileWhereInput>
+    session?: XOR<AcademicSessionScalarRelationFilter, AcademicSessionWhereInput>
+    term?: XOR<AcademicTermScalarRelationFilter, AcademicTermWhereInput>
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+  }, "id" | "subjectId_classId_classArmId_mockId_schoolId">
+
+  export type MockSubmissionOrderByWithAggregationInput = {
+    id?: SortOrder
+    mockId?: SortOrder
+    subjectId?: SortOrder
+    classId?: SortOrder
+    classArmId?: SortOrderInput | SortOrder
+    teacherId?: SortOrder
+    schoolId?: SortOrder
+    status?: SortOrder
+    submittedAt?: SortOrder
+    updatedAt?: SortOrder
+    sessionId?: SortOrder
+    termId?: SortOrder
+    _count?: MockSubmissionCountOrderByAggregateInput
+    _max?: MockSubmissionMaxOrderByAggregateInput
+    _min?: MockSubmissionMinOrderByAggregateInput
+  }
+
+  export type MockSubmissionScalarWhereWithAggregatesInput = {
+    AND?: MockSubmissionScalarWhereWithAggregatesInput | MockSubmissionScalarWhereWithAggregatesInput[]
+    OR?: MockSubmissionScalarWhereWithAggregatesInput[]
+    NOT?: MockSubmissionScalarWhereWithAggregatesInput | MockSubmissionScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"MockSubmission"> | string
+    mockId?: StringWithAggregatesFilter<"MockSubmission"> | string
+    subjectId?: StringWithAggregatesFilter<"MockSubmission"> | string
+    classId?: StringWithAggregatesFilter<"MockSubmission"> | string
+    classArmId?: StringNullableWithAggregatesFilter<"MockSubmission"> | string | null
+    teacherId?: StringWithAggregatesFilter<"MockSubmission"> | string
+    schoolId?: StringWithAggregatesFilter<"MockSubmission"> | string
+    status?: StringWithAggregatesFilter<"MockSubmission"> | string
+    submittedAt?: DateTimeWithAggregatesFilter<"MockSubmission"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"MockSubmission"> | Date | string
+    sessionId?: StringWithAggregatesFilter<"MockSubmission"> | string
+    termId?: StringWithAggregatesFilter<"MockSubmission"> | string
+  }
+
   export type SchoolCreateInput = {
     id?: string
     name: string
@@ -26156,6 +30904,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateInput = {
@@ -26174,6 +30924,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUpdateInput = {
@@ -26192,6 +30944,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateInput = {
@@ -26210,6 +30964,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolCreateManyInput = {
@@ -26341,6 +31097,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectCreateNestedManyWithoutTeacherInput
     classTeacherRoles?: ClassTeacherCreateNestedManyWithoutTeacherInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTeacherInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTeacherInput
   }
 
   export type TeacherProfileUncheckedCreateInput = {
@@ -26354,6 +31111,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutTeacherInput
     classTeacherRoles?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTeacherInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTeacherInput
   }
 
   export type TeacherProfileUpdateInput = {
@@ -26367,6 +31125,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUpdateManyWithoutTeacherNestedInput
     classTeacherRoles?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTeacherNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTeacherNestedInput
   }
 
   export type TeacherProfileUncheckedUpdateInput = {
@@ -26380,6 +31139,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutTeacherNestedInput
     classTeacherRoles?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTeacherNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTeacherNestedInput
   }
 
   export type TeacherProfileCreateManyInput = {
@@ -26542,6 +31302,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     scores?: ScoreCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreCreateNestedManyWithoutStudentInput
     class: ClassCreateNestedOneWithoutStudentsInput
     classArm?: ClassArmCreateNestedOneWithoutStudentsInput
     user: UserCreateNestedOneWithoutStudentProfileInput
@@ -26572,6 +31333,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
   }
 
@@ -26594,6 +31356,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUpdateManyWithoutStudentNestedInput
     class?: ClassUpdateOneRequiredWithoutStudentsNestedInput
     classArm?: ClassArmUpdateOneWithoutStudentsNestedInput
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
@@ -26624,6 +31387,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
   }
 
@@ -26709,6 +31473,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSessionInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateInput = {
@@ -26725,6 +31491,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSessionInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUpdateInput = {
@@ -26741,6 +31509,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSessionNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateInput = {
@@ -26757,6 +31527,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionCreateManyInput = {
@@ -26805,6 +31577,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTermInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
+    mockExams?: MockExamCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateInput = {
@@ -26821,6 +31595,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTermInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUpdateInput = {
@@ -26837,6 +31613,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTermNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateInput = {
@@ -26853,6 +31631,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTermNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermCreateManyInput = {
@@ -26901,6 +31681,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateInput = {
@@ -26915,6 +31696,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassUpdateInput = {
@@ -26929,6 +31711,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateInput = {
@@ -26943,6 +31726,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassCreateManyInput = {
@@ -26975,6 +31759,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateInput = {
@@ -26987,6 +31772,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUpdateInput = {
@@ -26999,6 +31785,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateInput = {
@@ -27011,6 +31798,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmCreateManyInput = {
@@ -27035,8 +31823,10 @@ export namespace Prisma {
     name: string
     status?: string
     scores?: ScoreCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreCreateNestedManyWithoutSubjectInput
     teacherAssignments?: TeacherSubjectCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     class: ClassCreateNestedOneWithoutSubjectsInput
     classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
   }
@@ -27048,8 +31838,10 @@ export namespace Prisma {
     classArmId?: string | null
     status?: string
     scores?: ScoreUncheckedCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutSubjectInput
     teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectUpdateInput = {
@@ -27057,8 +31849,10 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     scores?: ScoreUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUpdateManyWithoutSubjectNestedInput
     teacherAssignments?: TeacherSubjectUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
     classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
   }
@@ -27070,8 +31864,10 @@ export namespace Prisma {
     classArmId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     scores?: ScoreUncheckedUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutSubjectNestedInput
     teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectCreateManyInput = {
@@ -27283,6 +32079,7 @@ export namespace Prisma {
     rules?: GradeRuleCreateNestedManyWithoutGradingSystemInput
     school: SchoolCreateNestedOneWithoutGradingSystemsInput
     reportSettings?: ReportSettingsCreateNestedManyWithoutGradingSystemInput
+    mockExams?: MockExamCreateNestedManyWithoutGradingSystemInput
   }
 
   export type GradingSystemUncheckedCreateInput = {
@@ -27294,6 +32091,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     rules?: GradeRuleUncheckedCreateNestedManyWithoutGradingSystemInput
     reportSettings?: ReportSettingsUncheckedCreateNestedManyWithoutGradingSystemInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutGradingSystemInput
   }
 
   export type GradingSystemUpdateInput = {
@@ -27305,6 +32103,7 @@ export namespace Prisma {
     rules?: GradeRuleUpdateManyWithoutGradingSystemNestedInput
     school?: SchoolUpdateOneRequiredWithoutGradingSystemsNestedInput
     reportSettings?: ReportSettingsUpdateManyWithoutGradingSystemNestedInput
+    mockExams?: MockExamUpdateManyWithoutGradingSystemNestedInput
   }
 
   export type GradingSystemUncheckedUpdateInput = {
@@ -27316,6 +32115,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     rules?: GradeRuleUncheckedUpdateManyWithoutGradingSystemNestedInput
     reportSettings?: ReportSettingsUncheckedUpdateManyWithoutGradingSystemNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutGradingSystemNestedInput
   }
 
   export type GradingSystemCreateManyInput = {
@@ -27613,6 +32413,265 @@ export namespace Prisma {
     principalComment?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
+  export type MockExamCreateInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    term: AcademicTermCreateNestedOneWithoutMockExamsInput
+    session: AcademicSessionCreateNestedOneWithoutMockExamsInput
+    school: SchoolCreateNestedOneWithoutMockExamsInput
+    gradingSystem?: GradingSystemCreateNestedOneWithoutMockExamsInput
+    scores?: MockScoreCreateNestedManyWithoutMockInput
+    submissions?: MockSubmissionCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamUncheckedCreateInput = {
+    id?: string
+    name: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    isActive?: boolean
+    gradingSystemId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: MockScoreUncheckedCreateNestedManyWithoutMockInput
+    submissions?: MockSubmissionUncheckedCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    term?: AcademicTermUpdateOneRequiredWithoutMockExamsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockExamsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockExamsNestedInput
+    gradingSystem?: GradingSystemUpdateOneWithoutMockExamsNestedInput
+    scores?: MockScoreUpdateManyWithoutMockNestedInput
+    submissions?: MockSubmissionUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: MockScoreUncheckedUpdateManyWithoutMockNestedInput
+    submissions?: MockSubmissionUncheckedUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamCreateManyInput = {
+    id?: string
+    name: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    isActive?: boolean
+    gradingSystemId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MockExamUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockExamUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockScoreCreateInput = {
+    id?: string
+    examScore?: number
+    totalScore?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    student: StudentProfileCreateNestedOneWithoutMockScoresInput
+    subject: SubjectCreateNestedOneWithoutMockScoresInput
+    mock: MockExamCreateNestedOneWithoutScoresInput
+  }
+
+  export type MockScoreUncheckedCreateInput = {
+    id?: string
+    studentId: string
+    subjectId: string
+    mockId: string
+    examScore?: number
+    totalScore?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MockScoreUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    student?: StudentProfileUpdateOneRequiredWithoutMockScoresNestedInput
+    subject?: SubjectUpdateOneRequiredWithoutMockScoresNestedInput
+    mock?: MockExamUpdateOneRequiredWithoutScoresNestedInput
+  }
+
+  export type MockScoreUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockScoreCreateManyInput = {
+    id?: string
+    studentId: string
+    subjectId: string
+    mockId: string
+    examScore?: number
+    totalScore?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MockScoreUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockScoreUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockSubmissionCreateInput = {
+    id?: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    mock: MockExamCreateNestedOneWithoutSubmissionsInput
+    subject: SubjectCreateNestedOneWithoutMockSubmissionsInput
+    class: ClassCreateNestedOneWithoutMockSubmissionsInput
+    classArm?: ClassArmCreateNestedOneWithoutMockSubmissionsInput
+    teacher: TeacherProfileCreateNestedOneWithoutMockSubmissionsInput
+    session: AcademicSessionCreateNestedOneWithoutMockSubmissionsInput
+    term: AcademicTermCreateNestedOneWithoutMockSubmissionsInput
+    school: SchoolCreateNestedOneWithoutMockSubmissionsInput
+  }
+
+  export type MockSubmissionUncheckedCreateInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classId: string
+    classArmId?: string | null
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
+  }
+
+  export type MockSubmissionUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mock?: MockExamUpdateOneRequiredWithoutSubmissionsNestedInput
+    subject?: SubjectUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    class?: ClassUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    classArm?: ClassArmUpdateOneWithoutMockSubmissionsNestedInput
+    teacher?: TeacherProfileUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockSubmissionsNestedInput
+  }
+
+  export type MockSubmissionUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type MockSubmissionCreateManyInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classId: string
+    classArmId?: string | null
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
+  }
+
+  export type MockSubmissionUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockSubmissionUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -27707,6 +32766,18 @@ export namespace Prisma {
     none?: TermlyReportSubmissionWhereInput
   }
 
+  export type MockExamListRelationFilter = {
+    every?: MockExamWhereInput
+    some?: MockExamWhereInput
+    none?: MockExamWhereInput
+  }
+
+  export type MockSubmissionListRelationFilter = {
+    every?: MockSubmissionWhereInput
+    some?: MockSubmissionWhereInput
+    none?: MockSubmissionWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -27741,6 +32812,14 @@ export namespace Prisma {
   }
 
   export type TermlyReportSubmissionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type MockExamOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type MockSubmissionOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -28052,6 +33131,12 @@ export namespace Prisma {
     none?: ScoreWhereInput
   }
 
+  export type MockScoreListRelationFilter = {
+    every?: MockScoreWhereInput
+    some?: MockScoreWhereInput
+    none?: MockScoreWhereInput
+  }
+
   export type SchoolScalarRelationFilter = {
     is?: SchoolWhereInput
     isNot?: SchoolWhereInput
@@ -28064,6 +33149,10 @@ export namespace Prisma {
   }
 
   export type ScoreOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type MockScoreOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -28735,6 +33824,155 @@ export namespace Prisma {
     principalComment?: SortOrder
   }
 
+  export type MockExamNameTermIdSchoolIdCompoundUniqueInput = {
+    name: string
+    termId: string
+    schoolId: string
+  }
+
+  export type MockExamCountOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    isActive?: SortOrder
+    gradingSystemId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type MockExamMaxOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    isActive?: SortOrder
+    gradingSystemId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type MockExamMinOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    isActive?: SortOrder
+    gradingSystemId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type MockExamScalarRelationFilter = {
+    is?: MockExamWhereInput
+    isNot?: MockExamWhereInput
+  }
+
+  export type MockScoreStudentIdSubjectIdMockIdCompoundUniqueInput = {
+    studentId: string
+    subjectId: string
+    mockId: string
+  }
+
+  export type MockScoreCountOrderByAggregateInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    subjectId?: SortOrder
+    mockId?: SortOrder
+    examScore?: SortOrder
+    totalScore?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type MockScoreAvgOrderByAggregateInput = {
+    examScore?: SortOrder
+    totalScore?: SortOrder
+  }
+
+  export type MockScoreMaxOrderByAggregateInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    subjectId?: SortOrder
+    mockId?: SortOrder
+    examScore?: SortOrder
+    totalScore?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type MockScoreMinOrderByAggregateInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    subjectId?: SortOrder
+    mockId?: SortOrder
+    examScore?: SortOrder
+    totalScore?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type MockScoreSumOrderByAggregateInput = {
+    examScore?: SortOrder
+    totalScore?: SortOrder
+  }
+
+  export type MockSubmissionSubjectIdClassIdClassArmIdMockIdSchoolIdCompoundUniqueInput = {
+    subjectId: string
+    classId: string
+    classArmId: string
+    mockId: string
+    schoolId: string
+  }
+
+  export type MockSubmissionCountOrderByAggregateInput = {
+    id?: SortOrder
+    mockId?: SortOrder
+    subjectId?: SortOrder
+    classId?: SortOrder
+    classArmId?: SortOrder
+    teacherId?: SortOrder
+    schoolId?: SortOrder
+    status?: SortOrder
+    submittedAt?: SortOrder
+    updatedAt?: SortOrder
+    sessionId?: SortOrder
+    termId?: SortOrder
+  }
+
+  export type MockSubmissionMaxOrderByAggregateInput = {
+    id?: SortOrder
+    mockId?: SortOrder
+    subjectId?: SortOrder
+    classId?: SortOrder
+    classArmId?: SortOrder
+    teacherId?: SortOrder
+    schoolId?: SortOrder
+    status?: SortOrder
+    submittedAt?: SortOrder
+    updatedAt?: SortOrder
+    sessionId?: SortOrder
+    termId?: SortOrder
+  }
+
+  export type MockSubmissionMinOrderByAggregateInput = {
+    id?: SortOrder
+    mockId?: SortOrder
+    subjectId?: SortOrder
+    classId?: SortOrder
+    classArmId?: SortOrder
+    teacherId?: SortOrder
+    schoolId?: SortOrder
+    status?: SortOrder
+    submittedAt?: SortOrder
+    updatedAt?: SortOrder
+    sessionId?: SortOrder
+    termId?: SortOrder
+  }
+
   export type AcademicSessionCreateNestedManyWithoutSchoolInput = {
     create?: XOR<AcademicSessionCreateWithoutSchoolInput, AcademicSessionUncheckedCreateWithoutSchoolInput> | AcademicSessionCreateWithoutSchoolInput[] | AcademicSessionUncheckedCreateWithoutSchoolInput[]
     connectOrCreate?: AcademicSessionCreateOrConnectWithoutSchoolInput | AcademicSessionCreateOrConnectWithoutSchoolInput[]
@@ -28797,6 +34035,20 @@ export namespace Prisma {
     connect?: TermlyReportSubmissionWhereUniqueInput | TermlyReportSubmissionWhereUniqueInput[]
   }
 
+  export type MockExamCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<MockExamCreateWithoutSchoolInput, MockExamUncheckedCreateWithoutSchoolInput> | MockExamCreateWithoutSchoolInput[] | MockExamUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutSchoolInput | MockExamCreateOrConnectWithoutSchoolInput[]
+    createMany?: MockExamCreateManySchoolInputEnvelope
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+  }
+
+  export type MockSubmissionCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<MockSubmissionCreateWithoutSchoolInput, MockSubmissionUncheckedCreateWithoutSchoolInput> | MockSubmissionCreateWithoutSchoolInput[] | MockSubmissionUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutSchoolInput | MockSubmissionCreateOrConnectWithoutSchoolInput[]
+    createMany?: MockSubmissionCreateManySchoolInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
   export type AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput = {
     create?: XOR<AcademicSessionCreateWithoutSchoolInput, AcademicSessionUncheckedCreateWithoutSchoolInput> | AcademicSessionCreateWithoutSchoolInput[] | AcademicSessionUncheckedCreateWithoutSchoolInput[]
     connectOrCreate?: AcademicSessionCreateOrConnectWithoutSchoolInput | AcademicSessionCreateOrConnectWithoutSchoolInput[]
@@ -28857,6 +34109,20 @@ export namespace Prisma {
     connectOrCreate?: TermlyReportSubmissionCreateOrConnectWithoutSchoolInput | TermlyReportSubmissionCreateOrConnectWithoutSchoolInput[]
     createMany?: TermlyReportSubmissionCreateManySchoolInputEnvelope
     connect?: TermlyReportSubmissionWhereUniqueInput | TermlyReportSubmissionWhereUniqueInput[]
+  }
+
+  export type MockExamUncheckedCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<MockExamCreateWithoutSchoolInput, MockExamUncheckedCreateWithoutSchoolInput> | MockExamCreateWithoutSchoolInput[] | MockExamUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutSchoolInput | MockExamCreateOrConnectWithoutSchoolInput[]
+    createMany?: MockExamCreateManySchoolInputEnvelope
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+  }
+
+  export type MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<MockSubmissionCreateWithoutSchoolInput, MockSubmissionUncheckedCreateWithoutSchoolInput> | MockSubmissionCreateWithoutSchoolInput[] | MockSubmissionUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutSchoolInput | MockSubmissionCreateOrConnectWithoutSchoolInput[]
+    createMany?: MockSubmissionCreateManySchoolInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -28993,6 +34259,34 @@ export namespace Prisma {
     deleteMany?: TermlyReportSubmissionScalarWhereInput | TermlyReportSubmissionScalarWhereInput[]
   }
 
+  export type MockExamUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<MockExamCreateWithoutSchoolInput, MockExamUncheckedCreateWithoutSchoolInput> | MockExamCreateWithoutSchoolInput[] | MockExamUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutSchoolInput | MockExamCreateOrConnectWithoutSchoolInput[]
+    upsert?: MockExamUpsertWithWhereUniqueWithoutSchoolInput | MockExamUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: MockExamCreateManySchoolInputEnvelope
+    set?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    disconnect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    delete?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    update?: MockExamUpdateWithWhereUniqueWithoutSchoolInput | MockExamUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: MockExamUpdateManyWithWhereWithoutSchoolInput | MockExamUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: MockExamScalarWhereInput | MockExamScalarWhereInput[]
+  }
+
+  export type MockSubmissionUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutSchoolInput, MockSubmissionUncheckedCreateWithoutSchoolInput> | MockSubmissionCreateWithoutSchoolInput[] | MockSubmissionUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutSchoolInput | MockSubmissionCreateOrConnectWithoutSchoolInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutSchoolInput | MockSubmissionUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: MockSubmissionCreateManySchoolInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutSchoolInput | MockSubmissionUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutSchoolInput | MockSubmissionUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
   export type AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput = {
     create?: XOR<AcademicSessionCreateWithoutSchoolInput, AcademicSessionUncheckedCreateWithoutSchoolInput> | AcademicSessionCreateWithoutSchoolInput[] | AcademicSessionUncheckedCreateWithoutSchoolInput[]
     connectOrCreate?: AcademicSessionCreateOrConnectWithoutSchoolInput | AcademicSessionCreateOrConnectWithoutSchoolInput[]
@@ -29115,6 +34409,34 @@ export namespace Prisma {
     deleteMany?: TermlyReportSubmissionScalarWhereInput | TermlyReportSubmissionScalarWhereInput[]
   }
 
+  export type MockExamUncheckedUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<MockExamCreateWithoutSchoolInput, MockExamUncheckedCreateWithoutSchoolInput> | MockExamCreateWithoutSchoolInput[] | MockExamUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutSchoolInput | MockExamCreateOrConnectWithoutSchoolInput[]
+    upsert?: MockExamUpsertWithWhereUniqueWithoutSchoolInput | MockExamUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: MockExamCreateManySchoolInputEnvelope
+    set?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    disconnect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    delete?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    update?: MockExamUpdateWithWhereUniqueWithoutSchoolInput | MockExamUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: MockExamUpdateManyWithWhereWithoutSchoolInput | MockExamUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: MockExamScalarWhereInput | MockExamScalarWhereInput[]
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutSchoolInput, MockSubmissionUncheckedCreateWithoutSchoolInput> | MockSubmissionCreateWithoutSchoolInput[] | MockSubmissionUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutSchoolInput | MockSubmissionCreateOrConnectWithoutSchoolInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutSchoolInput | MockSubmissionUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: MockSubmissionCreateManySchoolInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutSchoolInput | MockSubmissionUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutSchoolInput | MockSubmissionUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
   export type StudentProfileCreateNestedOneWithoutUserInput = {
     create?: XOR<StudentProfileCreateWithoutUserInput, StudentProfileUncheckedCreateWithoutUserInput>
     connectOrCreate?: StudentProfileCreateOrConnectWithoutUserInput
@@ -29230,6 +34552,13 @@ export namespace Prisma {
     connect?: ScoreSubmissionWhereUniqueInput | ScoreSubmissionWhereUniqueInput[]
   }
 
+  export type MockSubmissionCreateNestedManyWithoutTeacherInput = {
+    create?: XOR<MockSubmissionCreateWithoutTeacherInput, MockSubmissionUncheckedCreateWithoutTeacherInput> | MockSubmissionCreateWithoutTeacherInput[] | MockSubmissionUncheckedCreateWithoutTeacherInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutTeacherInput | MockSubmissionCreateOrConnectWithoutTeacherInput[]
+    createMany?: MockSubmissionCreateManyTeacherInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
   export type TeacherSubjectUncheckedCreateNestedManyWithoutTeacherInput = {
     create?: XOR<TeacherSubjectCreateWithoutTeacherInput, TeacherSubjectUncheckedCreateWithoutTeacherInput> | TeacherSubjectCreateWithoutTeacherInput[] | TeacherSubjectUncheckedCreateWithoutTeacherInput[]
     connectOrCreate?: TeacherSubjectCreateOrConnectWithoutTeacherInput | TeacherSubjectCreateOrConnectWithoutTeacherInput[]
@@ -29249,6 +34578,13 @@ export namespace Prisma {
     connectOrCreate?: ScoreSubmissionCreateOrConnectWithoutTeacherInput | ScoreSubmissionCreateOrConnectWithoutTeacherInput[]
     createMany?: ScoreSubmissionCreateManyTeacherInputEnvelope
     connect?: ScoreSubmissionWhereUniqueInput | ScoreSubmissionWhereUniqueInput[]
+  }
+
+  export type MockSubmissionUncheckedCreateNestedManyWithoutTeacherInput = {
+    create?: XOR<MockSubmissionCreateWithoutTeacherInput, MockSubmissionUncheckedCreateWithoutTeacherInput> | MockSubmissionCreateWithoutTeacherInput[] | MockSubmissionUncheckedCreateWithoutTeacherInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutTeacherInput | MockSubmissionCreateOrConnectWithoutTeacherInput[]
+    createMany?: MockSubmissionCreateManyTeacherInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
   }
 
   export type UserUpdateOneRequiredWithoutTeacherProfileNestedInput = {
@@ -29301,6 +34637,20 @@ export namespace Prisma {
     deleteMany?: ScoreSubmissionScalarWhereInput | ScoreSubmissionScalarWhereInput[]
   }
 
+  export type MockSubmissionUpdateManyWithoutTeacherNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutTeacherInput, MockSubmissionUncheckedCreateWithoutTeacherInput> | MockSubmissionCreateWithoutTeacherInput[] | MockSubmissionUncheckedCreateWithoutTeacherInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutTeacherInput | MockSubmissionCreateOrConnectWithoutTeacherInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutTeacherInput | MockSubmissionUpsertWithWhereUniqueWithoutTeacherInput[]
+    createMany?: MockSubmissionCreateManyTeacherInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutTeacherInput | MockSubmissionUpdateWithWhereUniqueWithoutTeacherInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutTeacherInput | MockSubmissionUpdateManyWithWhereWithoutTeacherInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
   export type TeacherSubjectUncheckedUpdateManyWithoutTeacherNestedInput = {
     create?: XOR<TeacherSubjectCreateWithoutTeacherInput, TeacherSubjectUncheckedCreateWithoutTeacherInput> | TeacherSubjectCreateWithoutTeacherInput[] | TeacherSubjectUncheckedCreateWithoutTeacherInput[]
     connectOrCreate?: TeacherSubjectCreateOrConnectWithoutTeacherInput | TeacherSubjectCreateOrConnectWithoutTeacherInput[]
@@ -29341,6 +34691,20 @@ export namespace Prisma {
     update?: ScoreSubmissionUpdateWithWhereUniqueWithoutTeacherInput | ScoreSubmissionUpdateWithWhereUniqueWithoutTeacherInput[]
     updateMany?: ScoreSubmissionUpdateManyWithWhereWithoutTeacherInput | ScoreSubmissionUpdateManyWithWhereWithoutTeacherInput[]
     deleteMany?: ScoreSubmissionScalarWhereInput | ScoreSubmissionScalarWhereInput[]
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutTeacherNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutTeacherInput, MockSubmissionUncheckedCreateWithoutTeacherInput> | MockSubmissionCreateWithoutTeacherInput[] | MockSubmissionUncheckedCreateWithoutTeacherInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutTeacherInput | MockSubmissionCreateOrConnectWithoutTeacherInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutTeacherInput | MockSubmissionUpsertWithWhereUniqueWithoutTeacherInput[]
+    createMany?: MockSubmissionCreateManyTeacherInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutTeacherInput | MockSubmissionUpdateWithWhereUniqueWithoutTeacherInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutTeacherInput | MockSubmissionUpdateManyWithWhereWithoutTeacherInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
   export type TeacherProfileCreateNestedOneWithoutSubjectAssignmentsInput = {
@@ -29452,6 +34816,13 @@ export namespace Prisma {
     connect?: ScoreWhereUniqueInput | ScoreWhereUniqueInput[]
   }
 
+  export type MockScoreCreateNestedManyWithoutStudentInput = {
+    create?: XOR<MockScoreCreateWithoutStudentInput, MockScoreUncheckedCreateWithoutStudentInput> | MockScoreCreateWithoutStudentInput[] | MockScoreUncheckedCreateWithoutStudentInput[]
+    connectOrCreate?: MockScoreCreateOrConnectWithoutStudentInput | MockScoreCreateOrConnectWithoutStudentInput[]
+    createMany?: MockScoreCreateManyStudentInputEnvelope
+    connect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+  }
+
   export type ClassCreateNestedOneWithoutStudentsInput = {
     create?: XOR<ClassCreateWithoutStudentsInput, ClassUncheckedCreateWithoutStudentsInput>
     connectOrCreate?: ClassCreateOrConnectWithoutStudentsInput
@@ -29490,6 +34861,13 @@ export namespace Prisma {
     connect?: ScoreWhereUniqueInput | ScoreWhereUniqueInput[]
   }
 
+  export type MockScoreUncheckedCreateNestedManyWithoutStudentInput = {
+    create?: XOR<MockScoreCreateWithoutStudentInput, MockScoreUncheckedCreateWithoutStudentInput> | MockScoreCreateWithoutStudentInput[] | MockScoreUncheckedCreateWithoutStudentInput[]
+    connectOrCreate?: MockScoreCreateOrConnectWithoutStudentInput | MockScoreCreateOrConnectWithoutStudentInput[]
+    createMany?: MockScoreCreateManyStudentInputEnvelope
+    connect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+  }
+
   export type StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput = {
     create?: XOR<StudentReportStatusCreateWithoutStudentInput, StudentReportStatusUncheckedCreateWithoutStudentInput> | StudentReportStatusCreateWithoutStudentInput[] | StudentReportStatusUncheckedCreateWithoutStudentInput[]
     connectOrCreate?: StudentReportStatusCreateOrConnectWithoutStudentInput | StudentReportStatusCreateOrConnectWithoutStudentInput[]
@@ -29513,6 +34891,20 @@ export namespace Prisma {
     update?: ScoreUpdateWithWhereUniqueWithoutStudentInput | ScoreUpdateWithWhereUniqueWithoutStudentInput[]
     updateMany?: ScoreUpdateManyWithWhereWithoutStudentInput | ScoreUpdateManyWithWhereWithoutStudentInput[]
     deleteMany?: ScoreScalarWhereInput | ScoreScalarWhereInput[]
+  }
+
+  export type MockScoreUpdateManyWithoutStudentNestedInput = {
+    create?: XOR<MockScoreCreateWithoutStudentInput, MockScoreUncheckedCreateWithoutStudentInput> | MockScoreCreateWithoutStudentInput[] | MockScoreUncheckedCreateWithoutStudentInput[]
+    connectOrCreate?: MockScoreCreateOrConnectWithoutStudentInput | MockScoreCreateOrConnectWithoutStudentInput[]
+    upsert?: MockScoreUpsertWithWhereUniqueWithoutStudentInput | MockScoreUpsertWithWhereUniqueWithoutStudentInput[]
+    createMany?: MockScoreCreateManyStudentInputEnvelope
+    set?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    disconnect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    delete?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    connect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    update?: MockScoreUpdateWithWhereUniqueWithoutStudentInput | MockScoreUpdateWithWhereUniqueWithoutStudentInput[]
+    updateMany?: MockScoreUpdateManyWithWhereWithoutStudentInput | MockScoreUpdateManyWithWhereWithoutStudentInput[]
+    deleteMany?: MockScoreScalarWhereInput | MockScoreScalarWhereInput[]
   }
 
   export type ClassUpdateOneRequiredWithoutStudentsNestedInput = {
@@ -29577,6 +34969,20 @@ export namespace Prisma {
     deleteMany?: ScoreScalarWhereInput | ScoreScalarWhereInput[]
   }
 
+  export type MockScoreUncheckedUpdateManyWithoutStudentNestedInput = {
+    create?: XOR<MockScoreCreateWithoutStudentInput, MockScoreUncheckedCreateWithoutStudentInput> | MockScoreCreateWithoutStudentInput[] | MockScoreUncheckedCreateWithoutStudentInput[]
+    connectOrCreate?: MockScoreCreateOrConnectWithoutStudentInput | MockScoreCreateOrConnectWithoutStudentInput[]
+    upsert?: MockScoreUpsertWithWhereUniqueWithoutStudentInput | MockScoreUpsertWithWhereUniqueWithoutStudentInput[]
+    createMany?: MockScoreCreateManyStudentInputEnvelope
+    set?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    disconnect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    delete?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    connect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    update?: MockScoreUpdateWithWhereUniqueWithoutStudentInput | MockScoreUpdateWithWhereUniqueWithoutStudentInput[]
+    updateMany?: MockScoreUpdateManyWithWhereWithoutStudentInput | MockScoreUpdateManyWithWhereWithoutStudentInput[]
+    deleteMany?: MockScoreScalarWhereInput | MockScoreScalarWhereInput[]
+  }
+
   export type StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput = {
     create?: XOR<StudentReportStatusCreateWithoutStudentInput, StudentReportStatusUncheckedCreateWithoutStudentInput> | StudentReportStatusCreateWithoutStudentInput[] | StudentReportStatusUncheckedCreateWithoutStudentInput[]
     connectOrCreate?: StudentReportStatusCreateOrConnectWithoutStudentInput | StudentReportStatusCreateOrConnectWithoutStudentInput[]
@@ -29632,6 +35038,20 @@ export namespace Prisma {
     connect?: StudentReportStatusWhereUniqueInput | StudentReportStatusWhereUniqueInput[]
   }
 
+  export type MockExamCreateNestedManyWithoutSessionInput = {
+    create?: XOR<MockExamCreateWithoutSessionInput, MockExamUncheckedCreateWithoutSessionInput> | MockExamCreateWithoutSessionInput[] | MockExamUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutSessionInput | MockExamCreateOrConnectWithoutSessionInput[]
+    createMany?: MockExamCreateManySessionInputEnvelope
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+  }
+
+  export type MockSubmissionCreateNestedManyWithoutSessionInput = {
+    create?: XOR<MockSubmissionCreateWithoutSessionInput, MockSubmissionUncheckedCreateWithoutSessionInput> | MockSubmissionCreateWithoutSessionInput[] | MockSubmissionUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutSessionInput | MockSubmissionCreateOrConnectWithoutSessionInput[]
+    createMany?: MockSubmissionCreateManySessionInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
   export type AcademicTermUncheckedCreateNestedManyWithoutSessionInput = {
     create?: XOR<AcademicTermCreateWithoutSessionInput, AcademicTermUncheckedCreateWithoutSessionInput> | AcademicTermCreateWithoutSessionInput[] | AcademicTermUncheckedCreateWithoutSessionInput[]
     connectOrCreate?: AcademicTermCreateOrConnectWithoutSessionInput | AcademicTermCreateOrConnectWithoutSessionInput[]
@@ -29665,6 +35085,20 @@ export namespace Prisma {
     connectOrCreate?: StudentReportStatusCreateOrConnectWithoutSessionInput | StudentReportStatusCreateOrConnectWithoutSessionInput[]
     createMany?: StudentReportStatusCreateManySessionInputEnvelope
     connect?: StudentReportStatusWhereUniqueInput | StudentReportStatusWhereUniqueInput[]
+  }
+
+  export type MockExamUncheckedCreateNestedManyWithoutSessionInput = {
+    create?: XOR<MockExamCreateWithoutSessionInput, MockExamUncheckedCreateWithoutSessionInput> | MockExamCreateWithoutSessionInput[] | MockExamUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutSessionInput | MockExamCreateOrConnectWithoutSessionInput[]
+    createMany?: MockExamCreateManySessionInputEnvelope
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+  }
+
+  export type MockSubmissionUncheckedCreateNestedManyWithoutSessionInput = {
+    create?: XOR<MockSubmissionCreateWithoutSessionInput, MockSubmissionUncheckedCreateWithoutSessionInput> | MockSubmissionCreateWithoutSessionInput[] | MockSubmissionUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutSessionInput | MockSubmissionCreateOrConnectWithoutSessionInput[]
+    createMany?: MockSubmissionCreateManySessionInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
   }
 
   export type SchoolUpdateOneRequiredWithoutSessionsNestedInput = {
@@ -29745,6 +35179,34 @@ export namespace Prisma {
     deleteMany?: StudentReportStatusScalarWhereInput | StudentReportStatusScalarWhereInput[]
   }
 
+  export type MockExamUpdateManyWithoutSessionNestedInput = {
+    create?: XOR<MockExamCreateWithoutSessionInput, MockExamUncheckedCreateWithoutSessionInput> | MockExamCreateWithoutSessionInput[] | MockExamUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutSessionInput | MockExamCreateOrConnectWithoutSessionInput[]
+    upsert?: MockExamUpsertWithWhereUniqueWithoutSessionInput | MockExamUpsertWithWhereUniqueWithoutSessionInput[]
+    createMany?: MockExamCreateManySessionInputEnvelope
+    set?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    disconnect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    delete?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    update?: MockExamUpdateWithWhereUniqueWithoutSessionInput | MockExamUpdateWithWhereUniqueWithoutSessionInput[]
+    updateMany?: MockExamUpdateManyWithWhereWithoutSessionInput | MockExamUpdateManyWithWhereWithoutSessionInput[]
+    deleteMany?: MockExamScalarWhereInput | MockExamScalarWhereInput[]
+  }
+
+  export type MockSubmissionUpdateManyWithoutSessionNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutSessionInput, MockSubmissionUncheckedCreateWithoutSessionInput> | MockSubmissionCreateWithoutSessionInput[] | MockSubmissionUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutSessionInput | MockSubmissionCreateOrConnectWithoutSessionInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutSessionInput | MockSubmissionUpsertWithWhereUniqueWithoutSessionInput[]
+    createMany?: MockSubmissionCreateManySessionInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutSessionInput | MockSubmissionUpdateWithWhereUniqueWithoutSessionInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutSessionInput | MockSubmissionUpdateManyWithWhereWithoutSessionInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
   export type AcademicTermUncheckedUpdateManyWithoutSessionNestedInput = {
     create?: XOR<AcademicTermCreateWithoutSessionInput, AcademicTermUncheckedCreateWithoutSessionInput> | AcademicTermCreateWithoutSessionInput[] | AcademicTermUncheckedCreateWithoutSessionInput[]
     connectOrCreate?: AcademicTermCreateOrConnectWithoutSessionInput | AcademicTermCreateOrConnectWithoutSessionInput[]
@@ -29815,6 +35277,34 @@ export namespace Prisma {
     deleteMany?: StudentReportStatusScalarWhereInput | StudentReportStatusScalarWhereInput[]
   }
 
+  export type MockExamUncheckedUpdateManyWithoutSessionNestedInput = {
+    create?: XOR<MockExamCreateWithoutSessionInput, MockExamUncheckedCreateWithoutSessionInput> | MockExamCreateWithoutSessionInput[] | MockExamUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutSessionInput | MockExamCreateOrConnectWithoutSessionInput[]
+    upsert?: MockExamUpsertWithWhereUniqueWithoutSessionInput | MockExamUpsertWithWhereUniqueWithoutSessionInput[]
+    createMany?: MockExamCreateManySessionInputEnvelope
+    set?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    disconnect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    delete?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    update?: MockExamUpdateWithWhereUniqueWithoutSessionInput | MockExamUpdateWithWhereUniqueWithoutSessionInput[]
+    updateMany?: MockExamUpdateManyWithWhereWithoutSessionInput | MockExamUpdateManyWithWhereWithoutSessionInput[]
+    deleteMany?: MockExamScalarWhereInput | MockExamScalarWhereInput[]
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutSessionInput, MockSubmissionUncheckedCreateWithoutSessionInput> | MockSubmissionCreateWithoutSessionInput[] | MockSubmissionUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutSessionInput | MockSubmissionCreateOrConnectWithoutSessionInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutSessionInput | MockSubmissionUpsertWithWhereUniqueWithoutSessionInput[]
+    createMany?: MockSubmissionCreateManySessionInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutSessionInput | MockSubmissionUpdateWithWhereUniqueWithoutSessionInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutSessionInput | MockSubmissionUpdateManyWithWhereWithoutSessionInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
   export type SchoolCreateNestedOneWithoutTermsInput = {
     create?: XOR<SchoolCreateWithoutTermsInput, SchoolUncheckedCreateWithoutTermsInput>
     connectOrCreate?: SchoolCreateOrConnectWithoutTermsInput
@@ -29855,6 +35345,20 @@ export namespace Prisma {
     connect?: StudentReportStatusWhereUniqueInput | StudentReportStatusWhereUniqueInput[]
   }
 
+  export type MockExamCreateNestedManyWithoutTermInput = {
+    create?: XOR<MockExamCreateWithoutTermInput, MockExamUncheckedCreateWithoutTermInput> | MockExamCreateWithoutTermInput[] | MockExamUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutTermInput | MockExamCreateOrConnectWithoutTermInput[]
+    createMany?: MockExamCreateManyTermInputEnvelope
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+  }
+
+  export type MockSubmissionCreateNestedManyWithoutTermInput = {
+    create?: XOR<MockSubmissionCreateWithoutTermInput, MockSubmissionUncheckedCreateWithoutTermInput> | MockSubmissionCreateWithoutTermInput[] | MockSubmissionUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutTermInput | MockSubmissionCreateOrConnectWithoutTermInput[]
+    createMany?: MockSubmissionCreateManyTermInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
   export type ScoreUncheckedCreateNestedManyWithoutTermInput = {
     create?: XOR<ScoreCreateWithoutTermInput, ScoreUncheckedCreateWithoutTermInput> | ScoreCreateWithoutTermInput[] | ScoreUncheckedCreateWithoutTermInput[]
     connectOrCreate?: ScoreCreateOrConnectWithoutTermInput | ScoreCreateOrConnectWithoutTermInput[]
@@ -29881,6 +35385,20 @@ export namespace Prisma {
     connectOrCreate?: StudentReportStatusCreateOrConnectWithoutTermInput | StudentReportStatusCreateOrConnectWithoutTermInput[]
     createMany?: StudentReportStatusCreateManyTermInputEnvelope
     connect?: StudentReportStatusWhereUniqueInput | StudentReportStatusWhereUniqueInput[]
+  }
+
+  export type MockExamUncheckedCreateNestedManyWithoutTermInput = {
+    create?: XOR<MockExamCreateWithoutTermInput, MockExamUncheckedCreateWithoutTermInput> | MockExamCreateWithoutTermInput[] | MockExamUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutTermInput | MockExamCreateOrConnectWithoutTermInput[]
+    createMany?: MockExamCreateManyTermInputEnvelope
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+  }
+
+  export type MockSubmissionUncheckedCreateNestedManyWithoutTermInput = {
+    create?: XOR<MockSubmissionCreateWithoutTermInput, MockSubmissionUncheckedCreateWithoutTermInput> | MockSubmissionCreateWithoutTermInput[] | MockSubmissionUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutTermInput | MockSubmissionCreateOrConnectWithoutTermInput[]
+    createMany?: MockSubmissionCreateManyTermInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
   }
 
   export type SchoolUpdateOneRequiredWithoutTermsNestedInput = {
@@ -29955,6 +35473,34 @@ export namespace Prisma {
     deleteMany?: StudentReportStatusScalarWhereInput | StudentReportStatusScalarWhereInput[]
   }
 
+  export type MockExamUpdateManyWithoutTermNestedInput = {
+    create?: XOR<MockExamCreateWithoutTermInput, MockExamUncheckedCreateWithoutTermInput> | MockExamCreateWithoutTermInput[] | MockExamUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutTermInput | MockExamCreateOrConnectWithoutTermInput[]
+    upsert?: MockExamUpsertWithWhereUniqueWithoutTermInput | MockExamUpsertWithWhereUniqueWithoutTermInput[]
+    createMany?: MockExamCreateManyTermInputEnvelope
+    set?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    disconnect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    delete?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    update?: MockExamUpdateWithWhereUniqueWithoutTermInput | MockExamUpdateWithWhereUniqueWithoutTermInput[]
+    updateMany?: MockExamUpdateManyWithWhereWithoutTermInput | MockExamUpdateManyWithWhereWithoutTermInput[]
+    deleteMany?: MockExamScalarWhereInput | MockExamScalarWhereInput[]
+  }
+
+  export type MockSubmissionUpdateManyWithoutTermNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutTermInput, MockSubmissionUncheckedCreateWithoutTermInput> | MockSubmissionCreateWithoutTermInput[] | MockSubmissionUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutTermInput | MockSubmissionCreateOrConnectWithoutTermInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutTermInput | MockSubmissionUpsertWithWhereUniqueWithoutTermInput[]
+    createMany?: MockSubmissionCreateManyTermInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutTermInput | MockSubmissionUpdateWithWhereUniqueWithoutTermInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutTermInput | MockSubmissionUpdateManyWithWhereWithoutTermInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
   export type ScoreUncheckedUpdateManyWithoutTermNestedInput = {
     create?: XOR<ScoreCreateWithoutTermInput, ScoreUncheckedCreateWithoutTermInput> | ScoreCreateWithoutTermInput[] | ScoreUncheckedCreateWithoutTermInput[]
     connectOrCreate?: ScoreCreateOrConnectWithoutTermInput | ScoreCreateOrConnectWithoutTermInput[]
@@ -30009,6 +35555,34 @@ export namespace Prisma {
     update?: StudentReportStatusUpdateWithWhereUniqueWithoutTermInput | StudentReportStatusUpdateWithWhereUniqueWithoutTermInput[]
     updateMany?: StudentReportStatusUpdateManyWithWhereWithoutTermInput | StudentReportStatusUpdateManyWithWhereWithoutTermInput[]
     deleteMany?: StudentReportStatusScalarWhereInput | StudentReportStatusScalarWhereInput[]
+  }
+
+  export type MockExamUncheckedUpdateManyWithoutTermNestedInput = {
+    create?: XOR<MockExamCreateWithoutTermInput, MockExamUncheckedCreateWithoutTermInput> | MockExamCreateWithoutTermInput[] | MockExamUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutTermInput | MockExamCreateOrConnectWithoutTermInput[]
+    upsert?: MockExamUpsertWithWhereUniqueWithoutTermInput | MockExamUpsertWithWhereUniqueWithoutTermInput[]
+    createMany?: MockExamCreateManyTermInputEnvelope
+    set?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    disconnect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    delete?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    update?: MockExamUpdateWithWhereUniqueWithoutTermInput | MockExamUpdateWithWhereUniqueWithoutTermInput[]
+    updateMany?: MockExamUpdateManyWithWhereWithoutTermInput | MockExamUpdateManyWithWhereWithoutTermInput[]
+    deleteMany?: MockExamScalarWhereInput | MockExamScalarWhereInput[]
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutTermNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutTermInput, MockSubmissionUncheckedCreateWithoutTermInput> | MockSubmissionCreateWithoutTermInput[] | MockSubmissionUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutTermInput | MockSubmissionCreateOrConnectWithoutTermInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutTermInput | MockSubmissionUpsertWithWhereUniqueWithoutTermInput[]
+    createMany?: MockSubmissionCreateManyTermInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutTermInput | MockSubmissionUpdateWithWhereUniqueWithoutTermInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutTermInput | MockSubmissionUpdateManyWithWhereWithoutTermInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
   export type SchoolCreateNestedOneWithoutClassesInput = {
@@ -30066,6 +35640,13 @@ export namespace Prisma {
     connect?: TermlyReportSubmissionWhereUniqueInput | TermlyReportSubmissionWhereUniqueInput[]
   }
 
+  export type MockSubmissionCreateNestedManyWithoutClassInput = {
+    create?: XOR<MockSubmissionCreateWithoutClassInput, MockSubmissionUncheckedCreateWithoutClassInput> | MockSubmissionCreateWithoutClassInput[] | MockSubmissionUncheckedCreateWithoutClassInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutClassInput | MockSubmissionCreateOrConnectWithoutClassInput[]
+    createMany?: MockSubmissionCreateManyClassInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
   export type StudentProfileUncheckedCreateNestedManyWithoutClassInput = {
     create?: XOR<StudentProfileCreateWithoutClassInput, StudentProfileUncheckedCreateWithoutClassInput> | StudentProfileCreateWithoutClassInput[] | StudentProfileUncheckedCreateWithoutClassInput[]
     connectOrCreate?: StudentProfileCreateOrConnectWithoutClassInput | StudentProfileCreateOrConnectWithoutClassInput[]
@@ -30113,6 +35694,13 @@ export namespace Prisma {
     connectOrCreate?: TermlyReportSubmissionCreateOrConnectWithoutClassInput | TermlyReportSubmissionCreateOrConnectWithoutClassInput[]
     createMany?: TermlyReportSubmissionCreateManyClassInputEnvelope
     connect?: TermlyReportSubmissionWhereUniqueInput | TermlyReportSubmissionWhereUniqueInput[]
+  }
+
+  export type MockSubmissionUncheckedCreateNestedManyWithoutClassInput = {
+    create?: XOR<MockSubmissionCreateWithoutClassInput, MockSubmissionUncheckedCreateWithoutClassInput> | MockSubmissionCreateWithoutClassInput[] | MockSubmissionUncheckedCreateWithoutClassInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutClassInput | MockSubmissionCreateOrConnectWithoutClassInput[]
+    createMany?: MockSubmissionCreateManyClassInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
   }
 
   export type SchoolUpdateOneRequiredWithoutClassesNestedInput = {
@@ -30221,6 +35809,20 @@ export namespace Prisma {
     deleteMany?: TermlyReportSubmissionScalarWhereInput | TermlyReportSubmissionScalarWhereInput[]
   }
 
+  export type MockSubmissionUpdateManyWithoutClassNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutClassInput, MockSubmissionUncheckedCreateWithoutClassInput> | MockSubmissionCreateWithoutClassInput[] | MockSubmissionUncheckedCreateWithoutClassInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutClassInput | MockSubmissionCreateOrConnectWithoutClassInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutClassInput | MockSubmissionUpsertWithWhereUniqueWithoutClassInput[]
+    createMany?: MockSubmissionCreateManyClassInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutClassInput | MockSubmissionUpdateWithWhereUniqueWithoutClassInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutClassInput | MockSubmissionUpdateManyWithWhereWithoutClassInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
   export type StudentProfileUncheckedUpdateManyWithoutClassNestedInput = {
     create?: XOR<StudentProfileCreateWithoutClassInput, StudentProfileUncheckedCreateWithoutClassInput> | StudentProfileCreateWithoutClassInput[] | StudentProfileUncheckedCreateWithoutClassInput[]
     connectOrCreate?: StudentProfileCreateOrConnectWithoutClassInput | StudentProfileCreateOrConnectWithoutClassInput[]
@@ -30319,6 +35921,20 @@ export namespace Prisma {
     deleteMany?: TermlyReportSubmissionScalarWhereInput | TermlyReportSubmissionScalarWhereInput[]
   }
 
+  export type MockSubmissionUncheckedUpdateManyWithoutClassNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutClassInput, MockSubmissionUncheckedCreateWithoutClassInput> | MockSubmissionCreateWithoutClassInput[] | MockSubmissionUncheckedCreateWithoutClassInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutClassInput | MockSubmissionCreateOrConnectWithoutClassInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutClassInput | MockSubmissionUpsertWithWhereUniqueWithoutClassInput[]
+    createMany?: MockSubmissionCreateManyClassInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutClassInput | MockSubmissionUpdateWithWhereUniqueWithoutClassInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutClassInput | MockSubmissionUpdateManyWithWhereWithoutClassInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
   export type ClassCreateNestedOneWithoutArmsInput = {
     create?: XOR<ClassCreateWithoutArmsInput, ClassUncheckedCreateWithoutArmsInput>
     connectOrCreate?: ClassCreateOrConnectWithoutArmsInput
@@ -30367,6 +35983,13 @@ export namespace Prisma {
     connect?: TermlyReportSubmissionWhereUniqueInput | TermlyReportSubmissionWhereUniqueInput[]
   }
 
+  export type MockSubmissionCreateNestedManyWithoutClassArmInput = {
+    create?: XOR<MockSubmissionCreateWithoutClassArmInput, MockSubmissionUncheckedCreateWithoutClassArmInput> | MockSubmissionCreateWithoutClassArmInput[] | MockSubmissionUncheckedCreateWithoutClassArmInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutClassArmInput | MockSubmissionCreateOrConnectWithoutClassArmInput[]
+    createMany?: MockSubmissionCreateManyClassArmInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
   export type StudentProfileUncheckedCreateNestedManyWithoutClassArmInput = {
     create?: XOR<StudentProfileCreateWithoutClassArmInput, StudentProfileUncheckedCreateWithoutClassArmInput> | StudentProfileCreateWithoutClassArmInput[] | StudentProfileUncheckedCreateWithoutClassArmInput[]
     connectOrCreate?: StudentProfileCreateOrConnectWithoutClassArmInput | StudentProfileCreateOrConnectWithoutClassArmInput[]
@@ -30407,6 +36030,13 @@ export namespace Prisma {
     connectOrCreate?: TermlyReportSubmissionCreateOrConnectWithoutClassArmInput | TermlyReportSubmissionCreateOrConnectWithoutClassArmInput[]
     createMany?: TermlyReportSubmissionCreateManyClassArmInputEnvelope
     connect?: TermlyReportSubmissionWhereUniqueInput | TermlyReportSubmissionWhereUniqueInput[]
+  }
+
+  export type MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput = {
+    create?: XOR<MockSubmissionCreateWithoutClassArmInput, MockSubmissionUncheckedCreateWithoutClassArmInput> | MockSubmissionCreateWithoutClassArmInput[] | MockSubmissionUncheckedCreateWithoutClassArmInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutClassArmInput | MockSubmissionCreateOrConnectWithoutClassArmInput[]
+    createMany?: MockSubmissionCreateManyClassArmInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
   }
 
   export type ClassUpdateOneRequiredWithoutArmsNestedInput = {
@@ -30501,6 +36131,20 @@ export namespace Prisma {
     deleteMany?: TermlyReportSubmissionScalarWhereInput | TermlyReportSubmissionScalarWhereInput[]
   }
 
+  export type MockSubmissionUpdateManyWithoutClassArmNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutClassArmInput, MockSubmissionUncheckedCreateWithoutClassArmInput> | MockSubmissionCreateWithoutClassArmInput[] | MockSubmissionUncheckedCreateWithoutClassArmInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutClassArmInput | MockSubmissionCreateOrConnectWithoutClassArmInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutClassArmInput | MockSubmissionUpsertWithWhereUniqueWithoutClassArmInput[]
+    createMany?: MockSubmissionCreateManyClassArmInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutClassArmInput | MockSubmissionUpdateWithWhereUniqueWithoutClassArmInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutClassArmInput | MockSubmissionUpdateManyWithWhereWithoutClassArmInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
   export type StudentProfileUncheckedUpdateManyWithoutClassArmNestedInput = {
     create?: XOR<StudentProfileCreateWithoutClassArmInput, StudentProfileUncheckedCreateWithoutClassArmInput> | StudentProfileCreateWithoutClassArmInput[] | StudentProfileUncheckedCreateWithoutClassArmInput[]
     connectOrCreate?: StudentProfileCreateOrConnectWithoutClassArmInput | StudentProfileCreateOrConnectWithoutClassArmInput[]
@@ -30585,11 +36229,32 @@ export namespace Prisma {
     deleteMany?: TermlyReportSubmissionScalarWhereInput | TermlyReportSubmissionScalarWhereInput[]
   }
 
+  export type MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutClassArmInput, MockSubmissionUncheckedCreateWithoutClassArmInput> | MockSubmissionCreateWithoutClassArmInput[] | MockSubmissionUncheckedCreateWithoutClassArmInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutClassArmInput | MockSubmissionCreateOrConnectWithoutClassArmInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutClassArmInput | MockSubmissionUpsertWithWhereUniqueWithoutClassArmInput[]
+    createMany?: MockSubmissionCreateManyClassArmInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutClassArmInput | MockSubmissionUpdateWithWhereUniqueWithoutClassArmInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutClassArmInput | MockSubmissionUpdateManyWithWhereWithoutClassArmInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
   export type ScoreCreateNestedManyWithoutSubjectInput = {
     create?: XOR<ScoreCreateWithoutSubjectInput, ScoreUncheckedCreateWithoutSubjectInput> | ScoreCreateWithoutSubjectInput[] | ScoreUncheckedCreateWithoutSubjectInput[]
     connectOrCreate?: ScoreCreateOrConnectWithoutSubjectInput | ScoreCreateOrConnectWithoutSubjectInput[]
     createMany?: ScoreCreateManySubjectInputEnvelope
     connect?: ScoreWhereUniqueInput | ScoreWhereUniqueInput[]
+  }
+
+  export type MockScoreCreateNestedManyWithoutSubjectInput = {
+    create?: XOR<MockScoreCreateWithoutSubjectInput, MockScoreUncheckedCreateWithoutSubjectInput> | MockScoreCreateWithoutSubjectInput[] | MockScoreUncheckedCreateWithoutSubjectInput[]
+    connectOrCreate?: MockScoreCreateOrConnectWithoutSubjectInput | MockScoreCreateOrConnectWithoutSubjectInput[]
+    createMany?: MockScoreCreateManySubjectInputEnvelope
+    connect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
   }
 
   export type TeacherSubjectCreateNestedManyWithoutSubjectInput = {
@@ -30604,6 +36269,13 @@ export namespace Prisma {
     connectOrCreate?: ScoreSubmissionCreateOrConnectWithoutSubjectInput | ScoreSubmissionCreateOrConnectWithoutSubjectInput[]
     createMany?: ScoreSubmissionCreateManySubjectInputEnvelope
     connect?: ScoreSubmissionWhereUniqueInput | ScoreSubmissionWhereUniqueInput[]
+  }
+
+  export type MockSubmissionCreateNestedManyWithoutSubjectInput = {
+    create?: XOR<MockSubmissionCreateWithoutSubjectInput, MockSubmissionUncheckedCreateWithoutSubjectInput> | MockSubmissionCreateWithoutSubjectInput[] | MockSubmissionUncheckedCreateWithoutSubjectInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutSubjectInput | MockSubmissionCreateOrConnectWithoutSubjectInput[]
+    createMany?: MockSubmissionCreateManySubjectInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
   }
 
   export type ClassCreateNestedOneWithoutSubjectsInput = {
@@ -30625,6 +36297,13 @@ export namespace Prisma {
     connect?: ScoreWhereUniqueInput | ScoreWhereUniqueInput[]
   }
 
+  export type MockScoreUncheckedCreateNestedManyWithoutSubjectInput = {
+    create?: XOR<MockScoreCreateWithoutSubjectInput, MockScoreUncheckedCreateWithoutSubjectInput> | MockScoreCreateWithoutSubjectInput[] | MockScoreUncheckedCreateWithoutSubjectInput[]
+    connectOrCreate?: MockScoreCreateOrConnectWithoutSubjectInput | MockScoreCreateOrConnectWithoutSubjectInput[]
+    createMany?: MockScoreCreateManySubjectInputEnvelope
+    connect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+  }
+
   export type TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput = {
     create?: XOR<TeacherSubjectCreateWithoutSubjectInput, TeacherSubjectUncheckedCreateWithoutSubjectInput> | TeacherSubjectCreateWithoutSubjectInput[] | TeacherSubjectUncheckedCreateWithoutSubjectInput[]
     connectOrCreate?: TeacherSubjectCreateOrConnectWithoutSubjectInput | TeacherSubjectCreateOrConnectWithoutSubjectInput[]
@@ -30639,6 +36318,13 @@ export namespace Prisma {
     connect?: ScoreSubmissionWhereUniqueInput | ScoreSubmissionWhereUniqueInput[]
   }
 
+  export type MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput = {
+    create?: XOR<MockSubmissionCreateWithoutSubjectInput, MockSubmissionUncheckedCreateWithoutSubjectInput> | MockSubmissionCreateWithoutSubjectInput[] | MockSubmissionUncheckedCreateWithoutSubjectInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutSubjectInput | MockSubmissionCreateOrConnectWithoutSubjectInput[]
+    createMany?: MockSubmissionCreateManySubjectInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
   export type ScoreUpdateManyWithoutSubjectNestedInput = {
     create?: XOR<ScoreCreateWithoutSubjectInput, ScoreUncheckedCreateWithoutSubjectInput> | ScoreCreateWithoutSubjectInput[] | ScoreUncheckedCreateWithoutSubjectInput[]
     connectOrCreate?: ScoreCreateOrConnectWithoutSubjectInput | ScoreCreateOrConnectWithoutSubjectInput[]
@@ -30651,6 +36337,20 @@ export namespace Prisma {
     update?: ScoreUpdateWithWhereUniqueWithoutSubjectInput | ScoreUpdateWithWhereUniqueWithoutSubjectInput[]
     updateMany?: ScoreUpdateManyWithWhereWithoutSubjectInput | ScoreUpdateManyWithWhereWithoutSubjectInput[]
     deleteMany?: ScoreScalarWhereInput | ScoreScalarWhereInput[]
+  }
+
+  export type MockScoreUpdateManyWithoutSubjectNestedInput = {
+    create?: XOR<MockScoreCreateWithoutSubjectInput, MockScoreUncheckedCreateWithoutSubjectInput> | MockScoreCreateWithoutSubjectInput[] | MockScoreUncheckedCreateWithoutSubjectInput[]
+    connectOrCreate?: MockScoreCreateOrConnectWithoutSubjectInput | MockScoreCreateOrConnectWithoutSubjectInput[]
+    upsert?: MockScoreUpsertWithWhereUniqueWithoutSubjectInput | MockScoreUpsertWithWhereUniqueWithoutSubjectInput[]
+    createMany?: MockScoreCreateManySubjectInputEnvelope
+    set?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    disconnect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    delete?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    connect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    update?: MockScoreUpdateWithWhereUniqueWithoutSubjectInput | MockScoreUpdateWithWhereUniqueWithoutSubjectInput[]
+    updateMany?: MockScoreUpdateManyWithWhereWithoutSubjectInput | MockScoreUpdateManyWithWhereWithoutSubjectInput[]
+    deleteMany?: MockScoreScalarWhereInput | MockScoreScalarWhereInput[]
   }
 
   export type TeacherSubjectUpdateManyWithoutSubjectNestedInput = {
@@ -30679,6 +36379,20 @@ export namespace Prisma {
     update?: ScoreSubmissionUpdateWithWhereUniqueWithoutSubjectInput | ScoreSubmissionUpdateWithWhereUniqueWithoutSubjectInput[]
     updateMany?: ScoreSubmissionUpdateManyWithWhereWithoutSubjectInput | ScoreSubmissionUpdateManyWithWhereWithoutSubjectInput[]
     deleteMany?: ScoreSubmissionScalarWhereInput | ScoreSubmissionScalarWhereInput[]
+  }
+
+  export type MockSubmissionUpdateManyWithoutSubjectNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutSubjectInput, MockSubmissionUncheckedCreateWithoutSubjectInput> | MockSubmissionCreateWithoutSubjectInput[] | MockSubmissionUncheckedCreateWithoutSubjectInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutSubjectInput | MockSubmissionCreateOrConnectWithoutSubjectInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutSubjectInput | MockSubmissionUpsertWithWhereUniqueWithoutSubjectInput[]
+    createMany?: MockSubmissionCreateManySubjectInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutSubjectInput | MockSubmissionUpdateWithWhereUniqueWithoutSubjectInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutSubjectInput | MockSubmissionUpdateManyWithWhereWithoutSubjectInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
   export type ClassUpdateOneRequiredWithoutSubjectsNestedInput = {
@@ -30713,6 +36427,20 @@ export namespace Prisma {
     deleteMany?: ScoreScalarWhereInput | ScoreScalarWhereInput[]
   }
 
+  export type MockScoreUncheckedUpdateManyWithoutSubjectNestedInput = {
+    create?: XOR<MockScoreCreateWithoutSubjectInput, MockScoreUncheckedCreateWithoutSubjectInput> | MockScoreCreateWithoutSubjectInput[] | MockScoreUncheckedCreateWithoutSubjectInput[]
+    connectOrCreate?: MockScoreCreateOrConnectWithoutSubjectInput | MockScoreCreateOrConnectWithoutSubjectInput[]
+    upsert?: MockScoreUpsertWithWhereUniqueWithoutSubjectInput | MockScoreUpsertWithWhereUniqueWithoutSubjectInput[]
+    createMany?: MockScoreCreateManySubjectInputEnvelope
+    set?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    disconnect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    delete?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    connect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    update?: MockScoreUpdateWithWhereUniqueWithoutSubjectInput | MockScoreUpdateWithWhereUniqueWithoutSubjectInput[]
+    updateMany?: MockScoreUpdateManyWithWhereWithoutSubjectInput | MockScoreUpdateManyWithWhereWithoutSubjectInput[]
+    deleteMany?: MockScoreScalarWhereInput | MockScoreScalarWhereInput[]
+  }
+
   export type TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput = {
     create?: XOR<TeacherSubjectCreateWithoutSubjectInput, TeacherSubjectUncheckedCreateWithoutSubjectInput> | TeacherSubjectCreateWithoutSubjectInput[] | TeacherSubjectUncheckedCreateWithoutSubjectInput[]
     connectOrCreate?: TeacherSubjectCreateOrConnectWithoutSubjectInput | TeacherSubjectCreateOrConnectWithoutSubjectInput[]
@@ -30739,6 +36467,20 @@ export namespace Prisma {
     update?: ScoreSubmissionUpdateWithWhereUniqueWithoutSubjectInput | ScoreSubmissionUpdateWithWhereUniqueWithoutSubjectInput[]
     updateMany?: ScoreSubmissionUpdateManyWithWhereWithoutSubjectInput | ScoreSubmissionUpdateManyWithWhereWithoutSubjectInput[]
     deleteMany?: ScoreSubmissionScalarWhereInput | ScoreSubmissionScalarWhereInput[]
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutSubjectInput, MockSubmissionUncheckedCreateWithoutSubjectInput> | MockSubmissionCreateWithoutSubjectInput[] | MockSubmissionUncheckedCreateWithoutSubjectInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutSubjectInput | MockSubmissionCreateOrConnectWithoutSubjectInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutSubjectInput | MockSubmissionUpsertWithWhereUniqueWithoutSubjectInput[]
+    createMany?: MockSubmissionCreateManySubjectInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutSubjectInput | MockSubmissionUpdateWithWhereUniqueWithoutSubjectInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutSubjectInput | MockSubmissionUpdateManyWithWhereWithoutSubjectInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
   export type AcademicSessionCreateNestedOneWithoutScoresInput = {
@@ -30925,6 +36667,13 @@ export namespace Prisma {
     connect?: ReportSettingsWhereUniqueInput | ReportSettingsWhereUniqueInput[]
   }
 
+  export type MockExamCreateNestedManyWithoutGradingSystemInput = {
+    create?: XOR<MockExamCreateWithoutGradingSystemInput, MockExamUncheckedCreateWithoutGradingSystemInput> | MockExamCreateWithoutGradingSystemInput[] | MockExamUncheckedCreateWithoutGradingSystemInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutGradingSystemInput | MockExamCreateOrConnectWithoutGradingSystemInput[]
+    createMany?: MockExamCreateManyGradingSystemInputEnvelope
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+  }
+
   export type GradeRuleUncheckedCreateNestedManyWithoutGradingSystemInput = {
     create?: XOR<GradeRuleCreateWithoutGradingSystemInput, GradeRuleUncheckedCreateWithoutGradingSystemInput> | GradeRuleCreateWithoutGradingSystemInput[] | GradeRuleUncheckedCreateWithoutGradingSystemInput[]
     connectOrCreate?: GradeRuleCreateOrConnectWithoutGradingSystemInput | GradeRuleCreateOrConnectWithoutGradingSystemInput[]
@@ -30937,6 +36686,13 @@ export namespace Prisma {
     connectOrCreate?: ReportSettingsCreateOrConnectWithoutGradingSystemInput | ReportSettingsCreateOrConnectWithoutGradingSystemInput[]
     createMany?: ReportSettingsCreateManyGradingSystemInputEnvelope
     connect?: ReportSettingsWhereUniqueInput | ReportSettingsWhereUniqueInput[]
+  }
+
+  export type MockExamUncheckedCreateNestedManyWithoutGradingSystemInput = {
+    create?: XOR<MockExamCreateWithoutGradingSystemInput, MockExamUncheckedCreateWithoutGradingSystemInput> | MockExamCreateWithoutGradingSystemInput[] | MockExamUncheckedCreateWithoutGradingSystemInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutGradingSystemInput | MockExamCreateOrConnectWithoutGradingSystemInput[]
+    createMany?: MockExamCreateManyGradingSystemInputEnvelope
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
   }
 
   export type GradeRuleUpdateManyWithoutGradingSystemNestedInput = {
@@ -30975,6 +36731,20 @@ export namespace Prisma {
     deleteMany?: ReportSettingsScalarWhereInput | ReportSettingsScalarWhereInput[]
   }
 
+  export type MockExamUpdateManyWithoutGradingSystemNestedInput = {
+    create?: XOR<MockExamCreateWithoutGradingSystemInput, MockExamUncheckedCreateWithoutGradingSystemInput> | MockExamCreateWithoutGradingSystemInput[] | MockExamUncheckedCreateWithoutGradingSystemInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutGradingSystemInput | MockExamCreateOrConnectWithoutGradingSystemInput[]
+    upsert?: MockExamUpsertWithWhereUniqueWithoutGradingSystemInput | MockExamUpsertWithWhereUniqueWithoutGradingSystemInput[]
+    createMany?: MockExamCreateManyGradingSystemInputEnvelope
+    set?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    disconnect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    delete?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    update?: MockExamUpdateWithWhereUniqueWithoutGradingSystemInput | MockExamUpdateWithWhereUniqueWithoutGradingSystemInput[]
+    updateMany?: MockExamUpdateManyWithWhereWithoutGradingSystemInput | MockExamUpdateManyWithWhereWithoutGradingSystemInput[]
+    deleteMany?: MockExamScalarWhereInput | MockExamScalarWhereInput[]
+  }
+
   export type GradeRuleUncheckedUpdateManyWithoutGradingSystemNestedInput = {
     create?: XOR<GradeRuleCreateWithoutGradingSystemInput, GradeRuleUncheckedCreateWithoutGradingSystemInput> | GradeRuleCreateWithoutGradingSystemInput[] | GradeRuleUncheckedCreateWithoutGradingSystemInput[]
     connectOrCreate?: GradeRuleCreateOrConnectWithoutGradingSystemInput | GradeRuleCreateOrConnectWithoutGradingSystemInput[]
@@ -31001,6 +36771,20 @@ export namespace Prisma {
     update?: ReportSettingsUpdateWithWhereUniqueWithoutGradingSystemInput | ReportSettingsUpdateWithWhereUniqueWithoutGradingSystemInput[]
     updateMany?: ReportSettingsUpdateManyWithWhereWithoutGradingSystemInput | ReportSettingsUpdateManyWithWhereWithoutGradingSystemInput[]
     deleteMany?: ReportSettingsScalarWhereInput | ReportSettingsScalarWhereInput[]
+  }
+
+  export type MockExamUncheckedUpdateManyWithoutGradingSystemNestedInput = {
+    create?: XOR<MockExamCreateWithoutGradingSystemInput, MockExamUncheckedCreateWithoutGradingSystemInput> | MockExamCreateWithoutGradingSystemInput[] | MockExamUncheckedCreateWithoutGradingSystemInput[]
+    connectOrCreate?: MockExamCreateOrConnectWithoutGradingSystemInput | MockExamCreateOrConnectWithoutGradingSystemInput[]
+    upsert?: MockExamUpsertWithWhereUniqueWithoutGradingSystemInput | MockExamUpsertWithWhereUniqueWithoutGradingSystemInput[]
+    createMany?: MockExamCreateManyGradingSystemInputEnvelope
+    set?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    disconnect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    delete?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    connect?: MockExamWhereUniqueInput | MockExamWhereUniqueInput[]
+    update?: MockExamUpdateWithWhereUniqueWithoutGradingSystemInput | MockExamUpdateWithWhereUniqueWithoutGradingSystemInput[]
+    updateMany?: MockExamUpdateManyWithWhereWithoutGradingSystemInput | MockExamUpdateManyWithWhereWithoutGradingSystemInput[]
+    deleteMany?: MockExamScalarWhereInput | MockExamScalarWhereInput[]
   }
 
   export type GradingSystemCreateNestedOneWithoutRulesInput = {
@@ -31171,6 +36955,304 @@ export namespace Prisma {
     upsert?: AcademicSessionUpsertWithoutStudentReportStatusesInput
     connect?: AcademicSessionWhereUniqueInput
     update?: XOR<XOR<AcademicSessionUpdateToOneWithWhereWithoutStudentReportStatusesInput, AcademicSessionUpdateWithoutStudentReportStatusesInput>, AcademicSessionUncheckedUpdateWithoutStudentReportStatusesInput>
+  }
+
+  export type AcademicTermCreateNestedOneWithoutMockExamsInput = {
+    create?: XOR<AcademicTermCreateWithoutMockExamsInput, AcademicTermUncheckedCreateWithoutMockExamsInput>
+    connectOrCreate?: AcademicTermCreateOrConnectWithoutMockExamsInput
+    connect?: AcademicTermWhereUniqueInput
+  }
+
+  export type AcademicSessionCreateNestedOneWithoutMockExamsInput = {
+    create?: XOR<AcademicSessionCreateWithoutMockExamsInput, AcademicSessionUncheckedCreateWithoutMockExamsInput>
+    connectOrCreate?: AcademicSessionCreateOrConnectWithoutMockExamsInput
+    connect?: AcademicSessionWhereUniqueInput
+  }
+
+  export type SchoolCreateNestedOneWithoutMockExamsInput = {
+    create?: XOR<SchoolCreateWithoutMockExamsInput, SchoolUncheckedCreateWithoutMockExamsInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutMockExamsInput
+    connect?: SchoolWhereUniqueInput
+  }
+
+  export type GradingSystemCreateNestedOneWithoutMockExamsInput = {
+    create?: XOR<GradingSystemCreateWithoutMockExamsInput, GradingSystemUncheckedCreateWithoutMockExamsInput>
+    connectOrCreate?: GradingSystemCreateOrConnectWithoutMockExamsInput
+    connect?: GradingSystemWhereUniqueInput
+  }
+
+  export type MockScoreCreateNestedManyWithoutMockInput = {
+    create?: XOR<MockScoreCreateWithoutMockInput, MockScoreUncheckedCreateWithoutMockInput> | MockScoreCreateWithoutMockInput[] | MockScoreUncheckedCreateWithoutMockInput[]
+    connectOrCreate?: MockScoreCreateOrConnectWithoutMockInput | MockScoreCreateOrConnectWithoutMockInput[]
+    createMany?: MockScoreCreateManyMockInputEnvelope
+    connect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+  }
+
+  export type MockSubmissionCreateNestedManyWithoutMockInput = {
+    create?: XOR<MockSubmissionCreateWithoutMockInput, MockSubmissionUncheckedCreateWithoutMockInput> | MockSubmissionCreateWithoutMockInput[] | MockSubmissionUncheckedCreateWithoutMockInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutMockInput | MockSubmissionCreateOrConnectWithoutMockInput[]
+    createMany?: MockSubmissionCreateManyMockInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
+  export type MockScoreUncheckedCreateNestedManyWithoutMockInput = {
+    create?: XOR<MockScoreCreateWithoutMockInput, MockScoreUncheckedCreateWithoutMockInput> | MockScoreCreateWithoutMockInput[] | MockScoreUncheckedCreateWithoutMockInput[]
+    connectOrCreate?: MockScoreCreateOrConnectWithoutMockInput | MockScoreCreateOrConnectWithoutMockInput[]
+    createMany?: MockScoreCreateManyMockInputEnvelope
+    connect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+  }
+
+  export type MockSubmissionUncheckedCreateNestedManyWithoutMockInput = {
+    create?: XOR<MockSubmissionCreateWithoutMockInput, MockSubmissionUncheckedCreateWithoutMockInput> | MockSubmissionCreateWithoutMockInput[] | MockSubmissionUncheckedCreateWithoutMockInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutMockInput | MockSubmissionCreateOrConnectWithoutMockInput[]
+    createMany?: MockSubmissionCreateManyMockInputEnvelope
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
+  export type AcademicTermUpdateOneRequiredWithoutMockExamsNestedInput = {
+    create?: XOR<AcademicTermCreateWithoutMockExamsInput, AcademicTermUncheckedCreateWithoutMockExamsInput>
+    connectOrCreate?: AcademicTermCreateOrConnectWithoutMockExamsInput
+    upsert?: AcademicTermUpsertWithoutMockExamsInput
+    connect?: AcademicTermWhereUniqueInput
+    update?: XOR<XOR<AcademicTermUpdateToOneWithWhereWithoutMockExamsInput, AcademicTermUpdateWithoutMockExamsInput>, AcademicTermUncheckedUpdateWithoutMockExamsInput>
+  }
+
+  export type AcademicSessionUpdateOneRequiredWithoutMockExamsNestedInput = {
+    create?: XOR<AcademicSessionCreateWithoutMockExamsInput, AcademicSessionUncheckedCreateWithoutMockExamsInput>
+    connectOrCreate?: AcademicSessionCreateOrConnectWithoutMockExamsInput
+    upsert?: AcademicSessionUpsertWithoutMockExamsInput
+    connect?: AcademicSessionWhereUniqueInput
+    update?: XOR<XOR<AcademicSessionUpdateToOneWithWhereWithoutMockExamsInput, AcademicSessionUpdateWithoutMockExamsInput>, AcademicSessionUncheckedUpdateWithoutMockExamsInput>
+  }
+
+  export type SchoolUpdateOneRequiredWithoutMockExamsNestedInput = {
+    create?: XOR<SchoolCreateWithoutMockExamsInput, SchoolUncheckedCreateWithoutMockExamsInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutMockExamsInput
+    upsert?: SchoolUpsertWithoutMockExamsInput
+    connect?: SchoolWhereUniqueInput
+    update?: XOR<XOR<SchoolUpdateToOneWithWhereWithoutMockExamsInput, SchoolUpdateWithoutMockExamsInput>, SchoolUncheckedUpdateWithoutMockExamsInput>
+  }
+
+  export type GradingSystemUpdateOneWithoutMockExamsNestedInput = {
+    create?: XOR<GradingSystemCreateWithoutMockExamsInput, GradingSystemUncheckedCreateWithoutMockExamsInput>
+    connectOrCreate?: GradingSystemCreateOrConnectWithoutMockExamsInput
+    upsert?: GradingSystemUpsertWithoutMockExamsInput
+    disconnect?: GradingSystemWhereInput | boolean
+    delete?: GradingSystemWhereInput | boolean
+    connect?: GradingSystemWhereUniqueInput
+    update?: XOR<XOR<GradingSystemUpdateToOneWithWhereWithoutMockExamsInput, GradingSystemUpdateWithoutMockExamsInput>, GradingSystemUncheckedUpdateWithoutMockExamsInput>
+  }
+
+  export type MockScoreUpdateManyWithoutMockNestedInput = {
+    create?: XOR<MockScoreCreateWithoutMockInput, MockScoreUncheckedCreateWithoutMockInput> | MockScoreCreateWithoutMockInput[] | MockScoreUncheckedCreateWithoutMockInput[]
+    connectOrCreate?: MockScoreCreateOrConnectWithoutMockInput | MockScoreCreateOrConnectWithoutMockInput[]
+    upsert?: MockScoreUpsertWithWhereUniqueWithoutMockInput | MockScoreUpsertWithWhereUniqueWithoutMockInput[]
+    createMany?: MockScoreCreateManyMockInputEnvelope
+    set?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    disconnect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    delete?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    connect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    update?: MockScoreUpdateWithWhereUniqueWithoutMockInput | MockScoreUpdateWithWhereUniqueWithoutMockInput[]
+    updateMany?: MockScoreUpdateManyWithWhereWithoutMockInput | MockScoreUpdateManyWithWhereWithoutMockInput[]
+    deleteMany?: MockScoreScalarWhereInput | MockScoreScalarWhereInput[]
+  }
+
+  export type MockSubmissionUpdateManyWithoutMockNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutMockInput, MockSubmissionUncheckedCreateWithoutMockInput> | MockSubmissionCreateWithoutMockInput[] | MockSubmissionUncheckedCreateWithoutMockInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutMockInput | MockSubmissionCreateOrConnectWithoutMockInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutMockInput | MockSubmissionUpsertWithWhereUniqueWithoutMockInput[]
+    createMany?: MockSubmissionCreateManyMockInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutMockInput | MockSubmissionUpdateWithWhereUniqueWithoutMockInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutMockInput | MockSubmissionUpdateManyWithWhereWithoutMockInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
+  export type MockScoreUncheckedUpdateManyWithoutMockNestedInput = {
+    create?: XOR<MockScoreCreateWithoutMockInput, MockScoreUncheckedCreateWithoutMockInput> | MockScoreCreateWithoutMockInput[] | MockScoreUncheckedCreateWithoutMockInput[]
+    connectOrCreate?: MockScoreCreateOrConnectWithoutMockInput | MockScoreCreateOrConnectWithoutMockInput[]
+    upsert?: MockScoreUpsertWithWhereUniqueWithoutMockInput | MockScoreUpsertWithWhereUniqueWithoutMockInput[]
+    createMany?: MockScoreCreateManyMockInputEnvelope
+    set?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    disconnect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    delete?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    connect?: MockScoreWhereUniqueInput | MockScoreWhereUniqueInput[]
+    update?: MockScoreUpdateWithWhereUniqueWithoutMockInput | MockScoreUpdateWithWhereUniqueWithoutMockInput[]
+    updateMany?: MockScoreUpdateManyWithWhereWithoutMockInput | MockScoreUpdateManyWithWhereWithoutMockInput[]
+    deleteMany?: MockScoreScalarWhereInput | MockScoreScalarWhereInput[]
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutMockNestedInput = {
+    create?: XOR<MockSubmissionCreateWithoutMockInput, MockSubmissionUncheckedCreateWithoutMockInput> | MockSubmissionCreateWithoutMockInput[] | MockSubmissionUncheckedCreateWithoutMockInput[]
+    connectOrCreate?: MockSubmissionCreateOrConnectWithoutMockInput | MockSubmissionCreateOrConnectWithoutMockInput[]
+    upsert?: MockSubmissionUpsertWithWhereUniqueWithoutMockInput | MockSubmissionUpsertWithWhereUniqueWithoutMockInput[]
+    createMany?: MockSubmissionCreateManyMockInputEnvelope
+    set?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    disconnect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    delete?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+    update?: MockSubmissionUpdateWithWhereUniqueWithoutMockInput | MockSubmissionUpdateWithWhereUniqueWithoutMockInput[]
+    updateMany?: MockSubmissionUpdateManyWithWhereWithoutMockInput | MockSubmissionUpdateManyWithWhereWithoutMockInput[]
+    deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
+  export type StudentProfileCreateNestedOneWithoutMockScoresInput = {
+    create?: XOR<StudentProfileCreateWithoutMockScoresInput, StudentProfileUncheckedCreateWithoutMockScoresInput>
+    connectOrCreate?: StudentProfileCreateOrConnectWithoutMockScoresInput
+    connect?: StudentProfileWhereUniqueInput
+  }
+
+  export type SubjectCreateNestedOneWithoutMockScoresInput = {
+    create?: XOR<SubjectCreateWithoutMockScoresInput, SubjectUncheckedCreateWithoutMockScoresInput>
+    connectOrCreate?: SubjectCreateOrConnectWithoutMockScoresInput
+    connect?: SubjectWhereUniqueInput
+  }
+
+  export type MockExamCreateNestedOneWithoutScoresInput = {
+    create?: XOR<MockExamCreateWithoutScoresInput, MockExamUncheckedCreateWithoutScoresInput>
+    connectOrCreate?: MockExamCreateOrConnectWithoutScoresInput
+    connect?: MockExamWhereUniqueInput
+  }
+
+  export type StudentProfileUpdateOneRequiredWithoutMockScoresNestedInput = {
+    create?: XOR<StudentProfileCreateWithoutMockScoresInput, StudentProfileUncheckedCreateWithoutMockScoresInput>
+    connectOrCreate?: StudentProfileCreateOrConnectWithoutMockScoresInput
+    upsert?: StudentProfileUpsertWithoutMockScoresInput
+    connect?: StudentProfileWhereUniqueInput
+    update?: XOR<XOR<StudentProfileUpdateToOneWithWhereWithoutMockScoresInput, StudentProfileUpdateWithoutMockScoresInput>, StudentProfileUncheckedUpdateWithoutMockScoresInput>
+  }
+
+  export type SubjectUpdateOneRequiredWithoutMockScoresNestedInput = {
+    create?: XOR<SubjectCreateWithoutMockScoresInput, SubjectUncheckedCreateWithoutMockScoresInput>
+    connectOrCreate?: SubjectCreateOrConnectWithoutMockScoresInput
+    upsert?: SubjectUpsertWithoutMockScoresInput
+    connect?: SubjectWhereUniqueInput
+    update?: XOR<XOR<SubjectUpdateToOneWithWhereWithoutMockScoresInput, SubjectUpdateWithoutMockScoresInput>, SubjectUncheckedUpdateWithoutMockScoresInput>
+  }
+
+  export type MockExamUpdateOneRequiredWithoutScoresNestedInput = {
+    create?: XOR<MockExamCreateWithoutScoresInput, MockExamUncheckedCreateWithoutScoresInput>
+    connectOrCreate?: MockExamCreateOrConnectWithoutScoresInput
+    upsert?: MockExamUpsertWithoutScoresInput
+    connect?: MockExamWhereUniqueInput
+    update?: XOR<XOR<MockExamUpdateToOneWithWhereWithoutScoresInput, MockExamUpdateWithoutScoresInput>, MockExamUncheckedUpdateWithoutScoresInput>
+  }
+
+  export type MockExamCreateNestedOneWithoutSubmissionsInput = {
+    create?: XOR<MockExamCreateWithoutSubmissionsInput, MockExamUncheckedCreateWithoutSubmissionsInput>
+    connectOrCreate?: MockExamCreateOrConnectWithoutSubmissionsInput
+    connect?: MockExamWhereUniqueInput
+  }
+
+  export type SubjectCreateNestedOneWithoutMockSubmissionsInput = {
+    create?: XOR<SubjectCreateWithoutMockSubmissionsInput, SubjectUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: SubjectCreateOrConnectWithoutMockSubmissionsInput
+    connect?: SubjectWhereUniqueInput
+  }
+
+  export type ClassCreateNestedOneWithoutMockSubmissionsInput = {
+    create?: XOR<ClassCreateWithoutMockSubmissionsInput, ClassUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: ClassCreateOrConnectWithoutMockSubmissionsInput
+    connect?: ClassWhereUniqueInput
+  }
+
+  export type ClassArmCreateNestedOneWithoutMockSubmissionsInput = {
+    create?: XOR<ClassArmCreateWithoutMockSubmissionsInput, ClassArmUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: ClassArmCreateOrConnectWithoutMockSubmissionsInput
+    connect?: ClassArmWhereUniqueInput
+  }
+
+  export type TeacherProfileCreateNestedOneWithoutMockSubmissionsInput = {
+    create?: XOR<TeacherProfileCreateWithoutMockSubmissionsInput, TeacherProfileUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: TeacherProfileCreateOrConnectWithoutMockSubmissionsInput
+    connect?: TeacherProfileWhereUniqueInput
+  }
+
+  export type AcademicSessionCreateNestedOneWithoutMockSubmissionsInput = {
+    create?: XOR<AcademicSessionCreateWithoutMockSubmissionsInput, AcademicSessionUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: AcademicSessionCreateOrConnectWithoutMockSubmissionsInput
+    connect?: AcademicSessionWhereUniqueInput
+  }
+
+  export type AcademicTermCreateNestedOneWithoutMockSubmissionsInput = {
+    create?: XOR<AcademicTermCreateWithoutMockSubmissionsInput, AcademicTermUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: AcademicTermCreateOrConnectWithoutMockSubmissionsInput
+    connect?: AcademicTermWhereUniqueInput
+  }
+
+  export type SchoolCreateNestedOneWithoutMockSubmissionsInput = {
+    create?: XOR<SchoolCreateWithoutMockSubmissionsInput, SchoolUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutMockSubmissionsInput
+    connect?: SchoolWhereUniqueInput
+  }
+
+  export type MockExamUpdateOneRequiredWithoutSubmissionsNestedInput = {
+    create?: XOR<MockExamCreateWithoutSubmissionsInput, MockExamUncheckedCreateWithoutSubmissionsInput>
+    connectOrCreate?: MockExamCreateOrConnectWithoutSubmissionsInput
+    upsert?: MockExamUpsertWithoutSubmissionsInput
+    connect?: MockExamWhereUniqueInput
+    update?: XOR<XOR<MockExamUpdateToOneWithWhereWithoutSubmissionsInput, MockExamUpdateWithoutSubmissionsInput>, MockExamUncheckedUpdateWithoutSubmissionsInput>
+  }
+
+  export type SubjectUpdateOneRequiredWithoutMockSubmissionsNestedInput = {
+    create?: XOR<SubjectCreateWithoutMockSubmissionsInput, SubjectUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: SubjectCreateOrConnectWithoutMockSubmissionsInput
+    upsert?: SubjectUpsertWithoutMockSubmissionsInput
+    connect?: SubjectWhereUniqueInput
+    update?: XOR<XOR<SubjectUpdateToOneWithWhereWithoutMockSubmissionsInput, SubjectUpdateWithoutMockSubmissionsInput>, SubjectUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type ClassUpdateOneRequiredWithoutMockSubmissionsNestedInput = {
+    create?: XOR<ClassCreateWithoutMockSubmissionsInput, ClassUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: ClassCreateOrConnectWithoutMockSubmissionsInput
+    upsert?: ClassUpsertWithoutMockSubmissionsInput
+    connect?: ClassWhereUniqueInput
+    update?: XOR<XOR<ClassUpdateToOneWithWhereWithoutMockSubmissionsInput, ClassUpdateWithoutMockSubmissionsInput>, ClassUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type ClassArmUpdateOneWithoutMockSubmissionsNestedInput = {
+    create?: XOR<ClassArmCreateWithoutMockSubmissionsInput, ClassArmUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: ClassArmCreateOrConnectWithoutMockSubmissionsInput
+    upsert?: ClassArmUpsertWithoutMockSubmissionsInput
+    disconnect?: ClassArmWhereInput | boolean
+    delete?: ClassArmWhereInput | boolean
+    connect?: ClassArmWhereUniqueInput
+    update?: XOR<XOR<ClassArmUpdateToOneWithWhereWithoutMockSubmissionsInput, ClassArmUpdateWithoutMockSubmissionsInput>, ClassArmUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type TeacherProfileUpdateOneRequiredWithoutMockSubmissionsNestedInput = {
+    create?: XOR<TeacherProfileCreateWithoutMockSubmissionsInput, TeacherProfileUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: TeacherProfileCreateOrConnectWithoutMockSubmissionsInput
+    upsert?: TeacherProfileUpsertWithoutMockSubmissionsInput
+    connect?: TeacherProfileWhereUniqueInput
+    update?: XOR<XOR<TeacherProfileUpdateToOneWithWhereWithoutMockSubmissionsInput, TeacherProfileUpdateWithoutMockSubmissionsInput>, TeacherProfileUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type AcademicSessionUpdateOneRequiredWithoutMockSubmissionsNestedInput = {
+    create?: XOR<AcademicSessionCreateWithoutMockSubmissionsInput, AcademicSessionUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: AcademicSessionCreateOrConnectWithoutMockSubmissionsInput
+    upsert?: AcademicSessionUpsertWithoutMockSubmissionsInput
+    connect?: AcademicSessionWhereUniqueInput
+    update?: XOR<XOR<AcademicSessionUpdateToOneWithWhereWithoutMockSubmissionsInput, AcademicSessionUpdateWithoutMockSubmissionsInput>, AcademicSessionUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type AcademicTermUpdateOneRequiredWithoutMockSubmissionsNestedInput = {
+    create?: XOR<AcademicTermCreateWithoutMockSubmissionsInput, AcademicTermUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: AcademicTermCreateOrConnectWithoutMockSubmissionsInput
+    upsert?: AcademicTermUpsertWithoutMockSubmissionsInput
+    connect?: AcademicTermWhereUniqueInput
+    update?: XOR<XOR<AcademicTermUpdateToOneWithWhereWithoutMockSubmissionsInput, AcademicTermUpdateWithoutMockSubmissionsInput>, AcademicTermUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type SchoolUpdateOneRequiredWithoutMockSubmissionsNestedInput = {
+    create?: XOR<SchoolCreateWithoutMockSubmissionsInput, SchoolUncheckedCreateWithoutMockSubmissionsInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutMockSubmissionsInput
+    upsert?: SchoolUpsertWithoutMockSubmissionsInput
+    connect?: SchoolWhereUniqueInput
+    update?: XOR<XOR<SchoolUpdateToOneWithWhereWithoutMockSubmissionsInput, SchoolUpdateWithoutMockSubmissionsInput>, SchoolUncheckedUpdateWithoutMockSubmissionsInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -31421,6 +37503,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSessionInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutSchoolInput = {
@@ -31436,6 +37520,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSessionInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutSchoolInput = {
@@ -31461,6 +37547,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTermInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
+    mockExams?: MockExamCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutSchoolInput = {
@@ -31476,6 +37564,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTermInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutSchoolInput = {
@@ -31499,6 +37589,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutSchoolInput = {
@@ -31512,6 +37603,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutSchoolInput = {
@@ -31579,6 +37671,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     scores?: ScoreCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreCreateNestedManyWithoutStudentInput
     class: ClassCreateNestedOneWithoutStudentsInput
     classArm?: ClassArmCreateNestedOneWithoutStudentsInput
     user: UserCreateNestedOneWithoutStudentProfileInput
@@ -31607,6 +37700,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
   }
 
@@ -31664,6 +37758,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     rules?: GradeRuleCreateNestedManyWithoutGradingSystemInput
     reportSettings?: ReportSettingsCreateNestedManyWithoutGradingSystemInput
+    mockExams?: MockExamCreateNestedManyWithoutGradingSystemInput
   }
 
   export type GradingSystemUncheckedCreateWithoutSchoolInput = {
@@ -31674,6 +37769,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     rules?: GradeRuleUncheckedCreateNestedManyWithoutGradingSystemInput
     reportSettings?: ReportSettingsUncheckedCreateNestedManyWithoutGradingSystemInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutGradingSystemInput
   }
 
   export type GradingSystemCreateOrConnectWithoutSchoolInput = {
@@ -31736,6 +37832,80 @@ export namespace Prisma {
 
   export type TermlyReportSubmissionCreateManySchoolInputEnvelope = {
     data: TermlyReportSubmissionCreateManySchoolInput | TermlyReportSubmissionCreateManySchoolInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type MockExamCreateWithoutSchoolInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    term: AcademicTermCreateNestedOneWithoutMockExamsInput
+    session: AcademicSessionCreateNestedOneWithoutMockExamsInput
+    gradingSystem?: GradingSystemCreateNestedOneWithoutMockExamsInput
+    scores?: MockScoreCreateNestedManyWithoutMockInput
+    submissions?: MockSubmissionCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamUncheckedCreateWithoutSchoolInput = {
+    id?: string
+    name: string
+    termId: string
+    sessionId: string
+    isActive?: boolean
+    gradingSystemId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: MockScoreUncheckedCreateNestedManyWithoutMockInput
+    submissions?: MockSubmissionUncheckedCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamCreateOrConnectWithoutSchoolInput = {
+    where: MockExamWhereUniqueInput
+    create: XOR<MockExamCreateWithoutSchoolInput, MockExamUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type MockExamCreateManySchoolInputEnvelope = {
+    data: MockExamCreateManySchoolInput | MockExamCreateManySchoolInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type MockSubmissionCreateWithoutSchoolInput = {
+    id?: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    mock: MockExamCreateNestedOneWithoutSubmissionsInput
+    subject: SubjectCreateNestedOneWithoutMockSubmissionsInput
+    class: ClassCreateNestedOneWithoutMockSubmissionsInput
+    classArm?: ClassArmCreateNestedOneWithoutMockSubmissionsInput
+    teacher: TeacherProfileCreateNestedOneWithoutMockSubmissionsInput
+    session: AcademicSessionCreateNestedOneWithoutMockSubmissionsInput
+    term: AcademicTermCreateNestedOneWithoutMockSubmissionsInput
+  }
+
+  export type MockSubmissionUncheckedCreateWithoutSchoolInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classId: string
+    classArmId?: string | null
+    teacherId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
+  }
+
+  export type MockSubmissionCreateOrConnectWithoutSchoolInput = {
+    where: MockSubmissionWhereUniqueInput
+    create: XOR<MockSubmissionCreateWithoutSchoolInput, MockSubmissionUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type MockSubmissionCreateManySchoolInputEnvelope = {
+    data: MockSubmissionCreateManySchoolInput | MockSubmissionCreateManySchoolInput[]
     skipDuplicates?: boolean
   }
 
@@ -32019,6 +38189,71 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"TermlyReportSubmission"> | Date | string
   }
 
+  export type MockExamUpsertWithWhereUniqueWithoutSchoolInput = {
+    where: MockExamWhereUniqueInput
+    update: XOR<MockExamUpdateWithoutSchoolInput, MockExamUncheckedUpdateWithoutSchoolInput>
+    create: XOR<MockExamCreateWithoutSchoolInput, MockExamUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type MockExamUpdateWithWhereUniqueWithoutSchoolInput = {
+    where: MockExamWhereUniqueInput
+    data: XOR<MockExamUpdateWithoutSchoolInput, MockExamUncheckedUpdateWithoutSchoolInput>
+  }
+
+  export type MockExamUpdateManyWithWhereWithoutSchoolInput = {
+    where: MockExamScalarWhereInput
+    data: XOR<MockExamUpdateManyMutationInput, MockExamUncheckedUpdateManyWithoutSchoolInput>
+  }
+
+  export type MockExamScalarWhereInput = {
+    AND?: MockExamScalarWhereInput | MockExamScalarWhereInput[]
+    OR?: MockExamScalarWhereInput[]
+    NOT?: MockExamScalarWhereInput | MockExamScalarWhereInput[]
+    id?: StringFilter<"MockExam"> | string
+    name?: StringFilter<"MockExam"> | string
+    termId?: StringFilter<"MockExam"> | string
+    sessionId?: StringFilter<"MockExam"> | string
+    schoolId?: StringFilter<"MockExam"> | string
+    isActive?: BoolFilter<"MockExam"> | boolean
+    gradingSystemId?: StringNullableFilter<"MockExam"> | string | null
+    createdAt?: DateTimeFilter<"MockExam"> | Date | string
+    updatedAt?: DateTimeFilter<"MockExam"> | Date | string
+  }
+
+  export type MockSubmissionUpsertWithWhereUniqueWithoutSchoolInput = {
+    where: MockSubmissionWhereUniqueInput
+    update: XOR<MockSubmissionUpdateWithoutSchoolInput, MockSubmissionUncheckedUpdateWithoutSchoolInput>
+    create: XOR<MockSubmissionCreateWithoutSchoolInput, MockSubmissionUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type MockSubmissionUpdateWithWhereUniqueWithoutSchoolInput = {
+    where: MockSubmissionWhereUniqueInput
+    data: XOR<MockSubmissionUpdateWithoutSchoolInput, MockSubmissionUncheckedUpdateWithoutSchoolInput>
+  }
+
+  export type MockSubmissionUpdateManyWithWhereWithoutSchoolInput = {
+    where: MockSubmissionScalarWhereInput
+    data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyWithoutSchoolInput>
+  }
+
+  export type MockSubmissionScalarWhereInput = {
+    AND?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+    OR?: MockSubmissionScalarWhereInput[]
+    NOT?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+    id?: StringFilter<"MockSubmission"> | string
+    mockId?: StringFilter<"MockSubmission"> | string
+    subjectId?: StringFilter<"MockSubmission"> | string
+    classId?: StringFilter<"MockSubmission"> | string
+    classArmId?: StringNullableFilter<"MockSubmission"> | string | null
+    teacherId?: StringFilter<"MockSubmission"> | string
+    schoolId?: StringFilter<"MockSubmission"> | string
+    status?: StringFilter<"MockSubmission"> | string
+    submittedAt?: DateTimeFilter<"MockSubmission"> | Date | string
+    updatedAt?: DateTimeFilter<"MockSubmission"> | Date | string
+    sessionId?: StringFilter<"MockSubmission"> | string
+    termId?: StringFilter<"MockSubmission"> | string
+  }
+
   export type StudentProfileCreateWithoutUserInput = {
     id?: string
     admissionNumber: string
@@ -32038,6 +38273,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     scores?: ScoreCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreCreateNestedManyWithoutStudentInput
     class: ClassCreateNestedOneWithoutStudentsInput
     classArm?: ClassArmCreateNestedOneWithoutStudentsInput
     school: SchoolCreateNestedOneWithoutStudentsInput
@@ -32066,6 +38302,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
   }
 
@@ -32084,6 +38321,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectCreateNestedManyWithoutTeacherInput
     classTeacherRoles?: ClassTeacherCreateNestedManyWithoutTeacherInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTeacherInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTeacherInput
   }
 
   export type TeacherProfileUncheckedCreateWithoutUserInput = {
@@ -32096,6 +38334,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutTeacherInput
     classTeacherRoles?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTeacherInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTeacherInput
   }
 
   export type TeacherProfileCreateOrConnectWithoutUserInput = {
@@ -32118,6 +38357,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutUsersInput = {
@@ -32135,6 +38376,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutUsersInput = {
@@ -32172,6 +38415,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUpdateManyWithoutStudentNestedInput
     class?: ClassUpdateOneRequiredWithoutStudentsNestedInput
     classArm?: ClassArmUpdateOneWithoutStudentsNestedInput
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
@@ -32200,6 +38444,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
   }
 
@@ -32224,6 +38469,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUpdateManyWithoutTeacherNestedInput
     classTeacherRoles?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTeacherNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTeacherNestedInput
   }
 
   export type TeacherProfileUncheckedUpdateWithoutUserInput = {
@@ -32236,6 +38482,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutTeacherNestedInput
     classTeacherRoles?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTeacherNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTeacherNestedInput
   }
 
   export type SchoolUpsertWithoutUsersInput = {
@@ -32264,6 +38511,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutUsersInput = {
@@ -32281,6 +38530,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type UserCreateWithoutTeacherProfileInput = {
@@ -32400,6 +38651,44 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type MockSubmissionCreateWithoutTeacherInput = {
+    id?: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    mock: MockExamCreateNestedOneWithoutSubmissionsInput
+    subject: SubjectCreateNestedOneWithoutMockSubmissionsInput
+    class: ClassCreateNestedOneWithoutMockSubmissionsInput
+    classArm?: ClassArmCreateNestedOneWithoutMockSubmissionsInput
+    session: AcademicSessionCreateNestedOneWithoutMockSubmissionsInput
+    term: AcademicTermCreateNestedOneWithoutMockSubmissionsInput
+    school: SchoolCreateNestedOneWithoutMockSubmissionsInput
+  }
+
+  export type MockSubmissionUncheckedCreateWithoutTeacherInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classId: string
+    classArmId?: string | null
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
+  }
+
+  export type MockSubmissionCreateOrConnectWithoutTeacherInput = {
+    where: MockSubmissionWhereUniqueInput
+    create: XOR<MockSubmissionCreateWithoutTeacherInput, MockSubmissionUncheckedCreateWithoutTeacherInput>
+  }
+
+  export type MockSubmissionCreateManyTeacherInputEnvelope = {
+    data: MockSubmissionCreateManyTeacherInput | MockSubmissionCreateManyTeacherInput[]
+    skipDuplicates?: boolean
+  }
+
   export type UserUpsertWithoutTeacherProfileInput = {
     update: XOR<UserUpdateWithoutTeacherProfileInput, UserUncheckedUpdateWithoutTeacherProfileInput>
     create: XOR<UserCreateWithoutTeacherProfileInput, UserUncheckedCreateWithoutTeacherProfileInput>
@@ -32508,6 +38797,22 @@ export namespace Prisma {
     data: XOR<ScoreSubmissionUpdateManyMutationInput, ScoreSubmissionUncheckedUpdateManyWithoutTeacherInput>
   }
 
+  export type MockSubmissionUpsertWithWhereUniqueWithoutTeacherInput = {
+    where: MockSubmissionWhereUniqueInput
+    update: XOR<MockSubmissionUpdateWithoutTeacherInput, MockSubmissionUncheckedUpdateWithoutTeacherInput>
+    create: XOR<MockSubmissionCreateWithoutTeacherInput, MockSubmissionUncheckedCreateWithoutTeacherInput>
+  }
+
+  export type MockSubmissionUpdateWithWhereUniqueWithoutTeacherInput = {
+    where: MockSubmissionWhereUniqueInput
+    data: XOR<MockSubmissionUpdateWithoutTeacherInput, MockSubmissionUncheckedUpdateWithoutTeacherInput>
+  }
+
+  export type MockSubmissionUpdateManyWithWhereWithoutTeacherInput = {
+    where: MockSubmissionScalarWhereInput
+    data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyWithoutTeacherInput>
+  }
+
   export type TeacherProfileCreateWithoutSubjectAssignmentsInput = {
     id?: string
     firstName?: string
@@ -32518,6 +38823,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutTeacherProfileInput
     classTeacherRoles?: ClassTeacherCreateNestedManyWithoutTeacherInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTeacherInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTeacherInput
   }
 
   export type TeacherProfileUncheckedCreateWithoutSubjectAssignmentsInput = {
@@ -32530,6 +38836,7 @@ export namespace Prisma {
     address?: string | null
     classTeacherRoles?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTeacherInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTeacherInput
   }
 
   export type TeacherProfileCreateOrConnectWithoutSubjectAssignmentsInput = {
@@ -32542,7 +38849,9 @@ export namespace Prisma {
     name: string
     status?: string
     scores?: ScoreCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     class: ClassCreateNestedOneWithoutSubjectsInput
     classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
   }
@@ -32554,7 +38863,9 @@ export namespace Prisma {
     classArmId?: string | null
     status?: string
     scores?: ScoreUncheckedCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectCreateOrConnectWithoutTeacherAssignmentsInput = {
@@ -32573,6 +38884,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutSubjectAssignmentsInput = {
@@ -32586,6 +38898,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutSubjectAssignmentsInput = {
@@ -32602,6 +38915,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutSubjectAssignmentsInput = {
@@ -32613,6 +38927,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutSubjectAssignmentsInput = {
@@ -32641,6 +38956,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutTeacherProfileNestedInput
     classTeacherRoles?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTeacherNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTeacherNestedInput
   }
 
   export type TeacherProfileUncheckedUpdateWithoutSubjectAssignmentsInput = {
@@ -32653,6 +38969,7 @@ export namespace Prisma {
     address?: NullableStringFieldUpdateOperationsInput | string | null
     classTeacherRoles?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTeacherNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTeacherNestedInput
   }
 
   export type SubjectUpsertWithoutTeacherAssignmentsInput = {
@@ -32671,7 +38988,9 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     scores?: ScoreUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
     classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
   }
@@ -32683,7 +39002,9 @@ export namespace Prisma {
     classArmId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     scores?: ScoreUncheckedUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type ClassUpsertWithoutSubjectAssignmentsInput = {
@@ -32708,6 +39029,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutSubjectAssignmentsInput = {
@@ -32721,6 +39043,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassArmUpsertWithoutSubjectAssignmentsInput = {
@@ -32743,6 +39066,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutSubjectAssignmentsInput = {
@@ -32754,6 +39078,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type TeacherProfileCreateWithoutClassTeacherRolesInput = {
@@ -32766,6 +39091,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutTeacherProfileInput
     subjectAssignments?: TeacherSubjectCreateNestedManyWithoutTeacherInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTeacherInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTeacherInput
   }
 
   export type TeacherProfileUncheckedCreateWithoutClassTeacherRolesInput = {
@@ -32778,6 +39104,7 @@ export namespace Prisma {
     address?: string | null
     subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutTeacherInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTeacherInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTeacherInput
   }
 
   export type TeacherProfileCreateOrConnectWithoutClassTeacherRolesInput = {
@@ -32796,6 +39123,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutClassTeachersInput = {
@@ -32809,6 +39137,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutClassTeachersInput = {
@@ -32825,6 +39154,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutClassTeachersInput = {
@@ -32836,6 +39166,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutClassTeachersInput = {
@@ -32864,6 +39195,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutTeacherProfileNestedInput
     subjectAssignments?: TeacherSubjectUpdateManyWithoutTeacherNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTeacherNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTeacherNestedInput
   }
 
   export type TeacherProfileUncheckedUpdateWithoutClassTeacherRolesInput = {
@@ -32876,6 +39208,7 @@ export namespace Prisma {
     address?: NullableStringFieldUpdateOperationsInput | string | null
     subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutTeacherNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTeacherNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTeacherNestedInput
   }
 
   export type ClassUpsertWithoutClassTeachersInput = {
@@ -32900,6 +39233,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutClassTeachersInput = {
@@ -32913,6 +39247,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassArmUpsertWithoutClassTeachersInput = {
@@ -32935,6 +39270,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutClassTeachersInput = {
@@ -32946,6 +39282,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type ScoreCreateWithoutStudentInput = {
@@ -32982,6 +39319,36 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type MockScoreCreateWithoutStudentInput = {
+    id?: string
+    examScore?: number
+    totalScore?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    subject: SubjectCreateNestedOneWithoutMockScoresInput
+    mock: MockExamCreateNestedOneWithoutScoresInput
+  }
+
+  export type MockScoreUncheckedCreateWithoutStudentInput = {
+    id?: string
+    subjectId: string
+    mockId: string
+    examScore?: number
+    totalScore?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MockScoreCreateOrConnectWithoutStudentInput = {
+    where: MockScoreWhereUniqueInput
+    create: XOR<MockScoreCreateWithoutStudentInput, MockScoreUncheckedCreateWithoutStudentInput>
+  }
+
+  export type MockScoreCreateManyStudentInputEnvelope = {
+    data: MockScoreCreateManyStudentInput | MockScoreCreateManyStudentInput[]
+    skipDuplicates?: boolean
+  }
+
   export type ClassCreateWithoutStudentsInput = {
     id?: string
     name: string
@@ -32993,6 +39360,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutStudentsInput = {
@@ -33006,6 +39374,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutStudentsInput = {
@@ -33022,6 +39391,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutStudentsInput = {
@@ -33033,6 +39403,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutStudentsInput = {
@@ -33086,6 +39457,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutStudentsInput = {
@@ -33103,6 +39476,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutStudentsInput = {
@@ -33170,6 +39545,36 @@ export namespace Prisma {
     termId?: StringFilter<"Score"> | string
   }
 
+  export type MockScoreUpsertWithWhereUniqueWithoutStudentInput = {
+    where: MockScoreWhereUniqueInput
+    update: XOR<MockScoreUpdateWithoutStudentInput, MockScoreUncheckedUpdateWithoutStudentInput>
+    create: XOR<MockScoreCreateWithoutStudentInput, MockScoreUncheckedCreateWithoutStudentInput>
+  }
+
+  export type MockScoreUpdateWithWhereUniqueWithoutStudentInput = {
+    where: MockScoreWhereUniqueInput
+    data: XOR<MockScoreUpdateWithoutStudentInput, MockScoreUncheckedUpdateWithoutStudentInput>
+  }
+
+  export type MockScoreUpdateManyWithWhereWithoutStudentInput = {
+    where: MockScoreScalarWhereInput
+    data: XOR<MockScoreUpdateManyMutationInput, MockScoreUncheckedUpdateManyWithoutStudentInput>
+  }
+
+  export type MockScoreScalarWhereInput = {
+    AND?: MockScoreScalarWhereInput | MockScoreScalarWhereInput[]
+    OR?: MockScoreScalarWhereInput[]
+    NOT?: MockScoreScalarWhereInput | MockScoreScalarWhereInput[]
+    id?: StringFilter<"MockScore"> | string
+    studentId?: StringFilter<"MockScore"> | string
+    subjectId?: StringFilter<"MockScore"> | string
+    mockId?: StringFilter<"MockScore"> | string
+    examScore?: FloatFilter<"MockScore"> | number
+    totalScore?: FloatFilter<"MockScore"> | number
+    createdAt?: DateTimeFilter<"MockScore"> | Date | string
+    updatedAt?: DateTimeFilter<"MockScore"> | Date | string
+  }
+
   export type ClassUpsertWithoutStudentsInput = {
     update: XOR<ClassUpdateWithoutStudentsInput, ClassUncheckedUpdateWithoutStudentsInput>
     create: XOR<ClassCreateWithoutStudentsInput, ClassUncheckedCreateWithoutStudentsInput>
@@ -33192,6 +39597,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutStudentsInput = {
@@ -33205,6 +39611,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassArmUpsertWithoutStudentsInput = {
@@ -33227,6 +39634,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutStudentsInput = {
@@ -33238,6 +39646,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type UserUpsertWithoutStudentProfileInput = {
@@ -33303,6 +39712,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutStudentsInput = {
@@ -33320,6 +39731,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type StudentReportStatusUpsertWithWhereUniqueWithoutStudentInput = {
@@ -33366,6 +39779,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutSessionsInput = {
@@ -33383,6 +39798,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutSessionsInput = {
@@ -33403,6 +39820,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTermInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
+    mockExams?: MockExamCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutSessionInput = {
@@ -33418,6 +39837,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTermInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutSessionInput = {
@@ -33560,6 +39981,80 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type MockExamCreateWithoutSessionInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    term: AcademicTermCreateNestedOneWithoutMockExamsInput
+    school: SchoolCreateNestedOneWithoutMockExamsInput
+    gradingSystem?: GradingSystemCreateNestedOneWithoutMockExamsInput
+    scores?: MockScoreCreateNestedManyWithoutMockInput
+    submissions?: MockSubmissionCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamUncheckedCreateWithoutSessionInput = {
+    id?: string
+    name: string
+    termId: string
+    schoolId: string
+    isActive?: boolean
+    gradingSystemId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: MockScoreUncheckedCreateNestedManyWithoutMockInput
+    submissions?: MockSubmissionUncheckedCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamCreateOrConnectWithoutSessionInput = {
+    where: MockExamWhereUniqueInput
+    create: XOR<MockExamCreateWithoutSessionInput, MockExamUncheckedCreateWithoutSessionInput>
+  }
+
+  export type MockExamCreateManySessionInputEnvelope = {
+    data: MockExamCreateManySessionInput | MockExamCreateManySessionInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type MockSubmissionCreateWithoutSessionInput = {
+    id?: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    mock: MockExamCreateNestedOneWithoutSubmissionsInput
+    subject: SubjectCreateNestedOneWithoutMockSubmissionsInput
+    class: ClassCreateNestedOneWithoutMockSubmissionsInput
+    classArm?: ClassArmCreateNestedOneWithoutMockSubmissionsInput
+    teacher: TeacherProfileCreateNestedOneWithoutMockSubmissionsInput
+    term: AcademicTermCreateNestedOneWithoutMockSubmissionsInput
+    school: SchoolCreateNestedOneWithoutMockSubmissionsInput
+  }
+
+  export type MockSubmissionUncheckedCreateWithoutSessionInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classId: string
+    classArmId?: string | null
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    termId: string
+  }
+
+  export type MockSubmissionCreateOrConnectWithoutSessionInput = {
+    where: MockSubmissionWhereUniqueInput
+    create: XOR<MockSubmissionCreateWithoutSessionInput, MockSubmissionUncheckedCreateWithoutSessionInput>
+  }
+
+  export type MockSubmissionCreateManySessionInputEnvelope = {
+    data: MockSubmissionCreateManySessionInput | MockSubmissionCreateManySessionInput[]
+    skipDuplicates?: boolean
+  }
+
   export type SchoolUpsertWithoutSessionsInput = {
     update: XOR<SchoolUpdateWithoutSessionsInput, SchoolUncheckedUpdateWithoutSessionsInput>
     create: XOR<SchoolCreateWithoutSessionsInput, SchoolUncheckedCreateWithoutSessionsInput>
@@ -33586,6 +40081,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutSessionsInput = {
@@ -33603,6 +40100,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type AcademicTermUpsertWithWhereUniqueWithoutSessionInput = {
@@ -33685,6 +40184,38 @@ export namespace Prisma {
     data: XOR<StudentReportStatusUpdateManyMutationInput, StudentReportStatusUncheckedUpdateManyWithoutSessionInput>
   }
 
+  export type MockExamUpsertWithWhereUniqueWithoutSessionInput = {
+    where: MockExamWhereUniqueInput
+    update: XOR<MockExamUpdateWithoutSessionInput, MockExamUncheckedUpdateWithoutSessionInput>
+    create: XOR<MockExamCreateWithoutSessionInput, MockExamUncheckedCreateWithoutSessionInput>
+  }
+
+  export type MockExamUpdateWithWhereUniqueWithoutSessionInput = {
+    where: MockExamWhereUniqueInput
+    data: XOR<MockExamUpdateWithoutSessionInput, MockExamUncheckedUpdateWithoutSessionInput>
+  }
+
+  export type MockExamUpdateManyWithWhereWithoutSessionInput = {
+    where: MockExamScalarWhereInput
+    data: XOR<MockExamUpdateManyMutationInput, MockExamUncheckedUpdateManyWithoutSessionInput>
+  }
+
+  export type MockSubmissionUpsertWithWhereUniqueWithoutSessionInput = {
+    where: MockSubmissionWhereUniqueInput
+    update: XOR<MockSubmissionUpdateWithoutSessionInput, MockSubmissionUncheckedUpdateWithoutSessionInput>
+    create: XOR<MockSubmissionCreateWithoutSessionInput, MockSubmissionUncheckedCreateWithoutSessionInput>
+  }
+
+  export type MockSubmissionUpdateWithWhereUniqueWithoutSessionInput = {
+    where: MockSubmissionWhereUniqueInput
+    data: XOR<MockSubmissionUpdateWithoutSessionInput, MockSubmissionUncheckedUpdateWithoutSessionInput>
+  }
+
+  export type MockSubmissionUpdateManyWithWhereWithoutSessionInput = {
+    where: MockSubmissionScalarWhereInput
+    data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyWithoutSessionInput>
+  }
+
   export type SchoolCreateWithoutTermsInput = {
     id?: string
     name: string
@@ -33700,6 +40231,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutTermsInput = {
@@ -33717,6 +40250,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutTermsInput = {
@@ -33737,6 +40272,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSessionInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutTermsInput = {
@@ -33752,6 +40289,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSessionInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutTermsInput = {
@@ -33889,6 +40428,80 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type MockExamCreateWithoutTermInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    session: AcademicSessionCreateNestedOneWithoutMockExamsInput
+    school: SchoolCreateNestedOneWithoutMockExamsInput
+    gradingSystem?: GradingSystemCreateNestedOneWithoutMockExamsInput
+    scores?: MockScoreCreateNestedManyWithoutMockInput
+    submissions?: MockSubmissionCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamUncheckedCreateWithoutTermInput = {
+    id?: string
+    name: string
+    sessionId: string
+    schoolId: string
+    isActive?: boolean
+    gradingSystemId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: MockScoreUncheckedCreateNestedManyWithoutMockInput
+    submissions?: MockSubmissionUncheckedCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamCreateOrConnectWithoutTermInput = {
+    where: MockExamWhereUniqueInput
+    create: XOR<MockExamCreateWithoutTermInput, MockExamUncheckedCreateWithoutTermInput>
+  }
+
+  export type MockExamCreateManyTermInputEnvelope = {
+    data: MockExamCreateManyTermInput | MockExamCreateManyTermInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type MockSubmissionCreateWithoutTermInput = {
+    id?: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    mock: MockExamCreateNestedOneWithoutSubmissionsInput
+    subject: SubjectCreateNestedOneWithoutMockSubmissionsInput
+    class: ClassCreateNestedOneWithoutMockSubmissionsInput
+    classArm?: ClassArmCreateNestedOneWithoutMockSubmissionsInput
+    teacher: TeacherProfileCreateNestedOneWithoutMockSubmissionsInput
+    session: AcademicSessionCreateNestedOneWithoutMockSubmissionsInput
+    school: SchoolCreateNestedOneWithoutMockSubmissionsInput
+  }
+
+  export type MockSubmissionUncheckedCreateWithoutTermInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classId: string
+    classArmId?: string | null
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+  }
+
+  export type MockSubmissionCreateOrConnectWithoutTermInput = {
+    where: MockSubmissionWhereUniqueInput
+    create: XOR<MockSubmissionCreateWithoutTermInput, MockSubmissionUncheckedCreateWithoutTermInput>
+  }
+
+  export type MockSubmissionCreateManyTermInputEnvelope = {
+    data: MockSubmissionCreateManyTermInput | MockSubmissionCreateManyTermInput[]
+    skipDuplicates?: boolean
+  }
+
   export type SchoolUpsertWithoutTermsInput = {
     update: XOR<SchoolUpdateWithoutTermsInput, SchoolUncheckedUpdateWithoutTermsInput>
     create: XOR<SchoolCreateWithoutTermsInput, SchoolUncheckedCreateWithoutTermsInput>
@@ -33915,6 +40528,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutTermsInput = {
@@ -33932,6 +40547,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type AcademicSessionUpsertWithoutTermsInput = {
@@ -33958,6 +40575,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSessionNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutTermsInput = {
@@ -33973,6 +40592,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type ScoreUpsertWithWhereUniqueWithoutTermInput = {
@@ -34039,6 +40660,38 @@ export namespace Prisma {
     data: XOR<StudentReportStatusUpdateManyMutationInput, StudentReportStatusUncheckedUpdateManyWithoutTermInput>
   }
 
+  export type MockExamUpsertWithWhereUniqueWithoutTermInput = {
+    where: MockExamWhereUniqueInput
+    update: XOR<MockExamUpdateWithoutTermInput, MockExamUncheckedUpdateWithoutTermInput>
+    create: XOR<MockExamCreateWithoutTermInput, MockExamUncheckedCreateWithoutTermInput>
+  }
+
+  export type MockExamUpdateWithWhereUniqueWithoutTermInput = {
+    where: MockExamWhereUniqueInput
+    data: XOR<MockExamUpdateWithoutTermInput, MockExamUncheckedUpdateWithoutTermInput>
+  }
+
+  export type MockExamUpdateManyWithWhereWithoutTermInput = {
+    where: MockExamScalarWhereInput
+    data: XOR<MockExamUpdateManyMutationInput, MockExamUncheckedUpdateManyWithoutTermInput>
+  }
+
+  export type MockSubmissionUpsertWithWhereUniqueWithoutTermInput = {
+    where: MockSubmissionWhereUniqueInput
+    update: XOR<MockSubmissionUpdateWithoutTermInput, MockSubmissionUncheckedUpdateWithoutTermInput>
+    create: XOR<MockSubmissionCreateWithoutTermInput, MockSubmissionUncheckedCreateWithoutTermInput>
+  }
+
+  export type MockSubmissionUpdateWithWhereUniqueWithoutTermInput = {
+    where: MockSubmissionWhereUniqueInput
+    data: XOR<MockSubmissionUpdateWithoutTermInput, MockSubmissionUncheckedUpdateWithoutTermInput>
+  }
+
+  export type MockSubmissionUpdateManyWithWhereWithoutTermInput = {
+    where: MockSubmissionScalarWhereInput
+    data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyWithoutTermInput>
+  }
+
   export type SchoolCreateWithoutClassesInput = {
     id?: string
     name: string
@@ -34054,6 +40707,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutClassesInput = {
@@ -34071,6 +40726,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutClassesInput = {
@@ -34097,6 +40754,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     scores?: ScoreCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreCreateNestedManyWithoutStudentInput
     classArm?: ClassArmCreateNestedOneWithoutStudentsInput
     user: UserCreateNestedOneWithoutStudentProfileInput
     school: SchoolCreateNestedOneWithoutStudentsInput
@@ -34125,6 +40783,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
   }
 
@@ -34147,6 +40806,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutClassInput = {
@@ -34158,6 +40818,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutClassInput = {
@@ -34175,8 +40836,10 @@ export namespace Prisma {
     name: string
     status?: string
     scores?: ScoreCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreCreateNestedManyWithoutSubjectInput
     teacherAssignments?: TeacherSubjectCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
   }
 
@@ -34186,8 +40849,10 @@ export namespace Prisma {
     classArmId?: string | null
     status?: string
     scores?: ScoreUncheckedCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutSubjectInput
     teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectCreateOrConnectWithoutClassInput = {
@@ -34318,6 +40983,44 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type MockSubmissionCreateWithoutClassInput = {
+    id?: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    mock: MockExamCreateNestedOneWithoutSubmissionsInput
+    subject: SubjectCreateNestedOneWithoutMockSubmissionsInput
+    classArm?: ClassArmCreateNestedOneWithoutMockSubmissionsInput
+    teacher: TeacherProfileCreateNestedOneWithoutMockSubmissionsInput
+    session: AcademicSessionCreateNestedOneWithoutMockSubmissionsInput
+    term: AcademicTermCreateNestedOneWithoutMockSubmissionsInput
+    school: SchoolCreateNestedOneWithoutMockSubmissionsInput
+  }
+
+  export type MockSubmissionUncheckedCreateWithoutClassInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classArmId?: string | null
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
+  }
+
+  export type MockSubmissionCreateOrConnectWithoutClassInput = {
+    where: MockSubmissionWhereUniqueInput
+    create: XOR<MockSubmissionCreateWithoutClassInput, MockSubmissionUncheckedCreateWithoutClassInput>
+  }
+
+  export type MockSubmissionCreateManyClassInputEnvelope = {
+    data: MockSubmissionCreateManyClassInput | MockSubmissionCreateManyClassInput[]
+    skipDuplicates?: boolean
+  }
+
   export type SchoolUpsertWithoutClassesInput = {
     update: XOR<SchoolUpdateWithoutClassesInput, SchoolUncheckedUpdateWithoutClassesInput>
     create: XOR<SchoolCreateWithoutClassesInput, SchoolUncheckedCreateWithoutClassesInput>
@@ -34344,6 +41047,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutClassesInput = {
@@ -34361,6 +41066,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type StudentProfileUpsertWithWhereUniqueWithoutClassInput = {
@@ -34495,6 +41202,22 @@ export namespace Prisma {
     data: XOR<TermlyReportSubmissionUpdateManyMutationInput, TermlyReportSubmissionUncheckedUpdateManyWithoutClassInput>
   }
 
+  export type MockSubmissionUpsertWithWhereUniqueWithoutClassInput = {
+    where: MockSubmissionWhereUniqueInput
+    update: XOR<MockSubmissionUpdateWithoutClassInput, MockSubmissionUncheckedUpdateWithoutClassInput>
+    create: XOR<MockSubmissionCreateWithoutClassInput, MockSubmissionUncheckedCreateWithoutClassInput>
+  }
+
+  export type MockSubmissionUpdateWithWhereUniqueWithoutClassInput = {
+    where: MockSubmissionWhereUniqueInput
+    data: XOR<MockSubmissionUpdateWithoutClassInput, MockSubmissionUncheckedUpdateWithoutClassInput>
+  }
+
+  export type MockSubmissionUpdateManyWithWhereWithoutClassInput = {
+    where: MockSubmissionScalarWhereInput
+    data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyWithoutClassInput>
+  }
+
   export type ClassCreateWithoutArmsInput = {
     id?: string
     name: string
@@ -34506,6 +41229,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutArmsInput = {
@@ -34519,6 +41243,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutArmsInput = {
@@ -34545,6 +41270,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     scores?: ScoreCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreCreateNestedManyWithoutStudentInput
     class: ClassCreateNestedOneWithoutStudentsInput
     user: UserCreateNestedOneWithoutStudentProfileInput
     school: SchoolCreateNestedOneWithoutStudentsInput
@@ -34573,6 +41299,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
   }
 
@@ -34591,8 +41318,10 @@ export namespace Prisma {
     name: string
     status?: string
     scores?: ScoreCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreCreateNestedManyWithoutSubjectInput
     teacherAssignments?: TeacherSubjectCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     class: ClassCreateNestedOneWithoutSubjectsInput
   }
 
@@ -34602,8 +41331,10 @@ export namespace Prisma {
     classId: string
     status?: string
     scores?: ScoreUncheckedCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutSubjectInput
     teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectCreateOrConnectWithoutClassArmInput = {
@@ -34734,6 +41465,44 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type MockSubmissionCreateWithoutClassArmInput = {
+    id?: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    mock: MockExamCreateNestedOneWithoutSubmissionsInput
+    subject: SubjectCreateNestedOneWithoutMockSubmissionsInput
+    class: ClassCreateNestedOneWithoutMockSubmissionsInput
+    teacher: TeacherProfileCreateNestedOneWithoutMockSubmissionsInput
+    session: AcademicSessionCreateNestedOneWithoutMockSubmissionsInput
+    term: AcademicTermCreateNestedOneWithoutMockSubmissionsInput
+    school: SchoolCreateNestedOneWithoutMockSubmissionsInput
+  }
+
+  export type MockSubmissionUncheckedCreateWithoutClassArmInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classId: string
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
+  }
+
+  export type MockSubmissionCreateOrConnectWithoutClassArmInput = {
+    where: MockSubmissionWhereUniqueInput
+    create: XOR<MockSubmissionCreateWithoutClassArmInput, MockSubmissionUncheckedCreateWithoutClassArmInput>
+  }
+
+  export type MockSubmissionCreateManyClassArmInputEnvelope = {
+    data: MockSubmissionCreateManyClassArmInput | MockSubmissionCreateManyClassArmInput[]
+    skipDuplicates?: boolean
+  }
+
   export type ClassUpsertWithoutArmsInput = {
     update: XOR<ClassUpdateWithoutArmsInput, ClassUncheckedUpdateWithoutArmsInput>
     create: XOR<ClassCreateWithoutArmsInput, ClassUncheckedCreateWithoutArmsInput>
@@ -34756,6 +41525,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutArmsInput = {
@@ -34769,6 +41539,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type StudentProfileUpsertWithWhereUniqueWithoutClassArmInput = {
@@ -34867,6 +41638,22 @@ export namespace Prisma {
     data: XOR<TermlyReportSubmissionUpdateManyMutationInput, TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmInput>
   }
 
+  export type MockSubmissionUpsertWithWhereUniqueWithoutClassArmInput = {
+    where: MockSubmissionWhereUniqueInput
+    update: XOR<MockSubmissionUpdateWithoutClassArmInput, MockSubmissionUncheckedUpdateWithoutClassArmInput>
+    create: XOR<MockSubmissionCreateWithoutClassArmInput, MockSubmissionUncheckedCreateWithoutClassArmInput>
+  }
+
+  export type MockSubmissionUpdateWithWhereUniqueWithoutClassArmInput = {
+    where: MockSubmissionWhereUniqueInput
+    data: XOR<MockSubmissionUpdateWithoutClassArmInput, MockSubmissionUncheckedUpdateWithoutClassArmInput>
+  }
+
+  export type MockSubmissionUpdateManyWithWhereWithoutClassArmInput = {
+    where: MockSubmissionScalarWhereInput
+    data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyWithoutClassArmInput>
+  }
+
   export type ScoreCreateWithoutSubjectInput = {
     id?: string
     caScore?: number | null
@@ -34898,6 +41685,36 @@ export namespace Prisma {
 
   export type ScoreCreateManySubjectInputEnvelope = {
     data: ScoreCreateManySubjectInput | ScoreCreateManySubjectInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type MockScoreCreateWithoutSubjectInput = {
+    id?: string
+    examScore?: number
+    totalScore?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    student: StudentProfileCreateNestedOneWithoutMockScoresInput
+    mock: MockExamCreateNestedOneWithoutScoresInput
+  }
+
+  export type MockScoreUncheckedCreateWithoutSubjectInput = {
+    id?: string
+    studentId: string
+    mockId: string
+    examScore?: number
+    totalScore?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MockScoreCreateOrConnectWithoutSubjectInput = {
+    where: MockScoreWhereUniqueInput
+    create: XOR<MockScoreCreateWithoutSubjectInput, MockScoreUncheckedCreateWithoutSubjectInput>
+  }
+
+  export type MockScoreCreateManySubjectInputEnvelope = {
+    data: MockScoreCreateManySubjectInput | MockScoreCreateManySubjectInput[]
     skipDuplicates?: boolean
   }
 
@@ -34963,6 +41780,44 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type MockSubmissionCreateWithoutSubjectInput = {
+    id?: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    mock: MockExamCreateNestedOneWithoutSubmissionsInput
+    class: ClassCreateNestedOneWithoutMockSubmissionsInput
+    classArm?: ClassArmCreateNestedOneWithoutMockSubmissionsInput
+    teacher: TeacherProfileCreateNestedOneWithoutMockSubmissionsInput
+    session: AcademicSessionCreateNestedOneWithoutMockSubmissionsInput
+    term: AcademicTermCreateNestedOneWithoutMockSubmissionsInput
+    school: SchoolCreateNestedOneWithoutMockSubmissionsInput
+  }
+
+  export type MockSubmissionUncheckedCreateWithoutSubjectInput = {
+    id?: string
+    mockId: string
+    classId: string
+    classArmId?: string | null
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
+  }
+
+  export type MockSubmissionCreateOrConnectWithoutSubjectInput = {
+    where: MockSubmissionWhereUniqueInput
+    create: XOR<MockSubmissionCreateWithoutSubjectInput, MockSubmissionUncheckedCreateWithoutSubjectInput>
+  }
+
+  export type MockSubmissionCreateManySubjectInputEnvelope = {
+    data: MockSubmissionCreateManySubjectInput | MockSubmissionCreateManySubjectInput[]
+    skipDuplicates?: boolean
+  }
+
   export type ClassCreateWithoutSubjectsInput = {
     id?: string
     name: string
@@ -34974,6 +41829,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutSubjectsInput = {
@@ -34987,6 +41843,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutSubjectsInput = {
@@ -35003,6 +41860,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutSubjectsInput = {
@@ -35014,6 +41872,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutSubjectsInput = {
@@ -35035,6 +41894,22 @@ export namespace Prisma {
   export type ScoreUpdateManyWithWhereWithoutSubjectInput = {
     where: ScoreScalarWhereInput
     data: XOR<ScoreUpdateManyMutationInput, ScoreUncheckedUpdateManyWithoutSubjectInput>
+  }
+
+  export type MockScoreUpsertWithWhereUniqueWithoutSubjectInput = {
+    where: MockScoreWhereUniqueInput
+    update: XOR<MockScoreUpdateWithoutSubjectInput, MockScoreUncheckedUpdateWithoutSubjectInput>
+    create: XOR<MockScoreCreateWithoutSubjectInput, MockScoreUncheckedCreateWithoutSubjectInput>
+  }
+
+  export type MockScoreUpdateWithWhereUniqueWithoutSubjectInput = {
+    where: MockScoreWhereUniqueInput
+    data: XOR<MockScoreUpdateWithoutSubjectInput, MockScoreUncheckedUpdateWithoutSubjectInput>
+  }
+
+  export type MockScoreUpdateManyWithWhereWithoutSubjectInput = {
+    where: MockScoreScalarWhereInput
+    data: XOR<MockScoreUpdateManyMutationInput, MockScoreUncheckedUpdateManyWithoutSubjectInput>
   }
 
   export type TeacherSubjectUpsertWithWhereUniqueWithoutSubjectInput = {
@@ -35069,6 +41944,22 @@ export namespace Prisma {
     data: XOR<ScoreSubmissionUpdateManyMutationInput, ScoreSubmissionUncheckedUpdateManyWithoutSubjectInput>
   }
 
+  export type MockSubmissionUpsertWithWhereUniqueWithoutSubjectInput = {
+    where: MockSubmissionWhereUniqueInput
+    update: XOR<MockSubmissionUpdateWithoutSubjectInput, MockSubmissionUncheckedUpdateWithoutSubjectInput>
+    create: XOR<MockSubmissionCreateWithoutSubjectInput, MockSubmissionUncheckedCreateWithoutSubjectInput>
+  }
+
+  export type MockSubmissionUpdateWithWhereUniqueWithoutSubjectInput = {
+    where: MockSubmissionWhereUniqueInput
+    data: XOR<MockSubmissionUpdateWithoutSubjectInput, MockSubmissionUncheckedUpdateWithoutSubjectInput>
+  }
+
+  export type MockSubmissionUpdateManyWithWhereWithoutSubjectInput = {
+    where: MockSubmissionScalarWhereInput
+    data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyWithoutSubjectInput>
+  }
+
   export type ClassUpsertWithoutSubjectsInput = {
     update: XOR<ClassUpdateWithoutSubjectsInput, ClassUncheckedUpdateWithoutSubjectsInput>
     create: XOR<ClassCreateWithoutSubjectsInput, ClassUncheckedCreateWithoutSubjectsInput>
@@ -35091,6 +41982,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutSubjectsInput = {
@@ -35104,6 +41996,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassArmUpsertWithoutSubjectsInput = {
@@ -35126,6 +42019,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutSubjectsInput = {
@@ -35137,6 +42031,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type AcademicSessionCreateWithoutScoresInput = {
@@ -35152,6 +42047,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSessionInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutScoresInput = {
@@ -35167,6 +42064,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSessionInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutScoresInput = {
@@ -35192,6 +42091,7 @@ export namespace Prisma {
     passportPhoto?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    mockScores?: MockScoreCreateNestedManyWithoutStudentInput
     class: ClassCreateNestedOneWithoutStudentsInput
     classArm?: ClassArmCreateNestedOneWithoutStudentsInput
     user: UserCreateNestedOneWithoutStudentProfileInput
@@ -35221,6 +42121,7 @@ export namespace Prisma {
     schoolId: string
     createdAt?: Date | string
     updatedAt?: Date | string
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
   }
 
@@ -35233,8 +42134,10 @@ export namespace Prisma {
     id?: string
     name: string
     status?: string
+    mockScores?: MockScoreCreateNestedManyWithoutSubjectInput
     teacherAssignments?: TeacherSubjectCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     class: ClassCreateNestedOneWithoutSubjectsInput
     classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
   }
@@ -35245,8 +42148,10 @@ export namespace Prisma {
     classId: string
     classArmId?: string | null
     status?: string
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutSubjectInput
     teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectCreateOrConnectWithoutScoresInput = {
@@ -35267,6 +42172,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTermInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
+    mockExams?: MockExamCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutScoresInput = {
@@ -35282,6 +42189,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTermInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutScoresInput = {
@@ -35313,6 +42222,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSessionNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutScoresInput = {
@@ -35328,6 +42239,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type StudentProfileUpsertWithoutScoresInput = {
@@ -35359,6 +42272,7 @@ export namespace Prisma {
     passportPhoto?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mockScores?: MockScoreUpdateManyWithoutStudentNestedInput
     class?: ClassUpdateOneRequiredWithoutStudentsNestedInput
     classArm?: ClassArmUpdateOneWithoutStudentsNestedInput
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
@@ -35388,6 +42302,7 @@ export namespace Prisma {
     schoolId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
   }
 
@@ -35406,8 +42321,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
+    mockScores?: MockScoreUpdateManyWithoutSubjectNestedInput
     teacherAssignments?: TeacherSubjectUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
     classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
   }
@@ -35418,8 +42335,10 @@ export namespace Prisma {
     classId?: StringFieldUpdateOperationsInput | string
     classArmId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    mockScores?: MockScoreUncheckedUpdateManyWithoutSubjectNestedInput
     teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type AcademicTermUpsertWithoutScoresInput = {
@@ -35446,6 +42365,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTermNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutScoresInput = {
@@ -35461,6 +42382,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTermNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type SubjectCreateWithoutScoreSubmissionsInput = {
@@ -35468,7 +42391,9 @@ export namespace Prisma {
     name: string
     status?: string
     scores?: ScoreCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreCreateNestedManyWithoutSubjectInput
     teacherAssignments?: TeacherSubjectCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     class: ClassCreateNestedOneWithoutSubjectsInput
     classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
   }
@@ -35480,7 +42405,9 @@ export namespace Prisma {
     classArmId?: string | null
     status?: string
     scores?: ScoreUncheckedCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutSubjectInput
     teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -35499,6 +42426,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectCreateNestedManyWithoutClassInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -35512,6 +42440,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutClassInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -35532,6 +42461,8 @@ export namespace Prisma {
     scores?: ScoreCreateNestedManyWithoutTermInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
+    mockExams?: MockExamCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -35547,6 +42478,8 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutTermInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -35567,6 +42500,8 @@ export namespace Prisma {
     scores?: ScoreCreateNestedManyWithoutSessionInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -35582,6 +42517,8 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutSessionInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -35599,6 +42536,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutTeacherProfileInput
     subjectAssignments?: TeacherSubjectCreateNestedManyWithoutTeacherInput
     classTeacherRoles?: ClassTeacherCreateNestedManyWithoutTeacherInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTeacherInput
   }
 
   export type TeacherProfileUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -35611,6 +42549,7 @@ export namespace Prisma {
     address?: string | null
     subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutTeacherInput
     classTeacherRoles?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTeacherInput
   }
 
   export type TeacherProfileCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -35633,6 +42572,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -35650,6 +42591,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -35666,6 +42609,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectCreateNestedManyWithoutClassArmInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -35677,6 +42621,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutClassArmInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -35700,7 +42645,9 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     scores?: ScoreUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUpdateManyWithoutSubjectNestedInput
     teacherAssignments?: TeacherSubjectUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
     classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
   }
@@ -35712,7 +42659,9 @@ export namespace Prisma {
     classArmId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     scores?: ScoreUncheckedUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutSubjectNestedInput
     teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type ClassUpsertWithoutScoreSubmissionsInput = {
@@ -35737,6 +42686,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUpdateManyWithoutClassNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -35750,6 +42700,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutClassNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type AcademicTermUpsertWithoutScoreSubmissionsInput = {
@@ -35776,6 +42727,8 @@ export namespace Prisma {
     scores?: ScoreUpdateManyWithoutTermNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -35791,6 +42744,8 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutTermNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicSessionUpsertWithoutScoreSubmissionsInput = {
@@ -35817,6 +42772,8 @@ export namespace Prisma {
     scores?: ScoreUpdateManyWithoutSessionNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -35832,6 +42789,8 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutSessionNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type TeacherProfileUpsertWithoutScoreSubmissionsInput = {
@@ -35855,6 +42814,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutTeacherProfileNestedInput
     subjectAssignments?: TeacherSubjectUpdateManyWithoutTeacherNestedInput
     classTeacherRoles?: ClassTeacherUpdateManyWithoutTeacherNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTeacherNestedInput
   }
 
   export type TeacherProfileUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -35867,6 +42827,7 @@ export namespace Prisma {
     address?: NullableStringFieldUpdateOperationsInput | string | null
     subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutTeacherNestedInput
     classTeacherRoles?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTeacherNestedInput
   }
 
   export type SchoolUpsertWithoutScoreSubmissionsInput = {
@@ -35895,6 +42856,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -35912,6 +42875,8 @@ export namespace Prisma {
     gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type ClassArmUpsertWithoutScoreSubmissionsInput = {
@@ -35934,6 +42899,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUpdateManyWithoutClassArmNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -35945,6 +42911,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutClassArmNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type GradeRuleCreateWithoutGradingSystemInput = {
@@ -35988,6 +42955,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutGradingSystemsInput = {
@@ -36005,6 +42974,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutGradingSystemsInput = {
@@ -36035,6 +43006,42 @@ export namespace Prisma {
 
   export type ReportSettingsCreateManyGradingSystemInputEnvelope = {
     data: ReportSettingsCreateManyGradingSystemInput | ReportSettingsCreateManyGradingSystemInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type MockExamCreateWithoutGradingSystemInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    term: AcademicTermCreateNestedOneWithoutMockExamsInput
+    session: AcademicSessionCreateNestedOneWithoutMockExamsInput
+    school: SchoolCreateNestedOneWithoutMockExamsInput
+    scores?: MockScoreCreateNestedManyWithoutMockInput
+    submissions?: MockSubmissionCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamUncheckedCreateWithoutGradingSystemInput = {
+    id?: string
+    name: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: MockScoreUncheckedCreateNestedManyWithoutMockInput
+    submissions?: MockSubmissionUncheckedCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamCreateOrConnectWithoutGradingSystemInput = {
+    where: MockExamWhereUniqueInput
+    create: XOR<MockExamCreateWithoutGradingSystemInput, MockExamUncheckedCreateWithoutGradingSystemInput>
+  }
+
+  export type MockExamCreateManyGradingSystemInputEnvelope = {
+    data: MockExamCreateManyGradingSystemInput | MockExamCreateManyGradingSystemInput[]
     skipDuplicates?: boolean
   }
 
@@ -36092,6 +43099,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutGradingSystemsInput = {
@@ -36109,6 +43118,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type ReportSettingsUpsertWithWhereUniqueWithoutGradingSystemInput = {
@@ -36139,6 +43150,22 @@ export namespace Prisma {
     gradingSystemId?: StringNullableFilter<"ReportSettings"> | string | null
   }
 
+  export type MockExamUpsertWithWhereUniqueWithoutGradingSystemInput = {
+    where: MockExamWhereUniqueInput
+    update: XOR<MockExamUpdateWithoutGradingSystemInput, MockExamUncheckedUpdateWithoutGradingSystemInput>
+    create: XOR<MockExamCreateWithoutGradingSystemInput, MockExamUncheckedCreateWithoutGradingSystemInput>
+  }
+
+  export type MockExamUpdateWithWhereUniqueWithoutGradingSystemInput = {
+    where: MockExamWhereUniqueInput
+    data: XOR<MockExamUpdateWithoutGradingSystemInput, MockExamUncheckedUpdateWithoutGradingSystemInput>
+  }
+
+  export type MockExamUpdateManyWithWhereWithoutGradingSystemInput = {
+    where: MockExamScalarWhereInput
+    data: XOR<MockExamUpdateManyMutationInput, MockExamUncheckedUpdateManyWithoutGradingSystemInput>
+  }
+
   export type GradingSystemCreateWithoutRulesInput = {
     id?: string
     name: string
@@ -36147,6 +43174,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     school: SchoolCreateNestedOneWithoutGradingSystemsInput
     reportSettings?: ReportSettingsCreateNestedManyWithoutGradingSystemInput
+    mockExams?: MockExamCreateNestedManyWithoutGradingSystemInput
   }
 
   export type GradingSystemUncheckedCreateWithoutRulesInput = {
@@ -36157,6 +43185,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     reportSettings?: ReportSettingsUncheckedCreateNestedManyWithoutGradingSystemInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutGradingSystemInput
   }
 
   export type GradingSystemCreateOrConnectWithoutRulesInput = {
@@ -36183,6 +43212,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     school?: SchoolUpdateOneRequiredWithoutGradingSystemsNestedInput
     reportSettings?: ReportSettingsUpdateManyWithoutGradingSystemNestedInput
+    mockExams?: MockExamUpdateManyWithoutGradingSystemNestedInput
   }
 
   export type GradingSystemUncheckedUpdateWithoutRulesInput = {
@@ -36193,6 +43223,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     reportSettings?: ReportSettingsUncheckedUpdateManyWithoutGradingSystemNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutGradingSystemNestedInput
   }
 
   export type GradingSystemCreateWithoutReportSettingsInput = {
@@ -36203,6 +43234,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     rules?: GradeRuleCreateNestedManyWithoutGradingSystemInput
     school: SchoolCreateNestedOneWithoutGradingSystemsInput
+    mockExams?: MockExamCreateNestedManyWithoutGradingSystemInput
   }
 
   export type GradingSystemUncheckedCreateWithoutReportSettingsInput = {
@@ -36213,6 +43245,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     rules?: GradeRuleUncheckedCreateNestedManyWithoutGradingSystemInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutGradingSystemInput
   }
 
   export type GradingSystemCreateOrConnectWithoutReportSettingsInput = {
@@ -36235,6 +43268,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSchoolInput
     gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutReportSettingsInput = {
@@ -36252,6 +43287,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutReportSettingsInput = {
@@ -36278,6 +43315,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     rules?: GradeRuleUpdateManyWithoutGradingSystemNestedInput
     school?: SchoolUpdateOneRequiredWithoutGradingSystemsNestedInput
+    mockExams?: MockExamUpdateManyWithoutGradingSystemNestedInput
   }
 
   export type GradingSystemUncheckedUpdateWithoutReportSettingsInput = {
@@ -36288,6 +43326,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     rules?: GradeRuleUncheckedUpdateManyWithoutGradingSystemNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutGradingSystemNestedInput
   }
 
   export type SchoolUpsertWithoutReportSettingsInput = {
@@ -36316,6 +43355,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSchoolNestedInput
     gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutReportSettingsInput = {
@@ -36333,6 +43374,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type ClassCreateWithoutTermlyReportSubmissionsInput = {
@@ -36346,6 +43389,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectCreateNestedManyWithoutClassInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutTermlyReportSubmissionsInput = {
@@ -36359,6 +43403,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutClassInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutTermlyReportSubmissionsInput = {
@@ -36375,6 +43420,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectCreateNestedManyWithoutClassArmInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutTermlyReportSubmissionsInput = {
@@ -36386,6 +43432,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutClassArmInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutTermlyReportSubmissionsInput = {
@@ -36406,6 +43453,8 @@ export namespace Prisma {
     scores?: ScoreCreateNestedManyWithoutTermInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
+    mockExams?: MockExamCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutTermlyReportSubmissionsInput = {
@@ -36421,6 +43470,8 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutTermInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutTermlyReportSubmissionsInput = {
@@ -36441,6 +43492,8 @@ export namespace Prisma {
     scores?: ScoreCreateNestedManyWithoutSessionInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutTermlyReportSubmissionsInput = {
@@ -36456,6 +43509,8 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutSessionInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutTermlyReportSubmissionsInput = {
@@ -36478,6 +43533,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSchoolInput
     gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutTermlyReportSubmissionsInput = {
@@ -36495,6 +43552,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
     reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutTermlyReportSubmissionsInput = {
@@ -36524,6 +43583,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUpdateManyWithoutClassNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutTermlyReportSubmissionsInput = {
@@ -36537,6 +43597,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutClassNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassArmUpsertWithoutTermlyReportSubmissionsInput = {
@@ -36559,6 +43620,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUpdateManyWithoutClassArmNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutTermlyReportSubmissionsInput = {
@@ -36570,6 +43632,7 @@ export namespace Prisma {
     subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutClassArmNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type AcademicTermUpsertWithoutTermlyReportSubmissionsInput = {
@@ -36596,6 +43659,8 @@ export namespace Prisma {
     scores?: ScoreUpdateManyWithoutTermNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutTermlyReportSubmissionsInput = {
@@ -36611,6 +43676,8 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutTermNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicSessionUpsertWithoutTermlyReportSubmissionsInput = {
@@ -36637,6 +43704,8 @@ export namespace Prisma {
     scores?: ScoreUpdateManyWithoutSessionNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutTermlyReportSubmissionsInput = {
@@ -36652,6 +43721,8 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutSessionNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type SchoolUpsertWithoutTermlyReportSubmissionsInput = {
@@ -36680,6 +43751,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSchoolNestedInput
     gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutTermlyReportSubmissionsInput = {
@@ -36697,6 +43770,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
     reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type StudentProfileCreateWithoutReportStatusesInput = {
@@ -36718,6 +43793,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     scores?: ScoreCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreCreateNestedManyWithoutStudentInput
     class: ClassCreateNestedOneWithoutStudentsInput
     classArm?: ClassArmCreateNestedOneWithoutStudentsInput
     user: UserCreateNestedOneWithoutStudentProfileInput
@@ -36747,6 +43823,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutReportStatusesInput = {
@@ -36767,6 +43844,8 @@ export namespace Prisma {
     scores?: ScoreCreateNestedManyWithoutTermInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTermInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
+    mockExams?: MockExamCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutStudentReportStatusesInput = {
@@ -36782,6 +43861,8 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutTermInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTermInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutStudentReportStatusesInput = {
@@ -36802,6 +43883,8 @@ export namespace Prisma {
     scores?: ScoreCreateNestedManyWithoutSessionInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSessionInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutStudentReportStatusesInput = {
@@ -36817,6 +43900,8 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutSessionInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSessionInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutStudentReportStatusesInput = {
@@ -36854,6 +43939,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUpdateManyWithoutStudentNestedInput
     class?: ClassUpdateOneRequiredWithoutStudentsNestedInput
     classArm?: ClassArmUpdateOneWithoutStudentsNestedInput
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
@@ -36883,6 +43969,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type AcademicTermUpsertWithoutStudentReportStatusesInput = {
@@ -36909,6 +43996,8 @@ export namespace Prisma {
     scores?: ScoreUpdateManyWithoutTermNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTermNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutStudentReportStatusesInput = {
@@ -36924,6 +44013,8 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutTermNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTermNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicSessionUpsertWithoutStudentReportStatusesInput = {
@@ -36950,6 +44041,8 @@ export namespace Prisma {
     scores?: ScoreUpdateManyWithoutSessionNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSessionNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutStudentReportStatusesInput = {
@@ -36965,6 +44058,1276 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutSessionNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+  }
+
+  export type AcademicTermCreateWithoutMockExamsInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    school: SchoolCreateNestedOneWithoutTermsInput
+    session: AcademicSessionCreateNestedOneWithoutTermsInput
+    scores?: ScoreCreateNestedManyWithoutTermInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTermInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
+    studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
+  }
+
+  export type AcademicTermUncheckedCreateWithoutMockExamsInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    schoolId: string
+    sessionId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: ScoreUncheckedCreateNestedManyWithoutTermInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTermInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
+    studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
+  }
+
+  export type AcademicTermCreateOrConnectWithoutMockExamsInput = {
+    where: AcademicTermWhereUniqueInput
+    create: XOR<AcademicTermCreateWithoutMockExamsInput, AcademicTermUncheckedCreateWithoutMockExamsInput>
+  }
+
+  export type AcademicSessionCreateWithoutMockExamsInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    school: SchoolCreateNestedOneWithoutSessionsInput
+    terms?: AcademicTermCreateNestedManyWithoutSessionInput
+    scores?: ScoreCreateNestedManyWithoutSessionInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSessionInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
+    studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
+  }
+
+  export type AcademicSessionUncheckedCreateWithoutMockExamsInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    schoolId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    terms?: AcademicTermUncheckedCreateNestedManyWithoutSessionInput
+    scores?: ScoreUncheckedCreateNestedManyWithoutSessionInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
+  }
+
+  export type AcademicSessionCreateOrConnectWithoutMockExamsInput = {
+    where: AcademicSessionWhereUniqueInput
+    create: XOR<AcademicSessionCreateWithoutMockExamsInput, AcademicSessionUncheckedCreateWithoutMockExamsInput>
+  }
+
+  export type SchoolCreateWithoutMockExamsInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermCreateNestedManyWithoutSchoolInput
+    classes?: ClassCreateNestedManyWithoutSchoolInput
+    users?: UserCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolUncheckedCreateWithoutMockExamsInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermUncheckedCreateNestedManyWithoutSchoolInput
+    classes?: ClassUncheckedCreateNestedManyWithoutSchoolInput
+    users?: UserUncheckedCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileUncheckedCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolCreateOrConnectWithoutMockExamsInput = {
+    where: SchoolWhereUniqueInput
+    create: XOR<SchoolCreateWithoutMockExamsInput, SchoolUncheckedCreateWithoutMockExamsInput>
+  }
+
+  export type GradingSystemCreateWithoutMockExamsInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    rules?: GradeRuleCreateNestedManyWithoutGradingSystemInput
+    school: SchoolCreateNestedOneWithoutGradingSystemsInput
+    reportSettings?: ReportSettingsCreateNestedManyWithoutGradingSystemInput
+  }
+
+  export type GradingSystemUncheckedCreateWithoutMockExamsInput = {
+    id?: string
+    name: string
+    schoolId: string
+    isDefault?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    rules?: GradeRuleUncheckedCreateNestedManyWithoutGradingSystemInput
+    reportSettings?: ReportSettingsUncheckedCreateNestedManyWithoutGradingSystemInput
+  }
+
+  export type GradingSystemCreateOrConnectWithoutMockExamsInput = {
+    where: GradingSystemWhereUniqueInput
+    create: XOR<GradingSystemCreateWithoutMockExamsInput, GradingSystemUncheckedCreateWithoutMockExamsInput>
+  }
+
+  export type MockScoreCreateWithoutMockInput = {
+    id?: string
+    examScore?: number
+    totalScore?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    student: StudentProfileCreateNestedOneWithoutMockScoresInput
+    subject: SubjectCreateNestedOneWithoutMockScoresInput
+  }
+
+  export type MockScoreUncheckedCreateWithoutMockInput = {
+    id?: string
+    studentId: string
+    subjectId: string
+    examScore?: number
+    totalScore?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MockScoreCreateOrConnectWithoutMockInput = {
+    where: MockScoreWhereUniqueInput
+    create: XOR<MockScoreCreateWithoutMockInput, MockScoreUncheckedCreateWithoutMockInput>
+  }
+
+  export type MockScoreCreateManyMockInputEnvelope = {
+    data: MockScoreCreateManyMockInput | MockScoreCreateManyMockInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type MockSubmissionCreateWithoutMockInput = {
+    id?: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    subject: SubjectCreateNestedOneWithoutMockSubmissionsInput
+    class: ClassCreateNestedOneWithoutMockSubmissionsInput
+    classArm?: ClassArmCreateNestedOneWithoutMockSubmissionsInput
+    teacher: TeacherProfileCreateNestedOneWithoutMockSubmissionsInput
+    session: AcademicSessionCreateNestedOneWithoutMockSubmissionsInput
+    term: AcademicTermCreateNestedOneWithoutMockSubmissionsInput
+    school: SchoolCreateNestedOneWithoutMockSubmissionsInput
+  }
+
+  export type MockSubmissionUncheckedCreateWithoutMockInput = {
+    id?: string
+    subjectId: string
+    classId: string
+    classArmId?: string | null
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
+  }
+
+  export type MockSubmissionCreateOrConnectWithoutMockInput = {
+    where: MockSubmissionWhereUniqueInput
+    create: XOR<MockSubmissionCreateWithoutMockInput, MockSubmissionUncheckedCreateWithoutMockInput>
+  }
+
+  export type MockSubmissionCreateManyMockInputEnvelope = {
+    data: MockSubmissionCreateManyMockInput | MockSubmissionCreateManyMockInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type AcademicTermUpsertWithoutMockExamsInput = {
+    update: XOR<AcademicTermUpdateWithoutMockExamsInput, AcademicTermUncheckedUpdateWithoutMockExamsInput>
+    create: XOR<AcademicTermCreateWithoutMockExamsInput, AcademicTermUncheckedCreateWithoutMockExamsInput>
+    where?: AcademicTermWhereInput
+  }
+
+  export type AcademicTermUpdateToOneWithWhereWithoutMockExamsInput = {
+    where?: AcademicTermWhereInput
+    data: XOR<AcademicTermUpdateWithoutMockExamsInput, AcademicTermUncheckedUpdateWithoutMockExamsInput>
+  }
+
+  export type AcademicTermUpdateWithoutMockExamsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutTermsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutTermsNestedInput
+    scores?: ScoreUpdateManyWithoutTermNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTermNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
+    studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
+  }
+
+  export type AcademicTermUncheckedUpdateWithoutMockExamsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    schoolId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: ScoreUncheckedUpdateManyWithoutTermNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
+  }
+
+  export type AcademicSessionUpsertWithoutMockExamsInput = {
+    update: XOR<AcademicSessionUpdateWithoutMockExamsInput, AcademicSessionUncheckedUpdateWithoutMockExamsInput>
+    create: XOR<AcademicSessionCreateWithoutMockExamsInput, AcademicSessionUncheckedCreateWithoutMockExamsInput>
+    where?: AcademicSessionWhereInput
+  }
+
+  export type AcademicSessionUpdateToOneWithWhereWithoutMockExamsInput = {
+    where?: AcademicSessionWhereInput
+    data: XOR<AcademicSessionUpdateWithoutMockExamsInput, AcademicSessionUncheckedUpdateWithoutMockExamsInput>
+  }
+
+  export type AcademicSessionUpdateWithoutMockExamsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutSessionsNestedInput
+    terms?: AcademicTermUpdateManyWithoutSessionNestedInput
+    scores?: ScoreUpdateManyWithoutSessionNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSessionNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
+    studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
+  }
+
+  export type AcademicSessionUncheckedUpdateWithoutMockExamsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    schoolId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    terms?: AcademicTermUncheckedUpdateManyWithoutSessionNestedInput
+    scores?: ScoreUncheckedUpdateManyWithoutSessionNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+  }
+
+  export type SchoolUpsertWithoutMockExamsInput = {
+    update: XOR<SchoolUpdateWithoutMockExamsInput, SchoolUncheckedUpdateWithoutMockExamsInput>
+    create: XOR<SchoolCreateWithoutMockExamsInput, SchoolUncheckedCreateWithoutMockExamsInput>
+    where?: SchoolWhereInput
+  }
+
+  export type SchoolUpdateToOneWithWhereWithoutMockExamsInput = {
+    where?: SchoolWhereInput
+    data: XOR<SchoolUpdateWithoutMockExamsInput, SchoolUncheckedUpdateWithoutMockExamsInput>
+  }
+
+  export type SchoolUpdateWithoutMockExamsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUpdateManyWithoutSchoolNestedInput
+    users?: UserUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type SchoolUncheckedUpdateWithoutMockExamsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUncheckedUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUncheckedUpdateManyWithoutSchoolNestedInput
+    users?: UserUncheckedUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUncheckedUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type GradingSystemUpsertWithoutMockExamsInput = {
+    update: XOR<GradingSystemUpdateWithoutMockExamsInput, GradingSystemUncheckedUpdateWithoutMockExamsInput>
+    create: XOR<GradingSystemCreateWithoutMockExamsInput, GradingSystemUncheckedCreateWithoutMockExamsInput>
+    where?: GradingSystemWhereInput
+  }
+
+  export type GradingSystemUpdateToOneWithWhereWithoutMockExamsInput = {
+    where?: GradingSystemWhereInput
+    data: XOR<GradingSystemUpdateWithoutMockExamsInput, GradingSystemUncheckedUpdateWithoutMockExamsInput>
+  }
+
+  export type GradingSystemUpdateWithoutMockExamsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    rules?: GradeRuleUpdateManyWithoutGradingSystemNestedInput
+    school?: SchoolUpdateOneRequiredWithoutGradingSystemsNestedInput
+    reportSettings?: ReportSettingsUpdateManyWithoutGradingSystemNestedInput
+  }
+
+  export type GradingSystemUncheckedUpdateWithoutMockExamsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    rules?: GradeRuleUncheckedUpdateManyWithoutGradingSystemNestedInput
+    reportSettings?: ReportSettingsUncheckedUpdateManyWithoutGradingSystemNestedInput
+  }
+
+  export type MockScoreUpsertWithWhereUniqueWithoutMockInput = {
+    where: MockScoreWhereUniqueInput
+    update: XOR<MockScoreUpdateWithoutMockInput, MockScoreUncheckedUpdateWithoutMockInput>
+    create: XOR<MockScoreCreateWithoutMockInput, MockScoreUncheckedCreateWithoutMockInput>
+  }
+
+  export type MockScoreUpdateWithWhereUniqueWithoutMockInput = {
+    where: MockScoreWhereUniqueInput
+    data: XOR<MockScoreUpdateWithoutMockInput, MockScoreUncheckedUpdateWithoutMockInput>
+  }
+
+  export type MockScoreUpdateManyWithWhereWithoutMockInput = {
+    where: MockScoreScalarWhereInput
+    data: XOR<MockScoreUpdateManyMutationInput, MockScoreUncheckedUpdateManyWithoutMockInput>
+  }
+
+  export type MockSubmissionUpsertWithWhereUniqueWithoutMockInput = {
+    where: MockSubmissionWhereUniqueInput
+    update: XOR<MockSubmissionUpdateWithoutMockInput, MockSubmissionUncheckedUpdateWithoutMockInput>
+    create: XOR<MockSubmissionCreateWithoutMockInput, MockSubmissionUncheckedCreateWithoutMockInput>
+  }
+
+  export type MockSubmissionUpdateWithWhereUniqueWithoutMockInput = {
+    where: MockSubmissionWhereUniqueInput
+    data: XOR<MockSubmissionUpdateWithoutMockInput, MockSubmissionUncheckedUpdateWithoutMockInput>
+  }
+
+  export type MockSubmissionUpdateManyWithWhereWithoutMockInput = {
+    where: MockSubmissionScalarWhereInput
+    data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyWithoutMockInput>
+  }
+
+  export type StudentProfileCreateWithoutMockScoresInput = {
+    id?: string
+    admissionNumber: string
+    status?: string
+    firstName: string
+    lastName: string
+    middleName?: string | null
+    gender: string
+    dateOfBirth?: Date | string | null
+    enrollmentDate?: Date | string
+    parentName: string
+    parentPhone: string
+    parentEmail?: string | null
+    parentAddress?: string | null
+    address?: string | null
+    passportPhoto?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: ScoreCreateNestedManyWithoutStudentInput
+    class: ClassCreateNestedOneWithoutStudentsInput
+    classArm?: ClassArmCreateNestedOneWithoutStudentsInput
+    user: UserCreateNestedOneWithoutStudentProfileInput
+    school: SchoolCreateNestedOneWithoutStudentsInput
+    reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
+  }
+
+  export type StudentProfileUncheckedCreateWithoutMockScoresInput = {
+    id?: string
+    userId: string
+    admissionNumber: string
+    status?: string
+    classId: string
+    firstName: string
+    lastName: string
+    middleName?: string | null
+    gender: string
+    dateOfBirth?: Date | string | null
+    classArmId?: string | null
+    enrollmentDate?: Date | string
+    parentName: string
+    parentPhone: string
+    parentEmail?: string | null
+    parentAddress?: string | null
+    address?: string | null
+    passportPhoto?: string | null
+    schoolId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
+    reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
+  }
+
+  export type StudentProfileCreateOrConnectWithoutMockScoresInput = {
+    where: StudentProfileWhereUniqueInput
+    create: XOR<StudentProfileCreateWithoutMockScoresInput, StudentProfileUncheckedCreateWithoutMockScoresInput>
+  }
+
+  export type SubjectCreateWithoutMockScoresInput = {
+    id?: string
+    name: string
+    status?: string
+    scores?: ScoreCreateNestedManyWithoutSubjectInput
+    teacherAssignments?: TeacherSubjectCreateNestedManyWithoutSubjectInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
+    class: ClassCreateNestedOneWithoutSubjectsInput
+    classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
+  }
+
+  export type SubjectUncheckedCreateWithoutMockScoresInput = {
+    id?: string
+    name: string
+    classId: string
+    classArmId?: string | null
+    status?: string
+    scores?: ScoreUncheckedCreateNestedManyWithoutSubjectInput
+    teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+  }
+
+  export type SubjectCreateOrConnectWithoutMockScoresInput = {
+    where: SubjectWhereUniqueInput
+    create: XOR<SubjectCreateWithoutMockScoresInput, SubjectUncheckedCreateWithoutMockScoresInput>
+  }
+
+  export type MockExamCreateWithoutScoresInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    term: AcademicTermCreateNestedOneWithoutMockExamsInput
+    session: AcademicSessionCreateNestedOneWithoutMockExamsInput
+    school: SchoolCreateNestedOneWithoutMockExamsInput
+    gradingSystem?: GradingSystemCreateNestedOneWithoutMockExamsInput
+    submissions?: MockSubmissionCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamUncheckedCreateWithoutScoresInput = {
+    id?: string
+    name: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    isActive?: boolean
+    gradingSystemId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    submissions?: MockSubmissionUncheckedCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamCreateOrConnectWithoutScoresInput = {
+    where: MockExamWhereUniqueInput
+    create: XOR<MockExamCreateWithoutScoresInput, MockExamUncheckedCreateWithoutScoresInput>
+  }
+
+  export type StudentProfileUpsertWithoutMockScoresInput = {
+    update: XOR<StudentProfileUpdateWithoutMockScoresInput, StudentProfileUncheckedUpdateWithoutMockScoresInput>
+    create: XOR<StudentProfileCreateWithoutMockScoresInput, StudentProfileUncheckedCreateWithoutMockScoresInput>
+    where?: StudentProfileWhereInput
+  }
+
+  export type StudentProfileUpdateToOneWithWhereWithoutMockScoresInput = {
+    where?: StudentProfileWhereInput
+    data: XOR<StudentProfileUpdateWithoutMockScoresInput, StudentProfileUncheckedUpdateWithoutMockScoresInput>
+  }
+
+  export type StudentProfileUpdateWithoutMockScoresInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    admissionNumber?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    gender?: StringFieldUpdateOperationsInput | string
+    dateOfBirth?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enrollmentDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    parentName?: StringFieldUpdateOperationsInput | string
+    parentPhone?: StringFieldUpdateOperationsInput | string
+    parentEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    parentAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    passportPhoto?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: ScoreUpdateManyWithoutStudentNestedInput
+    class?: ClassUpdateOneRequiredWithoutStudentsNestedInput
+    classArm?: ClassArmUpdateOneWithoutStudentsNestedInput
+    user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
+    school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
+    reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
+  }
+
+  export type StudentProfileUncheckedUpdateWithoutMockScoresInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    admissionNumber?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    gender?: StringFieldUpdateOperationsInput | string
+    dateOfBirth?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    enrollmentDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    parentName?: StringFieldUpdateOperationsInput | string
+    parentPhone?: StringFieldUpdateOperationsInput | string
+    parentEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    parentAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    passportPhoto?: NullableStringFieldUpdateOperationsInput | string | null
+    schoolId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
+    reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
+  }
+
+  export type SubjectUpsertWithoutMockScoresInput = {
+    update: XOR<SubjectUpdateWithoutMockScoresInput, SubjectUncheckedUpdateWithoutMockScoresInput>
+    create: XOR<SubjectCreateWithoutMockScoresInput, SubjectUncheckedCreateWithoutMockScoresInput>
+    where?: SubjectWhereInput
+  }
+
+  export type SubjectUpdateToOneWithWhereWithoutMockScoresInput = {
+    where?: SubjectWhereInput
+    data: XOR<SubjectUpdateWithoutMockScoresInput, SubjectUncheckedUpdateWithoutMockScoresInput>
+  }
+
+  export type SubjectUpdateWithoutMockScoresInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    scores?: ScoreUpdateManyWithoutSubjectNestedInput
+    teacherAssignments?: TeacherSubjectUpdateManyWithoutSubjectNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
+    class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
+    classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
+  }
+
+  export type SubjectUncheckedUpdateWithoutMockScoresInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    scores?: ScoreUncheckedUpdateManyWithoutSubjectNestedInput
+    teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+  }
+
+  export type MockExamUpsertWithoutScoresInput = {
+    update: XOR<MockExamUpdateWithoutScoresInput, MockExamUncheckedUpdateWithoutScoresInput>
+    create: XOR<MockExamCreateWithoutScoresInput, MockExamUncheckedCreateWithoutScoresInput>
+    where?: MockExamWhereInput
+  }
+
+  export type MockExamUpdateToOneWithWhereWithoutScoresInput = {
+    where?: MockExamWhereInput
+    data: XOR<MockExamUpdateWithoutScoresInput, MockExamUncheckedUpdateWithoutScoresInput>
+  }
+
+  export type MockExamUpdateWithoutScoresInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    term?: AcademicTermUpdateOneRequiredWithoutMockExamsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockExamsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockExamsNestedInput
+    gradingSystem?: GradingSystemUpdateOneWithoutMockExamsNestedInput
+    submissions?: MockSubmissionUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamUncheckedUpdateWithoutScoresInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    submissions?: MockSubmissionUncheckedUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamCreateWithoutSubmissionsInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    term: AcademicTermCreateNestedOneWithoutMockExamsInput
+    session: AcademicSessionCreateNestedOneWithoutMockExamsInput
+    school: SchoolCreateNestedOneWithoutMockExamsInput
+    gradingSystem?: GradingSystemCreateNestedOneWithoutMockExamsInput
+    scores?: MockScoreCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamUncheckedCreateWithoutSubmissionsInput = {
+    id?: string
+    name: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    isActive?: boolean
+    gradingSystemId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: MockScoreUncheckedCreateNestedManyWithoutMockInput
+  }
+
+  export type MockExamCreateOrConnectWithoutSubmissionsInput = {
+    where: MockExamWhereUniqueInput
+    create: XOR<MockExamCreateWithoutSubmissionsInput, MockExamUncheckedCreateWithoutSubmissionsInput>
+  }
+
+  export type SubjectCreateWithoutMockSubmissionsInput = {
+    id?: string
+    name: string
+    status?: string
+    scores?: ScoreCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreCreateNestedManyWithoutSubjectInput
+    teacherAssignments?: TeacherSubjectCreateNestedManyWithoutSubjectInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSubjectInput
+    class: ClassCreateNestedOneWithoutSubjectsInput
+    classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
+  }
+
+  export type SubjectUncheckedCreateWithoutMockSubmissionsInput = {
+    id?: string
+    name: string
+    classId: string
+    classArmId?: string | null
+    status?: string
+    scores?: ScoreUncheckedCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutSubjectInput
+    teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+  }
+
+  export type SubjectCreateOrConnectWithoutMockSubmissionsInput = {
+    where: SubjectWhereUniqueInput
+    create: XOR<SubjectCreateWithoutMockSubmissionsInput, SubjectUncheckedCreateWithoutMockSubmissionsInput>
+  }
+
+  export type ClassCreateWithoutMockSubmissionsInput = {
+    id?: string
+    name: string
+    status?: string
+    school: SchoolCreateNestedOneWithoutClassesInput
+    students?: StudentProfileCreateNestedManyWithoutClassInput
+    arms?: ClassArmCreateNestedManyWithoutClassInput
+    subjects?: SubjectCreateNestedManyWithoutClassInput
+    subjectAssignments?: TeacherSubjectCreateNestedManyWithoutClassInput
+    classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
+  }
+
+  export type ClassUncheckedCreateWithoutMockSubmissionsInput = {
+    id?: string
+    name: string
+    schoolId: string
+    status?: string
+    students?: StudentProfileUncheckedCreateNestedManyWithoutClassInput
+    arms?: ClassArmUncheckedCreateNestedManyWithoutClassInput
+    subjects?: SubjectUncheckedCreateNestedManyWithoutClassInput
+    subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutClassInput
+    classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
+  }
+
+  export type ClassCreateOrConnectWithoutMockSubmissionsInput = {
+    where: ClassWhereUniqueInput
+    create: XOR<ClassCreateWithoutMockSubmissionsInput, ClassUncheckedCreateWithoutMockSubmissionsInput>
+  }
+
+  export type ClassArmCreateWithoutMockSubmissionsInput = {
+    id?: string
+    name: string
+    class: ClassCreateNestedOneWithoutArmsInput
+    students?: StudentProfileCreateNestedManyWithoutClassArmInput
+    subjects?: SubjectCreateNestedManyWithoutClassArmInput
+    subjectAssignments?: TeacherSubjectCreateNestedManyWithoutClassArmInput
+    classTeachers?: ClassTeacherCreateNestedManyWithoutClassArmInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
+  }
+
+  export type ClassArmUncheckedCreateWithoutMockSubmissionsInput = {
+    id?: string
+    name: string
+    classId: string
+    students?: StudentProfileUncheckedCreateNestedManyWithoutClassArmInput
+    subjects?: SubjectUncheckedCreateNestedManyWithoutClassArmInput
+    subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutClassArmInput
+    classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassArmInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+  }
+
+  export type ClassArmCreateOrConnectWithoutMockSubmissionsInput = {
+    where: ClassArmWhereUniqueInput
+    create: XOR<ClassArmCreateWithoutMockSubmissionsInput, ClassArmUncheckedCreateWithoutMockSubmissionsInput>
+  }
+
+  export type TeacherProfileCreateWithoutMockSubmissionsInput = {
+    id?: string
+    firstName?: string
+    lastName?: string
+    phone?: string
+    gender?: string | null
+    address?: string | null
+    user: UserCreateNestedOneWithoutTeacherProfileInput
+    subjectAssignments?: TeacherSubjectCreateNestedManyWithoutTeacherInput
+    classTeacherRoles?: ClassTeacherCreateNestedManyWithoutTeacherInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTeacherInput
+  }
+
+  export type TeacherProfileUncheckedCreateWithoutMockSubmissionsInput = {
+    id?: string
+    userId: string
+    firstName?: string
+    lastName?: string
+    phone?: string
+    gender?: string | null
+    address?: string | null
+    subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutTeacherInput
+    classTeacherRoles?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTeacherInput
+  }
+
+  export type TeacherProfileCreateOrConnectWithoutMockSubmissionsInput = {
+    where: TeacherProfileWhereUniqueInput
+    create: XOR<TeacherProfileCreateWithoutMockSubmissionsInput, TeacherProfileUncheckedCreateWithoutMockSubmissionsInput>
+  }
+
+  export type AcademicSessionCreateWithoutMockSubmissionsInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    school: SchoolCreateNestedOneWithoutSessionsInput
+    terms?: AcademicTermCreateNestedManyWithoutSessionInput
+    scores?: ScoreCreateNestedManyWithoutSessionInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSessionInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
+    studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamCreateNestedManyWithoutSessionInput
+  }
+
+  export type AcademicSessionUncheckedCreateWithoutMockSubmissionsInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    schoolId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    terms?: AcademicTermUncheckedCreateNestedManyWithoutSessionInput
+    scores?: ScoreUncheckedCreateNestedManyWithoutSessionInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
+  }
+
+  export type AcademicSessionCreateOrConnectWithoutMockSubmissionsInput = {
+    where: AcademicSessionWhereUniqueInput
+    create: XOR<AcademicSessionCreateWithoutMockSubmissionsInput, AcademicSessionUncheckedCreateWithoutMockSubmissionsInput>
+  }
+
+  export type AcademicTermCreateWithoutMockSubmissionsInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    school: SchoolCreateNestedOneWithoutTermsInput
+    session: AcademicSessionCreateNestedOneWithoutTermsInput
+    scores?: ScoreCreateNestedManyWithoutTermInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTermInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
+    studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
+    mockExams?: MockExamCreateNestedManyWithoutTermInput
+  }
+
+  export type AcademicTermUncheckedCreateWithoutMockSubmissionsInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    schoolId: string
+    sessionId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: ScoreUncheckedCreateNestedManyWithoutTermInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTermInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
+    studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
+  }
+
+  export type AcademicTermCreateOrConnectWithoutMockSubmissionsInput = {
+    where: AcademicTermWhereUniqueInput
+    create: XOR<AcademicTermCreateWithoutMockSubmissionsInput, AcademicTermUncheckedCreateWithoutMockSubmissionsInput>
+  }
+
+  export type SchoolCreateWithoutMockSubmissionsInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermCreateNestedManyWithoutSchoolInput
+    classes?: ClassCreateNestedManyWithoutSchoolInput
+    users?: UserCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolUncheckedCreateWithoutMockSubmissionsInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermUncheckedCreateNestedManyWithoutSchoolInput
+    classes?: ClassUncheckedCreateNestedManyWithoutSchoolInput
+    users?: UserUncheckedCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileUncheckedCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolCreateOrConnectWithoutMockSubmissionsInput = {
+    where: SchoolWhereUniqueInput
+    create: XOR<SchoolCreateWithoutMockSubmissionsInput, SchoolUncheckedCreateWithoutMockSubmissionsInput>
+  }
+
+  export type MockExamUpsertWithoutSubmissionsInput = {
+    update: XOR<MockExamUpdateWithoutSubmissionsInput, MockExamUncheckedUpdateWithoutSubmissionsInput>
+    create: XOR<MockExamCreateWithoutSubmissionsInput, MockExamUncheckedCreateWithoutSubmissionsInput>
+    where?: MockExamWhereInput
+  }
+
+  export type MockExamUpdateToOneWithWhereWithoutSubmissionsInput = {
+    where?: MockExamWhereInput
+    data: XOR<MockExamUpdateWithoutSubmissionsInput, MockExamUncheckedUpdateWithoutSubmissionsInput>
+  }
+
+  export type MockExamUpdateWithoutSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    term?: AcademicTermUpdateOneRequiredWithoutMockExamsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockExamsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockExamsNestedInput
+    gradingSystem?: GradingSystemUpdateOneWithoutMockExamsNestedInput
+    scores?: MockScoreUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamUncheckedUpdateWithoutSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: MockScoreUncheckedUpdateManyWithoutMockNestedInput
+  }
+
+  export type SubjectUpsertWithoutMockSubmissionsInput = {
+    update: XOR<SubjectUpdateWithoutMockSubmissionsInput, SubjectUncheckedUpdateWithoutMockSubmissionsInput>
+    create: XOR<SubjectCreateWithoutMockSubmissionsInput, SubjectUncheckedCreateWithoutMockSubmissionsInput>
+    where?: SubjectWhereInput
+  }
+
+  export type SubjectUpdateToOneWithWhereWithoutMockSubmissionsInput = {
+    where?: SubjectWhereInput
+    data: XOR<SubjectUpdateWithoutMockSubmissionsInput, SubjectUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type SubjectUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    scores?: ScoreUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUpdateManyWithoutSubjectNestedInput
+    teacherAssignments?: TeacherSubjectUpdateManyWithoutSubjectNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSubjectNestedInput
+    class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
+    classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
+  }
+
+  export type SubjectUncheckedUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    scores?: ScoreUncheckedUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutSubjectNestedInput
+    teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+  }
+
+  export type ClassUpsertWithoutMockSubmissionsInput = {
+    update: XOR<ClassUpdateWithoutMockSubmissionsInput, ClassUncheckedUpdateWithoutMockSubmissionsInput>
+    create: XOR<ClassCreateWithoutMockSubmissionsInput, ClassUncheckedCreateWithoutMockSubmissionsInput>
+    where?: ClassWhereInput
+  }
+
+  export type ClassUpdateToOneWithWhereWithoutMockSubmissionsInput = {
+    where?: ClassWhereInput
+    data: XOR<ClassUpdateWithoutMockSubmissionsInput, ClassUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type ClassUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    school?: SchoolUpdateOneRequiredWithoutClassesNestedInput
+    students?: StudentProfileUpdateManyWithoutClassNestedInput
+    arms?: ClassArmUpdateManyWithoutClassNestedInput
+    subjects?: SubjectUpdateManyWithoutClassNestedInput
+    subjectAssignments?: TeacherSubjectUpdateManyWithoutClassNestedInput
+    classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
+  }
+
+  export type ClassUncheckedUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    students?: StudentProfileUncheckedUpdateManyWithoutClassNestedInput
+    arms?: ClassArmUncheckedUpdateManyWithoutClassNestedInput
+    subjects?: SubjectUncheckedUpdateManyWithoutClassNestedInput
+    subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutClassNestedInput
+    classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
+  }
+
+  export type ClassArmUpsertWithoutMockSubmissionsInput = {
+    update: XOR<ClassArmUpdateWithoutMockSubmissionsInput, ClassArmUncheckedUpdateWithoutMockSubmissionsInput>
+    create: XOR<ClassArmCreateWithoutMockSubmissionsInput, ClassArmUncheckedCreateWithoutMockSubmissionsInput>
+    where?: ClassArmWhereInput
+  }
+
+  export type ClassArmUpdateToOneWithWhereWithoutMockSubmissionsInput = {
+    where?: ClassArmWhereInput
+    data: XOR<ClassArmUpdateWithoutMockSubmissionsInput, ClassArmUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type ClassArmUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    class?: ClassUpdateOneRequiredWithoutArmsNestedInput
+    students?: StudentProfileUpdateManyWithoutClassArmNestedInput
+    subjects?: SubjectUpdateManyWithoutClassArmNestedInput
+    subjectAssignments?: TeacherSubjectUpdateManyWithoutClassArmNestedInput
+    classTeachers?: ClassTeacherUpdateManyWithoutClassArmNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
+  }
+
+  export type ClassArmUncheckedUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    students?: StudentProfileUncheckedUpdateManyWithoutClassArmNestedInput
+    subjects?: SubjectUncheckedUpdateManyWithoutClassArmNestedInput
+    subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutClassArmNestedInput
+    classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassArmNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+  }
+
+  export type TeacherProfileUpsertWithoutMockSubmissionsInput = {
+    update: XOR<TeacherProfileUpdateWithoutMockSubmissionsInput, TeacherProfileUncheckedUpdateWithoutMockSubmissionsInput>
+    create: XOR<TeacherProfileCreateWithoutMockSubmissionsInput, TeacherProfileUncheckedCreateWithoutMockSubmissionsInput>
+    where?: TeacherProfileWhereInput
+  }
+
+  export type TeacherProfileUpdateToOneWithWhereWithoutMockSubmissionsInput = {
+    where?: TeacherProfileWhereInput
+    data: XOR<TeacherProfileUpdateWithoutMockSubmissionsInput, TeacherProfileUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type TeacherProfileUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    phone?: StringFieldUpdateOperationsInput | string
+    gender?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    user?: UserUpdateOneRequiredWithoutTeacherProfileNestedInput
+    subjectAssignments?: TeacherSubjectUpdateManyWithoutTeacherNestedInput
+    classTeacherRoles?: ClassTeacherUpdateManyWithoutTeacherNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTeacherNestedInput
+  }
+
+  export type TeacherProfileUncheckedUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    phone?: StringFieldUpdateOperationsInput | string
+    gender?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutTeacherNestedInput
+    classTeacherRoles?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTeacherNestedInput
+  }
+
+  export type AcademicSessionUpsertWithoutMockSubmissionsInput = {
+    update: XOR<AcademicSessionUpdateWithoutMockSubmissionsInput, AcademicSessionUncheckedUpdateWithoutMockSubmissionsInput>
+    create: XOR<AcademicSessionCreateWithoutMockSubmissionsInput, AcademicSessionUncheckedCreateWithoutMockSubmissionsInput>
+    where?: AcademicSessionWhereInput
+  }
+
+  export type AcademicSessionUpdateToOneWithWhereWithoutMockSubmissionsInput = {
+    where?: AcademicSessionWhereInput
+    data: XOR<AcademicSessionUpdateWithoutMockSubmissionsInput, AcademicSessionUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type AcademicSessionUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutSessionsNestedInput
+    terms?: AcademicTermUpdateManyWithoutSessionNestedInput
+    scores?: ScoreUpdateManyWithoutSessionNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSessionNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
+    studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUpdateManyWithoutSessionNestedInput
+  }
+
+  export type AcademicSessionUncheckedUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    schoolId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    terms?: AcademicTermUncheckedUpdateManyWithoutSessionNestedInput
+    scores?: ScoreUncheckedUpdateManyWithoutSessionNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
+  }
+
+  export type AcademicTermUpsertWithoutMockSubmissionsInput = {
+    update: XOR<AcademicTermUpdateWithoutMockSubmissionsInput, AcademicTermUncheckedUpdateWithoutMockSubmissionsInput>
+    create: XOR<AcademicTermCreateWithoutMockSubmissionsInput, AcademicTermUncheckedCreateWithoutMockSubmissionsInput>
+    where?: AcademicTermWhereInput
+  }
+
+  export type AcademicTermUpdateToOneWithWhereWithoutMockSubmissionsInput = {
+    where?: AcademicTermWhereInput
+    data: XOR<AcademicTermUpdateWithoutMockSubmissionsInput, AcademicTermUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type AcademicTermUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutTermsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutTermsNestedInput
+    scores?: ScoreUpdateManyWithoutTermNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTermNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
+    studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUpdateManyWithoutTermNestedInput
+  }
+
+  export type AcademicTermUncheckedUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    schoolId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: ScoreUncheckedUpdateManyWithoutTermNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
+  }
+
+  export type SchoolUpsertWithoutMockSubmissionsInput = {
+    update: XOR<SchoolUpdateWithoutMockSubmissionsInput, SchoolUncheckedUpdateWithoutMockSubmissionsInput>
+    create: XOR<SchoolCreateWithoutMockSubmissionsInput, SchoolUncheckedCreateWithoutMockSubmissionsInput>
+    where?: SchoolWhereInput
+  }
+
+  export type SchoolUpdateToOneWithWhereWithoutMockSubmissionsInput = {
+    where?: SchoolWhereInput
+    data: XOR<SchoolUpdateWithoutMockSubmissionsInput, SchoolUncheckedUpdateWithoutMockSubmissionsInput>
+  }
+
+  export type SchoolUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUpdateManyWithoutSchoolNestedInput
+    users?: UserUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type SchoolUncheckedUpdateWithoutMockSubmissionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUncheckedUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUncheckedUpdateManyWithoutSchoolNestedInput
+    users?: UserUncheckedUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUncheckedUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type AcademicSessionCreateManySchoolInput = {
@@ -37060,6 +45423,31 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type MockExamCreateManySchoolInput = {
+    id?: string
+    name: string
+    termId: string
+    sessionId: string
+    isActive?: boolean
+    gradingSystemId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MockSubmissionCreateManySchoolInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classId: string
+    classArmId?: string | null
+    teacherId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
+  }
+
   export type AcademicSessionUpdateWithoutSchoolInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
@@ -37073,6 +45461,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSessionNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutSchoolInput = {
@@ -37088,6 +45478,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateManyWithoutSchoolInput = {
@@ -37113,6 +45505,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTermNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutSchoolInput = {
@@ -37128,6 +45522,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTermNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateManyWithoutSchoolInput = {
@@ -37152,6 +45548,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutSchoolInput = {
@@ -37165,6 +45562,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateManyWithoutSchoolInput = {
@@ -37229,6 +45627,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUpdateManyWithoutStudentNestedInput
     class?: ClassUpdateOneRequiredWithoutStudentsNestedInput
     classArm?: ClassArmUpdateOneWithoutStudentsNestedInput
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
@@ -37257,6 +45656,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
   }
 
@@ -37330,6 +45730,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     rules?: GradeRuleUpdateManyWithoutGradingSystemNestedInput
     reportSettings?: ReportSettingsUpdateManyWithoutGradingSystemNestedInput
+    mockExams?: MockExamUpdateManyWithoutGradingSystemNestedInput
   }
 
   export type GradingSystemUncheckedUpdateWithoutSchoolInput = {
@@ -37340,6 +45741,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     rules?: GradeRuleUncheckedUpdateManyWithoutGradingSystemNestedInput
     reportSettings?: ReportSettingsUncheckedUpdateManyWithoutGradingSystemNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutGradingSystemNestedInput
   }
 
   export type GradingSystemUncheckedUpdateManyWithoutSchoolInput = {
@@ -37383,6 +45785,85 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type MockExamUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    term?: AcademicTermUpdateOneRequiredWithoutMockExamsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockExamsNestedInput
+    gradingSystem?: GradingSystemUpdateOneWithoutMockExamsNestedInput
+    scores?: MockScoreUpdateManyWithoutMockNestedInput
+    submissions?: MockSubmissionUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamUncheckedUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: MockScoreUncheckedUpdateManyWithoutMockNestedInput
+    submissions?: MockSubmissionUncheckedUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamUncheckedUpdateManyWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockSubmissionUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mock?: MockExamUpdateOneRequiredWithoutSubmissionsNestedInput
+    subject?: SubjectUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    class?: ClassUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    classArm?: ClassArmUpdateOneWithoutMockSubmissionsNestedInput
+    teacher?: TeacherProfileUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutMockSubmissionsNestedInput
+  }
+
+  export type MockSubmissionUncheckedUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
   export type TeacherSubjectCreateManyTeacherInput = {
     id?: string
     subjectId: string
@@ -37409,6 +45890,20 @@ export namespace Prisma {
     status?: string
     submittedAt?: Date | string
     updatedAt?: Date | string
+  }
+
+  export type MockSubmissionCreateManyTeacherInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classId: string
+    classArmId?: string | null
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
   }
 
   export type TeacherSubjectUpdateWithoutTeacherInput = {
@@ -37495,6 +45990,48 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type MockSubmissionUpdateWithoutTeacherInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mock?: MockExamUpdateOneRequiredWithoutSubmissionsNestedInput
+    subject?: SubjectUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    class?: ClassUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    classArm?: ClassArmUpdateOneWithoutMockSubmissionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockSubmissionsNestedInput
+  }
+
+  export type MockSubmissionUncheckedUpdateWithoutTeacherInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutTeacherInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
   export type ScoreCreateManyStudentInput = {
     id?: string
     subjectId: string
@@ -37505,6 +46042,16 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessionId: string
     termId: string
+  }
+
+  export type MockScoreCreateManyStudentInput = {
+    id?: string
+    subjectId: string
+    mockId: string
+    examScore?: number
+    totalScore?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type StudentReportStatusCreateManyStudentInput = {
@@ -37550,6 +46097,36 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessionId?: StringFieldUpdateOperationsInput | string
     termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type MockScoreUpdateWithoutStudentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    subject?: SubjectUpdateOneRequiredWithoutMockScoresNestedInput
+    mock?: MockExamUpdateOneRequiredWithoutScoresNestedInput
+  }
+
+  export type MockScoreUncheckedUpdateWithoutStudentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockScoreUncheckedUpdateManyWithoutStudentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type StudentReportStatusUpdateWithoutStudentInput = {
@@ -37635,6 +46212,31 @@ export namespace Prisma {
     principalComment?: string | null
   }
 
+  export type MockExamCreateManySessionInput = {
+    id?: string
+    name: string
+    termId: string
+    schoolId: string
+    isActive?: boolean
+    gradingSystemId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MockSubmissionCreateManySessionInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classId: string
+    classArmId?: string | null
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    termId: string
+  }
+
   export type AcademicTermUpdateWithoutSessionInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
@@ -37648,6 +46250,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTermNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutSessionInput = {
@@ -37663,6 +46267,8 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTermNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateManyWithoutSessionInput = {
@@ -37811,6 +46417,85 @@ export namespace Prisma {
     principalComment?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
+  export type MockExamUpdateWithoutSessionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    term?: AcademicTermUpdateOneRequiredWithoutMockExamsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockExamsNestedInput
+    gradingSystem?: GradingSystemUpdateOneWithoutMockExamsNestedInput
+    scores?: MockScoreUpdateManyWithoutMockNestedInput
+    submissions?: MockSubmissionUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamUncheckedUpdateWithoutSessionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: MockScoreUncheckedUpdateManyWithoutMockNestedInput
+    submissions?: MockSubmissionUncheckedUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamUncheckedUpdateManyWithoutSessionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockSubmissionUpdateWithoutSessionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mock?: MockExamUpdateOneRequiredWithoutSubmissionsNestedInput
+    subject?: SubjectUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    class?: ClassUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    classArm?: ClassArmUpdateOneWithoutMockSubmissionsNestedInput
+    teacher?: TeacherProfileUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockSubmissionsNestedInput
+  }
+
+  export type MockSubmissionUncheckedUpdateWithoutSessionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutSessionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
   export type ScoreCreateManyTermInput = {
     id?: string
     studentId: string
@@ -37854,6 +46539,31 @@ export namespace Prisma {
     isPublished?: boolean
     teacherComment?: string | null
     principalComment?: string | null
+  }
+
+  export type MockExamCreateManyTermInput = {
+    id?: string
+    name: string
+    sessionId: string
+    schoolId: string
+    isActive?: boolean
+    gradingSystemId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MockSubmissionCreateManyTermInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classId: string
+    classArmId?: string | null
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
   }
 
   export type ScoreUpdateWithoutTermInput = {
@@ -37991,6 +46701,85 @@ export namespace Prisma {
     principalComment?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
+  export type MockExamUpdateWithoutTermInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    session?: AcademicSessionUpdateOneRequiredWithoutMockExamsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockExamsNestedInput
+    gradingSystem?: GradingSystemUpdateOneWithoutMockExamsNestedInput
+    scores?: MockScoreUpdateManyWithoutMockNestedInput
+    submissions?: MockSubmissionUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamUncheckedUpdateWithoutTermInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: MockScoreUncheckedUpdateManyWithoutMockNestedInput
+    submissions?: MockSubmissionUncheckedUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamUncheckedUpdateManyWithoutTermInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockSubmissionUpdateWithoutTermInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mock?: MockExamUpdateOneRequiredWithoutSubmissionsNestedInput
+    subject?: SubjectUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    class?: ClassUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    classArm?: ClassArmUpdateOneWithoutMockSubmissionsNestedInput
+    teacher?: TeacherProfileUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockSubmissionsNestedInput
+  }
+
+  export type MockSubmissionUncheckedUpdateWithoutTermInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutTermInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+  }
+
   export type StudentProfileCreateManyClassInput = {
     id?: string
     userId: string
@@ -38065,6 +46854,20 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type MockSubmissionCreateManyClassInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classArmId?: string | null
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
+  }
+
   export type StudentProfileUpdateWithoutClassInput = {
     id?: StringFieldUpdateOperationsInput | string
     admissionNumber?: StringFieldUpdateOperationsInput | string
@@ -38084,6 +46887,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUpdateManyWithoutStudentNestedInput
     classArm?: ClassArmUpdateOneWithoutStudentsNestedInput
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
@@ -38112,6 +46916,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
   }
 
@@ -38147,6 +46952,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutClassInput = {
@@ -38158,6 +46964,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateManyWithoutClassInput = {
@@ -38170,8 +46977,10 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     scores?: ScoreUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUpdateManyWithoutSubjectNestedInput
     teacherAssignments?: TeacherSubjectUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
   }
 
@@ -38181,8 +46990,10 @@ export namespace Prisma {
     classArmId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     scores?: ScoreUncheckedUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutSubjectNestedInput
     teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectUncheckedUpdateManyWithoutClassInput = {
@@ -38309,6 +47120,48 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type MockSubmissionUpdateWithoutClassInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mock?: MockExamUpdateOneRequiredWithoutSubmissionsNestedInput
+    subject?: SubjectUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    classArm?: ClassArmUpdateOneWithoutMockSubmissionsNestedInput
+    teacher?: TeacherProfileUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockSubmissionsNestedInput
+  }
+
+  export type MockSubmissionUncheckedUpdateWithoutClassInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutClassInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
   export type StudentProfileCreateManyClassArmInput = {
     id?: string
     userId: string
@@ -38378,6 +47231,20 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type MockSubmissionCreateManyClassArmInput = {
+    id?: string
+    mockId: string
+    subjectId: string
+    classId: string
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
+  }
+
   export type StudentProfileUpdateWithoutClassArmInput = {
     id?: StringFieldUpdateOperationsInput | string
     admissionNumber?: StringFieldUpdateOperationsInput | string
@@ -38397,6 +47264,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUpdateManyWithoutStudentNestedInput
     class?: ClassUpdateOneRequiredWithoutStudentsNestedInput
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
@@ -38425,6 +47293,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
   }
 
@@ -38456,8 +47325,10 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     scores?: ScoreUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUpdateManyWithoutSubjectNestedInput
     teacherAssignments?: TeacherSubjectUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
   }
 
@@ -38467,8 +47338,10 @@ export namespace Prisma {
     classId?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     scores?: ScoreUncheckedUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutSubjectNestedInput
     teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectUncheckedUpdateManyWithoutClassArmInput = {
@@ -38595,6 +47468,48 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type MockSubmissionUpdateWithoutClassArmInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mock?: MockExamUpdateOneRequiredWithoutSubmissionsNestedInput
+    subject?: SubjectUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    class?: ClassUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    teacher?: TeacherProfileUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockSubmissionsNestedInput
+  }
+
+  export type MockSubmissionUncheckedUpdateWithoutClassArmInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutClassArmInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
   export type ScoreCreateManySubjectInput = {
     id?: string
     studentId: string
@@ -38605,6 +47520,16 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessionId: string
     termId: string
+  }
+
+  export type MockScoreCreateManySubjectInput = {
+    id?: string
+    studentId: string
+    mockId: string
+    examScore?: number
+    totalScore?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type TeacherSubjectCreateManySubjectInput = {
@@ -38626,6 +47551,20 @@ export namespace Prisma {
     status?: string
     submittedAt?: Date | string
     updatedAt?: Date | string
+  }
+
+  export type MockSubmissionCreateManySubjectInput = {
+    id?: string
+    mockId: string
+    classId: string
+    classArmId?: string | null
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
   }
 
   export type ScoreUpdateWithoutSubjectInput = {
@@ -38662,6 +47601,36 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessionId?: StringFieldUpdateOperationsInput | string
     termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type MockScoreUpdateWithoutSubjectInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    student?: StudentProfileUpdateOneRequiredWithoutMockScoresNestedInput
+    mock?: MockExamUpdateOneRequiredWithoutScoresNestedInput
+  }
+
+  export type MockScoreUncheckedUpdateWithoutSubjectInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockScoreUncheckedUpdateManyWithoutSubjectInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type TeacherSubjectUpdateWithoutSubjectInput = {
@@ -38727,6 +47696,48 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type MockSubmissionUpdateWithoutSubjectInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mock?: MockExamUpdateOneRequiredWithoutSubmissionsNestedInput
+    class?: ClassUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    classArm?: ClassArmUpdateOneWithoutMockSubmissionsNestedInput
+    teacher?: TeacherProfileUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockSubmissionsNestedInput
+  }
+
+  export type MockSubmissionUncheckedUpdateWithoutSubjectInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutSubjectInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mockId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
   export type GradeRuleCreateManyGradingSystemInput = {
     id?: string
     minScore: number
@@ -38741,6 +47752,17 @@ export namespace Prisma {
     showRanking?: boolean
     autoPublish?: boolean
     principalComments?: boolean
+  }
+
+  export type MockExamCreateManyGradingSystemInput = {
+    id?: string
+    name: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type GradeRuleUpdateWithoutGradingSystemInput = {
@@ -38789,6 +47811,139 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type MockExamUpdateWithoutGradingSystemInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    term?: AcademicTermUpdateOneRequiredWithoutMockExamsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockExamsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockExamsNestedInput
+    scores?: MockScoreUpdateManyWithoutMockNestedInput
+    submissions?: MockSubmissionUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamUncheckedUpdateWithoutGradingSystemInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: MockScoreUncheckedUpdateManyWithoutMockNestedInput
+    submissions?: MockSubmissionUncheckedUpdateManyWithoutMockNestedInput
+  }
+
+  export type MockExamUncheckedUpdateManyWithoutGradingSystemInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockScoreCreateManyMockInput = {
+    id?: string
+    studentId: string
+    subjectId: string
+    examScore?: number
+    totalScore?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MockSubmissionCreateManyMockInput = {
+    id?: string
+    subjectId: string
+    classId: string
+    classArmId?: string | null
+    teacherId: string
+    schoolId: string
+    status?: string
+    submittedAt?: Date | string
+    updatedAt?: Date | string
+    sessionId: string
+    termId: string
+  }
+
+  export type MockScoreUpdateWithoutMockInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    student?: StudentProfileUpdateOneRequiredWithoutMockScoresNestedInput
+    subject?: SubjectUpdateOneRequiredWithoutMockScoresNestedInput
+  }
+
+  export type MockScoreUncheckedUpdateWithoutMockInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockScoreUncheckedUpdateManyWithoutMockInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    examScore?: FloatFieldUpdateOperationsInput | number
+    totalScore?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MockSubmissionUpdateWithoutMockInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    subject?: SubjectUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    class?: ClassUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    classArm?: ClassArmUpdateOneWithoutMockSubmissionsNestedInput
+    teacher?: TeacherProfileUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutMockSubmissionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutMockSubmissionsNestedInput
+  }
+
+  export type MockSubmissionUncheckedUpdateWithoutMockInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type MockSubmissionUncheckedUpdateManyWithoutMockInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
   }
 
 

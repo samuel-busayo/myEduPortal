@@ -9,32 +9,26 @@ export async function GET() {
         return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const teacherId = (session.user as any).id;
+    const teacherUserId = (session.user as any).id;
     const schoolId = (session.user as any).schoolId;
 
     // Get active session and term
-    const activeSession = await db.academicSession.findFirst({
-        where: { schoolId, isActive: true }
-    });
-    const activeTerm = await db.academicTerm.findFirst({
-        where: { schoolId, sessionId: activeSession?.id, isActive: true }
-    });
+    const [activeSession, activeTerm] = await Promise.all([
+        db.academicSession.findFirst({ where: { schoolId, isActive: true } }),
+        db.academicTerm.findFirst({ where: { schoolId, isActive: true } })
+    ]);
 
     if (!activeSession || !activeTerm) {
         return NextResponse.json({ error: "No active session or term found" }, { status: 400 });
     }
 
-    // Find the teacher's assigned class/arm
+    // Find the teacher's profile and class teacher roles
     const teacherProfile = await db.teacherProfile.findUnique({
-        where: { userId: teacherId },
+        where: { userId: teacherUserId },
         include: {
             classTeacherRoles: {
                 include: {
-                    classArm: {
-                        include: {
-                            class: true
-                        }
-                    }
+                    classArm: { include: { class: true } }
                 }
             }
         }
@@ -43,47 +37,46 @@ export async function GET() {
     if (!teacherProfile || teacherProfile.classTeacherRoles.length === 0) {
         return NextResponse.json({ 
             isClassTeacher: false,
-            message: "You are not assigned as a Class Teacher to any class." 
+            message: "You are not assigned as a Class Teacher to any class arm." 
         });
     }
 
-    // For now, take the first assigned class arm
-    const assignment = teacherProfile.classTeacherRoles[0];
-    if (!assignment || !assignment.classArm) {
+    // For now, take the first assigned class arm role
+    const role = teacherProfile.classTeacherRoles[0];
+    if (!role?.classArm) {
         return NextResponse.json({ 
             isClassTeacher: false,
             message: "Class assignment is incomplete. Contact Admin." 
         });
     }
 
-    const classId = assignment.classId;
-    const classArmId = assignment.classArmId;
+    const classId = role.classId;
+    const classArmId = role.classArmId;
+    const classArm = role.classArm as any;
+    const className = `${classArm?.class?.name || "Class"} ${classArm?.name || ""}`.trim();
 
     // Fetch all subjects for this class
     const classSubjects = await db.subject.findMany({
-        where: { classId }
+        where: { classId },
+        orderBy: { name: "asc" }
     });
 
-    // Fetch submissions for these subjects in this class arm
+    // Fetch all score submissions for this class arm + term + session
     const submissions = await db.scoreSubmission.findMany({
         where: {
             classId,
-            classArmId,
+            classArmId: classArmId || undefined,
             termId: activeTerm.id,
             sessionId: activeSession.id
         },
         include: {
-            teacher: {
-                include: {
-                    user: true
-                }
-            },
+            teacher: { include: { user: { select: { name: true } } } },
             subject: true
         }
     });
 
-    // Fetch the termly report submission status
-    const termlyStatus = await db.termlyReportSubmission.findUnique({
+    // Fetch the termly batch submission status (class-level)
+    const termlyBatch = await db.termlyReportSubmission.findUnique({
         where: {
             classId_classArmId_termId_sessionId_schoolId: {
                 classId,
@@ -95,20 +88,24 @@ export async function GET() {
         }
     });
 
-    // Build the status matrix
+    // Build the subject-level completion matrix
     const matrix = classSubjects.map(subject => {
-        const submission = submissions.find(s => s.subjectId === subject.id);
+        const sub = submissions.find(s => s.subjectId === subject.id);
         return {
             subjectId: subject.id,
             subjectName: subject.name,
-            status: submission ? submission.status : "PENDING",
-            teacherName: submission?.teacher?.user?.name || "Unassigned",
-            lastUpdated: submission?.updatedAt
+            status: sub ? sub.status : "NOT_SUBMITTED",
+            teacherName: sub?.teacher?.user?.name || "Unassigned",
+            lastUpdated: sub?.updatedAt ?? null
         };
     });
 
-    const classArm = assignment.classArm as any;
-    const className = `${classArm?.class?.name || "Class"} ${classArm?.name || ""}`;
+    const stats = {
+        total: matrix.length,
+        submitted: matrix.filter(m => m.status === "PENDING" || m.status === "APPROVED").length,
+        approved: matrix.filter(m => m.status === "APPROVED").length,
+        notSubmitted: matrix.filter(m => m.status === "NOT_SUBMITTED").length
+    };
 
     return NextResponse.json({
         isClassTeacher: true,
@@ -118,12 +115,8 @@ export async function GET() {
         activeTermName: activeTerm.name,
         activeSessionName: activeSession.name,
         matrix,
-        termlyStatus: termlyStatus?.status || "DRAFT",
-        stats: {
-            total: matrix.length,
-            submitted: matrix.filter(m => m.status === "SUBMITTED" || m.status === "APPROVED").length,
-            approved: matrix.filter(m => m.status === "APPROVED").length
-        }
+        termlyStatus: termlyBatch?.status || "DRAFT",
+        stats
     });
 }
 
@@ -133,21 +126,38 @@ export async function POST(req: Request) {
         return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const { classId, classArmId, status } = await req.json();
+    const teacherUserId = (session.user as any).id;
     const schoolId = (session.user as any).schoolId;
+    const { classId, classArmId } = await req.json();
 
-    // Get active session and term
-    const activeSession = await db.academicSession.findFirst({
-        where: { schoolId, isActive: true }
+    if (!classId) {
+        return NextResponse.json({ error: "classId is required" }, { status: 400 });
+    }
+
+    // Verify teacher is a class teacher for this class arm
+    const teacherProfile = await db.teacherProfile.findFirst({
+        where: {
+            userId: teacherUserId,
+            classTeacherRoles: {
+                some: { classId, classArmId: classArmId || null }
+            }
+        }
     });
-    const activeTerm = await db.academicTerm.findFirst({
-        where: { schoolId, sessionId: activeSession?.id, isActive: true }
-    });
+
+    if (!teacherProfile) {
+        return NextResponse.json({ error: "Unauthorized: Not your class" }, { status: 403 });
+    }
+
+    const [activeSession, activeTerm] = await Promise.all([
+        db.academicSession.findFirst({ where: { schoolId, isActive: true } }),
+        db.academicTerm.findFirst({ where: { schoolId, isActive: true } })
+    ]);
 
     if (!activeSession || !activeTerm) {
         return NextResponse.json({ error: "No active session or term found" }, { status: 400 });
     }
 
+    // Upsert the termly batch submission as SUBMITTED
     const submission = await db.termlyReportSubmission.upsert({
         where: {
             classId_classArmId_termId_sessionId_schoolId: {
@@ -164,12 +174,13 @@ export async function POST(req: Request) {
             termId: activeTerm.id,
             sessionId: activeSession.id,
             schoolId,
-            status: status || "SUBMITTED"
+            status: "SUBMITTED"
         },
         update: {
-            status: status || "SUBMITTED"
+            status: "SUBMITTED",
+            updatedAt: new Date()
         }
     });
 
-    return NextResponse.json(submission);
+    return NextResponse.json({ success: true, submission });
 }

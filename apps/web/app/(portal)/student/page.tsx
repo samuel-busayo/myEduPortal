@@ -72,10 +72,27 @@ export default async function StudentDashboardPage() {
         }
     });
 
-    // Fetch subject count for student's class
+    // Fetch count of subjects for student's class
     const subjectsCount = await db.subject.count({
         where: { classId: studentProfile.classId }
     });
+
+    // Fetch approved Mock Exams for this student's active term
+    let mockExams = [];
+    if (activeTerm) {
+        mockExams = await (db as any).mockExam.findMany({
+            where: {
+                termId: activeTerm.id,
+                submissions: {
+                    some: {   // At least one approved submission indicates it's accessible 
+                              // (simplified flow - mocks don't wait for "Publish" button globally)
+                        classId: studentProfile.classId,
+                        status: "APPROVED"
+                    }
+                }
+            }
+        });
+    }
 
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-1000">
@@ -84,6 +101,7 @@ export default async function StudentDashboardPage() {
                 activeSession={activeSession}
                 activeTerm={activeTerm}
                 reports={publishedReports}
+                mockExams={mockExams}
                 subjectsCount={subjectsCount}
             />
         </div>

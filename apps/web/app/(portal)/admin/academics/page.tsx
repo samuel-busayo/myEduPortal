@@ -15,10 +15,19 @@ export default async function AcademicsPage() {
     const schoolId = user.schoolId;
 
     // Fetch everything
-    const [sessions, classes, subjects] = await Promise.all([
+    const [sessions, classes, subjects, gradingSystems] = await Promise.all([
         (db as any).academicSession.findMany({
             where: { schoolId },
-            include: { terms: true },
+            include: { 
+                terms: { 
+                    include: { 
+                        mockExams: { 
+                            orderBy: { name: "asc" },
+                            include: { gradingSystem: { select: { id: true, name: true } } }
+                        } 
+                    } 
+                } 
+            },
             orderBy: { name: 'desc' }
         }),
         db.class.findMany({
@@ -30,8 +39,14 @@ export default async function AcademicsPage() {
             where: { class: { schoolId } }, // Through class
             include: { class: true, classArm: true },
             orderBy: { name: 'asc' }
+        }),
+        db.gradingSystem.findMany({
+            where: { schoolId },
+            select: { id: true, name: true, isDefault: true },
+            orderBy: { name: 'asc' }
         })
     ]);
+
 
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-10">
@@ -47,7 +62,8 @@ export default async function AcademicsPage() {
             <AcademicsTabs 
                 sessions={sessions} 
                 classes={classes} 
-                subjects={subjects} 
+                subjects={subjects}
+                gradingSystems={gradingSystems}
             />
         </div>
     );
