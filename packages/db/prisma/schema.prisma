@@ -27,6 +27,7 @@ model School {
   termlyReportSubmissions TermlyReportSubmission[]
   mockExams MockExam[]
   mockSubmissions MockSubmission[]
+  commentCategories CommentCategory[]
 }
 
 model User {
@@ -414,4 +415,31 @@ model MockSubmission {
   termId    String
 
   @@unique([subjectId, classId, classArmId, mockId, schoolId])
+}
+
+// ─── Management Comments ────────────────────────────────────────────────────────
+model CommentCategory {
+  id             String            @id @default(cuid())
+  schoolId       String
+  name           String            // e.g., "Principal's Comment", "Director's Comment"
+  isActive       Boolean           @default(false)
+  signatureUrl   String?           // Vercel Blob URL for PNG
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  
+  school         School            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  templates      CommentTemplate[]
+  
+  @@unique([name, schoolId])
+}
+
+model CommentTemplate {
+  id                String          @id @default(cuid())
+  categoryId        String
+  content           String          // Limit to 20 words via API validation
+  isActive          Boolean         @default(false)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  category          CommentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 }

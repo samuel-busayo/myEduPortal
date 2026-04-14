@@ -59,7 +59,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { generateTermlyReportPDF } from "@/lib/report-export-utils";
-import { updateMockGradingSystem } from "@/app/actions/admin-academics";
+import { updateMockGradingSystem, updateReportSettingToggle } from "@/app/actions/admin-academics";
+import { ManagementCommentsSection } from "./management-comments-section";
 import { 
     Dialog, 
     DialogContent, 
@@ -389,6 +390,20 @@ export function ReportsDashboardClient({
     const [gradingModalOpen, setGradingModalOpen] = useState(false);
     const [editTarget, setEditTarget] = useState<GradingSystem | null>(null);
 
+    // Settings local state
+    const [settings, setSettings] = useState<any>(reportSettings || {});
+    
+    const handleSettingToggle = async (field: 'showRanking' | 'autoPublish' | 'principalComments', value: boolean) => {
+        setSettings((prev: any) => ({ ...prev, [field]: value }));
+        const res = await updateReportSettingToggle(field, value);
+        if (res.error) {
+            toast.error(res.error);
+            setSettings((prev: any) => ({ ...prev, [field]: !value })); // rollback on error
+        } else {
+            toast.success("Settings updated");
+        }
+    };
+
     // ── Submissions ───────────────────────────────────────────────────────────
     const fetchSubmissions = async () => {
         try {
@@ -514,12 +529,12 @@ export function ReportsDashboardClient({
                             </div>
                             Report Sheet Management
                         </h1>
-                        <p className="text-slate-500 mt-1 font-medium flex items-center gap-2">
+                        <div className="text-slate-500 mt-1 font-medium flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                             Session: <span className="text-slate-900 font-bold">{activeSession?.name || "No Active Session"}</span>
                             <Separator orientation="vertical" className="h-4 mx-1" />
                             Term: <span className="text-slate-900 font-bold">{activeTerm?.name || "N/A"}</span>
-                        </p>
+                        </div>
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -535,14 +550,18 @@ export function ReportsDashboardClient({
                 {/* Tabs */}
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
                     <div className="bg-white/60 backdrop-blur-xl border rounded-2xl p-1.5 shadow-sm inline-flex">
-                        <TabsList className="bg-transparent border-none p-0 h-auto gap-1">
-                            {["overview", "grading", "settings", "publishing"].map(tab => (
+                        <TabsList className="bg-transparent border-none p-0 h-auto gap-1 whitespace-nowrap overflow-x-auto">
+                            {["overview", "grading", "settings", "publishing", "management_comments"].map(tab => (
                                 <TabsTrigger
                                     key={tab}
                                     value={tab}
                                     className="px-8 py-2.5 rounded-xl data-[state=active]:bg-slate-900 data-[state=active]:text-white transition-all font-bold text-slate-500 capitalize"
                                 >
-                                    {tab === "grading" ? "Grading Logic" : tab === "publishing" ? "Publishing" : tab === "settings" ? "System Rules" : "Overview"}
+                                    {tab === "grading" ? "Grading Logic" : 
+                                     tab === "publishing" ? "Publishing" : 
+                                     tab === "settings" ? "System Rules" : 
+                                     tab === "management_comments" ? "Management Comments" : 
+                                     "Overview"}
                                 </TabsTrigger>
                             ))}
                         </TabsList>
@@ -643,19 +662,6 @@ export function ReportsDashboardClient({
                                         <Button className="w-full font-black uppercase text-xs tracking-[0.15em] h-12 rounded-xl shadow-md hover:scale-[1.01] active:scale-95 transition-all" disabled>
                                             <CheckCircle className="mr-2 h-4 w-4" /> Publish All Ready
                                         </Button>
-                                    </CardContent>
-                                </Card>
-
-                                <Card className="shadow-sm border-slate-200 rounded-2xl bg-slate-900 text-white overflow-hidden">
-                                    <CardHeader className="pb-4">
-                                        <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">Global Overrides</h5>
-                                        <CardTitle className="text-lg font-bold tracking-tight italic">MASTER CONTROL</CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="space-y-3 pb-6">
-                                        <Button variant="secondary" className="w-full font-black uppercase text-xs tracking-widest h-11 rounded-xl bg-white/10 hover:bg-white/20 border-white/5 text-white" disabled>
-                                            <Lock className="mr-2 h-4 w-4" /> Lock All Terms
-                                        </Button>
-                                        <p className="text-[10px] text-center text-slate-400 font-bold uppercase tracking-tight">Requires absolute administrative clearance</p>
                                     </CardContent>
                                 </Card>
                             </div>
@@ -873,8 +879,8 @@ export function ReportsDashboardClient({
                                                 <p className="text-xs text-slate-500 font-bold leading-relaxed">Calculate class positions automatically.</p>
                                             </div>
                                             <div className="flex h-8 items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-                                                <Button variant={reportSettings?.showRanking ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${reportSettings?.showRanking ? "bg-slate-900 shadow-md" : "text-slate-400"}`} onClick={() => toast.info("Settings update requires API integration")}>Active</Button>
-                                                <Button variant={!reportSettings?.showRanking ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${!reportSettings?.showRanking ? "bg-slate-900 shadow-md text-white" : "text-slate-400"}`} onClick={() => toast.info("Settings update requires API integration")}>Off</Button>
+                                                <Button variant={settings?.showRanking ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${settings?.showRanking ? "bg-slate-900 shadow-md" : "text-slate-400"}`} onClick={() => handleSettingToggle('showRanking', true)}>Active</Button>
+                                                <Button variant={!settings?.showRanking ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${!settings?.showRanking ? "bg-slate-900 shadow-md text-white" : "text-slate-400"}`} onClick={() => handleSettingToggle('showRanking', false)}>Off</Button>
                                             </div>
                                         </div>
                                         <div className="flex items-start justify-between gap-6 group">
@@ -883,8 +889,8 @@ export function ReportsDashboardClient({
                                                 <p className="text-xs text-slate-500 font-bold leading-relaxed">Enable zero-touch publishing after teacher finalization.</p>
                                             </div>
                                             <div className="flex h-8 items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-                                                <Button variant={reportSettings?.autoPublish ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${reportSettings?.autoPublish ? "bg-emerald-600 shadow-md" : "text-slate-400"}`}>Dynamic</Button>
-                                                <Button variant={!reportSettings?.autoPublish ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${!reportSettings?.autoPublish ? "bg-slate-900 shadow-md text-white" : "text-slate-400"}`}>Manual</Button>
+                                                <Button variant={settings?.autoPublish ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${settings?.autoPublish ? "bg-emerald-600 shadow-md" : "text-slate-400"}`} onClick={() => handleSettingToggle('autoPublish', true)}>Dynamic</Button>
+                                                <Button variant={!settings?.autoPublish ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${!settings?.autoPublish ? "bg-slate-900 shadow-md text-white" : "text-slate-400"}`} onClick={() => handleSettingToggle('autoPublish', false)}>Manual</Button>
                                             </div>
                                         </div>
                                     </div>
@@ -896,18 +902,14 @@ export function ReportsDashboardClient({
                                                 <p className="text-xs text-slate-500 font-bold leading-relaxed">Require principal remark for every broadsheet.</p>
                                             </div>
                                             <div className="flex h-8 items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-                                                <Button variant={reportSettings?.principalComments ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${reportSettings?.principalComments ? "bg-slate-900 shadow-md" : "text-slate-400"}`}>On</Button>
-                                                <Button variant={!reportSettings?.principalComments ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${!reportSettings?.principalComments ? "bg-slate-400 shadow-md text-white" : "text-slate-400"}`}>Skip</Button>
+                                                <Button variant={settings?.principalComments ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${settings?.principalComments ? "bg-slate-900 shadow-md" : "text-slate-400"}`} onClick={() => handleSettingToggle('principalComments', true)}>On</Button>
+                                                <Button variant={!settings?.principalComments ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${!settings?.principalComments ? "bg-slate-400 shadow-md text-white" : "text-slate-400"}`} onClick={() => handleSettingToggle('principalComments', false)}>Skip</Button>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="pt-8 border-t border-slate-100 flex items-center justify-center">
-                                    <Button className="h-12 px-10 rounded-xl font-black uppercase text-xs tracking-[0.2em] shadow-lg shadow-primary/25 bg-primary hover:bg-primary/90 hover:scale-[1.02] transition-all">
-                                        Commit Changes
-                                    </Button>
-                                </div>
+
                             </CardContent>
                         </Card>
                     </TabsContent>
@@ -989,6 +991,11 @@ export function ReportsDashboardClient({
                                 </TableBody>
                             </Table>
                         </Card>
+                    </TabsContent>
+
+                    {/* ═══ MANAGEMENT COMMENTS TAB ═══ */}
+                    <TabsContent value="management_comments" className="space-y-6 outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
+                        <ManagementCommentsSection />
                     </TabsContent>
                 </Tabs>
 

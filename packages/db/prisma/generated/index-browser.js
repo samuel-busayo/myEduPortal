@@ -351,6 +351,25 @@ exports.Prisma.MockSubmissionScalarFieldEnum = {
   termId: 'termId'
 };
 
+exports.Prisma.CommentCategoryScalarFieldEnum = {
+  id: 'id',
+  schoolId: 'schoolId',
+  name: 'name',
+  isActive: 'isActive',
+  signatureUrl: 'signatureUrl',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.CommentTemplateScalarFieldEnum = {
+  id: 'id',
+  categoryId: 'categoryId',
+  content: 'content',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -400,7 +419,9 @@ exports.Prisma.ModelName = {
   StudentReportStatus: 'StudentReportStatus',
   MockExam: 'MockExam',
   MockScore: 'MockScore',
-  MockSubmission: 'MockSubmission'
+  MockSubmission: 'MockSubmission',
+  CommentCategory: 'CommentCategory',
+  CommentTemplate: 'CommentTemplate'
 };
 
 /**

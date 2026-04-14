@@ -118,6 +118,16 @@ export type MockScore = $Result.DefaultSelection<Prisma.$MockScorePayload>
  * 
  */
 export type MockSubmission = $Result.DefaultSelection<Prisma.$MockSubmissionPayload>
+/**
+ * Model CommentCategory
+ * 
+ */
+export type CommentCategory = $Result.DefaultSelection<Prisma.$CommentCategoryPayload>
+/**
+ * Model CommentTemplate
+ * 
+ */
+export type CommentTemplate = $Result.DefaultSelection<Prisma.$CommentTemplatePayload>
 
 /**
  * Enums
@@ -492,6 +502,26 @@ export class PrismaClient<
     * ```
     */
   get mockSubmission(): Prisma.MockSubmissionDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.commentCategory`: Exposes CRUD operations for the **CommentCategory** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more CommentCategories
+    * const commentCategories = await prisma.commentCategory.findMany()
+    * ```
+    */
+  get commentCategory(): Prisma.CommentCategoryDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.commentTemplate`: Exposes CRUD operations for the **CommentTemplate** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more CommentTemplates
+    * const commentTemplates = await prisma.commentTemplate.findMany()
+    * ```
+    */
+  get commentTemplate(): Prisma.CommentTemplateDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -953,7 +983,9 @@ export namespace Prisma {
     StudentReportStatus: 'StudentReportStatus',
     MockExam: 'MockExam',
     MockScore: 'MockScore',
-    MockSubmission: 'MockSubmission'
+    MockSubmission: 'MockSubmission',
+    CommentCategory: 'CommentCategory',
+    CommentTemplate: 'CommentTemplate'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -972,7 +1004,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "school" | "user" | "teacherProfile" | "teacherSubject" | "classTeacher" | "studentProfile" | "academicSession" | "academicTerm" | "class" | "classArm" | "subject" | "score" | "scoreSubmission" | "gradingSystem" | "gradeRule" | "reportSettings" | "termlyReportSubmission" | "studentReportStatus" | "mockExam" | "mockScore" | "mockSubmission"
+      modelProps: "school" | "user" | "teacherProfile" | "teacherSubject" | "classTeacher" | "studentProfile" | "academicSession" | "academicTerm" | "class" | "classArm" | "subject" | "score" | "scoreSubmission" | "gradingSystem" | "gradeRule" | "reportSettings" | "termlyReportSubmission" | "studentReportStatus" | "mockExam" | "mockScore" | "mockSubmission" | "commentCategory" | "commentTemplate"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -2530,6 +2562,154 @@ export namespace Prisma {
           }
         }
       }
+      CommentCategory: {
+        payload: Prisma.$CommentCategoryPayload<ExtArgs>
+        fields: Prisma.CommentCategoryFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.CommentCategoryFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentCategoryPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.CommentCategoryFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentCategoryPayload>
+          }
+          findFirst: {
+            args: Prisma.CommentCategoryFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentCategoryPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.CommentCategoryFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentCategoryPayload>
+          }
+          findMany: {
+            args: Prisma.CommentCategoryFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentCategoryPayload>[]
+          }
+          create: {
+            args: Prisma.CommentCategoryCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentCategoryPayload>
+          }
+          createMany: {
+            args: Prisma.CommentCategoryCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.CommentCategoryCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentCategoryPayload>[]
+          }
+          delete: {
+            args: Prisma.CommentCategoryDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentCategoryPayload>
+          }
+          update: {
+            args: Prisma.CommentCategoryUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentCategoryPayload>
+          }
+          deleteMany: {
+            args: Prisma.CommentCategoryDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.CommentCategoryUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.CommentCategoryUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentCategoryPayload>[]
+          }
+          upsert: {
+            args: Prisma.CommentCategoryUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentCategoryPayload>
+          }
+          aggregate: {
+            args: Prisma.CommentCategoryAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateCommentCategory>
+          }
+          groupBy: {
+            args: Prisma.CommentCategoryGroupByArgs<ExtArgs>
+            result: $Utils.Optional<CommentCategoryGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.CommentCategoryCountArgs<ExtArgs>
+            result: $Utils.Optional<CommentCategoryCountAggregateOutputType> | number
+          }
+        }
+      }
+      CommentTemplate: {
+        payload: Prisma.$CommentTemplatePayload<ExtArgs>
+        fields: Prisma.CommentTemplateFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.CommentTemplateFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentTemplatePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.CommentTemplateFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentTemplatePayload>
+          }
+          findFirst: {
+            args: Prisma.CommentTemplateFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentTemplatePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.CommentTemplateFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentTemplatePayload>
+          }
+          findMany: {
+            args: Prisma.CommentTemplateFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentTemplatePayload>[]
+          }
+          create: {
+            args: Prisma.CommentTemplateCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentTemplatePayload>
+          }
+          createMany: {
+            args: Prisma.CommentTemplateCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.CommentTemplateCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentTemplatePayload>[]
+          }
+          delete: {
+            args: Prisma.CommentTemplateDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentTemplatePayload>
+          }
+          update: {
+            args: Prisma.CommentTemplateUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentTemplatePayload>
+          }
+          deleteMany: {
+            args: Prisma.CommentTemplateDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.CommentTemplateUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.CommentTemplateUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentTemplatePayload>[]
+          }
+          upsert: {
+            args: Prisma.CommentTemplateUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentTemplatePayload>
+          }
+          aggregate: {
+            args: Prisma.CommentTemplateAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateCommentTemplate>
+          }
+          groupBy: {
+            args: Prisma.CommentTemplateGroupByArgs<ExtArgs>
+            result: $Utils.Optional<CommentTemplateGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.CommentTemplateCountArgs<ExtArgs>
+            result: $Utils.Optional<CommentTemplateCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -2647,6 +2827,8 @@ export namespace Prisma {
     mockExam?: MockExamOmit
     mockScore?: MockScoreOmit
     mockSubmission?: MockSubmissionOmit
+    commentCategory?: CommentCategoryOmit
+    commentTemplate?: CommentTemplateOmit
   }
 
   /* Types for Logging */
@@ -2737,6 +2919,7 @@ export namespace Prisma {
     termlyReportSubmissions: number
     mockExams: number
     mockSubmissions: number
+    commentCategories: number
   }
 
   export type SchoolCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2750,6 +2933,7 @@ export namespace Prisma {
     termlyReportSubmissions?: boolean | SchoolCountOutputTypeCountTermlyReportSubmissionsArgs
     mockExams?: boolean | SchoolCountOutputTypeCountMockExamsArgs
     mockSubmissions?: boolean | SchoolCountOutputTypeCountMockSubmissionsArgs
+    commentCategories?: boolean | SchoolCountOutputTypeCountCommentCategoriesArgs
   }
 
   // Custom InputTypes
@@ -2831,6 +3015,13 @@ export namespace Prisma {
    */
   export type SchoolCountOutputTypeCountMockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: MockSubmissionWhereInput
+  }
+
+  /**
+   * SchoolCountOutputType without action
+   */
+  export type SchoolCountOutputTypeCountCommentCategoriesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CommentCategoryWhereInput
   }
 
 
@@ -3438,6 +3629,37 @@ export namespace Prisma {
 
 
   /**
+   * Count Type CommentCategoryCountOutputType
+   */
+
+  export type CommentCategoryCountOutputType = {
+    templates: number
+  }
+
+  export type CommentCategoryCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    templates?: boolean | CommentCategoryCountOutputTypeCountTemplatesArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * CommentCategoryCountOutputType without action
+   */
+  export type CommentCategoryCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategoryCountOutputType
+     */
+    select?: CommentCategoryCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * CommentCategoryCountOutputType without action
+   */
+  export type CommentCategoryCountOutputTypeCountTemplatesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CommentTemplateWhereInput
+  }
+
+
+  /**
    * Models
    */
 
@@ -3624,6 +3846,7 @@ export namespace Prisma {
     termlyReportSubmissions?: boolean | School$termlyReportSubmissionsArgs<ExtArgs>
     mockExams?: boolean | School$mockExamsArgs<ExtArgs>
     mockSubmissions?: boolean | School$mockSubmissionsArgs<ExtArgs>
+    commentCategories?: boolean | School$commentCategoriesArgs<ExtArgs>
     _count?: boolean | SchoolCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["school"]>
 
@@ -3667,6 +3890,7 @@ export namespace Prisma {
     termlyReportSubmissions?: boolean | School$termlyReportSubmissionsArgs<ExtArgs>
     mockExams?: boolean | School$mockExamsArgs<ExtArgs>
     mockSubmissions?: boolean | School$mockSubmissionsArgs<ExtArgs>
+    commentCategories?: boolean | School$commentCategoriesArgs<ExtArgs>
     _count?: boolean | SchoolCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type SchoolIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -3686,6 +3910,7 @@ export namespace Prisma {
       termlyReportSubmissions: Prisma.$TermlyReportSubmissionPayload<ExtArgs>[]
       mockExams: Prisma.$MockExamPayload<ExtArgs>[]
       mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
+      commentCategories: Prisma.$CommentCategoryPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -4099,6 +4324,7 @@ export namespace Prisma {
     termlyReportSubmissions<T extends School$termlyReportSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, School$termlyReportSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TermlyReportSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     mockExams<T extends School$mockExamsArgs<ExtArgs> = {}>(args?: Subset<T, School$mockExamsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     mockSubmissions<T extends School$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, School$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    commentCategories<T extends School$commentCategoriesArgs<ExtArgs> = {}>(args?: Subset<T, School$commentCategoriesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4778,6 +5004,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
+  }
+
+  /**
+   * School.commentCategories
+   */
+  export type School$commentCategoriesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryInclude<ExtArgs> | null
+    where?: CommentCategoryWhereInput
+    orderBy?: CommentCategoryOrderByWithRelationInput | CommentCategoryOrderByWithRelationInput[]
+    cursor?: CommentCategoryWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CommentCategoryScalarFieldEnum | CommentCategoryScalarFieldEnum[]
   }
 
   /**
@@ -28689,6 +28939,2191 @@ export namespace Prisma {
 
 
   /**
+   * Model CommentCategory
+   */
+
+  export type AggregateCommentCategory = {
+    _count: CommentCategoryCountAggregateOutputType | null
+    _min: CommentCategoryMinAggregateOutputType | null
+    _max: CommentCategoryMaxAggregateOutputType | null
+  }
+
+  export type CommentCategoryMinAggregateOutputType = {
+    id: string | null
+    schoolId: string | null
+    name: string | null
+    isActive: boolean | null
+    signatureUrl: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type CommentCategoryMaxAggregateOutputType = {
+    id: string | null
+    schoolId: string | null
+    name: string | null
+    isActive: boolean | null
+    signatureUrl: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type CommentCategoryCountAggregateOutputType = {
+    id: number
+    schoolId: number
+    name: number
+    isActive: number
+    signatureUrl: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type CommentCategoryMinAggregateInputType = {
+    id?: true
+    schoolId?: true
+    name?: true
+    isActive?: true
+    signatureUrl?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type CommentCategoryMaxAggregateInputType = {
+    id?: true
+    schoolId?: true
+    name?: true
+    isActive?: true
+    signatureUrl?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type CommentCategoryCountAggregateInputType = {
+    id?: true
+    schoolId?: true
+    name?: true
+    isActive?: true
+    signatureUrl?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type CommentCategoryAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CommentCategory to aggregate.
+     */
+    where?: CommentCategoryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CommentCategories to fetch.
+     */
+    orderBy?: CommentCategoryOrderByWithRelationInput | CommentCategoryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: CommentCategoryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CommentCategories from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CommentCategories.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned CommentCategories
+    **/
+    _count?: true | CommentCategoryCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: CommentCategoryMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: CommentCategoryMaxAggregateInputType
+  }
+
+  export type GetCommentCategoryAggregateType<T extends CommentCategoryAggregateArgs> = {
+        [P in keyof T & keyof AggregateCommentCategory]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateCommentCategory[P]>
+      : GetScalarType<T[P], AggregateCommentCategory[P]>
+  }
+
+
+
+
+  export type CommentCategoryGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CommentCategoryWhereInput
+    orderBy?: CommentCategoryOrderByWithAggregationInput | CommentCategoryOrderByWithAggregationInput[]
+    by: CommentCategoryScalarFieldEnum[] | CommentCategoryScalarFieldEnum
+    having?: CommentCategoryScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: CommentCategoryCountAggregateInputType | true
+    _min?: CommentCategoryMinAggregateInputType
+    _max?: CommentCategoryMaxAggregateInputType
+  }
+
+  export type CommentCategoryGroupByOutputType = {
+    id: string
+    schoolId: string
+    name: string
+    isActive: boolean
+    signatureUrl: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: CommentCategoryCountAggregateOutputType | null
+    _min: CommentCategoryMinAggregateOutputType | null
+    _max: CommentCategoryMaxAggregateOutputType | null
+  }
+
+  type GetCommentCategoryGroupByPayload<T extends CommentCategoryGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<CommentCategoryGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof CommentCategoryGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], CommentCategoryGroupByOutputType[P]>
+            : GetScalarType<T[P], CommentCategoryGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type CommentCategorySelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    schoolId?: boolean
+    name?: boolean
+    isActive?: boolean
+    signatureUrl?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+    templates?: boolean | CommentCategory$templatesArgs<ExtArgs>
+    _count?: boolean | CommentCategoryCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["commentCategory"]>
+
+  export type CommentCategorySelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    schoolId?: boolean
+    name?: boolean
+    isActive?: boolean
+    signatureUrl?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["commentCategory"]>
+
+  export type CommentCategorySelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    schoolId?: boolean
+    name?: boolean
+    isActive?: boolean
+    signatureUrl?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["commentCategory"]>
+
+  export type CommentCategorySelectScalar = {
+    id?: boolean
+    schoolId?: boolean
+    name?: boolean
+    isActive?: boolean
+    signatureUrl?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type CommentCategoryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "schoolId" | "name" | "isActive" | "signatureUrl" | "createdAt" | "updatedAt", ExtArgs["result"]["commentCategory"]>
+  export type CommentCategoryInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+    templates?: boolean | CommentCategory$templatesArgs<ExtArgs>
+    _count?: boolean | CommentCategoryCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type CommentCategoryIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type CommentCategoryIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+
+  export type $CommentCategoryPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "CommentCategory"
+    objects: {
+      school: Prisma.$SchoolPayload<ExtArgs>
+      templates: Prisma.$CommentTemplatePayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      schoolId: string
+      name: string
+      isActive: boolean
+      signatureUrl: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["commentCategory"]>
+    composites: {}
+  }
+
+  type CommentCategoryGetPayload<S extends boolean | null | undefined | CommentCategoryDefaultArgs> = $Result.GetResult<Prisma.$CommentCategoryPayload, S>
+
+  type CommentCategoryCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<CommentCategoryFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: CommentCategoryCountAggregateInputType | true
+    }
+
+  export interface CommentCategoryDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['CommentCategory'], meta: { name: 'CommentCategory' } }
+    /**
+     * Find zero or one CommentCategory that matches the filter.
+     * @param {CommentCategoryFindUniqueArgs} args - Arguments to find a CommentCategory
+     * @example
+     * // Get one CommentCategory
+     * const commentCategory = await prisma.commentCategory.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends CommentCategoryFindUniqueArgs>(args: SelectSubset<T, CommentCategoryFindUniqueArgs<ExtArgs>>): Prisma__CommentCategoryClient<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one CommentCategory that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {CommentCategoryFindUniqueOrThrowArgs} args - Arguments to find a CommentCategory
+     * @example
+     * // Get one CommentCategory
+     * const commentCategory = await prisma.commentCategory.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends CommentCategoryFindUniqueOrThrowArgs>(args: SelectSubset<T, CommentCategoryFindUniqueOrThrowArgs<ExtArgs>>): Prisma__CommentCategoryClient<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CommentCategory that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentCategoryFindFirstArgs} args - Arguments to find a CommentCategory
+     * @example
+     * // Get one CommentCategory
+     * const commentCategory = await prisma.commentCategory.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends CommentCategoryFindFirstArgs>(args?: SelectSubset<T, CommentCategoryFindFirstArgs<ExtArgs>>): Prisma__CommentCategoryClient<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CommentCategory that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentCategoryFindFirstOrThrowArgs} args - Arguments to find a CommentCategory
+     * @example
+     * // Get one CommentCategory
+     * const commentCategory = await prisma.commentCategory.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends CommentCategoryFindFirstOrThrowArgs>(args?: SelectSubset<T, CommentCategoryFindFirstOrThrowArgs<ExtArgs>>): Prisma__CommentCategoryClient<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more CommentCategories that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentCategoryFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all CommentCategories
+     * const commentCategories = await prisma.commentCategory.findMany()
+     * 
+     * // Get first 10 CommentCategories
+     * const commentCategories = await prisma.commentCategory.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const commentCategoryWithIdOnly = await prisma.commentCategory.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends CommentCategoryFindManyArgs>(args?: SelectSubset<T, CommentCategoryFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a CommentCategory.
+     * @param {CommentCategoryCreateArgs} args - Arguments to create a CommentCategory.
+     * @example
+     * // Create one CommentCategory
+     * const CommentCategory = await prisma.commentCategory.create({
+     *   data: {
+     *     // ... data to create a CommentCategory
+     *   }
+     * })
+     * 
+     */
+    create<T extends CommentCategoryCreateArgs>(args: SelectSubset<T, CommentCategoryCreateArgs<ExtArgs>>): Prisma__CommentCategoryClient<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many CommentCategories.
+     * @param {CommentCategoryCreateManyArgs} args - Arguments to create many CommentCategories.
+     * @example
+     * // Create many CommentCategories
+     * const commentCategory = await prisma.commentCategory.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends CommentCategoryCreateManyArgs>(args?: SelectSubset<T, CommentCategoryCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many CommentCategories and returns the data saved in the database.
+     * @param {CommentCategoryCreateManyAndReturnArgs} args - Arguments to create many CommentCategories.
+     * @example
+     * // Create many CommentCategories
+     * const commentCategory = await prisma.commentCategory.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many CommentCategories and only return the `id`
+     * const commentCategoryWithIdOnly = await prisma.commentCategory.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends CommentCategoryCreateManyAndReturnArgs>(args?: SelectSubset<T, CommentCategoryCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a CommentCategory.
+     * @param {CommentCategoryDeleteArgs} args - Arguments to delete one CommentCategory.
+     * @example
+     * // Delete one CommentCategory
+     * const CommentCategory = await prisma.commentCategory.delete({
+     *   where: {
+     *     // ... filter to delete one CommentCategory
+     *   }
+     * })
+     * 
+     */
+    delete<T extends CommentCategoryDeleteArgs>(args: SelectSubset<T, CommentCategoryDeleteArgs<ExtArgs>>): Prisma__CommentCategoryClient<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one CommentCategory.
+     * @param {CommentCategoryUpdateArgs} args - Arguments to update one CommentCategory.
+     * @example
+     * // Update one CommentCategory
+     * const commentCategory = await prisma.commentCategory.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends CommentCategoryUpdateArgs>(args: SelectSubset<T, CommentCategoryUpdateArgs<ExtArgs>>): Prisma__CommentCategoryClient<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more CommentCategories.
+     * @param {CommentCategoryDeleteManyArgs} args - Arguments to filter CommentCategories to delete.
+     * @example
+     * // Delete a few CommentCategories
+     * const { count } = await prisma.commentCategory.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends CommentCategoryDeleteManyArgs>(args?: SelectSubset<T, CommentCategoryDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CommentCategories.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentCategoryUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many CommentCategories
+     * const commentCategory = await prisma.commentCategory.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends CommentCategoryUpdateManyArgs>(args: SelectSubset<T, CommentCategoryUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CommentCategories and returns the data updated in the database.
+     * @param {CommentCategoryUpdateManyAndReturnArgs} args - Arguments to update many CommentCategories.
+     * @example
+     * // Update many CommentCategories
+     * const commentCategory = await prisma.commentCategory.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more CommentCategories and only return the `id`
+     * const commentCategoryWithIdOnly = await prisma.commentCategory.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends CommentCategoryUpdateManyAndReturnArgs>(args: SelectSubset<T, CommentCategoryUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one CommentCategory.
+     * @param {CommentCategoryUpsertArgs} args - Arguments to update or create a CommentCategory.
+     * @example
+     * // Update or create a CommentCategory
+     * const commentCategory = await prisma.commentCategory.upsert({
+     *   create: {
+     *     // ... data to create a CommentCategory
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the CommentCategory we want to update
+     *   }
+     * })
+     */
+    upsert<T extends CommentCategoryUpsertArgs>(args: SelectSubset<T, CommentCategoryUpsertArgs<ExtArgs>>): Prisma__CommentCategoryClient<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of CommentCategories.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentCategoryCountArgs} args - Arguments to filter CommentCategories to count.
+     * @example
+     * // Count the number of CommentCategories
+     * const count = await prisma.commentCategory.count({
+     *   where: {
+     *     // ... the filter for the CommentCategories we want to count
+     *   }
+     * })
+    **/
+    count<T extends CommentCategoryCountArgs>(
+      args?: Subset<T, CommentCategoryCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], CommentCategoryCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a CommentCategory.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentCategoryAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends CommentCategoryAggregateArgs>(args: Subset<T, CommentCategoryAggregateArgs>): Prisma.PrismaPromise<GetCommentCategoryAggregateType<T>>
+
+    /**
+     * Group by CommentCategory.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentCategoryGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends CommentCategoryGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: CommentCategoryGroupByArgs['orderBy'] }
+        : { orderBy?: CommentCategoryGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, CommentCategoryGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetCommentCategoryGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the CommentCategory model
+   */
+  readonly fields: CommentCategoryFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for CommentCategory.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__CommentCategoryClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    school<T extends SchoolDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SchoolDefaultArgs<ExtArgs>>): Prisma__SchoolClient<$Result.GetResult<Prisma.$SchoolPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    templates<T extends CommentCategory$templatesArgs<ExtArgs> = {}>(args?: Subset<T, CommentCategory$templatesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentTemplatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the CommentCategory model
+   */
+  interface CommentCategoryFieldRefs {
+    readonly id: FieldRef<"CommentCategory", 'String'>
+    readonly schoolId: FieldRef<"CommentCategory", 'String'>
+    readonly name: FieldRef<"CommentCategory", 'String'>
+    readonly isActive: FieldRef<"CommentCategory", 'Boolean'>
+    readonly signatureUrl: FieldRef<"CommentCategory", 'String'>
+    readonly createdAt: FieldRef<"CommentCategory", 'DateTime'>
+    readonly updatedAt: FieldRef<"CommentCategory", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * CommentCategory findUnique
+   */
+  export type CommentCategoryFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentCategory to fetch.
+     */
+    where: CommentCategoryWhereUniqueInput
+  }
+
+  /**
+   * CommentCategory findUniqueOrThrow
+   */
+  export type CommentCategoryFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentCategory to fetch.
+     */
+    where: CommentCategoryWhereUniqueInput
+  }
+
+  /**
+   * CommentCategory findFirst
+   */
+  export type CommentCategoryFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentCategory to fetch.
+     */
+    where?: CommentCategoryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CommentCategories to fetch.
+     */
+    orderBy?: CommentCategoryOrderByWithRelationInput | CommentCategoryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CommentCategories.
+     */
+    cursor?: CommentCategoryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CommentCategories from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CommentCategories.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CommentCategories.
+     */
+    distinct?: CommentCategoryScalarFieldEnum | CommentCategoryScalarFieldEnum[]
+  }
+
+  /**
+   * CommentCategory findFirstOrThrow
+   */
+  export type CommentCategoryFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentCategory to fetch.
+     */
+    where?: CommentCategoryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CommentCategories to fetch.
+     */
+    orderBy?: CommentCategoryOrderByWithRelationInput | CommentCategoryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CommentCategories.
+     */
+    cursor?: CommentCategoryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CommentCategories from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CommentCategories.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CommentCategories.
+     */
+    distinct?: CommentCategoryScalarFieldEnum | CommentCategoryScalarFieldEnum[]
+  }
+
+  /**
+   * CommentCategory findMany
+   */
+  export type CommentCategoryFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentCategories to fetch.
+     */
+    where?: CommentCategoryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CommentCategories to fetch.
+     */
+    orderBy?: CommentCategoryOrderByWithRelationInput | CommentCategoryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing CommentCategories.
+     */
+    cursor?: CommentCategoryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CommentCategories from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CommentCategories.
+     */
+    skip?: number
+    distinct?: CommentCategoryScalarFieldEnum | CommentCategoryScalarFieldEnum[]
+  }
+
+  /**
+   * CommentCategory create
+   */
+  export type CommentCategoryCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryInclude<ExtArgs> | null
+    /**
+     * The data needed to create a CommentCategory.
+     */
+    data: XOR<CommentCategoryCreateInput, CommentCategoryUncheckedCreateInput>
+  }
+
+  /**
+   * CommentCategory createMany
+   */
+  export type CommentCategoryCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many CommentCategories.
+     */
+    data: CommentCategoryCreateManyInput | CommentCategoryCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * CommentCategory createManyAndReturn
+   */
+  export type CommentCategoryCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * The data used to create many CommentCategories.
+     */
+    data: CommentCategoryCreateManyInput | CommentCategoryCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CommentCategory update
+   */
+  export type CommentCategoryUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryInclude<ExtArgs> | null
+    /**
+     * The data needed to update a CommentCategory.
+     */
+    data: XOR<CommentCategoryUpdateInput, CommentCategoryUncheckedUpdateInput>
+    /**
+     * Choose, which CommentCategory to update.
+     */
+    where: CommentCategoryWhereUniqueInput
+  }
+
+  /**
+   * CommentCategory updateMany
+   */
+  export type CommentCategoryUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update CommentCategories.
+     */
+    data: XOR<CommentCategoryUpdateManyMutationInput, CommentCategoryUncheckedUpdateManyInput>
+    /**
+     * Filter which CommentCategories to update
+     */
+    where?: CommentCategoryWhereInput
+    /**
+     * Limit how many CommentCategories to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * CommentCategory updateManyAndReturn
+   */
+  export type CommentCategoryUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * The data used to update CommentCategories.
+     */
+    data: XOR<CommentCategoryUpdateManyMutationInput, CommentCategoryUncheckedUpdateManyInput>
+    /**
+     * Filter which CommentCategories to update
+     */
+    where?: CommentCategoryWhereInput
+    /**
+     * Limit how many CommentCategories to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CommentCategory upsert
+   */
+  export type CommentCategoryUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryInclude<ExtArgs> | null
+    /**
+     * The filter to search for the CommentCategory to update in case it exists.
+     */
+    where: CommentCategoryWhereUniqueInput
+    /**
+     * In case the CommentCategory found by the `where` argument doesn't exist, create a new CommentCategory with this data.
+     */
+    create: XOR<CommentCategoryCreateInput, CommentCategoryUncheckedCreateInput>
+    /**
+     * In case the CommentCategory was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<CommentCategoryUpdateInput, CommentCategoryUncheckedUpdateInput>
+  }
+
+  /**
+   * CommentCategory delete
+   */
+  export type CommentCategoryDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryInclude<ExtArgs> | null
+    /**
+     * Filter which CommentCategory to delete.
+     */
+    where: CommentCategoryWhereUniqueInput
+  }
+
+  /**
+   * CommentCategory deleteMany
+   */
+  export type CommentCategoryDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CommentCategories to delete
+     */
+    where?: CommentCategoryWhereInput
+    /**
+     * Limit how many CommentCategories to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * CommentCategory.templates
+   */
+  export type CommentCategory$templatesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateInclude<ExtArgs> | null
+    where?: CommentTemplateWhereInput
+    orderBy?: CommentTemplateOrderByWithRelationInput | CommentTemplateOrderByWithRelationInput[]
+    cursor?: CommentTemplateWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CommentTemplateScalarFieldEnum | CommentTemplateScalarFieldEnum[]
+  }
+
+  /**
+   * CommentCategory without action
+   */
+  export type CommentCategoryDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentCategory
+     */
+    select?: CommentCategorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentCategory
+     */
+    omit?: CommentCategoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentCategoryInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model CommentTemplate
+   */
+
+  export type AggregateCommentTemplate = {
+    _count: CommentTemplateCountAggregateOutputType | null
+    _min: CommentTemplateMinAggregateOutputType | null
+    _max: CommentTemplateMaxAggregateOutputType | null
+  }
+
+  export type CommentTemplateMinAggregateOutputType = {
+    id: string | null
+    categoryId: string | null
+    content: string | null
+    isActive: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type CommentTemplateMaxAggregateOutputType = {
+    id: string | null
+    categoryId: string | null
+    content: string | null
+    isActive: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type CommentTemplateCountAggregateOutputType = {
+    id: number
+    categoryId: number
+    content: number
+    isActive: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type CommentTemplateMinAggregateInputType = {
+    id?: true
+    categoryId?: true
+    content?: true
+    isActive?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type CommentTemplateMaxAggregateInputType = {
+    id?: true
+    categoryId?: true
+    content?: true
+    isActive?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type CommentTemplateCountAggregateInputType = {
+    id?: true
+    categoryId?: true
+    content?: true
+    isActive?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type CommentTemplateAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CommentTemplate to aggregate.
+     */
+    where?: CommentTemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CommentTemplates to fetch.
+     */
+    orderBy?: CommentTemplateOrderByWithRelationInput | CommentTemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: CommentTemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CommentTemplates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CommentTemplates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned CommentTemplates
+    **/
+    _count?: true | CommentTemplateCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: CommentTemplateMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: CommentTemplateMaxAggregateInputType
+  }
+
+  export type GetCommentTemplateAggregateType<T extends CommentTemplateAggregateArgs> = {
+        [P in keyof T & keyof AggregateCommentTemplate]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateCommentTemplate[P]>
+      : GetScalarType<T[P], AggregateCommentTemplate[P]>
+  }
+
+
+
+
+  export type CommentTemplateGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CommentTemplateWhereInput
+    orderBy?: CommentTemplateOrderByWithAggregationInput | CommentTemplateOrderByWithAggregationInput[]
+    by: CommentTemplateScalarFieldEnum[] | CommentTemplateScalarFieldEnum
+    having?: CommentTemplateScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: CommentTemplateCountAggregateInputType | true
+    _min?: CommentTemplateMinAggregateInputType
+    _max?: CommentTemplateMaxAggregateInputType
+  }
+
+  export type CommentTemplateGroupByOutputType = {
+    id: string
+    categoryId: string
+    content: string
+    isActive: boolean
+    createdAt: Date
+    updatedAt: Date
+    _count: CommentTemplateCountAggregateOutputType | null
+    _min: CommentTemplateMinAggregateOutputType | null
+    _max: CommentTemplateMaxAggregateOutputType | null
+  }
+
+  type GetCommentTemplateGroupByPayload<T extends CommentTemplateGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<CommentTemplateGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof CommentTemplateGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], CommentTemplateGroupByOutputType[P]>
+            : GetScalarType<T[P], CommentTemplateGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type CommentTemplateSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    categoryId?: boolean
+    content?: boolean
+    isActive?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    category?: boolean | CommentCategoryDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["commentTemplate"]>
+
+  export type CommentTemplateSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    categoryId?: boolean
+    content?: boolean
+    isActive?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    category?: boolean | CommentCategoryDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["commentTemplate"]>
+
+  export type CommentTemplateSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    categoryId?: boolean
+    content?: boolean
+    isActive?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    category?: boolean | CommentCategoryDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["commentTemplate"]>
+
+  export type CommentTemplateSelectScalar = {
+    id?: boolean
+    categoryId?: boolean
+    content?: boolean
+    isActive?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type CommentTemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "categoryId" | "content" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["commentTemplate"]>
+  export type CommentTemplateInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    category?: boolean | CommentCategoryDefaultArgs<ExtArgs>
+  }
+  export type CommentTemplateIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    category?: boolean | CommentCategoryDefaultArgs<ExtArgs>
+  }
+  export type CommentTemplateIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    category?: boolean | CommentCategoryDefaultArgs<ExtArgs>
+  }
+
+  export type $CommentTemplatePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "CommentTemplate"
+    objects: {
+      category: Prisma.$CommentCategoryPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      categoryId: string
+      content: string
+      isActive: boolean
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["commentTemplate"]>
+    composites: {}
+  }
+
+  type CommentTemplateGetPayload<S extends boolean | null | undefined | CommentTemplateDefaultArgs> = $Result.GetResult<Prisma.$CommentTemplatePayload, S>
+
+  type CommentTemplateCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<CommentTemplateFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: CommentTemplateCountAggregateInputType | true
+    }
+
+  export interface CommentTemplateDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['CommentTemplate'], meta: { name: 'CommentTemplate' } }
+    /**
+     * Find zero or one CommentTemplate that matches the filter.
+     * @param {CommentTemplateFindUniqueArgs} args - Arguments to find a CommentTemplate
+     * @example
+     * // Get one CommentTemplate
+     * const commentTemplate = await prisma.commentTemplate.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends CommentTemplateFindUniqueArgs>(args: SelectSubset<T, CommentTemplateFindUniqueArgs<ExtArgs>>): Prisma__CommentTemplateClient<$Result.GetResult<Prisma.$CommentTemplatePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one CommentTemplate that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {CommentTemplateFindUniqueOrThrowArgs} args - Arguments to find a CommentTemplate
+     * @example
+     * // Get one CommentTemplate
+     * const commentTemplate = await prisma.commentTemplate.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends CommentTemplateFindUniqueOrThrowArgs>(args: SelectSubset<T, CommentTemplateFindUniqueOrThrowArgs<ExtArgs>>): Prisma__CommentTemplateClient<$Result.GetResult<Prisma.$CommentTemplatePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CommentTemplate that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentTemplateFindFirstArgs} args - Arguments to find a CommentTemplate
+     * @example
+     * // Get one CommentTemplate
+     * const commentTemplate = await prisma.commentTemplate.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends CommentTemplateFindFirstArgs>(args?: SelectSubset<T, CommentTemplateFindFirstArgs<ExtArgs>>): Prisma__CommentTemplateClient<$Result.GetResult<Prisma.$CommentTemplatePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CommentTemplate that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentTemplateFindFirstOrThrowArgs} args - Arguments to find a CommentTemplate
+     * @example
+     * // Get one CommentTemplate
+     * const commentTemplate = await prisma.commentTemplate.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends CommentTemplateFindFirstOrThrowArgs>(args?: SelectSubset<T, CommentTemplateFindFirstOrThrowArgs<ExtArgs>>): Prisma__CommentTemplateClient<$Result.GetResult<Prisma.$CommentTemplatePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more CommentTemplates that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentTemplateFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all CommentTemplates
+     * const commentTemplates = await prisma.commentTemplate.findMany()
+     * 
+     * // Get first 10 CommentTemplates
+     * const commentTemplates = await prisma.commentTemplate.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const commentTemplateWithIdOnly = await prisma.commentTemplate.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends CommentTemplateFindManyArgs>(args?: SelectSubset<T, CommentTemplateFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentTemplatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a CommentTemplate.
+     * @param {CommentTemplateCreateArgs} args - Arguments to create a CommentTemplate.
+     * @example
+     * // Create one CommentTemplate
+     * const CommentTemplate = await prisma.commentTemplate.create({
+     *   data: {
+     *     // ... data to create a CommentTemplate
+     *   }
+     * })
+     * 
+     */
+    create<T extends CommentTemplateCreateArgs>(args: SelectSubset<T, CommentTemplateCreateArgs<ExtArgs>>): Prisma__CommentTemplateClient<$Result.GetResult<Prisma.$CommentTemplatePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many CommentTemplates.
+     * @param {CommentTemplateCreateManyArgs} args - Arguments to create many CommentTemplates.
+     * @example
+     * // Create many CommentTemplates
+     * const commentTemplate = await prisma.commentTemplate.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends CommentTemplateCreateManyArgs>(args?: SelectSubset<T, CommentTemplateCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many CommentTemplates and returns the data saved in the database.
+     * @param {CommentTemplateCreateManyAndReturnArgs} args - Arguments to create many CommentTemplates.
+     * @example
+     * // Create many CommentTemplates
+     * const commentTemplate = await prisma.commentTemplate.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many CommentTemplates and only return the `id`
+     * const commentTemplateWithIdOnly = await prisma.commentTemplate.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends CommentTemplateCreateManyAndReturnArgs>(args?: SelectSubset<T, CommentTemplateCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentTemplatePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a CommentTemplate.
+     * @param {CommentTemplateDeleteArgs} args - Arguments to delete one CommentTemplate.
+     * @example
+     * // Delete one CommentTemplate
+     * const CommentTemplate = await prisma.commentTemplate.delete({
+     *   where: {
+     *     // ... filter to delete one CommentTemplate
+     *   }
+     * })
+     * 
+     */
+    delete<T extends CommentTemplateDeleteArgs>(args: SelectSubset<T, CommentTemplateDeleteArgs<ExtArgs>>): Prisma__CommentTemplateClient<$Result.GetResult<Prisma.$CommentTemplatePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one CommentTemplate.
+     * @param {CommentTemplateUpdateArgs} args - Arguments to update one CommentTemplate.
+     * @example
+     * // Update one CommentTemplate
+     * const commentTemplate = await prisma.commentTemplate.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends CommentTemplateUpdateArgs>(args: SelectSubset<T, CommentTemplateUpdateArgs<ExtArgs>>): Prisma__CommentTemplateClient<$Result.GetResult<Prisma.$CommentTemplatePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more CommentTemplates.
+     * @param {CommentTemplateDeleteManyArgs} args - Arguments to filter CommentTemplates to delete.
+     * @example
+     * // Delete a few CommentTemplates
+     * const { count } = await prisma.commentTemplate.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends CommentTemplateDeleteManyArgs>(args?: SelectSubset<T, CommentTemplateDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CommentTemplates.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentTemplateUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many CommentTemplates
+     * const commentTemplate = await prisma.commentTemplate.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends CommentTemplateUpdateManyArgs>(args: SelectSubset<T, CommentTemplateUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CommentTemplates and returns the data updated in the database.
+     * @param {CommentTemplateUpdateManyAndReturnArgs} args - Arguments to update many CommentTemplates.
+     * @example
+     * // Update many CommentTemplates
+     * const commentTemplate = await prisma.commentTemplate.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more CommentTemplates and only return the `id`
+     * const commentTemplateWithIdOnly = await prisma.commentTemplate.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends CommentTemplateUpdateManyAndReturnArgs>(args: SelectSubset<T, CommentTemplateUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentTemplatePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one CommentTemplate.
+     * @param {CommentTemplateUpsertArgs} args - Arguments to update or create a CommentTemplate.
+     * @example
+     * // Update or create a CommentTemplate
+     * const commentTemplate = await prisma.commentTemplate.upsert({
+     *   create: {
+     *     // ... data to create a CommentTemplate
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the CommentTemplate we want to update
+     *   }
+     * })
+     */
+    upsert<T extends CommentTemplateUpsertArgs>(args: SelectSubset<T, CommentTemplateUpsertArgs<ExtArgs>>): Prisma__CommentTemplateClient<$Result.GetResult<Prisma.$CommentTemplatePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of CommentTemplates.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentTemplateCountArgs} args - Arguments to filter CommentTemplates to count.
+     * @example
+     * // Count the number of CommentTemplates
+     * const count = await prisma.commentTemplate.count({
+     *   where: {
+     *     // ... the filter for the CommentTemplates we want to count
+     *   }
+     * })
+    **/
+    count<T extends CommentTemplateCountArgs>(
+      args?: Subset<T, CommentTemplateCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], CommentTemplateCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a CommentTemplate.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentTemplateAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends CommentTemplateAggregateArgs>(args: Subset<T, CommentTemplateAggregateArgs>): Prisma.PrismaPromise<GetCommentTemplateAggregateType<T>>
+
+    /**
+     * Group by CommentTemplate.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentTemplateGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends CommentTemplateGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: CommentTemplateGroupByArgs['orderBy'] }
+        : { orderBy?: CommentTemplateGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, CommentTemplateGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetCommentTemplateGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the CommentTemplate model
+   */
+  readonly fields: CommentTemplateFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for CommentTemplate.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__CommentTemplateClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    category<T extends CommentCategoryDefaultArgs<ExtArgs> = {}>(args?: Subset<T, CommentCategoryDefaultArgs<ExtArgs>>): Prisma__CommentCategoryClient<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the CommentTemplate model
+   */
+  interface CommentTemplateFieldRefs {
+    readonly id: FieldRef<"CommentTemplate", 'String'>
+    readonly categoryId: FieldRef<"CommentTemplate", 'String'>
+    readonly content: FieldRef<"CommentTemplate", 'String'>
+    readonly isActive: FieldRef<"CommentTemplate", 'Boolean'>
+    readonly createdAt: FieldRef<"CommentTemplate", 'DateTime'>
+    readonly updatedAt: FieldRef<"CommentTemplate", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * CommentTemplate findUnique
+   */
+  export type CommentTemplateFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentTemplate to fetch.
+     */
+    where: CommentTemplateWhereUniqueInput
+  }
+
+  /**
+   * CommentTemplate findUniqueOrThrow
+   */
+  export type CommentTemplateFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentTemplate to fetch.
+     */
+    where: CommentTemplateWhereUniqueInput
+  }
+
+  /**
+   * CommentTemplate findFirst
+   */
+  export type CommentTemplateFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentTemplate to fetch.
+     */
+    where?: CommentTemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CommentTemplates to fetch.
+     */
+    orderBy?: CommentTemplateOrderByWithRelationInput | CommentTemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CommentTemplates.
+     */
+    cursor?: CommentTemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CommentTemplates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CommentTemplates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CommentTemplates.
+     */
+    distinct?: CommentTemplateScalarFieldEnum | CommentTemplateScalarFieldEnum[]
+  }
+
+  /**
+   * CommentTemplate findFirstOrThrow
+   */
+  export type CommentTemplateFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentTemplate to fetch.
+     */
+    where?: CommentTemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CommentTemplates to fetch.
+     */
+    orderBy?: CommentTemplateOrderByWithRelationInput | CommentTemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CommentTemplates.
+     */
+    cursor?: CommentTemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CommentTemplates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CommentTemplates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CommentTemplates.
+     */
+    distinct?: CommentTemplateScalarFieldEnum | CommentTemplateScalarFieldEnum[]
+  }
+
+  /**
+   * CommentTemplate findMany
+   */
+  export type CommentTemplateFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentTemplates to fetch.
+     */
+    where?: CommentTemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CommentTemplates to fetch.
+     */
+    orderBy?: CommentTemplateOrderByWithRelationInput | CommentTemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing CommentTemplates.
+     */
+    cursor?: CommentTemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CommentTemplates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CommentTemplates.
+     */
+    skip?: number
+    distinct?: CommentTemplateScalarFieldEnum | CommentTemplateScalarFieldEnum[]
+  }
+
+  /**
+   * CommentTemplate create
+   */
+  export type CommentTemplateCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateInclude<ExtArgs> | null
+    /**
+     * The data needed to create a CommentTemplate.
+     */
+    data: XOR<CommentTemplateCreateInput, CommentTemplateUncheckedCreateInput>
+  }
+
+  /**
+   * CommentTemplate createMany
+   */
+  export type CommentTemplateCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many CommentTemplates.
+     */
+    data: CommentTemplateCreateManyInput | CommentTemplateCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * CommentTemplate createManyAndReturn
+   */
+  export type CommentTemplateCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * The data used to create many CommentTemplates.
+     */
+    data: CommentTemplateCreateManyInput | CommentTemplateCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CommentTemplate update
+   */
+  export type CommentTemplateUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateInclude<ExtArgs> | null
+    /**
+     * The data needed to update a CommentTemplate.
+     */
+    data: XOR<CommentTemplateUpdateInput, CommentTemplateUncheckedUpdateInput>
+    /**
+     * Choose, which CommentTemplate to update.
+     */
+    where: CommentTemplateWhereUniqueInput
+  }
+
+  /**
+   * CommentTemplate updateMany
+   */
+  export type CommentTemplateUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update CommentTemplates.
+     */
+    data: XOR<CommentTemplateUpdateManyMutationInput, CommentTemplateUncheckedUpdateManyInput>
+    /**
+     * Filter which CommentTemplates to update
+     */
+    where?: CommentTemplateWhereInput
+    /**
+     * Limit how many CommentTemplates to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * CommentTemplate updateManyAndReturn
+   */
+  export type CommentTemplateUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * The data used to update CommentTemplates.
+     */
+    data: XOR<CommentTemplateUpdateManyMutationInput, CommentTemplateUncheckedUpdateManyInput>
+    /**
+     * Filter which CommentTemplates to update
+     */
+    where?: CommentTemplateWhereInput
+    /**
+     * Limit how many CommentTemplates to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CommentTemplate upsert
+   */
+  export type CommentTemplateUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateInclude<ExtArgs> | null
+    /**
+     * The filter to search for the CommentTemplate to update in case it exists.
+     */
+    where: CommentTemplateWhereUniqueInput
+    /**
+     * In case the CommentTemplate found by the `where` argument doesn't exist, create a new CommentTemplate with this data.
+     */
+    create: XOR<CommentTemplateCreateInput, CommentTemplateUncheckedCreateInput>
+    /**
+     * In case the CommentTemplate was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<CommentTemplateUpdateInput, CommentTemplateUncheckedUpdateInput>
+  }
+
+  /**
+   * CommentTemplate delete
+   */
+  export type CommentTemplateDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateInclude<ExtArgs> | null
+    /**
+     * Filter which CommentTemplate to delete.
+     */
+    where: CommentTemplateWhereUniqueInput
+  }
+
+  /**
+   * CommentTemplate deleteMany
+   */
+  export type CommentTemplateDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CommentTemplates to delete
+     */
+    where?: CommentTemplateWhereInput
+    /**
+     * Limit how many CommentTemplates to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * CommentTemplate without action
+   */
+  export type CommentTemplateDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentTemplate
+     */
+    select?: CommentTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentTemplate
+     */
+    omit?: CommentTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentTemplateInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -28995,6 +31430,31 @@ export namespace Prisma {
   export type MockSubmissionScalarFieldEnum = (typeof MockSubmissionScalarFieldEnum)[keyof typeof MockSubmissionScalarFieldEnum]
 
 
+  export const CommentCategoryScalarFieldEnum: {
+    id: 'id',
+    schoolId: 'schoolId',
+    name: 'name',
+    isActive: 'isActive',
+    signatureUrl: 'signatureUrl',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type CommentCategoryScalarFieldEnum = (typeof CommentCategoryScalarFieldEnum)[keyof typeof CommentCategoryScalarFieldEnum]
+
+
+  export const CommentTemplateScalarFieldEnum: {
+    id: 'id',
+    categoryId: 'categoryId',
+    content: 'content',
+    isActive: 'isActive',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type CommentTemplateScalarFieldEnum = (typeof CommentTemplateScalarFieldEnum)[keyof typeof CommentTemplateScalarFieldEnum]
+
+
   export const SortOrder: {
     asc: 'asc',
     desc: 'desc'
@@ -29139,6 +31599,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
     mockExams?: MockExamListRelationFilter
     mockSubmissions?: MockSubmissionListRelationFilter
+    commentCategories?: CommentCategoryListRelationFilter
   }
 
   export type SchoolOrderByWithRelationInput = {
@@ -29159,6 +31620,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionOrderByRelationAggregateInput
     mockExams?: MockExamOrderByRelationAggregateInput
     mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
+    commentCategories?: CommentCategoryOrderByRelationAggregateInput
   }
 
   export type SchoolWhereUniqueInput = Prisma.AtLeast<{
@@ -29182,6 +31644,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
     mockExams?: MockExamListRelationFilter
     mockSubmissions?: MockSubmissionListRelationFilter
+    commentCategories?: CommentCategoryListRelationFilter
   }, "id" | "subdomain">
 
   export type SchoolOrderByWithAggregationInput = {
@@ -30888,6 +33351,135 @@ export namespace Prisma {
     termId?: StringWithAggregatesFilter<"MockSubmission"> | string
   }
 
+  export type CommentCategoryWhereInput = {
+    AND?: CommentCategoryWhereInput | CommentCategoryWhereInput[]
+    OR?: CommentCategoryWhereInput[]
+    NOT?: CommentCategoryWhereInput | CommentCategoryWhereInput[]
+    id?: StringFilter<"CommentCategory"> | string
+    schoolId?: StringFilter<"CommentCategory"> | string
+    name?: StringFilter<"CommentCategory"> | string
+    isActive?: BoolFilter<"CommentCategory"> | boolean
+    signatureUrl?: StringNullableFilter<"CommentCategory"> | string | null
+    createdAt?: DateTimeFilter<"CommentCategory"> | Date | string
+    updatedAt?: DateTimeFilter<"CommentCategory"> | Date | string
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+    templates?: CommentTemplateListRelationFilter
+  }
+
+  export type CommentCategoryOrderByWithRelationInput = {
+    id?: SortOrder
+    schoolId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    signatureUrl?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    school?: SchoolOrderByWithRelationInput
+    templates?: CommentTemplateOrderByRelationAggregateInput
+  }
+
+  export type CommentCategoryWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    name_schoolId?: CommentCategoryNameSchoolIdCompoundUniqueInput
+    AND?: CommentCategoryWhereInput | CommentCategoryWhereInput[]
+    OR?: CommentCategoryWhereInput[]
+    NOT?: CommentCategoryWhereInput | CommentCategoryWhereInput[]
+    schoolId?: StringFilter<"CommentCategory"> | string
+    name?: StringFilter<"CommentCategory"> | string
+    isActive?: BoolFilter<"CommentCategory"> | boolean
+    signatureUrl?: StringNullableFilter<"CommentCategory"> | string | null
+    createdAt?: DateTimeFilter<"CommentCategory"> | Date | string
+    updatedAt?: DateTimeFilter<"CommentCategory"> | Date | string
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+    templates?: CommentTemplateListRelationFilter
+  }, "id" | "name_schoolId">
+
+  export type CommentCategoryOrderByWithAggregationInput = {
+    id?: SortOrder
+    schoolId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    signatureUrl?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: CommentCategoryCountOrderByAggregateInput
+    _max?: CommentCategoryMaxOrderByAggregateInput
+    _min?: CommentCategoryMinOrderByAggregateInput
+  }
+
+  export type CommentCategoryScalarWhereWithAggregatesInput = {
+    AND?: CommentCategoryScalarWhereWithAggregatesInput | CommentCategoryScalarWhereWithAggregatesInput[]
+    OR?: CommentCategoryScalarWhereWithAggregatesInput[]
+    NOT?: CommentCategoryScalarWhereWithAggregatesInput | CommentCategoryScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"CommentCategory"> | string
+    schoolId?: StringWithAggregatesFilter<"CommentCategory"> | string
+    name?: StringWithAggregatesFilter<"CommentCategory"> | string
+    isActive?: BoolWithAggregatesFilter<"CommentCategory"> | boolean
+    signatureUrl?: StringNullableWithAggregatesFilter<"CommentCategory"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"CommentCategory"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"CommentCategory"> | Date | string
+  }
+
+  export type CommentTemplateWhereInput = {
+    AND?: CommentTemplateWhereInput | CommentTemplateWhereInput[]
+    OR?: CommentTemplateWhereInput[]
+    NOT?: CommentTemplateWhereInput | CommentTemplateWhereInput[]
+    id?: StringFilter<"CommentTemplate"> | string
+    categoryId?: StringFilter<"CommentTemplate"> | string
+    content?: StringFilter<"CommentTemplate"> | string
+    isActive?: BoolFilter<"CommentTemplate"> | boolean
+    createdAt?: DateTimeFilter<"CommentTemplate"> | Date | string
+    updatedAt?: DateTimeFilter<"CommentTemplate"> | Date | string
+    category?: XOR<CommentCategoryScalarRelationFilter, CommentCategoryWhereInput>
+  }
+
+  export type CommentTemplateOrderByWithRelationInput = {
+    id?: SortOrder
+    categoryId?: SortOrder
+    content?: SortOrder
+    isActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    category?: CommentCategoryOrderByWithRelationInput
+  }
+
+  export type CommentTemplateWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: CommentTemplateWhereInput | CommentTemplateWhereInput[]
+    OR?: CommentTemplateWhereInput[]
+    NOT?: CommentTemplateWhereInput | CommentTemplateWhereInput[]
+    categoryId?: StringFilter<"CommentTemplate"> | string
+    content?: StringFilter<"CommentTemplate"> | string
+    isActive?: BoolFilter<"CommentTemplate"> | boolean
+    createdAt?: DateTimeFilter<"CommentTemplate"> | Date | string
+    updatedAt?: DateTimeFilter<"CommentTemplate"> | Date | string
+    category?: XOR<CommentCategoryScalarRelationFilter, CommentCategoryWhereInput>
+  }, "id">
+
+  export type CommentTemplateOrderByWithAggregationInput = {
+    id?: SortOrder
+    categoryId?: SortOrder
+    content?: SortOrder
+    isActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: CommentTemplateCountOrderByAggregateInput
+    _max?: CommentTemplateMaxOrderByAggregateInput
+    _min?: CommentTemplateMinOrderByAggregateInput
+  }
+
+  export type CommentTemplateScalarWhereWithAggregatesInput = {
+    AND?: CommentTemplateScalarWhereWithAggregatesInput | CommentTemplateScalarWhereWithAggregatesInput[]
+    OR?: CommentTemplateScalarWhereWithAggregatesInput[]
+    NOT?: CommentTemplateScalarWhereWithAggregatesInput | CommentTemplateScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"CommentTemplate"> | string
+    categoryId?: StringWithAggregatesFilter<"CommentTemplate"> | string
+    content?: StringWithAggregatesFilter<"CommentTemplate"> | string
+    isActive?: BoolWithAggregatesFilter<"CommentTemplate"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"CommentTemplate"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"CommentTemplate"> | Date | string
+  }
+
   export type SchoolCreateInput = {
     id?: string
     name: string
@@ -30906,6 +33498,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateInput = {
@@ -30926,6 +33519,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUpdateInput = {
@@ -30946,6 +33540,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateInput = {
@@ -30966,6 +33561,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolCreateManyInput = {
@@ -32672,6 +35268,141 @@ export namespace Prisma {
     termId?: StringFieldUpdateOperationsInput | string
   }
 
+  export type CommentCategoryCreateInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    signatureUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    school: SchoolCreateNestedOneWithoutCommentCategoriesInput
+    templates?: CommentTemplateCreateNestedManyWithoutCategoryInput
+  }
+
+  export type CommentCategoryUncheckedCreateInput = {
+    id?: string
+    schoolId: string
+    name: string
+    isActive?: boolean
+    signatureUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    templates?: CommentTemplateUncheckedCreateNestedManyWithoutCategoryInput
+  }
+
+  export type CommentCategoryUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutCommentCategoriesNestedInput
+    templates?: CommentTemplateUpdateManyWithoutCategoryNestedInput
+  }
+
+  export type CommentCategoryUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    templates?: CommentTemplateUncheckedUpdateManyWithoutCategoryNestedInput
+  }
+
+  export type CommentCategoryCreateManyInput = {
+    id?: string
+    schoolId: string
+    name: string
+    isActive?: boolean
+    signatureUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CommentCategoryUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentCategoryUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentTemplateCreateInput = {
+    id?: string
+    content: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    category: CommentCategoryCreateNestedOneWithoutTemplatesInput
+  }
+
+  export type CommentTemplateUncheckedCreateInput = {
+    id?: string
+    categoryId: string
+    content: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CommentTemplateUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    category?: CommentCategoryUpdateOneRequiredWithoutTemplatesNestedInput
+  }
+
+  export type CommentTemplateUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    categoryId?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentTemplateCreateManyInput = {
+    id?: string
+    categoryId: string
+    content: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CommentTemplateUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentTemplateUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    categoryId?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -32778,6 +35509,12 @@ export namespace Prisma {
     none?: MockSubmissionWhereInput
   }
 
+  export type CommentCategoryListRelationFilter = {
+    every?: CommentCategoryWhereInput
+    some?: CommentCategoryWhereInput
+    none?: CommentCategoryWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -32820,6 +35557,10 @@ export namespace Prisma {
   }
 
   export type MockSubmissionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type CommentCategoryOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -33973,6 +36714,83 @@ export namespace Prisma {
     termId?: SortOrder
   }
 
+  export type CommentTemplateListRelationFilter = {
+    every?: CommentTemplateWhereInput
+    some?: CommentTemplateWhereInput
+    none?: CommentTemplateWhereInput
+  }
+
+  export type CommentTemplateOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type CommentCategoryNameSchoolIdCompoundUniqueInput = {
+    name: string
+    schoolId: string
+  }
+
+  export type CommentCategoryCountOrderByAggregateInput = {
+    id?: SortOrder
+    schoolId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    signatureUrl?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CommentCategoryMaxOrderByAggregateInput = {
+    id?: SortOrder
+    schoolId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    signatureUrl?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CommentCategoryMinOrderByAggregateInput = {
+    id?: SortOrder
+    schoolId?: SortOrder
+    name?: SortOrder
+    isActive?: SortOrder
+    signatureUrl?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CommentCategoryScalarRelationFilter = {
+    is?: CommentCategoryWhereInput
+    isNot?: CommentCategoryWhereInput
+  }
+
+  export type CommentTemplateCountOrderByAggregateInput = {
+    id?: SortOrder
+    categoryId?: SortOrder
+    content?: SortOrder
+    isActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CommentTemplateMaxOrderByAggregateInput = {
+    id?: SortOrder
+    categoryId?: SortOrder
+    content?: SortOrder
+    isActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CommentTemplateMinOrderByAggregateInput = {
+    id?: SortOrder
+    categoryId?: SortOrder
+    content?: SortOrder
+    isActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
   export type AcademicSessionCreateNestedManyWithoutSchoolInput = {
     create?: XOR<AcademicSessionCreateWithoutSchoolInput, AcademicSessionUncheckedCreateWithoutSchoolInput> | AcademicSessionCreateWithoutSchoolInput[] | AcademicSessionUncheckedCreateWithoutSchoolInput[]
     connectOrCreate?: AcademicSessionCreateOrConnectWithoutSchoolInput | AcademicSessionCreateOrConnectWithoutSchoolInput[]
@@ -34049,6 +36867,13 @@ export namespace Prisma {
     connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
   }
 
+  export type CommentCategoryCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<CommentCategoryCreateWithoutSchoolInput, CommentCategoryUncheckedCreateWithoutSchoolInput> | CommentCategoryCreateWithoutSchoolInput[] | CommentCategoryUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: CommentCategoryCreateOrConnectWithoutSchoolInput | CommentCategoryCreateOrConnectWithoutSchoolInput[]
+    createMany?: CommentCategoryCreateManySchoolInputEnvelope
+    connect?: CommentCategoryWhereUniqueInput | CommentCategoryWhereUniqueInput[]
+  }
+
   export type AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput = {
     create?: XOR<AcademicSessionCreateWithoutSchoolInput, AcademicSessionUncheckedCreateWithoutSchoolInput> | AcademicSessionCreateWithoutSchoolInput[] | AcademicSessionUncheckedCreateWithoutSchoolInput[]
     connectOrCreate?: AcademicSessionCreateOrConnectWithoutSchoolInput | AcademicSessionCreateOrConnectWithoutSchoolInput[]
@@ -34123,6 +36948,13 @@ export namespace Prisma {
     connectOrCreate?: MockSubmissionCreateOrConnectWithoutSchoolInput | MockSubmissionCreateOrConnectWithoutSchoolInput[]
     createMany?: MockSubmissionCreateManySchoolInputEnvelope
     connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
+  export type CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<CommentCategoryCreateWithoutSchoolInput, CommentCategoryUncheckedCreateWithoutSchoolInput> | CommentCategoryCreateWithoutSchoolInput[] | CommentCategoryUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: CommentCategoryCreateOrConnectWithoutSchoolInput | CommentCategoryCreateOrConnectWithoutSchoolInput[]
+    createMany?: CommentCategoryCreateManySchoolInputEnvelope
+    connect?: CommentCategoryWhereUniqueInput | CommentCategoryWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -34287,6 +37119,20 @@ export namespace Prisma {
     deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
+  export type CommentCategoryUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<CommentCategoryCreateWithoutSchoolInput, CommentCategoryUncheckedCreateWithoutSchoolInput> | CommentCategoryCreateWithoutSchoolInput[] | CommentCategoryUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: CommentCategoryCreateOrConnectWithoutSchoolInput | CommentCategoryCreateOrConnectWithoutSchoolInput[]
+    upsert?: CommentCategoryUpsertWithWhereUniqueWithoutSchoolInput | CommentCategoryUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: CommentCategoryCreateManySchoolInputEnvelope
+    set?: CommentCategoryWhereUniqueInput | CommentCategoryWhereUniqueInput[]
+    disconnect?: CommentCategoryWhereUniqueInput | CommentCategoryWhereUniqueInput[]
+    delete?: CommentCategoryWhereUniqueInput | CommentCategoryWhereUniqueInput[]
+    connect?: CommentCategoryWhereUniqueInput | CommentCategoryWhereUniqueInput[]
+    update?: CommentCategoryUpdateWithWhereUniqueWithoutSchoolInput | CommentCategoryUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: CommentCategoryUpdateManyWithWhereWithoutSchoolInput | CommentCategoryUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: CommentCategoryScalarWhereInput | CommentCategoryScalarWhereInput[]
+  }
+
   export type AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput = {
     create?: XOR<AcademicSessionCreateWithoutSchoolInput, AcademicSessionUncheckedCreateWithoutSchoolInput> | AcademicSessionCreateWithoutSchoolInput[] | AcademicSessionUncheckedCreateWithoutSchoolInput[]
     connectOrCreate?: AcademicSessionCreateOrConnectWithoutSchoolInput | AcademicSessionCreateOrConnectWithoutSchoolInput[]
@@ -34435,6 +37281,20 @@ export namespace Prisma {
     update?: MockSubmissionUpdateWithWhereUniqueWithoutSchoolInput | MockSubmissionUpdateWithWhereUniqueWithoutSchoolInput[]
     updateMany?: MockSubmissionUpdateManyWithWhereWithoutSchoolInput | MockSubmissionUpdateManyWithWhereWithoutSchoolInput[]
     deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
+  export type CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<CommentCategoryCreateWithoutSchoolInput, CommentCategoryUncheckedCreateWithoutSchoolInput> | CommentCategoryCreateWithoutSchoolInput[] | CommentCategoryUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: CommentCategoryCreateOrConnectWithoutSchoolInput | CommentCategoryCreateOrConnectWithoutSchoolInput[]
+    upsert?: CommentCategoryUpsertWithWhereUniqueWithoutSchoolInput | CommentCategoryUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: CommentCategoryCreateManySchoolInputEnvelope
+    set?: CommentCategoryWhereUniqueInput | CommentCategoryWhereUniqueInput[]
+    disconnect?: CommentCategoryWhereUniqueInput | CommentCategoryWhereUniqueInput[]
+    delete?: CommentCategoryWhereUniqueInput | CommentCategoryWhereUniqueInput[]
+    connect?: CommentCategoryWhereUniqueInput | CommentCategoryWhereUniqueInput[]
+    update?: CommentCategoryUpdateWithWhereUniqueWithoutSchoolInput | CommentCategoryUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: CommentCategoryUpdateManyWithWhereWithoutSchoolInput | CommentCategoryUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: CommentCategoryScalarWhereInput | CommentCategoryScalarWhereInput[]
   }
 
   export type StudentProfileCreateNestedOneWithoutUserInput = {
@@ -37255,6 +40115,76 @@ export namespace Prisma {
     update?: XOR<XOR<SchoolUpdateToOneWithWhereWithoutMockSubmissionsInput, SchoolUpdateWithoutMockSubmissionsInput>, SchoolUncheckedUpdateWithoutMockSubmissionsInput>
   }
 
+  export type SchoolCreateNestedOneWithoutCommentCategoriesInput = {
+    create?: XOR<SchoolCreateWithoutCommentCategoriesInput, SchoolUncheckedCreateWithoutCommentCategoriesInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutCommentCategoriesInput
+    connect?: SchoolWhereUniqueInput
+  }
+
+  export type CommentTemplateCreateNestedManyWithoutCategoryInput = {
+    create?: XOR<CommentTemplateCreateWithoutCategoryInput, CommentTemplateUncheckedCreateWithoutCategoryInput> | CommentTemplateCreateWithoutCategoryInput[] | CommentTemplateUncheckedCreateWithoutCategoryInput[]
+    connectOrCreate?: CommentTemplateCreateOrConnectWithoutCategoryInput | CommentTemplateCreateOrConnectWithoutCategoryInput[]
+    createMany?: CommentTemplateCreateManyCategoryInputEnvelope
+    connect?: CommentTemplateWhereUniqueInput | CommentTemplateWhereUniqueInput[]
+  }
+
+  export type CommentTemplateUncheckedCreateNestedManyWithoutCategoryInput = {
+    create?: XOR<CommentTemplateCreateWithoutCategoryInput, CommentTemplateUncheckedCreateWithoutCategoryInput> | CommentTemplateCreateWithoutCategoryInput[] | CommentTemplateUncheckedCreateWithoutCategoryInput[]
+    connectOrCreate?: CommentTemplateCreateOrConnectWithoutCategoryInput | CommentTemplateCreateOrConnectWithoutCategoryInput[]
+    createMany?: CommentTemplateCreateManyCategoryInputEnvelope
+    connect?: CommentTemplateWhereUniqueInput | CommentTemplateWhereUniqueInput[]
+  }
+
+  export type SchoolUpdateOneRequiredWithoutCommentCategoriesNestedInput = {
+    create?: XOR<SchoolCreateWithoutCommentCategoriesInput, SchoolUncheckedCreateWithoutCommentCategoriesInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutCommentCategoriesInput
+    upsert?: SchoolUpsertWithoutCommentCategoriesInput
+    connect?: SchoolWhereUniqueInput
+    update?: XOR<XOR<SchoolUpdateToOneWithWhereWithoutCommentCategoriesInput, SchoolUpdateWithoutCommentCategoriesInput>, SchoolUncheckedUpdateWithoutCommentCategoriesInput>
+  }
+
+  export type CommentTemplateUpdateManyWithoutCategoryNestedInput = {
+    create?: XOR<CommentTemplateCreateWithoutCategoryInput, CommentTemplateUncheckedCreateWithoutCategoryInput> | CommentTemplateCreateWithoutCategoryInput[] | CommentTemplateUncheckedCreateWithoutCategoryInput[]
+    connectOrCreate?: CommentTemplateCreateOrConnectWithoutCategoryInput | CommentTemplateCreateOrConnectWithoutCategoryInput[]
+    upsert?: CommentTemplateUpsertWithWhereUniqueWithoutCategoryInput | CommentTemplateUpsertWithWhereUniqueWithoutCategoryInput[]
+    createMany?: CommentTemplateCreateManyCategoryInputEnvelope
+    set?: CommentTemplateWhereUniqueInput | CommentTemplateWhereUniqueInput[]
+    disconnect?: CommentTemplateWhereUniqueInput | CommentTemplateWhereUniqueInput[]
+    delete?: CommentTemplateWhereUniqueInput | CommentTemplateWhereUniqueInput[]
+    connect?: CommentTemplateWhereUniqueInput | CommentTemplateWhereUniqueInput[]
+    update?: CommentTemplateUpdateWithWhereUniqueWithoutCategoryInput | CommentTemplateUpdateWithWhereUniqueWithoutCategoryInput[]
+    updateMany?: CommentTemplateUpdateManyWithWhereWithoutCategoryInput | CommentTemplateUpdateManyWithWhereWithoutCategoryInput[]
+    deleteMany?: CommentTemplateScalarWhereInput | CommentTemplateScalarWhereInput[]
+  }
+
+  export type CommentTemplateUncheckedUpdateManyWithoutCategoryNestedInput = {
+    create?: XOR<CommentTemplateCreateWithoutCategoryInput, CommentTemplateUncheckedCreateWithoutCategoryInput> | CommentTemplateCreateWithoutCategoryInput[] | CommentTemplateUncheckedCreateWithoutCategoryInput[]
+    connectOrCreate?: CommentTemplateCreateOrConnectWithoutCategoryInput | CommentTemplateCreateOrConnectWithoutCategoryInput[]
+    upsert?: CommentTemplateUpsertWithWhereUniqueWithoutCategoryInput | CommentTemplateUpsertWithWhereUniqueWithoutCategoryInput[]
+    createMany?: CommentTemplateCreateManyCategoryInputEnvelope
+    set?: CommentTemplateWhereUniqueInput | CommentTemplateWhereUniqueInput[]
+    disconnect?: CommentTemplateWhereUniqueInput | CommentTemplateWhereUniqueInput[]
+    delete?: CommentTemplateWhereUniqueInput | CommentTemplateWhereUniqueInput[]
+    connect?: CommentTemplateWhereUniqueInput | CommentTemplateWhereUniqueInput[]
+    update?: CommentTemplateUpdateWithWhereUniqueWithoutCategoryInput | CommentTemplateUpdateWithWhereUniqueWithoutCategoryInput[]
+    updateMany?: CommentTemplateUpdateManyWithWhereWithoutCategoryInput | CommentTemplateUpdateManyWithWhereWithoutCategoryInput[]
+    deleteMany?: CommentTemplateScalarWhereInput | CommentTemplateScalarWhereInput[]
+  }
+
+  export type CommentCategoryCreateNestedOneWithoutTemplatesInput = {
+    create?: XOR<CommentCategoryCreateWithoutTemplatesInput, CommentCategoryUncheckedCreateWithoutTemplatesInput>
+    connectOrCreate?: CommentCategoryCreateOrConnectWithoutTemplatesInput
+    connect?: CommentCategoryWhereUniqueInput
+  }
+
+  export type CommentCategoryUpdateOneRequiredWithoutTemplatesNestedInput = {
+    create?: XOR<CommentCategoryCreateWithoutTemplatesInput, CommentCategoryUncheckedCreateWithoutTemplatesInput>
+    connectOrCreate?: CommentCategoryCreateOrConnectWithoutTemplatesInput
+    upsert?: CommentCategoryUpsertWithoutTemplatesInput
+    connect?: CommentCategoryWhereUniqueInput
+    update?: XOR<XOR<CommentCategoryUpdateToOneWithWhereWithoutTemplatesInput, CommentCategoryUpdateWithoutTemplatesInput>, CommentCategoryUncheckedUpdateWithoutTemplatesInput>
+  }
+
   export type NestedStringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -37909,6 +40839,36 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type CommentCategoryCreateWithoutSchoolInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    signatureUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    templates?: CommentTemplateCreateNestedManyWithoutCategoryInput
+  }
+
+  export type CommentCategoryUncheckedCreateWithoutSchoolInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    signatureUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    templates?: CommentTemplateUncheckedCreateNestedManyWithoutCategoryInput
+  }
+
+  export type CommentCategoryCreateOrConnectWithoutSchoolInput = {
+    where: CommentCategoryWhereUniqueInput
+    create: XOR<CommentCategoryCreateWithoutSchoolInput, CommentCategoryUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type CommentCategoryCreateManySchoolInputEnvelope = {
+    data: CommentCategoryCreateManySchoolInput | CommentCategoryCreateManySchoolInput[]
+    skipDuplicates?: boolean
+  }
+
   export type AcademicSessionUpsertWithWhereUniqueWithoutSchoolInput = {
     where: AcademicSessionWhereUniqueInput
     update: XOR<AcademicSessionUpdateWithoutSchoolInput, AcademicSessionUncheckedUpdateWithoutSchoolInput>
@@ -38254,6 +41214,35 @@ export namespace Prisma {
     termId?: StringFilter<"MockSubmission"> | string
   }
 
+  export type CommentCategoryUpsertWithWhereUniqueWithoutSchoolInput = {
+    where: CommentCategoryWhereUniqueInput
+    update: XOR<CommentCategoryUpdateWithoutSchoolInput, CommentCategoryUncheckedUpdateWithoutSchoolInput>
+    create: XOR<CommentCategoryCreateWithoutSchoolInput, CommentCategoryUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type CommentCategoryUpdateWithWhereUniqueWithoutSchoolInput = {
+    where: CommentCategoryWhereUniqueInput
+    data: XOR<CommentCategoryUpdateWithoutSchoolInput, CommentCategoryUncheckedUpdateWithoutSchoolInput>
+  }
+
+  export type CommentCategoryUpdateManyWithWhereWithoutSchoolInput = {
+    where: CommentCategoryScalarWhereInput
+    data: XOR<CommentCategoryUpdateManyMutationInput, CommentCategoryUncheckedUpdateManyWithoutSchoolInput>
+  }
+
+  export type CommentCategoryScalarWhereInput = {
+    AND?: CommentCategoryScalarWhereInput | CommentCategoryScalarWhereInput[]
+    OR?: CommentCategoryScalarWhereInput[]
+    NOT?: CommentCategoryScalarWhereInput | CommentCategoryScalarWhereInput[]
+    id?: StringFilter<"CommentCategory"> | string
+    schoolId?: StringFilter<"CommentCategory"> | string
+    name?: StringFilter<"CommentCategory"> | string
+    isActive?: BoolFilter<"CommentCategory"> | boolean
+    signatureUrl?: StringNullableFilter<"CommentCategory"> | string | null
+    createdAt?: DateTimeFilter<"CommentCategory"> | Date | string
+    updatedAt?: DateTimeFilter<"CommentCategory"> | Date | string
+  }
+
   export type StudentProfileCreateWithoutUserInput = {
     id?: string
     admissionNumber: string
@@ -38359,6 +41348,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutUsersInput = {
@@ -38378,6 +41368,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutUsersInput = {
@@ -38513,6 +41504,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutUsersInput = {
@@ -38532,6 +41524,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type UserCreateWithoutTeacherProfileInput = {
@@ -39459,6 +42452,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutStudentsInput = {
@@ -39478,6 +42472,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutStudentsInput = {
@@ -39714,6 +42709,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutStudentsInput = {
@@ -39733,6 +42729,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type StudentReportStatusUpsertWithWhereUniqueWithoutStudentInput = {
@@ -39781,6 +42778,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutSessionsInput = {
@@ -39800,6 +42798,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutSessionsInput = {
@@ -40083,6 +43082,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutSessionsInput = {
@@ -40102,6 +43102,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type AcademicTermUpsertWithWhereUniqueWithoutSessionInput = {
@@ -40233,6 +43234,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutTermsInput = {
@@ -40252,6 +43254,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutTermsInput = {
@@ -40530,6 +43533,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutTermsInput = {
@@ -40549,6 +43553,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type AcademicSessionUpsertWithoutTermsInput = {
@@ -40709,6 +43714,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutClassesInput = {
@@ -40728,6 +43734,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutClassesInput = {
@@ -41049,6 +44056,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutClassesInput = {
@@ -41068,6 +44076,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type StudentProfileUpsertWithWhereUniqueWithoutClassInput = {
@@ -42574,6 +45583,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -42593,6 +45603,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -42858,6 +45869,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -42877,6 +45889,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type ClassArmUpsertWithoutScoreSubmissionsInput = {
@@ -42957,6 +45970,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutGradingSystemsInput = {
@@ -42976,6 +45990,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutGradingSystemsInput = {
@@ -43101,6 +46116,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutGradingSystemsInput = {
@@ -43120,6 +46136,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type ReportSettingsUpsertWithWhereUniqueWithoutGradingSystemInput = {
@@ -43270,6 +46287,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutReportSettingsInput = {
@@ -43289,6 +46307,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutReportSettingsInput = {
@@ -43357,6 +46376,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutReportSettingsInput = {
@@ -43376,6 +46396,7 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type ClassCreateWithoutTermlyReportSubmissionsInput = {
@@ -43535,6 +46556,7 @@ export namespace Prisma {
     reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutTermlyReportSubmissionsInput = {
@@ -43554,6 +46576,7 @@ export namespace Prisma {
     reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutTermlyReportSubmissionsInput = {
@@ -43753,6 +46776,7 @@ export namespace Prisma {
     reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutTermlyReportSubmissionsInput = {
@@ -43772,6 +46796,7 @@ export namespace Prisma {
     reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type StudentProfileCreateWithoutReportStatusesInput = {
@@ -44157,6 +47182,7 @@ export namespace Prisma {
     reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutMockExamsInput = {
@@ -44176,6 +47202,7 @@ export namespace Prisma {
     reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutMockExamsInput = {
@@ -44396,6 +47423,7 @@ export namespace Prisma {
     reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutMockExamsInput = {
@@ -44415,6 +47443,7 @@ export namespace Prisma {
     reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type GradingSystemUpsertWithoutMockExamsInput = {
@@ -44982,6 +48011,7 @@ export namespace Prisma {
     reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutMockSubmissionsInput = {
@@ -45001,6 +48031,7 @@ export namespace Prisma {
     reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutMockSubmissionsInput = {
@@ -45309,6 +48340,7 @@ export namespace Prisma {
     reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutMockSubmissionsInput = {
@@ -45328,6 +48360,213 @@ export namespace Prisma {
     reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type SchoolCreateWithoutCommentCategoriesInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermCreateNestedManyWithoutSchoolInput
+    classes?: ClassCreateNestedManyWithoutSchoolInput
+    users?: UserCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolUncheckedCreateWithoutCommentCategoriesInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermUncheckedCreateNestedManyWithoutSchoolInput
+    classes?: ClassUncheckedCreateNestedManyWithoutSchoolInput
+    users?: UserUncheckedCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileUncheckedCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolCreateOrConnectWithoutCommentCategoriesInput = {
+    where: SchoolWhereUniqueInput
+    create: XOR<SchoolCreateWithoutCommentCategoriesInput, SchoolUncheckedCreateWithoutCommentCategoriesInput>
+  }
+
+  export type CommentTemplateCreateWithoutCategoryInput = {
+    id?: string
+    content: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CommentTemplateUncheckedCreateWithoutCategoryInput = {
+    id?: string
+    content: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CommentTemplateCreateOrConnectWithoutCategoryInput = {
+    where: CommentTemplateWhereUniqueInput
+    create: XOR<CommentTemplateCreateWithoutCategoryInput, CommentTemplateUncheckedCreateWithoutCategoryInput>
+  }
+
+  export type CommentTemplateCreateManyCategoryInputEnvelope = {
+    data: CommentTemplateCreateManyCategoryInput | CommentTemplateCreateManyCategoryInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type SchoolUpsertWithoutCommentCategoriesInput = {
+    update: XOR<SchoolUpdateWithoutCommentCategoriesInput, SchoolUncheckedUpdateWithoutCommentCategoriesInput>
+    create: XOR<SchoolCreateWithoutCommentCategoriesInput, SchoolUncheckedCreateWithoutCommentCategoriesInput>
+    where?: SchoolWhereInput
+  }
+
+  export type SchoolUpdateToOneWithWhereWithoutCommentCategoriesInput = {
+    where?: SchoolWhereInput
+    data: XOR<SchoolUpdateWithoutCommentCategoriesInput, SchoolUncheckedUpdateWithoutCommentCategoriesInput>
+  }
+
+  export type SchoolUpdateWithoutCommentCategoriesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUpdateManyWithoutSchoolNestedInput
+    users?: UserUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type SchoolUncheckedUpdateWithoutCommentCategoriesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUncheckedUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUncheckedUpdateManyWithoutSchoolNestedInput
+    users?: UserUncheckedUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUncheckedUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type CommentTemplateUpsertWithWhereUniqueWithoutCategoryInput = {
+    where: CommentTemplateWhereUniqueInput
+    update: XOR<CommentTemplateUpdateWithoutCategoryInput, CommentTemplateUncheckedUpdateWithoutCategoryInput>
+    create: XOR<CommentTemplateCreateWithoutCategoryInput, CommentTemplateUncheckedCreateWithoutCategoryInput>
+  }
+
+  export type CommentTemplateUpdateWithWhereUniqueWithoutCategoryInput = {
+    where: CommentTemplateWhereUniqueInput
+    data: XOR<CommentTemplateUpdateWithoutCategoryInput, CommentTemplateUncheckedUpdateWithoutCategoryInput>
+  }
+
+  export type CommentTemplateUpdateManyWithWhereWithoutCategoryInput = {
+    where: CommentTemplateScalarWhereInput
+    data: XOR<CommentTemplateUpdateManyMutationInput, CommentTemplateUncheckedUpdateManyWithoutCategoryInput>
+  }
+
+  export type CommentTemplateScalarWhereInput = {
+    AND?: CommentTemplateScalarWhereInput | CommentTemplateScalarWhereInput[]
+    OR?: CommentTemplateScalarWhereInput[]
+    NOT?: CommentTemplateScalarWhereInput | CommentTemplateScalarWhereInput[]
+    id?: StringFilter<"CommentTemplate"> | string
+    categoryId?: StringFilter<"CommentTemplate"> | string
+    content?: StringFilter<"CommentTemplate"> | string
+    isActive?: BoolFilter<"CommentTemplate"> | boolean
+    createdAt?: DateTimeFilter<"CommentTemplate"> | Date | string
+    updatedAt?: DateTimeFilter<"CommentTemplate"> | Date | string
+  }
+
+  export type CommentCategoryCreateWithoutTemplatesInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    signatureUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    school: SchoolCreateNestedOneWithoutCommentCategoriesInput
+  }
+
+  export type CommentCategoryUncheckedCreateWithoutTemplatesInput = {
+    id?: string
+    schoolId: string
+    name: string
+    isActive?: boolean
+    signatureUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CommentCategoryCreateOrConnectWithoutTemplatesInput = {
+    where: CommentCategoryWhereUniqueInput
+    create: XOR<CommentCategoryCreateWithoutTemplatesInput, CommentCategoryUncheckedCreateWithoutTemplatesInput>
+  }
+
+  export type CommentCategoryUpsertWithoutTemplatesInput = {
+    update: XOR<CommentCategoryUpdateWithoutTemplatesInput, CommentCategoryUncheckedUpdateWithoutTemplatesInput>
+    create: XOR<CommentCategoryCreateWithoutTemplatesInput, CommentCategoryUncheckedCreateWithoutTemplatesInput>
+    where?: CommentCategoryWhereInput
+  }
+
+  export type CommentCategoryUpdateToOneWithWhereWithoutTemplatesInput = {
+    where?: CommentCategoryWhereInput
+    data: XOR<CommentCategoryUpdateWithoutTemplatesInput, CommentCategoryUncheckedUpdateWithoutTemplatesInput>
+  }
+
+  export type CommentCategoryUpdateWithoutTemplatesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutCommentCategoriesNestedInput
+  }
+
+  export type CommentCategoryUncheckedUpdateWithoutTemplatesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type AcademicSessionCreateManySchoolInput = {
@@ -45446,6 +48685,15 @@ export namespace Prisma {
     updatedAt?: Date | string
     sessionId: string
     termId: string
+  }
+
+  export type CommentCategoryCreateManySchoolInput = {
+    id?: string
+    name: string
+    isActive?: boolean
+    signatureUrl?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type AcademicSessionUpdateWithoutSchoolInput = {
@@ -45862,6 +49110,35 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessionId?: StringFieldUpdateOperationsInput | string
     termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type CommentCategoryUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    templates?: CommentTemplateUpdateManyWithoutCategoryNestedInput
+  }
+
+  export type CommentCategoryUncheckedUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    templates?: CommentTemplateUncheckedUpdateManyWithoutCategoryNestedInput
+  }
+
+  export type CommentCategoryUncheckedUpdateManyWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type TeacherSubjectCreateManyTeacherInput = {
@@ -47944,6 +51221,38 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessionId?: StringFieldUpdateOperationsInput | string
     termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type CommentTemplateCreateManyCategoryInput = {
+    id?: string
+    content: string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CommentTemplateUpdateWithoutCategoryInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentTemplateUncheckedUpdateWithoutCategoryInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentTemplateUncheckedUpdateManyWithoutCategoryInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
 

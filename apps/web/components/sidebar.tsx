@@ -18,7 +18,7 @@ import {
     BookOpen
 } from "lucide-react";
 
-export function Sidebar({ role = "admin" }: { role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest" }) {
+export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest", schoolLogoUrl?: string | null }) {
     const pathname = usePathname();
     const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -80,9 +80,15 @@ export function Sidebar({ role = "admin" }: { role?: "admin" | "teacher" | "stud
                         </>
                     ) : (
                         <>
-                            <div className="min-w-[32px] h-8 w-8 flex items-center justify-center bg-white/10 rounded-md">
-                                <GraduationCap className="h-5 w-5 text-secondary" />
-                            </div>
+                            {schoolLogoUrl ? (
+                                <div className="min-w-[32px] h-8 w-8 relative bg-white/5 rounded-md overflow-hidden flex items-center justify-center p-0.5">
+                                    <Image src={schoolLogoUrl} alt="School Logo" fill className="object-contain" sizes="32px" />
+                                </div>
+                            ) : (
+                                <div className="min-w-[32px] h-8 w-8 flex items-center justify-center bg-white/10 rounded-md">
+                                    <GraduationCap className="h-5 w-5 text-secondary" />
+                                </div>
+                            )}
                             {!isCollapsed && <span className="truncate text-lg ml-1 font-extrabold tracking-wider">myEduPortal</span>}
                         </>
                     )}

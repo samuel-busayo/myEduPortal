@@ -5,6 +5,10 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
+import { put } from "@vercel/blob";
+import { mkdir, writeFile } from "fs/promises";
+import { existsSync } from "fs";
+import path from "path";
 
 /**
  * Validates the current user is an Admin/SuperAdmin and returns their associated schoolId.
@@ -557,6 +561,57 @@ export async function updateSchoolName(formData: FormData) {
     } catch (e: any) {
         console.error("Failed to update school:", e);
         return { error: e.message || "Failed to update school profile." };
+    }
+}
+
+/**
+ * Uploads a school-specific logo (handles both local dev & Vercel Blob)
+ */
+export async function uploadSchoolLogo(file: File) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+        
+        if (!file.type.startsWith("image/")) {
+            return { error: "Logo must be an image file" };
+        }
+        
+        if (file.size > 2 * 1024 * 1024) {
+            return { error: "Logo size cannot exceed 2MB" };
+        }
+        
+        let logoUrl = "";
+
+        if (process.env.NODE_ENV === "development") {
+            const buffer = Buffer.from(await file.arrayBuffer());
+            const fileName = `${schoolId}-logo-${file.name.replace(/[^a-zA-Z0-9.\-_]/g, '')}`;
+            
+            const baseDir = existsSync(path.join(process.cwd(), "public")) 
+                ? process.cwd() 
+                : path.join(process.cwd(), "apps", "web");
+                
+            const publicDir = path.join(baseDir, "public", "uploads", "logos");
+            await mkdir(publicDir, { recursive: true });
+            
+            const filePath = path.join(publicDir, fileName);
+            await writeFile(filePath, buffer);
+            
+            logoUrl = `/uploads/logos/${fileName}`;
+        } else {
+            const blob = await put(`logos/${schoolId}-${file.name}`, file, {
+                access: 'public',
+            });
+            logoUrl = blob.url;
+        }
+        
+        await db.school.update({
+            where: { id: schoolId },
+            data: { logoUrl }
+        });
+        
+        revalidatePath("/"); // aggressive revalidation across layouts
+        return { success: true, url: logoUrl };
+    } catch (e: any) {
+        return { error: e.message || "Failed to upload logo" };
     }
 }
 

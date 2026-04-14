@@ -464,3 +464,18 @@ export async function updateMockGradingSystem(id: string, gradingSystemId: strin
         return { error: e.message };
     }
 }
+
+export async function updateReportSettingToggle(field: 'showRanking' | 'autoPublish' | 'principalComments', value: boolean) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+        await (db as any).reportSettings.upsert({
+            where: { schoolId },
+            update: { [field]: value },
+            create: { schoolId, [field]: value }
+        });
+        revalidatePath("/admin/reports");
+        return { success: true };
+    } catch (e: any) {
+        return { error: e.message };
+    }
+}

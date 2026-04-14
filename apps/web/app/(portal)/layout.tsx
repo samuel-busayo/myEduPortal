@@ -24,6 +24,7 @@ export default async function PortalLayout({
     const userRole = await getPortalRole(user.id, user.role);
     
     let schoolName = "myEduPortal System";
+    let schoolLogoUrl: string | null = null;
     let mustChangePassword = false;
 
     if (user.id) {
@@ -31,24 +32,27 @@ export default async function PortalLayout({
             where: { id: user.id },
             select: { 
                 mustChangePassword: true,
-                school: { select: { name: true } }
+                school: { select: { name: true, logoUrl: true } }
             }
         });
         if (dbUser) {
             mustChangePassword = dbUser.mustChangePassword;
-            if (dbUser.school) schoolName = dbUser.school.name;
+            if (dbUser.school) {
+                schoolName = dbUser.school.name;
+                schoolLogoUrl = dbUser.school.logoUrl;
+            }
         }
     }
 
     return (
         <div className="flex h-screen overflow-hidden bg-slate-50">
             <div className="hidden md:flex">
-                <Sidebar role={userRole} />
+                <Sidebar role={userRole} schoolLogoUrl={schoolLogoUrl} />
             </div>
             <div className="flex flex-col flex-1 overflow-hidden">
                 <header className="flex h-16 items-center justify-between border-b bg-white px-4 md:px-6 shrink-0 transition-all">
                     <div className="flex items-center gap-4">
-                        <MobileSidebar role={userRole} />
+                        <MobileSidebar role={userRole} schoolLogoUrl={schoolLogoUrl} />
                         <div className="flex items-center gap-2 text-slate-800 hidden sm:flex">
                             <span className="font-semibold text-lg">{schoolName}</span>
                         </div>
