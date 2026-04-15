@@ -219,7 +219,7 @@ function MockManager({ term, sessionId, gradingSystems }: { term: any; sessionId
                     <button
                         onClick={handleAddMock}
                         disabled={loading}
-                        className="flex items-center gap-0.5 text-[8px] font-black uppercase tracking-widest text-indigo-600 hover:text-indigo-700 disabled:opacity-40"
+                        className="flex items-center gap-0.5 text-[8px] font-black uppercase tracking-widest text-primary hover:text-indigo-700 disabled:opacity-40"
                     >
                         {loading ? "..." : <><Plus className="h-2.5 w-2.5" />Add</>}
                     </button>
@@ -246,11 +246,11 @@ function MockBadge({ mock }: { mock: any }) {
                 <div className="flex items-center gap-1.5">
                     <div className={cn(
                         "h-1.5 w-1.5 rounded-full",
-                        mock.isActive ? "bg-indigo-500 animate-pulse" : "bg-slate-200"
+                        mock.isActive ? "bg-primary/100 animate-pulse" : "bg-slate-200"
                     )} />
                     <span className="text-[9px] font-black uppercase tracking-widest text-slate-700">{mock.name}</span>
                     {mock.isActive && (
-                        <span className="text-[7px] font-black bg-indigo-100 text-indigo-600 px-1 rounded uppercase tracking-widest">Active</span>
+                        <span className="text-[7px] font-black bg-primary/20 text-primary px-1 rounded uppercase tracking-widest">Active</span>
                     )}
                 </div>
                 <div className="flex items-center gap-1">
@@ -260,7 +260,7 @@ function MockBadge({ mock }: { mock: any }) {
                             "text-[7px] font-black uppercase px-1.5 py-0.5 rounded-md transition-all",
                             mock.isActive
                                 ? "bg-slate-100 text-slate-500 hover:bg-rose-50 hover:text-rose-500"
-                                : "bg-indigo-50 text-indigo-600 hover:bg-indigo-100"
+                                : "bg-primary/10 text-primary hover:bg-primary/20"
                         )}
                     >
                         {mock.isActive ? "Deactivate" : "Activate"}

@@ -37,7 +37,7 @@ export default async function SettingsPage() {
                         </div>
                     </CardHeader>
                     <CardContent className="p-6 bg-slate-50/50">
-                        <SettingsForm school={{ name: school.name, subdomain: school.subdomain, logoUrl: school.logoUrl }} />
+                        <SettingsForm school={{ name: school.name, subdomain: school.subdomain, logoUrl: school.logoUrl, themePrimary: school.themePrimary, themeSecondary: school.themeSecondary }} />
                     </CardContent>
                 </Card>
 

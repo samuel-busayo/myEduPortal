@@ -121,13 +121,13 @@ export default async function TeachersDirectoryPage() {
                                                 {classRoles.length > 0 ? (
                                                     <div className="flex flex-col items-center gap-1">
                                                         {classRoles.map((role: any, i: number) => (
-                                                            <div key={i} className="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm border border-indigo-100">
+                                                            <div key={i} className="bg-primary/10 text-indigo-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm border border-primary/20">
                                                                 Class Teacher: {role.class.name}{role.classArm ? ` ${role.classArm.name}` : ''}
                                                             </div>
                                                         ))}
                                                     </div>
                                                 ) : subjects.length > 0 ? (
-                                                    <div className="inline-block bg-slate-50 text-indigo-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm border border-slate-200">
+                                                    <div className="inline-block bg-slate-50 text-primary px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm border border-slate-200">
                                                         Subject Teacher
                                                     </div>
                                                 ) : (

@@ -27,7 +27,7 @@ export default async function ReportsManagementPage() {
     const schoolId = user.schoolId;
 
     // 2. Fetch classes, grading systems, and settings in parallel
-    const [classes, activeSession, gradingSystems, reportSettings] = await Promise.all([
+    const [classes, activeSession, gradingSystems, reportSettings, school] = await Promise.all([
         db.class.findMany({
             where: { schoolId },
             include: {
@@ -53,6 +53,10 @@ export default async function ReportsManagementPage() {
         }),
         db.reportSettings.findUnique({
             where: { schoolId }
+        }),
+        db.school.findUnique({
+            where: { id: schoolId },
+            select: { name: true, subdomain: true, logoUrl: true }
         })
     ]);
 
@@ -75,6 +79,7 @@ export default async function ReportsManagementPage() {
             activeSession={activeSession}
             gradingSystems={gradingSystems}
             reportSettings={finalSettings}
+            school={school || { name: 'Unknown', subdomain: '' }}
         />
     );
 }

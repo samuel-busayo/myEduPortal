@@ -105,7 +105,7 @@ export function StudentDashboardClient({
                                     </div>
                                 </div>
                                 <div className="flex flex-col items-end gap-2">
-                                    <Badge variant="secondary" className="bg-indigo-500/10 text-indigo-400 border-indigo-500/20 px-3 py-1 font-bold tracking-wider">
+                                    <Badge variant="secondary" className="bg-primary/100/10 text-indigo-400 border-indigo-500/20 px-3 py-1 font-bold tracking-wider">
                                         {student.status}
                                     </Badge>
                                 </div>
@@ -147,7 +147,7 @@ export function StudentDashboardClient({
                                     <h3 className="text-3xl font-black text-slate-900">{activeTerm?.name || "Not Set"}</h3>
                                     <p className="text-sm font-medium text-slate-500">{activeSession?.name || "No Active Session"}</p>
                                 </div>
-                                <div className="h-14 w-14 bg-indigo-50 text-indigo-600 rounded-[1.25rem] flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-all duration-500 shadow-sm group-hover:rotate-6">
+                                <div className="h-14 w-14 bg-primary/10 text-primary rounded-[1.25rem] flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-sm group-hover:rotate-6">
                                     <Calendar className="h-6 w-6" />
                                 </div>
                             </div>
@@ -245,7 +245,7 @@ export function StudentDashboardClient({
                                                 <Button 
                                                     variant="ghost" 
                                                     size="sm"
-                                                    className="rounded-xl font-bold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+                                                    className="rounded-xl font-bold text-primary hover:text-indigo-700 hover:bg-primary/10"
                                                     onClick={() => fetchReportDetails(report)}
                                                     disabled={isFetching}
                                                 >
@@ -312,7 +312,7 @@ export function StudentDashboardClient({
                                                         {row.total}
                                                     </Badge>
                                                 </TableCell>
-                                                <TableCell className="text-center font-black text-indigo-600">
+                                                <TableCell className="text-center font-black text-primary">
                                                     {row.grade}
                                                 </TableCell>
                                                 <TableCell className="text-right font-black text-[10px] uppercase tracking-widest text-slate-400 italic px-6">
@@ -325,7 +325,7 @@ export function StudentDashboardClient({
                             </div>
                         ) : (
                             <div className="text-center py-12 space-y-4">
-                                <div className="h-20 w-20 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <div className="h-20 w-20 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto mb-4">
                                     <Printer className="h-10 w-10 animate-pulse" />
                                 </div>
                                 <h4 className="text-xl font-black text-slate-800">Loading Report...</h4>
@@ -336,7 +336,7 @@ export function StudentDashboardClient({
                     <div className="p-6 bg-slate-50 border-t flex justify-end gap-3">
                         <Button variant="ghost" className="rounded-xl font-bold" onClick={() => setIsViewModalOpen(false)}>Close</Button>
                         <Button 
-                            className="rounded-xl font-bold px-8 bg-indigo-600 hover:bg-indigo-700"
+                            className="rounded-xl font-bold px-8 bg-primary hover:bg-primary/90"
                             onClick={() => handleDownloadReport(selectedReport)}
                             disabled={isFetching}
                         >

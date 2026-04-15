@@ -107,16 +107,16 @@ export function BulkUploadButton() {
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" className="h-11 rounded-xl border-dashed border-slate-300 hover:border-indigo-500 hover:bg-indigo-50/30 text-slate-600 font-bold transition-all px-6">
+                <Button variant="outline" className="h-11 rounded-xl border-dashed border-slate-300 hover:border-indigo-500 hover:bg-primary/10/30 text-slate-600 font-bold transition-all px-6">
                     <Upload className="mr-2 h-4 w-4" /> Bulk Enroll
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px] rounded-[2rem] p-8 border-none shadow-2xl bg-white overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-3xl -mr-16 -mt-16" />
+                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/100/5 rounded-full blur-3xl -mr-16 -mt-16" />
                 
                 <DialogHeader className="relative z-10">
                     <DialogTitle className="text-2xl font-black text-slate-900 flex items-center gap-3">
-                        <div className="p-2 bg-indigo-600 text-white rounded-xl shadow-lg shadow-indigo-100">
+                        <div className="p-2 bg-primary text-white rounded-xl shadow-lg shadow-primary/20">
                             <FileText className="h-5 w-5" />
                         </div>
                         Bulk Student Upload
@@ -130,7 +130,7 @@ export function BulkUploadButton() {
                     {/* Sample Download */}
                     <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between group">
                         <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-indigo-600 transition-colors shadow-sm">
+                            <div className="h-10 w-10 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-primary transition-colors shadow-sm">
                                 <Download className="h-5 w-5" />
                             </div>
                             <div>
@@ -138,7 +138,7 @@ export function BulkUploadButton() {
                                 <p className="text-[10px] text-slate-400 font-medium">Download the standard CSV format.</p>
                             </div>
                         </div>
-                        <Button variant="ghost" size="sm" onClick={downloadSample} className="font-black text-indigo-600 hover:bg-indigo-50 rounded-lg">
+                        <Button variant="ghost" size="sm" onClick={downloadSample} className="font-black text-primary hover:bg-primary/10 rounded-lg">
                             Download
                         </Button>
                     </div>
@@ -147,10 +147,10 @@ export function BulkUploadButton() {
                         <div className="space-y-4">
                             <Label 
                                 htmlFor="csv-upload" 
-                                className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-slate-200 rounded-3xl cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/50 transition-all group"
+                                className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-slate-200 rounded-3xl cursor-pointer hover:border-indigo-400 hover:bg-primary/10/50 transition-all group"
                             >
                                 <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                    <div className="p-3 bg-slate-100 rounded-2xl group-hover:bg-indigo-100 group-hover:text-indigo-600 transition-colors mb-4">
+                                    <div className="p-3 bg-slate-100 rounded-2xl group-hover:bg-primary/20 group-hover:text-primary transition-colors mb-4">
                                         <Upload className="w-6 h-6" />
                                     </div>
                                     <p className="text-sm font-black text-slate-700">
@@ -164,7 +164,7 @@ export function BulkUploadButton() {
                             <Button 
                                 onClick={processUpload} 
                                 disabled={!file || loading}
-                                className="w-full h-14 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl shadow-xl shadow-indigo-100 disabled:opacity-50 transition-all border-b-4 border-indigo-800 active:border-b-0 mt-4"
+                                className="w-full h-14 bg-primary hover:bg-primary/90 text-white font-black rounded-2xl shadow-xl shadow-primary/20 disabled:opacity-50 transition-all border-b-4 border-primary/70 active:border-b-0 mt-4"
                             >
                                 {loading ? (
                                     <> <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Processing Batch...</>
@@ -177,11 +177,11 @@ export function BulkUploadButton() {
                         <div className="animate-in fade-in zoom-in-95 duration-300">
                             <div className={cn(
                                 "p-6 rounded-3xl border-2 flex flex-col items-center text-center",
-                                result.countFailed === 0 ? "bg-emerald-50 border-emerald-100" : "bg-indigo-50/50 border-indigo-100"
+                                result.countFailed === 0 ? "bg-emerald-50 border-emerald-100" : "bg-primary/10/50 border-primary/20"
                             )}>
                                 <div className={cn(
                                     "h-16 w-16 rounded-full flex items-center justify-center mb-4 shadow-lg",
-                                    result.countFailed === 0 ? "bg-emerald-100 text-emerald-600" : "bg-indigo-100 text-indigo-600 shadow-indigo-50"
+                                    result.countFailed === 0 ? "bg-emerald-100 text-emerald-600" : "bg-primary/20 text-primary shadow-indigo-50"
                                 )}>
                                     {result.countFailed === 0 ? <CheckCircle2 className="h-8 w-8" /> : <AlertCircle className="h-8 w-8" />}
                                 </div>

@@ -114,7 +114,7 @@ export function SubjectAssignmentSection({
         <Card className="shadow-lg border-slate-200 overflow-hidden rounded-2xl">
             <CardHeader className="bg-white border-b px-8 py-6">
                 <div className="flex items-center gap-3">
-                    <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                    <div className="p-3 bg-primary/10 text-primary rounded-xl">
                         <BookOpen className="h-6 w-6" />
                     </div>
                     <div>
@@ -306,7 +306,7 @@ export function SubjectAssignmentSection({
                                                         key={asgn.id} 
                                                         className={cn(
                                                             "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-all hover:bg-white hover:shadow-sm group/badge",
-                                                            "bg-indigo-50/50 border-indigo-100 text-indigo-700"
+                                                            "bg-primary/10/50 border-primary/20 text-indigo-700"
                                                         )}
                                                     >
                                                         <span className="font-black text-[10px] uppercase tracking-wider">

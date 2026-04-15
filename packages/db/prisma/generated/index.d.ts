@@ -3678,6 +3678,8 @@ export namespace Prisma {
     name: string | null
     subdomain: string | null
     logoUrl: string | null
+    themePrimary: string | null
+    themeSecondary: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -3687,6 +3689,8 @@ export namespace Prisma {
     name: string | null
     subdomain: string | null
     logoUrl: string | null
+    themePrimary: string | null
+    themeSecondary: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -3696,6 +3700,8 @@ export namespace Prisma {
     name: number
     subdomain: number
     logoUrl: number
+    themePrimary: number
+    themeSecondary: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -3707,6 +3713,8 @@ export namespace Prisma {
     name?: true
     subdomain?: true
     logoUrl?: true
+    themePrimary?: true
+    themeSecondary?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -3716,6 +3724,8 @@ export namespace Prisma {
     name?: true
     subdomain?: true
     logoUrl?: true
+    themePrimary?: true
+    themeSecondary?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -3725,6 +3735,8 @@ export namespace Prisma {
     name?: true
     subdomain?: true
     logoUrl?: true
+    themePrimary?: true
+    themeSecondary?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -3807,6 +3819,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl: string | null
+    themePrimary: string | null
+    themeSecondary: string | null
     createdAt: Date
     updatedAt: Date
     _count: SchoolCountAggregateOutputType | null
@@ -3833,6 +3847,8 @@ export namespace Prisma {
     name?: boolean
     subdomain?: boolean
     logoUrl?: boolean
+    themePrimary?: boolean
+    themeSecondary?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     sessions?: boolean | School$sessionsArgs<ExtArgs>
@@ -3855,6 +3871,8 @@ export namespace Prisma {
     name?: boolean
     subdomain?: boolean
     logoUrl?: boolean
+    themePrimary?: boolean
+    themeSecondary?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["school"]>
@@ -3864,6 +3882,8 @@ export namespace Prisma {
     name?: boolean
     subdomain?: boolean
     logoUrl?: boolean
+    themePrimary?: boolean
+    themeSecondary?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["school"]>
@@ -3873,11 +3893,13 @@ export namespace Prisma {
     name?: boolean
     subdomain?: boolean
     logoUrl?: boolean
+    themePrimary?: boolean
+    themeSecondary?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type SchoolOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "subdomain" | "logoUrl" | "createdAt" | "updatedAt", ExtArgs["result"]["school"]>
+  export type SchoolOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "subdomain" | "logoUrl" | "themePrimary" | "themeSecondary" | "createdAt" | "updatedAt", ExtArgs["result"]["school"]>
   export type SchoolInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sessions?: boolean | School$sessionsArgs<ExtArgs>
     terms?: boolean | School$termsArgs<ExtArgs>
@@ -3917,6 +3939,8 @@ export namespace Prisma {
       name: string
       subdomain: string
       logoUrl: string | null
+      themePrimary: string | null
+      themeSecondary: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["school"]>
@@ -4358,6 +4382,8 @@ export namespace Prisma {
     readonly name: FieldRef<"School", 'String'>
     readonly subdomain: FieldRef<"School", 'String'>
     readonly logoUrl: FieldRef<"School", 'String'>
+    readonly themePrimary: FieldRef<"School", 'String'>
+    readonly themeSecondary: FieldRef<"School", 'String'>
     readonly createdAt: FieldRef<"School", 'DateTime'>
     readonly updatedAt: FieldRef<"School", 'DateTime'>
   }
@@ -22010,6 +22036,12 @@ export namespace Prisma {
     autoPublish: boolean | null
     principalComments: boolean | null
     gradingSystemId: string | null
+    reportSchoolName: string | null
+    address: string | null
+    telephone: string | null
+    email: string | null
+    slogan: string | null
+    nextTermDate: string | null
   }
 
   export type ReportSettingsMaxAggregateOutputType = {
@@ -22019,6 +22051,12 @@ export namespace Prisma {
     autoPublish: boolean | null
     principalComments: boolean | null
     gradingSystemId: string | null
+    reportSchoolName: string | null
+    address: string | null
+    telephone: string | null
+    email: string | null
+    slogan: string | null
+    nextTermDate: string | null
   }
 
   export type ReportSettingsCountAggregateOutputType = {
@@ -22028,6 +22066,12 @@ export namespace Prisma {
     autoPublish: number
     principalComments: number
     gradingSystemId: number
+    reportSchoolName: number
+    address: number
+    telephone: number
+    email: number
+    slogan: number
+    nextTermDate: number
     _all: number
   }
 
@@ -22039,6 +22083,12 @@ export namespace Prisma {
     autoPublish?: true
     principalComments?: true
     gradingSystemId?: true
+    reportSchoolName?: true
+    address?: true
+    telephone?: true
+    email?: true
+    slogan?: true
+    nextTermDate?: true
   }
 
   export type ReportSettingsMaxAggregateInputType = {
@@ -22048,6 +22098,12 @@ export namespace Prisma {
     autoPublish?: true
     principalComments?: true
     gradingSystemId?: true
+    reportSchoolName?: true
+    address?: true
+    telephone?: true
+    email?: true
+    slogan?: true
+    nextTermDate?: true
   }
 
   export type ReportSettingsCountAggregateInputType = {
@@ -22057,6 +22113,12 @@ export namespace Prisma {
     autoPublish?: true
     principalComments?: true
     gradingSystemId?: true
+    reportSchoolName?: true
+    address?: true
+    telephone?: true
+    email?: true
+    slogan?: true
+    nextTermDate?: true
     _all?: true
   }
 
@@ -22139,6 +22201,12 @@ export namespace Prisma {
     autoPublish: boolean
     principalComments: boolean
     gradingSystemId: string | null
+    reportSchoolName: string | null
+    address: string | null
+    telephone: string | null
+    email: string | null
+    slogan: string | null
+    nextTermDate: string | null
     _count: ReportSettingsCountAggregateOutputType | null
     _min: ReportSettingsMinAggregateOutputType | null
     _max: ReportSettingsMaxAggregateOutputType | null
@@ -22165,6 +22233,12 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: boolean
+    reportSchoolName?: boolean
+    address?: boolean
+    telephone?: boolean
+    email?: boolean
+    slogan?: boolean
+    nextTermDate?: boolean
     gradingSystem?: boolean | ReportSettings$gradingSystemArgs<ExtArgs>
     school?: boolean | SchoolDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["reportSettings"]>
@@ -22176,6 +22250,12 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: boolean
+    reportSchoolName?: boolean
+    address?: boolean
+    telephone?: boolean
+    email?: boolean
+    slogan?: boolean
+    nextTermDate?: boolean
     gradingSystem?: boolean | ReportSettings$gradingSystemArgs<ExtArgs>
     school?: boolean | SchoolDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["reportSettings"]>
@@ -22187,6 +22267,12 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: boolean
+    reportSchoolName?: boolean
+    address?: boolean
+    telephone?: boolean
+    email?: boolean
+    slogan?: boolean
+    nextTermDate?: boolean
     gradingSystem?: boolean | ReportSettings$gradingSystemArgs<ExtArgs>
     school?: boolean | SchoolDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["reportSettings"]>
@@ -22198,9 +22284,15 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: boolean
+    reportSchoolName?: boolean
+    address?: boolean
+    telephone?: boolean
+    email?: boolean
+    slogan?: boolean
+    nextTermDate?: boolean
   }
 
-  export type ReportSettingsOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "schoolId" | "showRanking" | "autoPublish" | "principalComments" | "gradingSystemId", ExtArgs["result"]["reportSettings"]>
+  export type ReportSettingsOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "schoolId" | "showRanking" | "autoPublish" | "principalComments" | "gradingSystemId" | "reportSchoolName" | "address" | "telephone" | "email" | "slogan" | "nextTermDate", ExtArgs["result"]["reportSettings"]>
   export type ReportSettingsInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     gradingSystem?: boolean | ReportSettings$gradingSystemArgs<ExtArgs>
     school?: boolean | SchoolDefaultArgs<ExtArgs>
@@ -22227,6 +22319,12 @@ export namespace Prisma {
       autoPublish: boolean
       principalComments: boolean
       gradingSystemId: string | null
+      reportSchoolName: string | null
+      address: string | null
+      telephone: string | null
+      email: string | null
+      slogan: string | null
+      nextTermDate: string | null
     }, ExtArgs["result"]["reportSettings"]>
     composites: {}
   }
@@ -22658,6 +22756,12 @@ export namespace Prisma {
     readonly autoPublish: FieldRef<"ReportSettings", 'Boolean'>
     readonly principalComments: FieldRef<"ReportSettings", 'Boolean'>
     readonly gradingSystemId: FieldRef<"ReportSettings", 'String'>
+    readonly reportSchoolName: FieldRef<"ReportSettings", 'String'>
+    readonly address: FieldRef<"ReportSettings", 'String'>
+    readonly telephone: FieldRef<"ReportSettings", 'String'>
+    readonly email: FieldRef<"ReportSettings", 'String'>
+    readonly slogan: FieldRef<"ReportSettings", 'String'>
+    readonly nextTermDate: FieldRef<"ReportSettings", 'String'>
   }
     
 
@@ -28952,6 +29056,7 @@ export namespace Prisma {
     id: string | null
     schoolId: string | null
     name: string | null
+    commenterName: string | null
     isActive: boolean | null
     signatureUrl: string | null
     createdAt: Date | null
@@ -28962,6 +29067,7 @@ export namespace Prisma {
     id: string | null
     schoolId: string | null
     name: string | null
+    commenterName: string | null
     isActive: boolean | null
     signatureUrl: string | null
     createdAt: Date | null
@@ -28972,6 +29078,7 @@ export namespace Prisma {
     id: number
     schoolId: number
     name: number
+    commenterName: number
     isActive: number
     signatureUrl: number
     createdAt: number
@@ -28984,6 +29091,7 @@ export namespace Prisma {
     id?: true
     schoolId?: true
     name?: true
+    commenterName?: true
     isActive?: true
     signatureUrl?: true
     createdAt?: true
@@ -28994,6 +29102,7 @@ export namespace Prisma {
     id?: true
     schoolId?: true
     name?: true
+    commenterName?: true
     isActive?: true
     signatureUrl?: true
     createdAt?: true
@@ -29004,6 +29113,7 @@ export namespace Prisma {
     id?: true
     schoolId?: true
     name?: true
+    commenterName?: true
     isActive?: true
     signatureUrl?: true
     createdAt?: true
@@ -29087,6 +29197,7 @@ export namespace Prisma {
     id: string
     schoolId: string
     name: string
+    commenterName: string | null
     isActive: boolean
     signatureUrl: string | null
     createdAt: Date
@@ -29114,6 +29225,7 @@ export namespace Prisma {
     id?: boolean
     schoolId?: boolean
     name?: boolean
+    commenterName?: boolean
     isActive?: boolean
     signatureUrl?: boolean
     createdAt?: boolean
@@ -29127,6 +29239,7 @@ export namespace Prisma {
     id?: boolean
     schoolId?: boolean
     name?: boolean
+    commenterName?: boolean
     isActive?: boolean
     signatureUrl?: boolean
     createdAt?: boolean
@@ -29138,6 +29251,7 @@ export namespace Prisma {
     id?: boolean
     schoolId?: boolean
     name?: boolean
+    commenterName?: boolean
     isActive?: boolean
     signatureUrl?: boolean
     createdAt?: boolean
@@ -29149,13 +29263,14 @@ export namespace Prisma {
     id?: boolean
     schoolId?: boolean
     name?: boolean
+    commenterName?: boolean
     isActive?: boolean
     signatureUrl?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type CommentCategoryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "schoolId" | "name" | "isActive" | "signatureUrl" | "createdAt" | "updatedAt", ExtArgs["result"]["commentCategory"]>
+  export type CommentCategoryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "schoolId" | "name" | "commenterName" | "isActive" | "signatureUrl" | "createdAt" | "updatedAt", ExtArgs["result"]["commentCategory"]>
   export type CommentCategoryInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     school?: boolean | SchoolDefaultArgs<ExtArgs>
     templates?: boolean | CommentCategory$templatesArgs<ExtArgs>
@@ -29178,6 +29293,7 @@ export namespace Prisma {
       id: string
       schoolId: string
       name: string
+      commenterName: string | null
       isActive: boolean
       signatureUrl: string | null
       createdAt: Date
@@ -29610,6 +29726,7 @@ export namespace Prisma {
     readonly id: FieldRef<"CommentCategory", 'String'>
     readonly schoolId: FieldRef<"CommentCategory", 'String'>
     readonly name: FieldRef<"CommentCategory", 'String'>
+    readonly commenterName: FieldRef<"CommentCategory", 'String'>
     readonly isActive: FieldRef<"CommentCategory", 'Boolean'>
     readonly signatureUrl: FieldRef<"CommentCategory", 'String'>
     readonly createdAt: FieldRef<"CommentCategory", 'DateTime'>
@@ -31142,6 +31259,8 @@ export namespace Prisma {
     name: 'name',
     subdomain: 'subdomain',
     logoUrl: 'logoUrl',
+    themePrimary: 'themePrimary',
+    themeSecondary: 'themeSecondary',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -31349,7 +31468,13 @@ export namespace Prisma {
     showRanking: 'showRanking',
     autoPublish: 'autoPublish',
     principalComments: 'principalComments',
-    gradingSystemId: 'gradingSystemId'
+    gradingSystemId: 'gradingSystemId',
+    reportSchoolName: 'reportSchoolName',
+    address: 'address',
+    telephone: 'telephone',
+    email: 'email',
+    slogan: 'slogan',
+    nextTermDate: 'nextTermDate'
   };
 
   export type ReportSettingsScalarFieldEnum = (typeof ReportSettingsScalarFieldEnum)[keyof typeof ReportSettingsScalarFieldEnum]
@@ -31434,6 +31559,7 @@ export namespace Prisma {
     id: 'id',
     schoolId: 'schoolId',
     name: 'name',
+    commenterName: 'commenterName',
     isActive: 'isActive',
     signatureUrl: 'signatureUrl',
     createdAt: 'createdAt',
@@ -31586,6 +31712,8 @@ export namespace Prisma {
     name?: StringFilter<"School"> | string
     subdomain?: StringFilter<"School"> | string
     logoUrl?: StringNullableFilter<"School"> | string | null
+    themePrimary?: StringNullableFilter<"School"> | string | null
+    themeSecondary?: StringNullableFilter<"School"> | string | null
     createdAt?: DateTimeFilter<"School"> | Date | string
     updatedAt?: DateTimeFilter<"School"> | Date | string
     sessions?: AcademicSessionListRelationFilter
@@ -31607,6 +31735,8 @@ export namespace Prisma {
     name?: SortOrder
     subdomain?: SortOrder
     logoUrl?: SortOrderInput | SortOrder
+    themePrimary?: SortOrderInput | SortOrder
+    themeSecondary?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     sessions?: AcademicSessionOrderByRelationAggregateInput
@@ -31631,6 +31761,8 @@ export namespace Prisma {
     NOT?: SchoolWhereInput | SchoolWhereInput[]
     name?: StringFilter<"School"> | string
     logoUrl?: StringNullableFilter<"School"> | string | null
+    themePrimary?: StringNullableFilter<"School"> | string | null
+    themeSecondary?: StringNullableFilter<"School"> | string | null
     createdAt?: DateTimeFilter<"School"> | Date | string
     updatedAt?: DateTimeFilter<"School"> | Date | string
     sessions?: AcademicSessionListRelationFilter
@@ -31652,6 +31784,8 @@ export namespace Prisma {
     name?: SortOrder
     subdomain?: SortOrder
     logoUrl?: SortOrderInput | SortOrder
+    themePrimary?: SortOrderInput | SortOrder
+    themeSecondary?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: SchoolCountOrderByAggregateInput
@@ -31667,6 +31801,8 @@ export namespace Prisma {
     name?: StringWithAggregatesFilter<"School"> | string
     subdomain?: StringWithAggregatesFilter<"School"> | string
     logoUrl?: StringNullableWithAggregatesFilter<"School"> | string | null
+    themePrimary?: StringNullableWithAggregatesFilter<"School"> | string | null
+    themeSecondary?: StringNullableWithAggregatesFilter<"School"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"School"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"School"> | Date | string
   }
@@ -32856,6 +32992,12 @@ export namespace Prisma {
     autoPublish?: BoolFilter<"ReportSettings"> | boolean
     principalComments?: BoolFilter<"ReportSettings"> | boolean
     gradingSystemId?: StringNullableFilter<"ReportSettings"> | string | null
+    reportSchoolName?: StringNullableFilter<"ReportSettings"> | string | null
+    address?: StringNullableFilter<"ReportSettings"> | string | null
+    telephone?: StringNullableFilter<"ReportSettings"> | string | null
+    email?: StringNullableFilter<"ReportSettings"> | string | null
+    slogan?: StringNullableFilter<"ReportSettings"> | string | null
+    nextTermDate?: StringNullableFilter<"ReportSettings"> | string | null
     gradingSystem?: XOR<GradingSystemNullableScalarRelationFilter, GradingSystemWhereInput> | null
     school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
   }
@@ -32867,6 +33009,12 @@ export namespace Prisma {
     autoPublish?: SortOrder
     principalComments?: SortOrder
     gradingSystemId?: SortOrderInput | SortOrder
+    reportSchoolName?: SortOrderInput | SortOrder
+    address?: SortOrderInput | SortOrder
+    telephone?: SortOrderInput | SortOrder
+    email?: SortOrderInput | SortOrder
+    slogan?: SortOrderInput | SortOrder
+    nextTermDate?: SortOrderInput | SortOrder
     gradingSystem?: GradingSystemOrderByWithRelationInput
     school?: SchoolOrderByWithRelationInput
   }
@@ -32881,6 +33029,12 @@ export namespace Prisma {
     autoPublish?: BoolFilter<"ReportSettings"> | boolean
     principalComments?: BoolFilter<"ReportSettings"> | boolean
     gradingSystemId?: StringNullableFilter<"ReportSettings"> | string | null
+    reportSchoolName?: StringNullableFilter<"ReportSettings"> | string | null
+    address?: StringNullableFilter<"ReportSettings"> | string | null
+    telephone?: StringNullableFilter<"ReportSettings"> | string | null
+    email?: StringNullableFilter<"ReportSettings"> | string | null
+    slogan?: StringNullableFilter<"ReportSettings"> | string | null
+    nextTermDate?: StringNullableFilter<"ReportSettings"> | string | null
     gradingSystem?: XOR<GradingSystemNullableScalarRelationFilter, GradingSystemWhereInput> | null
     school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
   }, "id" | "schoolId">
@@ -32892,6 +33046,12 @@ export namespace Prisma {
     autoPublish?: SortOrder
     principalComments?: SortOrder
     gradingSystemId?: SortOrderInput | SortOrder
+    reportSchoolName?: SortOrderInput | SortOrder
+    address?: SortOrderInput | SortOrder
+    telephone?: SortOrderInput | SortOrder
+    email?: SortOrderInput | SortOrder
+    slogan?: SortOrderInput | SortOrder
+    nextTermDate?: SortOrderInput | SortOrder
     _count?: ReportSettingsCountOrderByAggregateInput
     _max?: ReportSettingsMaxOrderByAggregateInput
     _min?: ReportSettingsMinOrderByAggregateInput
@@ -32907,6 +33067,12 @@ export namespace Prisma {
     autoPublish?: BoolWithAggregatesFilter<"ReportSettings"> | boolean
     principalComments?: BoolWithAggregatesFilter<"ReportSettings"> | boolean
     gradingSystemId?: StringNullableWithAggregatesFilter<"ReportSettings"> | string | null
+    reportSchoolName?: StringNullableWithAggregatesFilter<"ReportSettings"> | string | null
+    address?: StringNullableWithAggregatesFilter<"ReportSettings"> | string | null
+    telephone?: StringNullableWithAggregatesFilter<"ReportSettings"> | string | null
+    email?: StringNullableWithAggregatesFilter<"ReportSettings"> | string | null
+    slogan?: StringNullableWithAggregatesFilter<"ReportSettings"> | string | null
+    nextTermDate?: StringNullableWithAggregatesFilter<"ReportSettings"> | string | null
   }
 
   export type TermlyReportSubmissionWhereInput = {
@@ -33358,6 +33524,7 @@ export namespace Prisma {
     id?: StringFilter<"CommentCategory"> | string
     schoolId?: StringFilter<"CommentCategory"> | string
     name?: StringFilter<"CommentCategory"> | string
+    commenterName?: StringNullableFilter<"CommentCategory"> | string | null
     isActive?: BoolFilter<"CommentCategory"> | boolean
     signatureUrl?: StringNullableFilter<"CommentCategory"> | string | null
     createdAt?: DateTimeFilter<"CommentCategory"> | Date | string
@@ -33370,6 +33537,7 @@ export namespace Prisma {
     id?: SortOrder
     schoolId?: SortOrder
     name?: SortOrder
+    commenterName?: SortOrderInput | SortOrder
     isActive?: SortOrder
     signatureUrl?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -33386,6 +33554,7 @@ export namespace Prisma {
     NOT?: CommentCategoryWhereInput | CommentCategoryWhereInput[]
     schoolId?: StringFilter<"CommentCategory"> | string
     name?: StringFilter<"CommentCategory"> | string
+    commenterName?: StringNullableFilter<"CommentCategory"> | string | null
     isActive?: BoolFilter<"CommentCategory"> | boolean
     signatureUrl?: StringNullableFilter<"CommentCategory"> | string | null
     createdAt?: DateTimeFilter<"CommentCategory"> | Date | string
@@ -33398,6 +33567,7 @@ export namespace Prisma {
     id?: SortOrder
     schoolId?: SortOrder
     name?: SortOrder
+    commenterName?: SortOrderInput | SortOrder
     isActive?: SortOrder
     signatureUrl?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -33414,6 +33584,7 @@ export namespace Prisma {
     id?: StringWithAggregatesFilter<"CommentCategory"> | string
     schoolId?: StringWithAggregatesFilter<"CommentCategory"> | string
     name?: StringWithAggregatesFilter<"CommentCategory"> | string
+    commenterName?: StringNullableWithAggregatesFilter<"CommentCategory"> | string | null
     isActive?: BoolWithAggregatesFilter<"CommentCategory"> | boolean
     signatureUrl?: StringNullableWithAggregatesFilter<"CommentCategory"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"CommentCategory"> | Date | string
@@ -33485,6 +33656,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -33506,6 +33679,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -33527,6 +33702,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -33548,6 +33725,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -33569,6 +33748,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -33578,6 +33759,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -33587,6 +33770,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -34807,6 +34992,12 @@ export namespace Prisma {
     showRanking?: boolean
     autoPublish?: boolean
     principalComments?: boolean
+    reportSchoolName?: string | null
+    address?: string | null
+    telephone?: string | null
+    email?: string | null
+    slogan?: string | null
+    nextTermDate?: string | null
     gradingSystem?: GradingSystemCreateNestedOneWithoutReportSettingsInput
     school: SchoolCreateNestedOneWithoutReportSettingsInput
   }
@@ -34818,6 +35009,12 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: string | null
+    reportSchoolName?: string | null
+    address?: string | null
+    telephone?: string | null
+    email?: string | null
+    slogan?: string | null
+    nextTermDate?: string | null
   }
 
   export type ReportSettingsUpdateInput = {
@@ -34825,6 +35022,12 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+    reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    telephone?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    slogan?: NullableStringFieldUpdateOperationsInput | string | null
+    nextTermDate?: NullableStringFieldUpdateOperationsInput | string | null
     gradingSystem?: GradingSystemUpdateOneWithoutReportSettingsNestedInput
     school?: SchoolUpdateOneRequiredWithoutReportSettingsNestedInput
   }
@@ -34836,6 +35039,12 @@ export namespace Prisma {
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
     gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    telephone?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    slogan?: NullableStringFieldUpdateOperationsInput | string | null
+    nextTermDate?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type ReportSettingsCreateManyInput = {
@@ -34845,6 +35054,12 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: string | null
+    reportSchoolName?: string | null
+    address?: string | null
+    telephone?: string | null
+    email?: string | null
+    slogan?: string | null
+    nextTermDate?: string | null
   }
 
   export type ReportSettingsUpdateManyMutationInput = {
@@ -34852,6 +35067,12 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+    reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    telephone?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    slogan?: NullableStringFieldUpdateOperationsInput | string | null
+    nextTermDate?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type ReportSettingsUncheckedUpdateManyInput = {
@@ -34861,6 +35082,12 @@ export namespace Prisma {
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
     gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    telephone?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    slogan?: NullableStringFieldUpdateOperationsInput | string | null
+    nextTermDate?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type TermlyReportSubmissionCreateInput = {
@@ -35271,6 +35498,7 @@ export namespace Prisma {
   export type CommentCategoryCreateInput = {
     id?: string
     name: string
+    commenterName?: string | null
     isActive?: boolean
     signatureUrl?: string | null
     createdAt?: Date | string
@@ -35283,6 +35511,7 @@ export namespace Prisma {
     id?: string
     schoolId: string
     name: string
+    commenterName?: string | null
     isActive?: boolean
     signatureUrl?: string | null
     createdAt?: Date | string
@@ -35293,6 +35522,7 @@ export namespace Prisma {
   export type CommentCategoryUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    commenterName?: NullableStringFieldUpdateOperationsInput | string | null
     isActive?: BoolFieldUpdateOperationsInput | boolean
     signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -35305,6 +35535,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     schoolId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    commenterName?: NullableStringFieldUpdateOperationsInput | string | null
     isActive?: BoolFieldUpdateOperationsInput | boolean
     signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -35316,6 +35547,7 @@ export namespace Prisma {
     id?: string
     schoolId: string
     name: string
+    commenterName?: string | null
     isActive?: boolean
     signatureUrl?: string | null
     createdAt?: Date | string
@@ -35325,6 +35557,7 @@ export namespace Prisma {
   export type CommentCategoryUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    commenterName?: NullableStringFieldUpdateOperationsInput | string | null
     isActive?: BoolFieldUpdateOperationsInput | boolean
     signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -35335,6 +35568,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     schoolId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    commenterName?: NullableStringFieldUpdateOperationsInput | string | null
     isActive?: BoolFieldUpdateOperationsInput | boolean
     signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -35569,6 +35803,8 @@ export namespace Prisma {
     name?: SortOrder
     subdomain?: SortOrder
     logoUrl?: SortOrder
+    themePrimary?: SortOrder
+    themeSecondary?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -35578,6 +35814,8 @@ export namespace Prisma {
     name?: SortOrder
     subdomain?: SortOrder
     logoUrl?: SortOrder
+    themePrimary?: SortOrder
+    themeSecondary?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -35587,6 +35825,8 @@ export namespace Prisma {
     name?: SortOrder
     subdomain?: SortOrder
     logoUrl?: SortOrder
+    themePrimary?: SortOrder
+    themeSecondary?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -36448,6 +36688,12 @@ export namespace Prisma {
     autoPublish?: SortOrder
     principalComments?: SortOrder
     gradingSystemId?: SortOrder
+    reportSchoolName?: SortOrder
+    address?: SortOrder
+    telephone?: SortOrder
+    email?: SortOrder
+    slogan?: SortOrder
+    nextTermDate?: SortOrder
   }
 
   export type ReportSettingsMaxOrderByAggregateInput = {
@@ -36457,6 +36703,12 @@ export namespace Prisma {
     autoPublish?: SortOrder
     principalComments?: SortOrder
     gradingSystemId?: SortOrder
+    reportSchoolName?: SortOrder
+    address?: SortOrder
+    telephone?: SortOrder
+    email?: SortOrder
+    slogan?: SortOrder
+    nextTermDate?: SortOrder
   }
 
   export type ReportSettingsMinOrderByAggregateInput = {
@@ -36466,6 +36718,12 @@ export namespace Prisma {
     autoPublish?: SortOrder
     principalComments?: SortOrder
     gradingSystemId?: SortOrder
+    reportSchoolName?: SortOrder
+    address?: SortOrder
+    telephone?: SortOrder
+    email?: SortOrder
+    slogan?: SortOrder
+    nextTermDate?: SortOrder
   }
 
   export type EnumReportStatusFilter<$PrismaModel = never> = {
@@ -36733,6 +36991,7 @@ export namespace Prisma {
     id?: SortOrder
     schoolId?: SortOrder
     name?: SortOrder
+    commenterName?: SortOrder
     isActive?: SortOrder
     signatureUrl?: SortOrder
     createdAt?: SortOrder
@@ -36743,6 +37002,7 @@ export namespace Prisma {
     id?: SortOrder
     schoolId?: SortOrder
     name?: SortOrder
+    commenterName?: SortOrder
     isActive?: SortOrder
     signatureUrl?: SortOrder
     createdAt?: SortOrder
@@ -36753,6 +37013,7 @@ export namespace Prisma {
     id?: SortOrder
     schoolId?: SortOrder
     name?: SortOrder
+    commenterName?: SortOrder
     isActive?: SortOrder
     signatureUrl?: SortOrder
     createdAt?: SortOrder
@@ -40717,6 +40978,12 @@ export namespace Prisma {
     showRanking?: boolean
     autoPublish?: boolean
     principalComments?: boolean
+    reportSchoolName?: string | null
+    address?: string | null
+    telephone?: string | null
+    email?: string | null
+    slogan?: string | null
+    nextTermDate?: string | null
     gradingSystem?: GradingSystemCreateNestedOneWithoutReportSettingsInput
   }
 
@@ -40726,6 +40993,12 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: string | null
+    reportSchoolName?: string | null
+    address?: string | null
+    telephone?: string | null
+    email?: string | null
+    slogan?: string | null
+    nextTermDate?: string | null
   }
 
   export type ReportSettingsCreateOrConnectWithoutSchoolInput = {
@@ -40842,6 +41115,7 @@ export namespace Prisma {
   export type CommentCategoryCreateWithoutSchoolInput = {
     id?: string
     name: string
+    commenterName?: string | null
     isActive?: boolean
     signatureUrl?: string | null
     createdAt?: Date | string
@@ -40852,6 +41126,7 @@ export namespace Prisma {
   export type CommentCategoryUncheckedCreateWithoutSchoolInput = {
     id?: string
     name: string
+    commenterName?: string | null
     isActive?: boolean
     signatureUrl?: string | null
     createdAt?: Date | string
@@ -41107,6 +41382,12 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+    reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    telephone?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    slogan?: NullableStringFieldUpdateOperationsInput | string | null
+    nextTermDate?: NullableStringFieldUpdateOperationsInput | string | null
     gradingSystem?: GradingSystemUpdateOneWithoutReportSettingsNestedInput
   }
 
@@ -41116,6 +41397,12 @@ export namespace Prisma {
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
     gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    telephone?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    slogan?: NullableStringFieldUpdateOperationsInput | string | null
+    nextTermDate?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type TermlyReportSubmissionUpsertWithWhereUniqueWithoutSchoolInput = {
@@ -41237,6 +41524,7 @@ export namespace Prisma {
     id?: StringFilter<"CommentCategory"> | string
     schoolId?: StringFilter<"CommentCategory"> | string
     name?: StringFilter<"CommentCategory"> | string
+    commenterName?: StringNullableFilter<"CommentCategory"> | string | null
     isActive?: BoolFilter<"CommentCategory"> | boolean
     signatureUrl?: StringNullableFilter<"CommentCategory"> | string | null
     createdAt?: DateTimeFilter<"CommentCategory"> | Date | string
@@ -41336,6 +41624,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -41356,6 +41646,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -41492,6 +41784,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -41512,6 +41806,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -42440,6 +42736,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -42460,6 +42758,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -42697,6 +42997,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -42717,6 +43019,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -42766,6 +43070,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     terms?: AcademicTermCreateNestedManyWithoutSchoolInput
@@ -42786,6 +43092,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     terms?: AcademicTermUncheckedCreateNestedManyWithoutSchoolInput
@@ -43070,6 +43378,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     terms?: AcademicTermUpdateManyWithoutSchoolNestedInput
@@ -43090,6 +43400,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     terms?: AcademicTermUncheckedUpdateManyWithoutSchoolNestedInput
@@ -43222,6 +43534,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -43242,6 +43556,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -43521,6 +43837,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -43541,6 +43859,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -43702,6 +44022,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -43722,6 +44044,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -44044,6 +44368,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -44064,6 +44390,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -45571,6 +45899,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -45591,6 +45921,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -45857,6 +46189,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -45877,6 +46211,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -45958,6 +46294,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -45978,6 +46316,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -46003,6 +46343,12 @@ export namespace Prisma {
     showRanking?: boolean
     autoPublish?: boolean
     principalComments?: boolean
+    reportSchoolName?: string | null
+    address?: string | null
+    telephone?: string | null
+    email?: string | null
+    slogan?: string | null
+    nextTermDate?: string | null
     school: SchoolCreateNestedOneWithoutReportSettingsInput
   }
 
@@ -46012,6 +46358,12 @@ export namespace Prisma {
     showRanking?: boolean
     autoPublish?: boolean
     principalComments?: boolean
+    reportSchoolName?: string | null
+    address?: string | null
+    telephone?: string | null
+    email?: string | null
+    slogan?: string | null
+    nextTermDate?: string | null
   }
 
   export type ReportSettingsCreateOrConnectWithoutGradingSystemInput = {
@@ -46104,6 +46456,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -46124,6 +46478,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -46165,6 +46521,12 @@ export namespace Prisma {
     autoPublish?: BoolFilter<"ReportSettings"> | boolean
     principalComments?: BoolFilter<"ReportSettings"> | boolean
     gradingSystemId?: StringNullableFilter<"ReportSettings"> | string | null
+    reportSchoolName?: StringNullableFilter<"ReportSettings"> | string | null
+    address?: StringNullableFilter<"ReportSettings"> | string | null
+    telephone?: StringNullableFilter<"ReportSettings"> | string | null
+    email?: StringNullableFilter<"ReportSettings"> | string | null
+    slogan?: StringNullableFilter<"ReportSettings"> | string | null
+    nextTermDate?: StringNullableFilter<"ReportSettings"> | string | null
   }
 
   export type MockExamUpsertWithWhereUniqueWithoutGradingSystemInput = {
@@ -46275,6 +46637,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -46295,6 +46659,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -46364,6 +46730,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -46384,6 +46752,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -46544,6 +46914,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -46564,6 +46936,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -46764,6 +47138,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -46784,6 +47160,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -47170,6 +47548,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -47190,6 +47570,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -47411,6 +47793,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -47431,6 +47815,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -47999,6 +48385,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -48019,6 +48407,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -48328,6 +48718,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -48348,6 +48740,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -48368,6 +48762,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -48388,6 +48784,8 @@ export namespace Prisma {
     name: string
     subdomain: string
     logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -48450,6 +48848,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -48470,6 +48870,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -48516,6 +48918,7 @@ export namespace Prisma {
   export type CommentCategoryCreateWithoutTemplatesInput = {
     id?: string
     name: string
+    commenterName?: string | null
     isActive?: boolean
     signatureUrl?: string | null
     createdAt?: Date | string
@@ -48527,6 +48930,7 @@ export namespace Prisma {
     id?: string
     schoolId: string
     name: string
+    commenterName?: string | null
     isActive?: boolean
     signatureUrl?: string | null
     createdAt?: Date | string
@@ -48552,6 +48956,7 @@ export namespace Prisma {
   export type CommentCategoryUpdateWithoutTemplatesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    commenterName?: NullableStringFieldUpdateOperationsInput | string | null
     isActive?: BoolFieldUpdateOperationsInput | boolean
     signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -48563,6 +48968,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     schoolId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    commenterName?: NullableStringFieldUpdateOperationsInput | string | null
     isActive?: BoolFieldUpdateOperationsInput | boolean
     signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -48690,6 +49096,7 @@ export namespace Prisma {
   export type CommentCategoryCreateManySchoolInput = {
     id?: string
     name: string
+    commenterName?: string | null
     isActive?: boolean
     signatureUrl?: string | null
     createdAt?: Date | string
@@ -49115,6 +49522,7 @@ export namespace Prisma {
   export type CommentCategoryUpdateWithoutSchoolInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    commenterName?: NullableStringFieldUpdateOperationsInput | string | null
     isActive?: BoolFieldUpdateOperationsInput | boolean
     signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -49125,6 +49533,7 @@ export namespace Prisma {
   export type CommentCategoryUncheckedUpdateWithoutSchoolInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    commenterName?: NullableStringFieldUpdateOperationsInput | string | null
     isActive?: BoolFieldUpdateOperationsInput | boolean
     signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -49135,6 +49544,7 @@ export namespace Prisma {
   export type CommentCategoryUncheckedUpdateManyWithoutSchoolInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    commenterName?: NullableStringFieldUpdateOperationsInput | string | null
     isActive?: BoolFieldUpdateOperationsInput | boolean
     signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -51029,6 +51439,12 @@ export namespace Prisma {
     showRanking?: boolean
     autoPublish?: boolean
     principalComments?: boolean
+    reportSchoolName?: string | null
+    address?: string | null
+    telephone?: string | null
+    email?: string | null
+    slogan?: string | null
+    nextTermDate?: string | null
   }
 
   export type MockExamCreateManyGradingSystemInput = {
@@ -51071,6 +51487,12 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+    reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    telephone?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    slogan?: NullableStringFieldUpdateOperationsInput | string | null
+    nextTermDate?: NullableStringFieldUpdateOperationsInput | string | null
     school?: SchoolUpdateOneRequiredWithoutReportSettingsNestedInput
   }
 
@@ -51080,6 +51502,12 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+    reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    telephone?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    slogan?: NullableStringFieldUpdateOperationsInput | string | null
+    nextTermDate?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type ReportSettingsUncheckedUpdateManyWithoutGradingSystemInput = {
@@ -51088,6 +51516,12 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+    reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    telephone?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    slogan?: NullableStringFieldUpdateOperationsInput | string | null
+    nextTermDate?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type MockExamUpdateWithoutGradingSystemInput = {

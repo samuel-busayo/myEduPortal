@@ -27,12 +27,15 @@ export default async function PortalLayout({
     let schoolLogoUrl: string | null = null;
     let mustChangePassword = false;
 
+    let themePrimary: string | null = null;
+    let themeSecondary: string | null = null;
+
     if (user.id) {
         const dbUser = await (prisma as any).user.findUnique({
             where: { id: user.id },
             select: { 
                 mustChangePassword: true,
-                school: { select: { name: true, logoUrl: true } }
+                school: { select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true } }
             }
         });
         if (dbUser) {
@@ -40,12 +43,37 @@ export default async function PortalLayout({
             if (dbUser.school) {
                 schoolName = dbUser.school.name;
                 schoolLogoUrl = dbUser.school.logoUrl;
+                themePrimary = dbUser.school.themePrimary;
+                themeSecondary = dbUser.school.themeSecondary;
             }
         }
     }
 
+    // Helper to inject native hex -> HSL override string natively.
+    const getThemeStyles = () => {
+        if (!themePrimary && !themeSecondary) return null;
+        const { hexToHsl } = require("@/lib/utils");
+        
+        let styles = "";
+        // Overwrite tailwind space-separated `H S L` properties implicitly.
+        if (themePrimary) styles += `--primary: ${hexToHsl(themePrimary)};\n--ring: ${hexToHsl(themePrimary)};\n`;
+        if (themeSecondary) styles += `--secondary: ${hexToHsl(themeSecondary)};\n--accent: ${hexToHsl(themeSecondary)};\n`;
+        
+        return (
+            <style dangerouslySetInnerHTML={{ __html: `
+                :root {
+                    ${styles}
+                }
+                .dark {
+                    ${styles}
+                }
+            ` }} />
+        );
+    };
+
     return (
         <div className="flex h-screen overflow-hidden bg-slate-50">
+            {getThemeStyles()}
             <div className="hidden md:flex">
                 <Sidebar role={userRole} schoolLogoUrl={schoolLogoUrl} />
             </div>
@@ -53,8 +81,8 @@ export default async function PortalLayout({
                 <header className="flex h-16 items-center justify-between border-b bg-white px-4 md:px-6 shrink-0 transition-all">
                     <div className="flex items-center gap-4">
                         <MobileSidebar role={userRole} schoolLogoUrl={schoolLogoUrl} />
-                        <div className="flex items-center gap-2 text-slate-800 hidden sm:flex">
-                            <span className="font-semibold text-lg">{schoolName}</span>
+                        <div className="flex items-center gap-2 hidden sm:flex">
+                            <span className="font-black text-secondary text-xl tracking-tight">{schoolName}</span>
                         </div>
                     </div>
 

@@ -194,7 +194,7 @@ export function ScoreEntryTable({
                     className={cn(
                         "flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold transition-all duration-300",
                         activeTab === "term" 
-                            ? "bg-white text-indigo-600 shadow-sm" 
+                            ? "bg-white text-primary shadow-sm" 
                             : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"
                     )}
                 >
@@ -208,7 +208,7 @@ export function ScoreEntryTable({
                         className={cn(
                             "flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold transition-all duration-300",
                             activeTab === mock.id 
-                                ? "bg-white text-indigo-600 shadow-sm" 
+                                ? "bg-white text-primary shadow-sm" 
                                 : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"
                         )}
                     >
@@ -239,7 +239,7 @@ export function ScoreEntryTable({
                 <Button 
                     onClick={handleSubmitForReview}
                     disabled={isReadOnly || isSubmitting}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg h-9 px-6 font-bold uppercase tracking-widest text-[9px] w-full sm:w-auto shadow-md transition-all active:scale-95"
+                    className="bg-primary hover:bg-primary/90 text-white rounded-lg h-9 px-6 font-bold uppercase tracking-widest text-[9px] w-full sm:w-auto shadow-md transition-all active:scale-95"
                 >
                     {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <Send className="h-3.5 w-3.5 mr-2" />}
                     Submit {activeTab === "term" ? "Term" : "Mock"} Scores
@@ -314,7 +314,7 @@ export function ScoreEntryTable({
                                             <div className="flex justify-center">
                                                 <div className={cn(
                                                     "w-16 h-8 flex items-center justify-center font-black text-base rounded-lg transition-all",
-                                                    (score.totalScore || 0) >= 50 ? "bg-indigo-50 text-indigo-600" : "bg-rose-50 text-rose-500"
+                                                    (score.totalScore || 0) >= 50 ? "bg-primary/10 text-primary" : "bg-rose-50 text-rose-500"
                                                 )}>
                                                     {score.totalScore || 0}
                                                 </div>
@@ -324,7 +324,7 @@ export function ScoreEntryTable({
                                         <td className="px-5 py-2.5 text-right">
                                             <div className="flex items-center justify-end">
                                                 {isSavingNow ? (
-                                                    <div className="flex items-center gap-1.5 text-indigo-600 font-bold text-[9px] uppercase animate-pulse">
+                                                    <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase animate-pulse">
                                                         <Loader2 className="h-3 w-3 animate-spin" /> Saving
                                                     </div>
                                                 ) : isJustSaved ? (

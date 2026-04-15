@@ -32,11 +32,11 @@ export async function getCommentCategories() {
     }
 }
 
-export async function createCommentCategory(name: string) {
+export async function createCommentCategory(name: string, commenterName: string) {
     try {
         const { schoolId } = await authenticateAdmin();
         const category = await (db as any).commentCategory.create({
-            data: { name, schoolId }
+            data: { name, commenterName, schoolId }
         });
         revalidatePath("/admin/reports");
         return { success: true, category };

@@ -41,7 +41,7 @@ export function StudentRowActions({ studentProfileId }: { studentProfileId: stri
                 variant="ghost"
                 size="sm"
                 asChild
-                className="h-8 w-8 p-0 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
+                className="h-8 w-8 p-0 text-slate-400 hover:text-primary hover:bg-primary/10 rounded-lg transition-all"
                 title="View Student Profile"
             >
                 <Link href={`/admin/students/profile/${studentProfileId}`}>

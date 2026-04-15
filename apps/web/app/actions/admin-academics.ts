@@ -479,3 +479,45 @@ export async function updateReportSettingToggle(field: 'showRanking' | 'autoPubl
         return { error: e.message };
     }
 }
+
+// --- REPORT SETTINGS INFO OVERRIDES ---
+
+export async function updateReportSheetInfo(formData: FormData) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+
+        const reportSchoolName = formData.get("reportSchoolName") as string || null;
+        const address = formData.get("address") as string || null;
+        const telephone = formData.get("telephone") as string || null;
+        const email = formData.get("email") as string || null;
+        const slogan = formData.get("slogan") as string || null;
+        const nextTermDate = formData.get("nextTermDate") as string || null;
+
+        await (db as any).reportSettings.upsert({
+            where: { schoolId },
+            create: {
+                schoolId,
+                reportSchoolName,
+                address,
+                telephone,
+                email,
+                slogan,
+                nextTermDate
+            },
+            update: {
+                reportSchoolName,
+                address,
+                telephone,
+                email,
+                slogan,
+                nextTermDate
+            }
+        });
+
+        revalidatePath("/admin/reports");
+        return { success: true };
+    } catch (e: any) {
+        console.error("Failed to update report sheet info:", e);
+        return { error: e.message || "Failed to save settings." };
+    }
+}

@@ -45,7 +45,7 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
     // Section headers
     const SectionHeader = ({ icon: Icon, title, desc }: { icon: any, title: string, desc?: string }) => (
         <div className="mb-6 border-b border-slate-100 pb-3 flex items-center gap-3">
-            <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+            <div className="p-2 bg-primary/10 text-primary rounded-lg">
                 <Icon className="h-4 w-4" />
             </div>
             <div>
@@ -107,12 +107,12 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
                 </div>
                 <h2 className="text-3xl font-black text-slate-900 mb-2">Registration Complete</h2>
                 <p className="text-slate-500 max-w-md mb-8 font-medium">
-                    Student <span className="text-indigo-600 font-bold">#{successData.admissionNumber}</span> has been enrolled. 
+                    Student <span className="text-primary font-bold">#{successData.admissionNumber}</span> has been enrolled. 
                     They can now log in using this ID as their username.
                 </p>
                 
                 <div className="grid sm:grid-cols-3 gap-3 w-full max-w-xl">
-                    <Button onClick={resetForNew} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold h-12 rounded-xl border-b-4 border-indigo-800 active:border-b-0 transition-all">
+                    <Button onClick={resetForNew} className="bg-primary hover:bg-primary/90 text-white font-bold h-12 rounded-xl border-b-4 border-primary/70 active:border-b-0 transition-all">
                         <UserPlus className="mr-2 h-4 w-4"/> Add Another
                     </Button>
                     <Button variant="outline" asChild className="font-bold h-12 rounded-xl border-slate-200 bg-white">
@@ -273,7 +273,7 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
                         <div className="space-y-2">
                             <Label htmlFor="passportPhoto" className="text-xs font-black text-slate-500 uppercase tracking-widest">Passport Photo</Label>
                             <div className="flex items-center gap-4 group">
-                                <div className="h-12 w-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-indigo-50 group-hover:text-indigo-400 transition-colors">
+                                <div className="h-12 w-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-primary/10 group-hover:text-indigo-400 transition-colors">
                                     <RefreshCw className="h-6 w-6" />
                                 </div>
                                 <Input id="passportPhoto" name="passportPhoto" type="file" accept="image/*" className="bg-white cursor-pointer h-12 flex-1 pt-3.5 px-3 rounded-xl border-slate-200 text-xs text-slate-500 file:hidden" />
@@ -292,7 +292,7 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
                     <Button type="button" variant="ghost" className="font-bold text-slate-500 hover:bg-slate-100 h-12 rounded-xl px-6" asChild>
                         <Link href="/admin/students">Cancel</Link>
                     </Button>
-                    <Button type="submit" disabled={loading} className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-200 font-black px-10 h-12 rounded-xl border-b-4 border-indigo-800 active:border-b-0 transition-all flex items-center">
+                    <Button type="submit" disabled={loading} className="bg-primary hover:bg-primary/90 text-white shadow-xl shadow-primary/30 font-black px-10 h-12 rounded-xl border-b-4 border-primary/70 active:border-b-0 transition-all flex items-center">
                         {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <><UserPlus className="mr-2 h-5 w-5" /> Enrol Student</>}
                     </Button>
                 </div>

@@ -69,7 +69,7 @@ export default async function TeacherScoresSelectionPage() {
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
             <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5 text-indigo-600 font-bold text-[10px] uppercase tracking-widest mb-0.5">
+                <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
                     <UploadCloud className="h-3.5 w-3.5" /> Score Management
                 </div>
                 <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Upload Scores</h1>
@@ -89,11 +89,11 @@ export default async function TeacherScoresSelectionPage() {
                         <Card key={assignment.id} className="overflow-hidden border-slate-100 border hover:border-primary transition-all group shadow-sm hover:shadow-md bg-white rounded-xl">
                             <div className="p-5 space-y-3">
                                 <div className="flex items-start justify-between">
-                                    <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                                    <div className="p-2 bg-primary/10 text-primary rounded-lg group-hover:bg-primary group-hover:text-white transition-all">
                                         <BookOpen className="h-4 w-4" />
                                     </div>
                                     <div className="flex flex-col items-end gap-1.5">
-                                        <span className="text-[9px] font-black uppercase text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
+                                        <span className="text-[9px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
                                             {assignment.class.name}
                                         </span>
                                         {status === "PENDING" && (
@@ -115,7 +115,7 @@ export default async function TeacherScoresSelectionPage() {
                                 </div>
                                 
                                 <div>
-                                    <h3 className="text-lg font-black text-slate-900 group-hover:text-indigo-600 transition-colors uppercase leading-tight truncate">
+                                    <h3 className="text-lg font-black text-slate-900 group-hover:text-primary transition-colors uppercase leading-tight truncate">
                                         {assignment.subject.name}
                                     </h3>
                                     <p className="text-slate-400 font-medium text-[11px] mt-0.5 flex items-center gap-1.5">

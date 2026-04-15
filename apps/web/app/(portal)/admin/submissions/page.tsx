@@ -40,7 +40,7 @@ export default async function AdminSubmissionsPage() {
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
             <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5 text-indigo-600 font-bold text-[10px] uppercase tracking-widest mb-0.5">
+                <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
                     <UploadCloud className="h-3.5 w-3.5" /> Academic Integrity
                 </div>
                 <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Result Submissions</h1>

@@ -89,7 +89,7 @@ export function ClassTeacherSection({
         <Card className="shadow-lg border-slate-200 overflow-hidden rounded-2xl">
             <CardHeader className="bg-white border-b px-8 py-6">
                 <div className="flex items-center gap-3">
-                    <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                    <div className="p-3 bg-primary/10 text-primary rounded-xl">
                         <Layout className="h-6 w-6" />
                     </div>
                     <div>
@@ -111,14 +111,14 @@ export function ClassTeacherSection({
                     )}
 
                     {conflict && (
-                        <div className="bg-indigo-50 border border-indigo-200 p-4 rounded-xl space-y-3">
+                        <div className="bg-primary/10 border border-primary/30 p-4 rounded-xl space-y-3">
                             <div className="flex items-center gap-2 text-sm font-bold text-indigo-900">
                                 <AlertCircle className="h-4 w-4 shrink-0" />
                                 Conflict Detected
                             </div>
                             <p className="text-sm text-indigo-800 font-medium">{conflict.message}</p>
                             <div className="flex gap-2">
-                                <Button size="sm" onClick={() => handleAssign(true)} disabled={loading} className="bg-indigo-600 hover:bg-indigo-700 font-bold text-xs h-8">
+                                <Button size="sm" onClick={() => handleAssign(true)} disabled={loading} className="bg-primary hover:bg-primary/90 font-bold text-xs h-8">
                                     Replace Current Teacher
                                 </Button>
                                 <Button size="sm" variant="ghost" onClick={() => setConflict(null)} disabled={loading} className="font-bold text-xs h-8 text-indigo-900">
@@ -199,7 +199,7 @@ export function ClassTeacherSection({
                             ) : (
                                 existingRoles.map((role: any) => (
                                     <TableRow key={role.id} className="hover:bg-slate-50 transition-colors group">
-                                        <TableCell className="font-black text-indigo-600 px-6 py-4 uppercase text-xs tracking-wider">
+                                        <TableCell className="font-black text-primary px-6 py-4 uppercase text-xs tracking-wider">
                                             Class Teacher
                                         </TableCell>
                                         <TableCell className="font-bold text-slate-900 px-6 py-4">
@@ -207,7 +207,7 @@ export function ClassTeacherSection({
                                         </TableCell>
                                         <TableCell className="px-6 py-4">
                                             {role.classArm ? (
-                                                <Badge className="bg-indigo-50 text-indigo-600 border-none font-black text-[10px] rounded-md uppercase tracking-wider">
+                                                <Badge className="bg-primary/10 text-primary border-none font-black text-[10px] rounded-md uppercase tracking-wider">
                                                     {role.classArm.name}
                                                 </Badge>
                                             ) : (

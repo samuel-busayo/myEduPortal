@@ -56,7 +56,7 @@ export default async function AddStudentPage() {
                 <div className="h-2 bg-gradient-to-r from-indigo-600 via-emerald-500 to-indigo-400" />
                 <CardHeader className="bg-white border-b px-8 py-6">
                     <div className="flex items-center gap-3">
-                        <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                        <div className="p-3 bg-primary/10 text-primary rounded-xl">
                             <UserPlus className="h-6 w-6" />
                         </div>
                         <div>

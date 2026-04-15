@@ -56,7 +56,7 @@ export function StudentDirectoryFilters({
                     updateFilters('q', formData.get('q') as string);
                 }}
             >
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary/70 transition-colors" />
                 <Input 
                     name="q"
                     defaultValue={initialQ}

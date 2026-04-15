@@ -91,7 +91,7 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[60vh]">
-                <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
         );
     }
@@ -115,12 +115,12 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
             {/* Header Section */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-indigo-600 font-bold uppercase tracking-widest text-xs">
+                    <div className="flex items-center gap-2 text-primary font-bold uppercase tracking-widest text-xs">
                         <LayoutDashboard size={14} />
                         Class Master Dashboard
                     </div>
                     <h1 className="text-4xl font-black text-slate-900 tracking-tight uppercase italic leading-none">
-                        Termly <span className="text-indigo-600 underline decoration-slate-900 underline-offset-4">Reports</span>
+                        Termly <span className="text-primary underline decoration-slate-900 underline-offset-4">Reports</span>
                     </h1>
                     <p className="text-slate-500 font-medium">
                         Managing reports for <span className="text-slate-900 font-bold underline">{data.className}</span> • {data.activeTermName} {data.activeSessionName}
@@ -135,7 +135,7 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
                         </div>
                         <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${
                             termlyStatus === 'PUBLISHED' ? 'bg-emerald-100 text-emerald-600' :
-                            termlyStatus === 'SUBMITTED' ? 'bg-indigo-100 text-indigo-600' :
+                            termlyStatus === 'SUBMITTED' ? 'bg-primary/20 text-primary' :
                             'bg-amber-100 text-amber-600'
                         }`}>
                             {termlyStatus === 'PUBLISHED' ? <CheckCircle2 size={24} /> : <Clock size={24} />}
@@ -151,7 +151,7 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
                     { label: "Submitted", value: stats.submitted, icon: CheckCircle2, color: "indigo" },
                     { label: "Approved", value: stats.approved, icon: GraduationCap, color: "emerald" }
                 ].map((stat, i) => (
-                    <Card key={i} className="border-2 border-slate-100 shadow-sm hover:border-indigo-200 transition-all group overflow-hidden relative">
+                    <Card key={i} className="border-2 border-slate-100 shadow-sm hover:border-primary/30 transition-all group overflow-hidden relative">
                         <div className={`absolute top-0 right-0 h-24 w-24 -mr-8 -mt-8 bg-${stat.color}-50 rounded-full group-hover:scale-110 transition-transform`} />
                         <CardHeader className="relative flex flex-row items-center justify-between pb-2 space-y-0">
                             <CardTitle className="text-sm font-black uppercase tracking-widest text-slate-500">{stat.label}</CardTitle>
@@ -166,7 +166,7 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
 
             {/* Main Action Banner */}
             {termlyStatus === 'DRAFT' || termlyStatus === 'REJECTED' ? (
-                <div className="bg-slate-900 rounded-3xl p-8 text-white flex flex-col md:flex-row items-center justify-between gap-8 border-4 border-indigo-600 shadow-2xl overflow-hidden relative">
+                <div className="bg-slate-900 rounded-3xl p-8 text-white flex flex-col md:flex-row items-center justify-between gap-8 border-4 border-primary shadow-2xl overflow-hidden relative">
                     <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
                         <div className="grid grid-cols-10 gap-1 h-full w-full rotate-12 scale-150">
                             {Array.from({ length: 100 }).map((_, i) => (
@@ -192,7 +192,7 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
                         size="lg" 
                         onClick={submitBatch}
                         disabled={submitting}
-                        className="relative bg-indigo-600 hover:bg-white hover:text-indigo-600 text-white font-black px-12 h-16 rounded-2xl transition-all border-b-4 border-indigo-800 active:translate-y-1 active:border-b-0 uppercase italic tracking-wider flex items-center gap-3 group"
+                        className="relative bg-primary hover:bg-white hover:text-primary text-white font-black px-12 h-16 rounded-2xl transition-all border-b-4 border-primary/70 active:translate-y-1 active:border-b-0 uppercase italic tracking-wider flex items-center gap-3 group"
                     >
                         {submitting ? <Loader2 className="animate-spin" /> : <Send className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />}
                         Submit For Approval
@@ -235,7 +235,7 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
                                     <TableCell className="text-center">
                                         <Badge className={`rounded-lg px-3 py-1 font-black text-[10px] uppercase tracking-[0.1em] ${
                                             row.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' :
-                                            row.status === 'PENDING' ? 'bg-indigo-100 text-indigo-700' :
+                                            row.status === 'PENDING' ? 'bg-primary/20 text-indigo-700' :
                                             'bg-slate-100 text-slate-400 border border-slate-200'
                                         }`}>
                                             {row.status === 'NOT_SUBMITTED' ? 'Not Submitted' : row.status}
@@ -259,8 +259,8 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
             </Card>
 
             {/* Bottom Footer Tip */}
-            <div className="bg-indigo-50/50 rounded-2xl p-6 border border-indigo-100 flex items-center gap-4 group">
-                <div className="bg-indigo-600 p-2 rounded-xl text-white group-hover:rotate-12 transition-transform shadow-lg shadow-indigo-200">
+            <div className="bg-primary/10/50 rounded-2xl p-6 border border-primary/20 flex items-center gap-4 group">
+                <div className="bg-primary p-2 rounded-xl text-white group-hover:rotate-12 transition-transform shadow-lg shadow-primary/30">
                     <CheckCircle2 size={20} />
                 </div>
                 <div>

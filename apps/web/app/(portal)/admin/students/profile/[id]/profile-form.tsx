@@ -99,7 +99,7 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
 
     const SectionHeader = ({ icon: Icon, title, desc }: { icon: any, title: string, desc?: string }) => (
         <div className="mb-6 flex items-center gap-3">
-            <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+            <div className="p-2 bg-primary/10 text-primary rounded-lg">
                 <Icon className="h-4 w-4" />
             </div>
             <div>
@@ -114,11 +114,11 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
             {/* Sidebar / Quick Info */}
             <div className="lg:col-span-4 space-y-6">
                 <div className="bg-slate-900 text-white p-8 rounded-[2rem] relative overflow-hidden shadow-2xl">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-600/20 rounded-full blur-3xl -mr-16 -mt-16" />
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16" />
                     <div className="absolute bottom-0 left-0 w-32 h-32 bg-indigo-400/10 rounded-full blur-3xl -ml-16 -mb-16" />
                     
                     <div className="relative z-10 flex flex-col items-center text-center">
-                        <div className="h-24 w-24 bg-indigo-600 rounded-3xl flex items-center justify-center text-3xl font-black mb-4 border-2 border-white/20 shadow-xl">
+                        <div className="h-24 w-24 bg-primary rounded-3xl flex items-center justify-center text-3xl font-black mb-4 border-2 border-white/20 shadow-xl">
                             {student.firstName[0]}{student.lastName[0]}
                         </div>
                         <h2 className="text-2xl font-black">{student.firstName} {student.lastName}</h2>
@@ -247,7 +247,7 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
                             <div className="space-y-2">
                                 <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex justify-between">
                                     <span>Student/Portal ID (Locked)</span>
-                                    <ShieldCheck className="h-3 w-3 text-indigo-500" />
+                                    <ShieldCheck className="h-3 w-3 text-primary/70" />
                                 </Label>
                                 <Input value={student.admissionNumber} disabled className="h-12 bg-slate-100 rounded-xl text-slate-500 font-mono font-bold" />
                             </div>
@@ -320,7 +320,7 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
                          <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold text-slate-500 hover:bg-slate-100 h-14 rounded-2xl px-8 transition-all">
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={loading} className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-100 font-black h-14 rounded-2xl px-12 border-b-4 border-indigo-800 active:border-b-0 transition-all flex items-center">
+                        <Button type="submit" disabled={loading} className="bg-primary hover:bg-primary/90 text-white shadow-xl shadow-primary/20 font-black h-14 rounded-2xl px-12 border-b-4 border-primary/70 active:border-b-0 transition-all flex items-center">
                             {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
                             Update Profile
                         </Button>

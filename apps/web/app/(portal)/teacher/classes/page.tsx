@@ -62,19 +62,19 @@ export default async function TeacherClassesPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {assignments.map((assignment: any) => (
-                    <Card key={assignment.id} className="overflow-hidden border-slate-100 border hover:border-indigo-600 transition-all group shadow-sm hover:shadow-md bg-white rounded-xl">
+                    <Card key={assignment.id} className="overflow-hidden border-slate-100 border hover:border-primary transition-all group shadow-sm hover:shadow-md bg-white rounded-xl">
                         <div className="p-4 space-y-3">
                             <div className="flex items-start justify-between">
-                                <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                                <div className="p-2 bg-primary/10 text-primary rounded-lg">
                                     <BookOpen className="h-4 w-4" />
                                 </div>
-                                <span className="text-[10px] font-black uppercase text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">
+                                <span className="text-[10px] font-black uppercase text-primary bg-primary/10 px-2.5 py-1 rounded-md">
                                     {assignment.class.name}
                                 </span>
                             </div>
                             
                             <div>
-                                <h3 className="text-base font-black text-slate-900 group-hover:text-indigo-600 transition-colors uppercase leading-tight truncate">
+                                <h3 className="text-base font-black text-slate-900 group-hover:text-primary transition-colors uppercase leading-tight truncate">
                                     {assignment.subject.name}
                                 </h3>
                                 <p className="text-slate-400 font-bold text-[10px] uppercase mt-1 flex items-center gap-1.5 tracking-tighter">
@@ -83,7 +83,7 @@ export default async function TeacherClassesPage() {
                                 </p>
                             </div>
 
-                            <Button asChild className="w-full bg-slate-900 hover:bg-indigo-600 text-white rounded-lg h-9 font-bold transition-all mt-1 uppercase tracking-widest text-[9px]">
+                            <Button asChild className="w-full bg-slate-900 hover:bg-primary text-white rounded-lg h-9 font-bold transition-all mt-1 uppercase tracking-widest text-[9px]">
                                 <Link href={`/teacher/scores/${assignment.id}`}>
                                     Begin Entry <ArrowRight className="ml-2 h-3.5 w-3.5" />
                                 </Link>

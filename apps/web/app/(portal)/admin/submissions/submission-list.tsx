@@ -48,7 +48,7 @@ export function SubmissionList({ submissions }: { submissions: any[] }) {
             {submissions.map((sub: any) => (
                 <Card key={sub.id} className={cn(
                     "overflow-hidden transition-all group shadow-sm hover:shadow-md bg-white rounded-xl border",
-                    sub.isMock ? "border-indigo-100 hover:border-indigo-400" : "border-slate-100 hover:border-emerald-500"
+                    sub.isMock ? "border-primary/20 hover:border-indigo-400" : "border-slate-100 hover:border-emerald-500"
                 )}>
                     <div className="p-5 space-y-4">
                         <div className="flex items-start justify-between">
@@ -61,7 +61,7 @@ export function SubmissionList({ submissions }: { submissions: any[] }) {
                                 </span>
                                 <span className={cn(
                                     "text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded flex items-center gap-1",
-                                    sub.isMock ? "bg-indigo-50 text-indigo-600" : "bg-slate-100 text-slate-500"
+                                    sub.isMock ? "bg-primary/10 text-primary" : "bg-slate-100 text-slate-500"
                                 )}>
                                     {sub.isMock && <FlaskConical className="h-2.5 w-2.5" />} {sub.typeLabel}
                                 </span>
@@ -96,7 +96,7 @@ export function SubmissionList({ submissions }: { submissions: any[] }) {
                             className={cn(
                                 "w-full text-white rounded-lg h-9 font-bold transition-all uppercase tracking-widest text-[10px]",
                                 sub.isMock 
-                                    ? "bg-indigo-600 hover:bg-indigo-700" 
+                                    ? "bg-primary hover:bg-primary/90" 
                                     : "bg-slate-900 hover:bg-emerald-600"
                             )}
                         >

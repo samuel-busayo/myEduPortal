@@ -241,7 +241,7 @@ export default function MarketingPage() {
                            </div>
                         </div>
                      </div>
-                     <div className="absolute top-8 -left-4 lg:-left-8 w-full h-full border-2 border-dashed border-indigo-100 rounded-xl -z-10"></div>
+                     <div className="absolute top-8 -left-4 lg:-left-8 w-full h-full border-2 border-dashed border-primary/20 rounded-xl -z-10"></div>
                   </div>
                   <div className="order-2 lg:order-2 space-y-6">
                      <div className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border-emerald-200">Teacher View</div>
@@ -270,7 +270,7 @@ export default function MarketingPage() {
                               <div className="h-3 w-20 bg-slate-600 rounded"></div><div className="h-4 w-10 bg-emerald-500 rounded"></div>
                            </div>
                            <div className="flex justify-between items-center bg-slate-50 p-4 rounded-lg border border-slate-100 shadow-sm">
-                              <div className="h-3 w-20 bg-slate-600 rounded"></div><div className="h-4 w-10 bg-indigo-500 rounded"></div>
+                              <div className="h-3 w-20 bg-slate-600 rounded"></div><div className="h-4 w-10 bg-primary/100 rounded"></div>
                            </div>
                            <div className="mt-6 w-full h-12 bg-secondary rounded flex items-center justify-center gap-2 hover:bg-secondary/90 cursor-pointer shadow-md transition-colors"><Download className="h-5 w-5 text-slate-900" /><span className="font-semibold text-slate-900 text-sm">Download PDF</span></div>
                         </div>

@@ -67,7 +67,7 @@ export function LoginClientForm() {
                     </div>
                 </div>
             </div>
-            <Button type="submit" disabled={isLoading} className="w-full h-12 flex items-center justify-center text-base font-semibold bg-gradient-to-r from-primary to-secondary text-white shadow-md hover:shadow-lg transition-all">
+            <Button type="submit" disabled={isLoading} className="w-full h-12 flex items-center justify-center text-base font-semibold bg-primary hover:bg-primary/90 text-white shadow-md hover:shadow-lg transition-all">
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
             </Button>
         </form>

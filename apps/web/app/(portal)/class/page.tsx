@@ -101,12 +101,12 @@ export default async function ClassTeacherDashboardPage() {
                     <div className="p-4">
                         <div className="flex items-center justify-between space-y-0 pb-2">
                             <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Curriculum</p>
-                            <div className="p-1.5 bg-indigo-50 text-indigo-600 rounded-md">
+                            <div className="p-1.5 bg-primary/10 text-primary rounded-md">
                                 <FileText className="h-3.5 w-3.5" />
                             </div>
                         </div>
                         <div className="text-2xl font-black text-slate-900 tracking-tight">{totalSubjects}</div>
-                        <div className="flex items-center mt-2 text-[10px] font-bold text-indigo-500 uppercase tracking-tight">
+                        <div className="flex items-center mt-2 text-[10px] font-bold text-primary/70 uppercase tracking-tight">
                             Global Subjects
                         </div>
                     </div>

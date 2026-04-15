@@ -61,6 +61,7 @@ import { toast } from "sonner";
 import { generateTermlyReportPDF } from "@/lib/report-export-utils";
 import { updateMockGradingSystem, updateReportSettingToggle } from "@/app/actions/admin-academics";
 import { ManagementCommentsSection } from "./management-comments-section";
+import { ReportSheetInfoSection } from "./report-sheet-info-section";
 import { 
     Dialog, 
     DialogContent, 
@@ -91,6 +92,7 @@ interface ReportsDashboardClientProps {
     activeSession: any;
     gradingSystems: any[];
     reportSettings: any;
+    school: any;
 }
 
 // ─── Empty Rule Template ───────────────────────────────────────────────────────
@@ -312,17 +314,17 @@ function MockGradingCard({ mock, systems }: { mock: any; systems: any[] }) {
 
     return (
         <div className={`relative border-2 rounded-2xl overflow-hidden bg-white shadow-sm transition-all hover:shadow-md ${
-            mock.isActive ? "border-indigo-200 ring-1 ring-indigo-100" : "border-slate-100"
+            mock.isActive ? "border-primary/30 ring-1 ring-indigo-100" : "border-slate-100"
         }`}>
             {/* Header */}
-            <div className={`px-4 pt-4 pb-3 flex items-center gap-2.5 ${mock.isActive ? "bg-indigo-50/50" : "bg-slate-50/50"}`}>
-                <div className={`h-8 w-8 rounded-xl flex items-center justify-center shadow-sm ${mock.isActive ? "bg-indigo-100 text-indigo-600" : "bg-slate-100 text-slate-400"}`}>
+            <div className={`px-4 pt-4 pb-3 flex items-center gap-2.5 ${mock.isActive ? "bg-primary/10/50" : "bg-slate-50/50"}`}>
+                <div className={`h-8 w-8 rounded-xl flex items-center justify-center shadow-sm ${mock.isActive ? "bg-primary/20 text-primary" : "bg-slate-100 text-slate-400"}`}>
                     <FlaskConical className="h-4 w-4" />
                 </div>
                 <div className="flex-1 min-w-0">
                     <p className="text-xs font-black uppercase tracking-widest text-slate-900 leading-none truncate">{mock.name}</p>
                     {mock.isActive && (
-                        <span className="text-[8px] font-black uppercase tracking-widest text-indigo-500">● Active</span>
+                        <span className="text-[8px] font-black uppercase tracking-widest text-primary/70">● Active</span>
                     )}
                 </div>
             </div>
@@ -368,16 +370,16 @@ function MockGradingCard({ mock, systems }: { mock: any; systems: any[] }) {
         </div>
     );
 }
-
 // ─── Main Dashboard ────────────────────────────────────────────────────────────
 export function ReportsDashboardClient({ 
     classes, 
     activeSession, 
     gradingSystems: initialSystems,
-    reportSettings 
+    reportSettings,
+    school
 }: ReportsDashboardClientProps) {
     const [searchQuery, setSearchQuery] = useState("");
-    const [activeTab, setActiveTab] = useState("overview");
+    const [activeTab, setActiveTab] = useState("grading");
     const [isLoading, setIsLoading] = useState(false);
     const [submissions, setSubmissions] = useState<any[]>([]);
     const [selectedBatch, setSelectedBatch] = useState<any>(null);
@@ -537,21 +539,13 @@ export function ReportsDashboardClient({
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                        <Button variant="outline" className="shadow-sm border-2 font-bold hover:bg-slate-50">
-                            <Settings2 className="mr-2 h-4 w-4" /> Assessment Setup
-                        </Button>
-                        <Button className="shadow-lg shadow-primary/20 font-black transition-all hover:scale-[1.02] bg-primary hover:bg-primary/90">
-                            <UploadCloud className="mr-2 h-4 w-4" /> Export All Broadsheets
-                        </Button>
-                    </div>
                 </div>
 
                 {/* Tabs */}
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
                     <div className="bg-white/60 backdrop-blur-xl border rounded-2xl p-1.5 shadow-sm inline-flex">
                         <TabsList className="bg-transparent border-none p-0 h-auto gap-1 whitespace-nowrap overflow-x-auto">
-                            {["overview", "grading", "settings", "publishing", "management_comments"].map(tab => (
+                            {["grading", "settings", "report_info", "publishing", "management_comments"].map(tab => (
                                 <TabsTrigger
                                     key={tab}
                                     value={tab}
@@ -560,113 +554,13 @@ export function ReportsDashboardClient({
                                     {tab === "grading" ? "Grading Logic" : 
                                      tab === "publishing" ? "Publishing" : 
                                      tab === "settings" ? "System Rules" : 
+                                     tab === "report_info" ? "Report Sheet Info" :
                                      tab === "management_comments" ? "Management Comments" : 
-                                     "Overview"}
+                                     ""}
                                 </TabsTrigger>
                             ))}
                         </TabsList>
                     </div>
-
-                    {/* ═══ OVERVIEW TAB ═══ */}
-                    <TabsContent value="overview" className="space-y-6 outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
-                        <div className="grid lg:grid-cols-3 gap-6">
-                            <Card className="lg:col-span-2 shadow-sm border-slate-200 rounded-2xl overflow-hidden">
-                                <CardHeader className="flex flex-row items-center justify-between pb-6 border-b px-6 py-5">
-                                    <div>
-                                        <CardTitle className="text-lg font-black tracking-tight flex items-center gap-2">
-                                            <GraduationCap className="h-5 w-5 text-primary" />
-                                            CLASS SUBMISSION STATUS
-                                        </CardTitle>
-                                        <CardDescription className="font-semibold text-slate-400">Track finalizations for {activeTerm?.name || "this term"}.</CardDescription>
-                                    </div>
-                                    <div className="relative w-64">
-                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                                        <Input
-                                            placeholder="Search by class name..."
-                                            className="pl-10 bg-slate-50/50 border-none rounded-xl font-medium focus-visible:ring-primary/20"
-                                            value={searchQuery}
-                                            onChange={(e) => setSearchQuery(e.target.value)}
-                                        />
-                                    </div>
-                                </CardHeader>
-                                <CardContent className="p-0">
-                                    {filteredClasses.length === 0 ? (
-                                        <div className="p-20 text-center">
-                                            <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50 mb-4 border-2 border-dashed">
-                                                <AlertCircle className="h-8 w-8 text-slate-300" />
-                                            </div>
-                                            <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">No matching classes found</p>
-                                        </div>
-                                    ) : (
-                                        <div className="divide-y divide-slate-100">
-                                            {filteredClasses.map((cls: any) => (
-                                                <div key={cls.id} className="p-4 hover:bg-slate-50/80 transition-all flex items-center justify-between group cursor-pointer">
-                                                    <div className="flex items-center gap-5">
-                                                        <div className="h-12 w-12 rounded-2xl bg-white border-2 border-slate-100 flex items-center justify-center font-black text-slate-600 group-hover:border-primary/30 group-hover:text-primary transition-all shadow-sm">
-                                                            {cls.name.substring(0, 2).toUpperCase()}
-                                                        </div>
-                                                        <div>
-                                                            <h4 className="font-black text-slate-900 group-hover:text-primary transition-colors tracking-tight text-base">{cls.name}</h4>
-                                                            <div className="flex items-center gap-3 mt-1">
-                                                                <span className="text-xs font-bold text-slate-400 flex items-center gap-1.5 uppercase tracking-tighter">
-                                                                    <Award className="h-3 w-3" />
-                                                                    {cls._count.students} Students
-                                                                </span>
-                                                                <Separator orientation="vertical" className="h-3" />
-                                                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Awaiting Submission</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div className="flex items-center gap-4">
-                                                        <Badge variant="outline" className="bg-white border-2 border-amber-100 text-amber-700 font-black uppercase tracking-widest text-[10px] px-2 py-0.5 rounded-lg shadow-sm">
-                                                            Pending
-                                                        </Badge>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-                                </CardContent>
-                            </Card>
-
-                            <div className="space-y-6">
-                                <Card className="shadow-lg border-primary/20 bg-gradient-to-br from-primary/5 via-white to-primary/5 rounded-2xl overflow-hidden relative group">
-                                    <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:scale-125 transition-transform">
-                                        <Trophy className="h-24 w-24 text-primary" />
-                                    </div>
-                                    <CardHeader className="pb-4 border-b border-primary/10">
-                                        <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-primary">
-                                            <ArrowUpRight className="h-4 w-4" /> TERM STATISTICS
-                                        </CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="pt-6 space-y-6">
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="space-y-1">
-                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Finalized</p>
-                                                <p className="text-3xl font-black text-slate-900 tracking-tighter">0%</p>
-                                            </div>
-                                            <div className="space-y-1">
-                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Ready to Pub</p>
-                                                <p className="text-3xl font-black text-emerald-600 tracking-tighter">0</p>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between text-[10px] font-black uppercase text-slate-500 tracking-wider">
-                                                <span>Overall Completion</span>
-                                                <span>0 / {classes.length} Classes</span>
-                                            </div>
-                                            <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-                                                <div className="h-full bg-primary w-0 transition-all duration-1000 ease-out" />
-                                            </div>
-                                        </div>
-                                        <Button className="w-full font-black uppercase text-xs tracking-[0.15em] h-12 rounded-xl shadow-md hover:scale-[1.01] active:scale-95 transition-all" disabled>
-                                            <CheckCircle className="mr-2 h-4 w-4" /> Publish All Ready
-                                        </Button>
-                                    </CardContent>
-                                </Card>
-                            </div>
-                        </div>
-                    </TabsContent>
 
                     {/* ═══ GRADING LOGIC TAB ═══ */}
                     <TabsContent value="grading" className="space-y-6 outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -836,8 +730,8 @@ export function ReportsDashboardClient({
                             return (
                                 <div className="mt-8 pt-8 border-t border-slate-100">
                                     <div className="flex items-center gap-3 mb-5">
-                                        <div className="p-2 bg-indigo-500/10 rounded-xl">
-                                            <FlaskConical className="h-5 w-5 text-indigo-600" />
+                                        <div className="p-2 bg-primary/100/10 rounded-xl">
+                                            <FlaskConical className="h-5 w-5 text-primary" />
                                         </div>
                                         <div>
                                             <h3 className="text-lg font-black tracking-tight text-slate-900">Mock Exam Grading</h3>
@@ -914,13 +808,22 @@ export function ReportsDashboardClient({
                         </Card>
                     </TabsContent>
 
+                    {/* ═══ REPORT SHEET INFO TAB ═══ */}
+                    <TabsContent value="report_info" className="outline-none animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-5xl">
+                        <div className="mb-6">
+                            <h2 className="text-xl font-bold text-slate-900">Report Sheet Info</h2>
+                            <p className="text-slate-500">Configure formatting and institutional text metadata structurally overlaid into active broadsheets securely during extraction bindings.</p>
+                        </div>
+                        <ReportSheetInfoSection settings={settings} school={school} />
+                    </TabsContent>
+
                     {/* ═══ PUBLISHING TAB ═══ */}
                     <TabsContent value="publishing" className="space-y-6 outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <div className="flex items-center justify-between mb-2">
                             <div>
                                 <h2 className="text-2xl font-black tracking-tighter flex items-center gap-3 text-slate-900">
-                                    <div className="p-2 bg-indigo-500/10 rounded-xl">
-                                        <UploadCloud className="h-6 w-6 text-indigo-600" />
+                                    <div className="p-2 bg-primary/100/10 rounded-xl">
+                                        <UploadCloud className="h-6 w-6 text-primary" />
                                     </div>
                                     Report Publishing Queue
                                 </h2>
@@ -950,7 +853,7 @@ export function ReportsDashboardClient({
                                             <TableRow key={sub.id} className="hover:bg-slate-50/50 transition-colors border-b last:border-none">
                                                 <TableCell className="px-6 py-6">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black">
+                                                        <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black">
                                                             {sub.class.name.substring(0, 2).toUpperCase()}
                                                         </div>
                                                         <div>
@@ -962,7 +865,7 @@ export function ReportsDashboardClient({
                                                 <TableCell className="text-center">
                                                     <Badge className={`rounded-lg px-3 py-1 font-black text-[10px] uppercase tracking-widest ${
                                                         sub.status === "PUBLISHED" ? "bg-emerald-100 text-emerald-700" :
-                                                        sub.status === "APPROVED" ? "bg-indigo-100 text-indigo-700" :
+                                                        sub.status === "APPROVED" ? "bg-primary/20 text-indigo-700" :
                                                         sub.status === "SUBMITTED" ? "bg-amber-100 text-amber-700" :
                                                         "bg-slate-100 text-slate-400"
                                                     }`}>

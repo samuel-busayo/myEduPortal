@@ -48,7 +48,7 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20 max-w-6xl mx-auto">
             {/* Header / Back Navigation */}
             <div className="flex items-center gap-4">
-                <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 border-slate-200 text-slate-500 hover:text-indigo-600 shadow-sm rounded-xl" asChild>
+                <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 border-slate-200 text-slate-500 hover:text-primary shadow-sm rounded-xl" asChild>
                     <Link href="/admin/students">
                         <ArrowLeft className="h-5 w-5" />
                     </Link>

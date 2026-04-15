@@ -39,9 +39,14 @@ export function ManagementCommentsSection() {
     
     // Form Inputs
     const [newCatName, setNewCatName] = useState("");
+    const [newCommenterName, setNewCommenterName] = useState("");
     const [newTempContent, setNewTempContent] = useState("");
     const [selectedCatIdForTemp, setSelectedCatIdForTemp] = useState("");
     
+    // Delete Confirmation State
+    const [deleteAction, setDeleteAction] = useState<{ type: 'CATEGORY' | 'TEMPLATE' | 'SIGNATURE', id: string } | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+
     const [isUploading, setIsUploading] = useState<string | null>(null); // categoryId
 
     const fetchCategories = async () => {
@@ -61,10 +66,12 @@ export function ManagementCommentsSection() {
 
     const handleCreateCategory = async () => {
         if (!newCatName.trim()) return toast.error("Category name is required");
-        const res = await createCommentCategory(newCatName.trim());
+        if (!newCommenterName.trim()) return toast.error("Commenter name is required");
+        const res = await createCommentCategory(newCatName.trim(), newCommenterName.trim());
         if (res.success) {
             toast.success("Category created");
             setNewCatName("");
+            setNewCommenterName("");
             setIsAddCatOpen(false);
             fetchCategories();
         } else {
@@ -81,13 +88,34 @@ export function ManagementCommentsSection() {
         }
     };
 
-    const handleDeleteCategory = async (id: string) => {
-        if (!confirm("Delete this category?")) return;
-        const res = await deleteCommentCategory(id);
-        if (res.success) {
-            setCategories(prev => prev.filter(c => c.id !== id));
-        } else {
-            toast.error(res.error);
+    const executeDelete = async () => {
+        if (!deleteAction) return;
+        setIsDeleting(true);
+        try {
+            if (deleteAction.type === 'CATEGORY') {
+                const res = await deleteCommentCategory(deleteAction.id);
+                if (res.success) {
+                    setCategories(prev => prev.filter(c => c.id !== deleteAction.id));
+                    toast.success("Category deleted");
+                } else toast.error(res.error);
+            } else if (deleteAction.type === 'TEMPLATE') {
+                const res = await deleteCommentTemplate(deleteAction.id);
+                if (res.success) {
+                    fetchCategories();
+                    toast.success("Template deleted");
+                } else toast.error(res.error);
+            } else if (deleteAction.type === 'SIGNATURE') {
+                const res = await removeSignature(deleteAction.id);
+                if (res.success) {
+                    fetchCategories();
+                    toast.success("Signature removed");
+                } else toast.error(res.error);
+            }
+        } catch (e: any) {
+            toast.error("Failed to delete item");
+        } finally {
+            setIsDeleting(false);
+            setDeleteAction(null);
         }
     };
 
@@ -119,16 +147,6 @@ export function ManagementCommentsSection() {
         }
     };
 
-    const handleDeleteTemplate = async (templateId: string) => {
-        if (!confirm("Delete this template?")) return;
-        const res = await deleteCommentTemplate(templateId);
-        if (res.success) {
-            fetchCategories();
-        } else {
-            toast.error(res.error);
-        }
-    };
-
     const handleFileUpload = async (categoryId: string, e: React.ChangeEvent<HTMLInputElement>) => {
         if (!e.target.files?.[0]) return;
         const file = e.target.files[0];
@@ -147,14 +165,7 @@ export function ManagementCommentsSection() {
         setIsUploading(null);
     };
 
-    const handleRemoveSignature = async (categoryId: string) => {
-        if (!confirm("Remove signature?")) return;
-        const res = await removeSignature(categoryId);
-        if (res.success) fetchCategories();
-        else toast.error(res.error);
-    };
-
-    const wordsRemaining = Math.max(0, 20 - newTempContent.trim().split(/\s+/).filter(w => w.length > 0).length);
+    const wordsRemaining = Math.max(0, 20 - newTempContent.trim().split(/\s+/).filter((w: string) => w.length > 0).length);
 
     return (
         <div className="space-y-6 pt-10 border-t border-slate-100">
@@ -191,18 +202,23 @@ export function ManagementCommentsSection() {
                         <Card key={cat.id} className={`border-2 rounded-3xl overflow-hidden shadow-sm transition-all ${cat.isActive ? "border-pink-200 bg-pink-50/10" : "border-slate-100 bg-white"}`}>
                             <CardHeader className="p-5 border-b bg-slate-50/50 flex flex-row items-center justify-between pb-4">
                                 <div>
-                                    <div className="flex items-center gap-3 mb-1">
-                                        <CardTitle className="text-lg font-black tracking-tight">{cat.name}</CardTitle>
-                                        <Badge className={`uppercase text-[9px] tracking-widest rounded-md px-2 ${cat.isActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500"}`}>
-                                            {cat.isActive ? "Active on Sheet" : "Inactive"}
-                                        </Badge>
+                                    <div className="flex flex-col gap-1 mb-1">
+                                        <div className="flex items-center gap-3">
+                                            <CardTitle className="text-lg font-black tracking-tight">{cat.name}</CardTitle>
+                                            <Badge className={`uppercase text-[9px] tracking-widest rounded-md px-2 ${cat.isActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500"}`}>
+                                                {cat.isActive ? "Active on Sheet" : "Inactive"}
+                                            </Badge>
+                                        </div>
+                                        {cat.commenterName && (
+                                            <span className="text-xs font-bold text-slate-500 tracking-tight">Signatory: {cat.commenterName}</span>
+                                        )}
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <Button variant={cat.isActive ? "default" : "outline"} size="sm" onClick={() => handleToggleCategory(cat.id, cat.isActive)} className={`h-8 font-black uppercase tracking-widest text-[10px] ${cat.isActive ? "bg-slate-900" : ""}`}>
                                         {cat.isActive ? "Turn Off" : "Enable"}
                                     </Button>
-                                    <Button variant="ghost" size="icon" onClick={() => handleDeleteCategory(cat.id)} className="h-8 w-8 text-red-500 hover:bg-red-50">
+                                    <Button variant="ghost" size="icon" onClick={() => setDeleteAction({ type: 'CATEGORY', id: cat.id })} className="h-8 w-8 text-red-500 hover:bg-red-50 hover:text-red-600">
                                         <Trash2 className="h-4 w-4" />
                                     </Button>
                                 </div>
@@ -217,7 +233,7 @@ export function ManagementCommentsSection() {
                                                 <div className="h-10 w-20 bg-white border border-slate-200 rounded-lg flex items-center justify-center p-1 bg-cover bg-center" style={{ backgroundImage: `url(${cat.signatureUrl})` }} />
                                                 <span className="text-xs font-bold text-slate-600">Attached (PNG)</span>
                                             </div>
-                                            <Button variant="ghost" size="sm" onClick={() => handleRemoveSignature(cat.id)} className="text-red-500 h-7 text-[10px] uppercase font-black">Remove</Button>
+                                            <Button variant="ghost" size="sm" onClick={() => setDeleteAction({ type: 'SIGNATURE', id: cat.id })} className="text-red-500 h-7 text-[10px] uppercase font-black hover:bg-red-50 hover:text-red-600">Remove</Button>
                                         </div>
                                     ) : (
                                         <div className="relative">
@@ -269,7 +285,7 @@ export function ManagementCommentsSection() {
                                                     <p className={`flex-1 text-sm font-medium ${temp.isActive ? "text-slate-900" : "text-slate-500"}`}>
                                                         "{temp.content}"
                                                     </p>
-                                                    <Button variant="ghost" size="icon" onClick={() => handleDeleteTemplate(temp.id)} className="h-6 w-6 text-slate-400 hover:text-red-500">
+                                                    <Button variant="ghost" size="icon" onClick={() => setDeleteAction({ type: 'TEMPLATE', id: temp.id })} className="h-6 w-6 text-slate-400 hover:text-red-500 hover:bg-red-50">
                                                         <Trash2 className="h-3 w-3" />
                                                     </Button>
                                                 </div>
@@ -291,13 +307,25 @@ export function ManagementCommentsSection() {
                         <DialogDescription>Create a new block like "Principal's Comment".</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 pt-4">
-                        <Input 
-                            placeholder="Category Name" 
-                            value={newCatName} 
-                            onChange={(e) => setNewCatName(e.target.value)}
-                            onKeyDown={e => e.key === 'Enter' && handleCreateCategory()}
-                        />
-                        <Button className="w-full" onClick={handleCreateCategory}>Create Category</Button>
+                        <div>
+                            <Input 
+                                placeholder="Category Name (e.g. Principal's Comment)" 
+                                value={newCatName} 
+                                onChange={(e) => setNewCatName(e.target.value)}
+                            />
+                        </div>
+                        <div>
+                            <Input 
+                                placeholder="Name of Commenter (e.g. Mrs. Jane Doe)" 
+                                value={newCommenterName} 
+                                onChange={(e) => setNewCommenterName(e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && handleCreateCategory()}
+                            />
+                            <p className="text-[10px] text-slate-500 mt-1.5 ml-1 font-semibold leading-tight">
+                                Note: This exact name will be printed on the Student's Report Sheet.
+                            </p>
+                        </div>
+                        <Button className="w-full mt-2" onClick={handleCreateCategory}>Create Category</Button>
                     </div>
                 </DialogContent>
             </Dialog>
@@ -324,6 +352,35 @@ export function ManagementCommentsSection() {
                 </DialogContent>
             </Dialog>
 
+            <Dialog open={!!deleteAction} onOpenChange={(open) => !open && !isDeleting && setDeleteAction(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle className="text-red-600">Are you sure?</DialogTitle>
+                        <DialogDescription className="pt-2">
+                            {deleteAction?.type === 'CATEGORY' && "This will permanently delete this category block and ALL its linked templates. This action cannot be undone."}
+                            {deleteAction?.type === 'TEMPLATE' && "This will permanently delete this specific comment template. This action cannot be undone."}
+                            {deleteAction?.type === 'SIGNATURE' && "This will remove the attached digital signature from this category. This action cannot be undone."}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex items-center gap-3 justify-end pt-4">
+                        <Button 
+                            variant="outline" 
+                            onClick={() => setDeleteAction(null)} 
+                            disabled={isDeleting}
+                        >
+                            Cancel
+                        </Button>
+                        <Button 
+                            variant="destructive" 
+                            onClick={executeDelete} 
+                            disabled={isDeleting}
+                        >
+                            {isDeleting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Trash2 className="h-4 w-4 mr-2" />}
+                            Delete
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

@@ -546,13 +546,20 @@ export async function updateSchoolName(formData: FormData) {
         const { schoolId } = await authenticateAdmin();
 
         const name = formData.get("schoolName") as string;
+        const themePrimary = formData.get("themePrimary") as string || null;
+        const themeSecondary = formData.get("themeSecondary") as string || null;
+
         if (!name || name.trim().length < 3) {
             return { error: "School name must be at least 3 characters." };
         }
 
         await db.school.update({
             where: { id: schoolId },
-            data: { name: name.trim() }
+            data: { 
+                name: name.trim(),
+                themePrimary,
+                themeSecondary
+            }
         });
 
         revalidatePath("/admin/settings");

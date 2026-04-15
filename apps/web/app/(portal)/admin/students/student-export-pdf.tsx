@@ -142,9 +142,9 @@ export function StudentExportPdf({ students, schoolName }: StudentExportProps) {
             className="h-11 rounded-xl border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition-all px-6 group"
         >
             {isGenerating ? (
-                <> <Loader2 className="mr-2 h-4 w-4 animate-spin text-indigo-500" /> Preparing Download... </>
+                <> <Loader2 className="mr-2 h-4 w-4 animate-spin text-primary/70" /> Preparing Download... </>
             ) : (
-                <> <FileDown className="mr-2 h-4 w-4 text-indigo-500 group-hover:scale-110 transition-transform" /> Full Export (Landscape) </>
+                <> <FileDown className="mr-2 h-4 w-4 text-primary/70 group-hover:scale-110 transition-transform" /> Full Export (Landscape) </>
             )}
         </Button>
     );

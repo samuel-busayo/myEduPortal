@@ -126,6 +126,8 @@ exports.Prisma.SchoolScalarFieldEnum = {
   name: 'name',
   subdomain: 'subdomain',
   logoUrl: 'logoUrl',
+  themePrimary: 'themePrimary',
+  themeSecondary: 'themeSecondary',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -288,7 +290,13 @@ exports.Prisma.ReportSettingsScalarFieldEnum = {
   showRanking: 'showRanking',
   autoPublish: 'autoPublish',
   principalComments: 'principalComments',
-  gradingSystemId: 'gradingSystemId'
+  gradingSystemId: 'gradingSystemId',
+  reportSchoolName: 'reportSchoolName',
+  address: 'address',
+  telephone: 'telephone',
+  email: 'email',
+  slogan: 'slogan',
+  nextTermDate: 'nextTermDate'
 };
 
 exports.Prisma.TermlyReportSubmissionScalarFieldEnum = {
@@ -355,6 +363,7 @@ exports.Prisma.CommentCategoryScalarFieldEnum = {
   id: 'id',
   schoolId: 'schoolId',
   name: 'name',
+  commenterName: 'commenterName',
   isActive: 'isActive',
   signatureUrl: 'signatureUrl',
   createdAt: 'createdAt',

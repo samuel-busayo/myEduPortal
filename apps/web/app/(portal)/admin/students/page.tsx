@@ -87,7 +87,7 @@ export default async function StudentsDirectoryPage({
                 <div className="flex items-center gap-3">
                     <StudentExportPdf students={students} schoolName={school?.name || "School Portal"} />
                     <BulkUploadButton />
-                    <Button asChild className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-100 font-bold rounded-xl h-11 px-6 active:scale-95 transition-all">
+                    <Button asChild className="bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 font-bold rounded-xl h-11 px-6 active:scale-95 transition-all">
                         <Link href="/admin/students/new"><Plus className="mr-2 h-4 w-4" /> Enroll Student</Link>
                     </Button>
                 </div>
@@ -106,7 +106,7 @@ export default async function StudentsDirectoryPage({
             <Card className="shadow-xl border-slate-100 overflow-hidden rounded-2xl bg-white">
                 <CardHeader className="border-b bg-white px-8 py-6">
                     <div className="flex items-center gap-3">
-                        <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+                        <div className="p-2.5 bg-primary/10 text-primary rounded-xl">
                             <Users className="h-5 w-5" />
                         </div>
                         <CardTitle className="text-xl font-black text-slate-900">
@@ -136,12 +136,12 @@ export default async function StudentsDirectoryPage({
                                     <TableRow key={student.id} className="hover:bg-slate-50 transition-colors border-b border-slate-50 group">
                                         <TableCell className="px-8 py-5">
                                             <div className="flex items-center gap-4">
-                                                <div className="h-10 w-10 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center font-black text-xs border border-indigo-100 uppercase">
+                                                <div className="h-10 w-10 bg-primary/10 text-primary rounded-full flex items-center justify-center font-black text-xs border border-primary/20 uppercase">
                                                     {student.firstName[0]}
                                                 </div>
                                                 <div className="flex flex-col">
                                                     <span className="text-sm font-black text-slate-900">{student.firstName} {student.lastName}</span>
-                                                    <span className="text-[10px] font-mono font-bold text-indigo-500 tracking-wider uppercase">Student/Portal ID: {student.admissionNumber}</span>
+                                                    <span className="text-[10px] font-mono font-bold text-primary/70 tracking-wider uppercase">Student/Portal ID: {student.admissionNumber}</span>
                                                 </div>
                                             </div>
                                         </TableCell>

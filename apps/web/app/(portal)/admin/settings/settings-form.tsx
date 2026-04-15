@@ -8,10 +8,61 @@ import { Label } from "@/components/ui/label";
 import { updateSchoolName, uploadSchoolLogo } from "@/app/actions/admin";
 import { CheckCircle2, Loader2, AlertCircle, UploadCloud, Trash2, Building2 } from "lucide-react";
 
-export function SettingsForm({ school }: { school: { name: string; subdomain: string; logoUrl?: string | null } }) {
+import { Palette } from "lucide-react";
+
+const PRIMARY_COLORS = [
+    { name: "Navy Blue", value: "#141f52" },
+    { name: "Slate", value: "#0f172a" },
+    { name: "Ocean", value: "#0369a1" },
+    { name: "Indigo", value: "#3730a3" },
+    { name: "Violet", value: "#5b21b6" },
+    { name: "Crimson", value: "#881337" },
+    { name: "Emerald", value: "#064e3b" },
+    { name: "Forest", value: "#14532d" },
+    { name: "Teal", value: "#0f766e" },
+    { name: "Cyan", value: "#0e7490" },
+    { name: "Blue", value: "#1d4ed8" },
+    { name: "Fuchsia", value: "#86198f" },
+    { name: "Rose", value: "#9f1239" },
+    { name: "Ruby", value: "#7f1d1d" },
+    { name: "Brown", value: "#78350f" },
+    { name: "Bronze", value: "#713f12" },
+    { name: "Olive", value: "#3f6212" },
+    { name: "Pine", value: "#1e3a8a" },
+    { name: "Charcoal", value: "#1f2937" },
+    { name: "Midnight", value: "#020617" }
+];
+
+const SECONDARY_COLORS = [
+    { name: "Orange", value: "#FF6D1F" },
+    { name: "Amber", value: "#f59e0b" },
+    { name: "Yellow", value: "#eab308" },
+    { name: "Emerald", value: "#10b981" },
+    { name: "Blue", value: "#3b82f6" },
+    { name: "Violet", value: "#8b5cf6" },
+    { name: "Pink", value: "#ec4899" },
+    { name: "Rose", value: "#f43f5e" },
+    { name: "Crimson", value: "#dc2626" },
+    { name: "Rust", value: "#b45309" },
+    { name: "Deep Red", value: "#991b1b" },
+    { name: "Dark Purple", value: "#4c1d95" },
+    { name: "Mahogany", value: "#701a75" },
+    { name: "Forest", value: "#065f46" },
+    { name: "Midnight Blue", value: "#1e3a8a" },
+    { name: "Dark Bronze", value: "#854d0e" },
+    { name: "Plum", value: "#7e22ce" },
+    { name: "Slate", value: "#0f172a" },
+    { name: "Navy Blue", value: "#141f52" },
+    { name: "Dark", value: "#09090b" }
+];
+
+export function SettingsForm({ school }: { school: { name: string; subdomain: string; logoUrl?: string | null; themePrimary?: string | null; themeSecondary?: string | null } }) {
     const [isPending, startTransition] = useTransition();
     const [success, setSuccess] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    const [themePrimary, setThemePrimary] = useState(school.themePrimary || "#141f52");
+    const [themeSecondary, setThemeSecondary] = useState(school.themeSecondary || "#FF6D1F");
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -119,6 +170,56 @@ export function SettingsForm({ school }: { school: { name: string; subdomain: st
                         </div>
                     </div>
                     <p className="text-[11px] text-slate-500 font-medium mt-1">Subdomains cannot be changed once registered.</p>
+                </div>
+            </div>
+            
+            <div className="pt-6 border-t border-slate-100">
+                <div className="flex items-center gap-2 mb-4">
+                    <Palette className="h-5 w-5 text-slate-400" />
+                    <h3 className="text-sm font-bold text-slate-700 uppercase tracking-widest">Theme Settings</h3>
+                </div>
+                {/* Hidden input bridges to transmit selected states natively via NextJS formData parameter loads */}
+                <input type="hidden" name="themePrimary" value={themePrimary} />
+                <input type="hidden" name="themeSecondary" value={themeSecondary} />
+
+                <div className="grid sm:grid-cols-2 gap-6 bg-slate-50 border border-slate-100 rounded-2xl p-6">
+                    <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                            <Label className="font-semibold text-slate-700">Primary Color</Label>
+                            <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Main Structure</span>
+                        </div>
+                        <div className="flex flex-wrap gap-3">
+                            {PRIMARY_COLORS.map(c => (
+                                <button
+                                    key={c.value}
+                                    type="button"
+                                    onClick={() => setThemePrimary(c.value)}
+                                    title={c.name}
+                                    className={`h-8 w-8 rounded-full border shadow-sm transition-all focus:outline-none ${themePrimary === c.value ? 'ring-2 ring-offset-2 ring-primary scale-110 border-transparent shadow-md' : 'border-black/10 hover:scale-105'}`}
+                                    style={{ backgroundColor: c.value }}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                            <Label className="font-semibold text-slate-700">Secondary Color</Label>
+                            <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Highlights</span>
+                        </div>
+                        <div className="flex flex-wrap gap-3">
+                            {SECONDARY_COLORS.map(c => (
+                                <button
+                                    key={c.value}
+                                    type="button"
+                                    onClick={() => setThemeSecondary(c.value)}
+                                    title={c.name}
+                                    className={`h-8 w-8 rounded-full border shadow-sm transition-all focus:outline-none ${themeSecondary === c.value ? 'ring-2 ring-offset-2 ring-secondary scale-110 border-transparent shadow-md' : 'border-black/10 hover:scale-105'}`}
+                                    style={{ backgroundColor: c.value }}
+                                />
+                            ))}
+                        </div>
+                    </div>
                 </div>
             </div>
             
