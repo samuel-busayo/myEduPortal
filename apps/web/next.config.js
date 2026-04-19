@@ -2,6 +2,9 @@
 const nextConfig = {
   serverExternalPackages: ["@prisma/client"],
   transpilePackages: ["jspdf", "fflate"],
+  serverActions: {
+    bodySizeLimit: '5mb',
+  },
   images: {
     dangerouslyAllowSVG: true,
     remotePatterns: [

@@ -57,8 +57,14 @@ export default async function ScoreEntryPage({
         orderBy: { name: "asc" }
     });
 
-    // 4. Fetch Students for this Class/Arm
-    const students = await (prisma as any).studentProfile.findMany({
+    // 4. Fetch exclusions for this subject to filter out exempted students
+    const exclusions = await (prisma as any).studentSubjectExclusion.findMany({
+        where: { subjectId: assignment.subjectId }
+    });
+    const excludedStudentIds = new Set(exclusions.map((e: any) => e.studentId));
+
+    // 5. Fetch Students for this Class/Arm
+    const allStudents = await (prisma as any).studentProfile.findMany({
         where: {
             classId: assignment.classId,
             classArmId: assignment.classArmId || undefined,
@@ -83,7 +89,10 @@ export default async function ScoreEntryPage({
         orderBy: { lastName: 'asc' }
     });
 
-    // 5. Fetch term submission status
+    // 6. Filter out excluded students
+    const students = allStudents.filter((s: any) => !excludedStudentIds.has(s.id));
+
+    // 7. Fetch term submission status
     const submission = await (prisma as any).scoreSubmission.findUnique({
         where: {
             subjectId_classId_classArmId_termId_sessionId_schoolId: {
@@ -97,7 +106,7 @@ export default async function ScoreEntryPage({
         }
     });
 
-    // 6. Fetch mock submission statuses
+    // 8. Fetch mock submission statuses
     const mockSubmissions = activeMocks.length > 0
         ? await (prisma as any).mockSubmission.findMany({
             where: {

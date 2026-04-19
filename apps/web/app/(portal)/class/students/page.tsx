@@ -12,10 +12,10 @@ import {
     Mail,
     UserCircle2,
     ArrowLeft,
-    Search,
     CheckCircle2,
     AlertCircle,
     BookOpen,
+    Pencil,
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -166,16 +166,11 @@ export default async function ClassManagementPage() {
                                     <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Student</th>
                                     <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400 text-center">Gender</th>
                                     <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Parent Contact</th>
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400 text-center">Score Progress</th>
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400 text-center">Status</th>
+                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400 text-right text-slate-400">Edit</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
                                 {students.map((student: any, i: number) => {
-                                    const completedCount = student.scores.length;
-                                    const isComplete = totalSubjects > 0 && completedCount >= totalSubjects;
-                                    const progressPct = totalSubjects > 0 ? Math.round((completedCount / totalSubjects) * 100) : 0;
-
                                     return (
                                         <tr key={student.id} className="hover:bg-slate-50/70 transition-colors group">
                                             {/* S/N */}
@@ -188,7 +183,14 @@ export default async function ClassManagementPage() {
                                                 <div className="flex items-center gap-3">
                                                     {student.passportPhoto ? (
                                                         <div className="relative h-9 w-9 rounded-xl overflow-hidden shrink-0 border border-slate-100">
-                                                            <Image src={student.passportPhoto} alt={student.firstName} fill className="object-cover" sizes="36px" />
+                                                            <Image
+                                                                src={student.passportPhoto}
+                                                                alt={student.firstName}
+                                                                fill
+                                                                className="object-cover"
+                                                                sizes="36px"
+                                                                unoptimized={student.passportPhoto.startsWith("data:")}
+                                                            />
                                                         </div>
                                                     ) : (
                                                         <div className="h-9 w-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-sm shrink-0">
@@ -235,35 +237,19 @@ export default async function ClassManagementPage() {
                                                 </div>
                                             </td>
 
-                                            {/* Score Progress */}
-                                            <td className="px-6 py-4">
-                                                <div className="flex flex-col items-center gap-1.5">
-                                                    <span className={`text-sm font-black ${isComplete ? "text-emerald-600" : "text-amber-500"}`}>
-                                                        {completedCount}/{totalSubjects}
-                                                    </span>
-                                                    <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                                        <div
-                                                            className={`h-full rounded-full transition-all duration-700 ${isComplete ? "bg-emerald-400" : "bg-amber-400"}`}
-                                                            style={{ width: `${progressPct}%` }}
-                                                        />
-                                                    </div>
-                                                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider">{progressPct}%</span>
-                                                </div>
-                                            </td>
-
-                                            {/* Status */}
-                                            <td className="px-6 py-4">
-                                                <div className="flex justify-center">
-                                                    {isComplete ? (
-                                                        <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-emerald-50 text-emerald-600 rounded-xl font-black text-[9px] uppercase tracking-widest">
-                                                            <CheckCircle2 className="h-3.5 w-3.5" /> Ready
-                                                        </div>
-                                                    ) : (
-                                                        <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-amber-50 text-amber-600 rounded-xl font-black text-[9px] uppercase tracking-widest">
-                                                            <AlertCircle className="h-3.5 w-3.5" /> Pending
-                                                        </div>
-                                                    )}
-                                                </div>
+                                            {/* Edit */}
+                                            <td className="px-6 py-4 text-right">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    asChild
+                                                    className="h-9 w-9 p-0 rounded-xl text-slate-400 hover:text-primary hover:bg-primary/10 transition-all"
+                                                    title="Edit student record"
+                                                >
+                                                    <Link href={`/class/students/${student.id}/edit`}>
+                                                        <Pencil className="h-4 w-4" />
+                                                    </Link>
+                                                </Button>
                                             </td>
                                         </tr>
                                     );

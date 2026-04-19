@@ -76,7 +76,7 @@ export default async function TeacherScoresSelectionPage() {
                 <p className="text-slate-400 font-medium italic text-xs">Record continuous assessments and exam marks for your assigned subjects.</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="space-y-4">
                 {assignments.map((assignment: any) => {
                     const submission = submissions.find((s: any) => 
                         s.subjectId === assignment.subjectId && 
@@ -86,57 +86,67 @@ export default async function TeacherScoresSelectionPage() {
                     const status = submission?.status || "DRAFT";
 
                     return (
-                        <Card key={assignment.id} className="overflow-hidden border-slate-100 border hover:border-primary transition-all group shadow-sm hover:shadow-md bg-white rounded-xl">
-                            <div className="p-5 space-y-3">
-                                <div className="flex items-start justify-between">
-                                    <div className="p-2 bg-primary/10 text-primary rounded-lg group-hover:bg-primary group-hover:text-white transition-all">
-                                        <BookOpen className="h-4 w-4" />
+                        <Card key={assignment.id} className="overflow-hidden border-slate-100 border hover:border-primary transition-all group shadow-sm hover:shadow-md bg-white rounded-2xl">
+                            <div className="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div className="flex items-center gap-4">
+                                    <div className="h-12 w-12 bg-primary/10 text-primary rounded-xl flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-all">
+                                        <BookOpen className="h-6 w-6" />
                                     </div>
-                                    <div className="flex flex-col items-end gap-1.5">
-                                        <span className="text-[9px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
-                                            {assignment.class.name}
-                                        </span>
-                                        {status === "PENDING" && (
-                                            <span className="flex items-center gap-1 text-[8px] font-black uppercase text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md animate-pulse">
-                                                <Loader2 className="h-2.5 w-2.5 animate-spin" /> Pending Review
+                                    <div>
+                                        <div className="flex items-center gap-2 mb-0.5 mt-1">
+                                            <h3 className="text-base font-black text-slate-900 group-hover:text-primary transition-colors uppercase leading-tight">
+                                                {assignment.subject.name}
+                                            </h3>
+                                            <span className="text-[9px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                                                {assignment.class.name}
                                             </span>
-                                        )}
-                                        {status === "APPROVED" && (
-                                            <span className="flex items-center gap-1 text-[8px] font-black uppercase text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
-                                                <CheckCircle2 className="h-2.5 w-2.5" /> Approved
-                                            </span>
-                                        )}
-                                        {status === "DRAFT" && (
-                                            <span className="text-[8px] font-black uppercase text-slate-400 bg-slate-50 px-2 py-0.5 rounded-md">
-                                                Draft
-                                            </span>
-                                        )}
+                                        </div>
+                                        <div className="flex items-center gap-2.5">
+                                            <p className="text-slate-400 font-bold text-[10px] uppercase flex items-center gap-1 tracking-tight">
+                                                <Users className="h-3 w-3" /> 
+                                                Arm: <span className="text-slate-900 font-black">{assignment.classArm?.name || "Global"}</span>
+                                            </p>
+                                            <div className="h-1 w-1 rounded-full bg-slate-200" />
+                                            <div className="flex items-center gap-2">
+                                                {status === "PENDING" && (
+                                                    <span className="flex items-center gap-1 text-[9px] font-black uppercase text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md animate-pulse border border-amber-100">
+                                                        <Loader2 className="h-2.5 w-2.5 animate-spin" /> Pending
+                                                    </span>
+                                                )}
+                                                {status === "APPROVED" && (
+                                                    <span className="flex items-center gap-1 text-[9px] font-black uppercase text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
+                                                        <CheckCircle2 className="h-2.5 w-2.5" /> Approved
+                                                    </span>
+                                                )}
+                                                {status === "DRAFT" && (
+                                                    <span className="text-[9px] font-black uppercase text-slate-400 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100">
+                                                        Draft
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-                                
-                                <div>
-                                    <h3 className="text-lg font-black text-slate-900 group-hover:text-primary transition-colors uppercase leading-tight truncate">
-                                        {assignment.subject.name}
-                                    </h3>
-                                    <p className="text-slate-400 font-medium text-[11px] mt-0.5 flex items-center gap-1.5">
-                                        <Users className="h-3 w-3" /> 
-                                        Arm: <span className="text-slate-900 font-bold uppercase">{assignment.classArm?.name || "Global"}</span>
-                                    </p>
                                 </div>
 
-                                <Button asChild className="w-full bg-slate-900 hover:bg-primary text-white rounded-lg h-9 font-bold transition-all mt-1 uppercase tracking-widest text-[9px]">
-                                    <Link href={`/teacher/scores/${assignment.id}`}>
-                                        Manage Results <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-                                    </Link>
-                                </Button>
+                                <div className="flex items-center gap-3">
+                                    <Button asChild className="bg-slate-900 hover:bg-primary text-white rounded-xl h-10 px-6 font-bold transition-all uppercase tracking-widest text-[10px] shadow-sm shadow-slate-200">
+                                        <Link href={`/teacher/scores/${assignment.id}`}>
+                                            Manage Results <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                        </Link>
+                                    </Button>
+                                </div>
                             </div>
                         </Card>
                     );
                 })}
 
                 {assignments.length === 0 && (
-                    <div className="col-span-full bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl p-10 text-center">
-                        <p className="text-slate-400 font-bold italic text-sm">No assignments found for result entry.</p>
+                    <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-16 text-center">
+                        <div className="h-16 w-16 bg-slate-100 text-slate-300 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <BookOpen className="h-8 w-8" />
+                        </div>
+                        <p className="text-slate-400 font-bold italic text-lg">No assignments found for result entry.</p>
+                        <p className="text-slate-400 text-sm mt-1">Check back later or contact the administrator.</p>
                     </div>
                 )}
             </div>

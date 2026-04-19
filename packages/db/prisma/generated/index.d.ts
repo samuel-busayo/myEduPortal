@@ -74,6 +74,12 @@ export type Subject = $Result.DefaultSelection<Prisma.$SubjectPayload>
  */
 export type Score = $Result.DefaultSelection<Prisma.$ScorePayload>
 /**
+ * Model StudentSubjectExclusion
+ * Opt-out table: if a record exists here, the student does NOT take this subject.
+ * By default (no record) a student is enrolled in all subjects in their class/arm.
+ */
+export type StudentSubjectExclusion = $Result.DefaultSelection<Prisma.$StudentSubjectExclusionPayload>
+/**
  * Model ScoreSubmission
  * 
  */
@@ -412,6 +418,16 @@ export class PrismaClient<
     * ```
     */
   get score(): Prisma.ScoreDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.studentSubjectExclusion`: Exposes CRUD operations for the **StudentSubjectExclusion** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StudentSubjectExclusions
+    * const studentSubjectExclusions = await prisma.studentSubjectExclusion.findMany()
+    * ```
+    */
+  get studentSubjectExclusion(): Prisma.StudentSubjectExclusionDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.scoreSubmission`: Exposes CRUD operations for the **ScoreSubmission** model.
@@ -975,6 +991,7 @@ export namespace Prisma {
     ClassArm: 'ClassArm',
     Subject: 'Subject',
     Score: 'Score',
+    StudentSubjectExclusion: 'StudentSubjectExclusion',
     ScoreSubmission: 'ScoreSubmission',
     GradingSystem: 'GradingSystem',
     GradeRule: 'GradeRule',
@@ -1004,7 +1021,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "school" | "user" | "teacherProfile" | "teacherSubject" | "classTeacher" | "studentProfile" | "academicSession" | "academicTerm" | "class" | "classArm" | "subject" | "score" | "scoreSubmission" | "gradingSystem" | "gradeRule" | "reportSettings" | "termlyReportSubmission" | "studentReportStatus" | "mockExam" | "mockScore" | "mockSubmission" | "commentCategory" | "commentTemplate"
+      modelProps: "school" | "user" | "teacherProfile" | "teacherSubject" | "classTeacher" | "studentProfile" | "academicSession" | "academicTerm" | "class" | "classArm" | "subject" | "score" | "studentSubjectExclusion" | "scoreSubmission" | "gradingSystem" | "gradeRule" | "reportSettings" | "termlyReportSubmission" | "studentReportStatus" | "mockExam" | "mockScore" | "mockSubmission" | "commentCategory" | "commentTemplate"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1893,6 +1910,80 @@ export namespace Prisma {
           count: {
             args: Prisma.ScoreCountArgs<ExtArgs>
             result: $Utils.Optional<ScoreCountAggregateOutputType> | number
+          }
+        }
+      }
+      StudentSubjectExclusion: {
+        payload: Prisma.$StudentSubjectExclusionPayload<ExtArgs>
+        fields: Prisma.StudentSubjectExclusionFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StudentSubjectExclusionFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentSubjectExclusionPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StudentSubjectExclusionFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentSubjectExclusionPayload>
+          }
+          findFirst: {
+            args: Prisma.StudentSubjectExclusionFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentSubjectExclusionPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StudentSubjectExclusionFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentSubjectExclusionPayload>
+          }
+          findMany: {
+            args: Prisma.StudentSubjectExclusionFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentSubjectExclusionPayload>[]
+          }
+          create: {
+            args: Prisma.StudentSubjectExclusionCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentSubjectExclusionPayload>
+          }
+          createMany: {
+            args: Prisma.StudentSubjectExclusionCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StudentSubjectExclusionCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentSubjectExclusionPayload>[]
+          }
+          delete: {
+            args: Prisma.StudentSubjectExclusionDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentSubjectExclusionPayload>
+          }
+          update: {
+            args: Prisma.StudentSubjectExclusionUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentSubjectExclusionPayload>
+          }
+          deleteMany: {
+            args: Prisma.StudentSubjectExclusionDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StudentSubjectExclusionUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StudentSubjectExclusionUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentSubjectExclusionPayload>[]
+          }
+          upsert: {
+            args: Prisma.StudentSubjectExclusionUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentSubjectExclusionPayload>
+          }
+          aggregate: {
+            args: Prisma.StudentSubjectExclusionAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStudentSubjectExclusion>
+          }
+          groupBy: {
+            args: Prisma.StudentSubjectExclusionGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StudentSubjectExclusionGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StudentSubjectExclusionCountArgs<ExtArgs>
+            result: $Utils.Optional<StudentSubjectExclusionCountAggregateOutputType> | number
           }
         }
       }
@@ -2818,6 +2909,7 @@ export namespace Prisma {
     classArm?: ClassArmOmit
     subject?: SubjectOmit
     score?: ScoreOmit
+    studentSubjectExclusion?: StudentSubjectExclusionOmit
     scoreSubmission?: ScoreSubmissionOmit
     gradingSystem?: GradingSystemOmit
     gradeRule?: GradeRuleOmit
@@ -3091,12 +3183,14 @@ export namespace Prisma {
     scores: number
     mockScores: number
     reportStatuses: number
+    subjectExclusions: number
   }
 
   export type StudentProfileCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     scores?: boolean | StudentProfileCountOutputTypeCountScoresArgs
     mockScores?: boolean | StudentProfileCountOutputTypeCountMockScoresArgs
     reportStatuses?: boolean | StudentProfileCountOutputTypeCountReportStatusesArgs
+    subjectExclusions?: boolean | StudentProfileCountOutputTypeCountSubjectExclusionsArgs
   }
 
   // Custom InputTypes
@@ -3129,6 +3223,13 @@ export namespace Prisma {
    */
   export type StudentProfileCountOutputTypeCountReportStatusesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: StudentReportStatusWhereInput
+  }
+
+  /**
+   * StudentProfileCountOutputType without action
+   */
+  export type StudentProfileCountOutputTypeCountSubjectExclusionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StudentSubjectExclusionWhereInput
   }
 
 
@@ -3482,6 +3583,7 @@ export namespace Prisma {
     teacherAssignments: number
     scoreSubmissions: number
     mockSubmissions: number
+    studentExclusions: number
   }
 
   export type SubjectCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3490,6 +3592,7 @@ export namespace Prisma {
     teacherAssignments?: boolean | SubjectCountOutputTypeCountTeacherAssignmentsArgs
     scoreSubmissions?: boolean | SubjectCountOutputTypeCountScoreSubmissionsArgs
     mockSubmissions?: boolean | SubjectCountOutputTypeCountMockSubmissionsArgs
+    studentExclusions?: boolean | SubjectCountOutputTypeCountStudentExclusionsArgs
   }
 
   // Custom InputTypes
@@ -3536,6 +3639,13 @@ export namespace Prisma {
    */
   export type SubjectCountOutputTypeCountMockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: MockSubmissionWhereInput
+  }
+
+  /**
+   * SubjectCountOutputType without action
+   */
+  export type SubjectCountOutputTypeCountStudentExclusionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StudentSubjectExclusionWhereInput
   }
 
 
@@ -9954,6 +10064,7 @@ export namespace Prisma {
     user?: boolean | UserDefaultArgs<ExtArgs>
     school?: boolean | SchoolDefaultArgs<ExtArgs>
     reportStatuses?: boolean | StudentProfile$reportStatusesArgs<ExtArgs>
+    subjectExclusions?: boolean | StudentProfile$subjectExclusionsArgs<ExtArgs>
     _count?: boolean | StudentProfileCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["studentProfile"]>
 
@@ -10046,6 +10157,7 @@ export namespace Prisma {
     user?: boolean | UserDefaultArgs<ExtArgs>
     school?: boolean | SchoolDefaultArgs<ExtArgs>
     reportStatuses?: boolean | StudentProfile$reportStatusesArgs<ExtArgs>
+    subjectExclusions?: boolean | StudentProfile$subjectExclusionsArgs<ExtArgs>
     _count?: boolean | StudentProfileCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type StudentProfileIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -10071,6 +10183,7 @@ export namespace Prisma {
       user: Prisma.$UserPayload<ExtArgs>
       school: Prisma.$SchoolPayload<ExtArgs>
       reportStatuses: Prisma.$StudentReportStatusPayload<ExtArgs>[]
+      subjectExclusions: Prisma.$StudentSubjectExclusionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -10495,6 +10608,7 @@ export namespace Prisma {
     user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     school<T extends SchoolDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SchoolDefaultArgs<ExtArgs>>): Prisma__SchoolClient<$Result.GetResult<Prisma.$SchoolPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     reportStatuses<T extends StudentProfile$reportStatusesArgs<ExtArgs> = {}>(args?: Subset<T, StudentProfile$reportStatusesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportStatusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    subjectExclusions<T extends StudentProfile$subjectExclusionsArgs<ExtArgs> = {}>(args?: Subset<T, StudentProfile$subjectExclusionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -11029,6 +11143,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: StudentReportStatusScalarFieldEnum | StudentReportStatusScalarFieldEnum[]
+  }
+
+  /**
+   * StudentProfile.subjectExclusions
+   */
+  export type StudentProfile$subjectExclusionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionInclude<ExtArgs> | null
+    where?: StudentSubjectExclusionWhereInput
+    orderBy?: StudentSubjectExclusionOrderByWithRelationInput | StudentSubjectExclusionOrderByWithRelationInput[]
+    cursor?: StudentSubjectExclusionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StudentSubjectExclusionScalarFieldEnum | StudentSubjectExclusionScalarFieldEnum[]
   }
 
   /**
@@ -16305,6 +16443,7 @@ export namespace Prisma {
     mockSubmissions?: boolean | Subject$mockSubmissionsArgs<ExtArgs>
     class?: boolean | ClassDefaultArgs<ExtArgs>
     classArm?: boolean | Subject$classArmArgs<ExtArgs>
+    studentExclusions?: boolean | Subject$studentExclusionsArgs<ExtArgs>
     _count?: boolean | SubjectCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["subject"]>
 
@@ -16345,6 +16484,7 @@ export namespace Prisma {
     mockSubmissions?: boolean | Subject$mockSubmissionsArgs<ExtArgs>
     class?: boolean | ClassDefaultArgs<ExtArgs>
     classArm?: boolean | Subject$classArmArgs<ExtArgs>
+    studentExclusions?: boolean | Subject$studentExclusionsArgs<ExtArgs>
     _count?: boolean | SubjectCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type SubjectIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -16366,6 +16506,7 @@ export namespace Prisma {
       mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
       class: Prisma.$ClassPayload<ExtArgs>
       classArm: Prisma.$ClassArmPayload<ExtArgs> | null
+      studentExclusions: Prisma.$StudentSubjectExclusionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -16774,6 +16915,7 @@ export namespace Prisma {
     mockSubmissions<T extends Subject$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, Subject$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     class<T extends ClassDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ClassDefaultArgs<ExtArgs>>): Prisma__ClassClient<$Result.GetResult<Prisma.$ClassPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     classArm<T extends Subject$classArmArgs<ExtArgs> = {}>(args?: Subset<T, Subject$classArmArgs<ExtArgs>>): Prisma__ClassArmClient<$Result.GetResult<Prisma.$ClassArmPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    studentExclusions<T extends Subject$studentExclusionsArgs<ExtArgs> = {}>(args?: Subset<T, Subject$studentExclusionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -17340,6 +17482,30 @@ export namespace Prisma {
      */
     include?: ClassArmInclude<ExtArgs> | null
     where?: ClassArmWhereInput
+  }
+
+  /**
+   * Subject.studentExclusions
+   */
+  export type Subject$studentExclusionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionInclude<ExtArgs> | null
+    where?: StudentSubjectExclusionWhereInput
+    orderBy?: StudentSubjectExclusionOrderByWithRelationInput | StudentSubjectExclusionOrderByWithRelationInput[]
+    cursor?: StudentSubjectExclusionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StudentSubjectExclusionScalarFieldEnum | StudentSubjectExclusionScalarFieldEnum[]
   }
 
   /**
@@ -18547,6 +18713,1059 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: ScoreInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StudentSubjectExclusion
+   */
+
+  export type AggregateStudentSubjectExclusion = {
+    _count: StudentSubjectExclusionCountAggregateOutputType | null
+    _min: StudentSubjectExclusionMinAggregateOutputType | null
+    _max: StudentSubjectExclusionMaxAggregateOutputType | null
+  }
+
+  export type StudentSubjectExclusionMinAggregateOutputType = {
+    id: string | null
+    studentId: string | null
+    subjectId: string | null
+    createdAt: Date | null
+  }
+
+  export type StudentSubjectExclusionMaxAggregateOutputType = {
+    id: string | null
+    studentId: string | null
+    subjectId: string | null
+    createdAt: Date | null
+  }
+
+  export type StudentSubjectExclusionCountAggregateOutputType = {
+    id: number
+    studentId: number
+    subjectId: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type StudentSubjectExclusionMinAggregateInputType = {
+    id?: true
+    studentId?: true
+    subjectId?: true
+    createdAt?: true
+  }
+
+  export type StudentSubjectExclusionMaxAggregateInputType = {
+    id?: true
+    studentId?: true
+    subjectId?: true
+    createdAt?: true
+  }
+
+  export type StudentSubjectExclusionCountAggregateInputType = {
+    id?: true
+    studentId?: true
+    subjectId?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type StudentSubjectExclusionAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StudentSubjectExclusion to aggregate.
+     */
+    where?: StudentSubjectExclusionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StudentSubjectExclusions to fetch.
+     */
+    orderBy?: StudentSubjectExclusionOrderByWithRelationInput | StudentSubjectExclusionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StudentSubjectExclusionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StudentSubjectExclusions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StudentSubjectExclusions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StudentSubjectExclusions
+    **/
+    _count?: true | StudentSubjectExclusionCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StudentSubjectExclusionMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StudentSubjectExclusionMaxAggregateInputType
+  }
+
+  export type GetStudentSubjectExclusionAggregateType<T extends StudentSubjectExclusionAggregateArgs> = {
+        [P in keyof T & keyof AggregateStudentSubjectExclusion]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStudentSubjectExclusion[P]>
+      : GetScalarType<T[P], AggregateStudentSubjectExclusion[P]>
+  }
+
+
+
+
+  export type StudentSubjectExclusionGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StudentSubjectExclusionWhereInput
+    orderBy?: StudentSubjectExclusionOrderByWithAggregationInput | StudentSubjectExclusionOrderByWithAggregationInput[]
+    by: StudentSubjectExclusionScalarFieldEnum[] | StudentSubjectExclusionScalarFieldEnum
+    having?: StudentSubjectExclusionScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StudentSubjectExclusionCountAggregateInputType | true
+    _min?: StudentSubjectExclusionMinAggregateInputType
+    _max?: StudentSubjectExclusionMaxAggregateInputType
+  }
+
+  export type StudentSubjectExclusionGroupByOutputType = {
+    id: string
+    studentId: string
+    subjectId: string
+    createdAt: Date
+    _count: StudentSubjectExclusionCountAggregateOutputType | null
+    _min: StudentSubjectExclusionMinAggregateOutputType | null
+    _max: StudentSubjectExclusionMaxAggregateOutputType | null
+  }
+
+  type GetStudentSubjectExclusionGroupByPayload<T extends StudentSubjectExclusionGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StudentSubjectExclusionGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StudentSubjectExclusionGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StudentSubjectExclusionGroupByOutputType[P]>
+            : GetScalarType<T[P], StudentSubjectExclusionGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StudentSubjectExclusionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    studentId?: boolean
+    subjectId?: boolean
+    createdAt?: boolean
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["studentSubjectExclusion"]>
+
+  export type StudentSubjectExclusionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    studentId?: boolean
+    subjectId?: boolean
+    createdAt?: boolean
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["studentSubjectExclusion"]>
+
+  export type StudentSubjectExclusionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    studentId?: boolean
+    subjectId?: boolean
+    createdAt?: boolean
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["studentSubjectExclusion"]>
+
+  export type StudentSubjectExclusionSelectScalar = {
+    id?: boolean
+    studentId?: boolean
+    subjectId?: boolean
+    createdAt?: boolean
+  }
+
+  export type StudentSubjectExclusionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "studentId" | "subjectId" | "createdAt", ExtArgs["result"]["studentSubjectExclusion"]>
+  export type StudentSubjectExclusionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+  }
+  export type StudentSubjectExclusionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+  }
+  export type StudentSubjectExclusionIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    subject?: boolean | SubjectDefaultArgs<ExtArgs>
+  }
+
+  export type $StudentSubjectExclusionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StudentSubjectExclusion"
+    objects: {
+      student: Prisma.$StudentProfilePayload<ExtArgs>
+      subject: Prisma.$SubjectPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      studentId: string
+      subjectId: string
+      createdAt: Date
+    }, ExtArgs["result"]["studentSubjectExclusion"]>
+    composites: {}
+  }
+
+  type StudentSubjectExclusionGetPayload<S extends boolean | null | undefined | StudentSubjectExclusionDefaultArgs> = $Result.GetResult<Prisma.$StudentSubjectExclusionPayload, S>
+
+  type StudentSubjectExclusionCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StudentSubjectExclusionFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StudentSubjectExclusionCountAggregateInputType | true
+    }
+
+  export interface StudentSubjectExclusionDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StudentSubjectExclusion'], meta: { name: 'StudentSubjectExclusion' } }
+    /**
+     * Find zero or one StudentSubjectExclusion that matches the filter.
+     * @param {StudentSubjectExclusionFindUniqueArgs} args - Arguments to find a StudentSubjectExclusion
+     * @example
+     * // Get one StudentSubjectExclusion
+     * const studentSubjectExclusion = await prisma.studentSubjectExclusion.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StudentSubjectExclusionFindUniqueArgs>(args: SelectSubset<T, StudentSubjectExclusionFindUniqueArgs<ExtArgs>>): Prisma__StudentSubjectExclusionClient<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StudentSubjectExclusion that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StudentSubjectExclusionFindUniqueOrThrowArgs} args - Arguments to find a StudentSubjectExclusion
+     * @example
+     * // Get one StudentSubjectExclusion
+     * const studentSubjectExclusion = await prisma.studentSubjectExclusion.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StudentSubjectExclusionFindUniqueOrThrowArgs>(args: SelectSubset<T, StudentSubjectExclusionFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StudentSubjectExclusionClient<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StudentSubjectExclusion that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentSubjectExclusionFindFirstArgs} args - Arguments to find a StudentSubjectExclusion
+     * @example
+     * // Get one StudentSubjectExclusion
+     * const studentSubjectExclusion = await prisma.studentSubjectExclusion.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StudentSubjectExclusionFindFirstArgs>(args?: SelectSubset<T, StudentSubjectExclusionFindFirstArgs<ExtArgs>>): Prisma__StudentSubjectExclusionClient<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StudentSubjectExclusion that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentSubjectExclusionFindFirstOrThrowArgs} args - Arguments to find a StudentSubjectExclusion
+     * @example
+     * // Get one StudentSubjectExclusion
+     * const studentSubjectExclusion = await prisma.studentSubjectExclusion.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StudentSubjectExclusionFindFirstOrThrowArgs>(args?: SelectSubset<T, StudentSubjectExclusionFindFirstOrThrowArgs<ExtArgs>>): Prisma__StudentSubjectExclusionClient<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StudentSubjectExclusions that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentSubjectExclusionFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StudentSubjectExclusions
+     * const studentSubjectExclusions = await prisma.studentSubjectExclusion.findMany()
+     * 
+     * // Get first 10 StudentSubjectExclusions
+     * const studentSubjectExclusions = await prisma.studentSubjectExclusion.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const studentSubjectExclusionWithIdOnly = await prisma.studentSubjectExclusion.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends StudentSubjectExclusionFindManyArgs>(args?: SelectSubset<T, StudentSubjectExclusionFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StudentSubjectExclusion.
+     * @param {StudentSubjectExclusionCreateArgs} args - Arguments to create a StudentSubjectExclusion.
+     * @example
+     * // Create one StudentSubjectExclusion
+     * const StudentSubjectExclusion = await prisma.studentSubjectExclusion.create({
+     *   data: {
+     *     // ... data to create a StudentSubjectExclusion
+     *   }
+     * })
+     * 
+     */
+    create<T extends StudentSubjectExclusionCreateArgs>(args: SelectSubset<T, StudentSubjectExclusionCreateArgs<ExtArgs>>): Prisma__StudentSubjectExclusionClient<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StudentSubjectExclusions.
+     * @param {StudentSubjectExclusionCreateManyArgs} args - Arguments to create many StudentSubjectExclusions.
+     * @example
+     * // Create many StudentSubjectExclusions
+     * const studentSubjectExclusion = await prisma.studentSubjectExclusion.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StudentSubjectExclusionCreateManyArgs>(args?: SelectSubset<T, StudentSubjectExclusionCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StudentSubjectExclusions and returns the data saved in the database.
+     * @param {StudentSubjectExclusionCreateManyAndReturnArgs} args - Arguments to create many StudentSubjectExclusions.
+     * @example
+     * // Create many StudentSubjectExclusions
+     * const studentSubjectExclusion = await prisma.studentSubjectExclusion.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StudentSubjectExclusions and only return the `id`
+     * const studentSubjectExclusionWithIdOnly = await prisma.studentSubjectExclusion.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StudentSubjectExclusionCreateManyAndReturnArgs>(args?: SelectSubset<T, StudentSubjectExclusionCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StudentSubjectExclusion.
+     * @param {StudentSubjectExclusionDeleteArgs} args - Arguments to delete one StudentSubjectExclusion.
+     * @example
+     * // Delete one StudentSubjectExclusion
+     * const StudentSubjectExclusion = await prisma.studentSubjectExclusion.delete({
+     *   where: {
+     *     // ... filter to delete one StudentSubjectExclusion
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StudentSubjectExclusionDeleteArgs>(args: SelectSubset<T, StudentSubjectExclusionDeleteArgs<ExtArgs>>): Prisma__StudentSubjectExclusionClient<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StudentSubjectExclusion.
+     * @param {StudentSubjectExclusionUpdateArgs} args - Arguments to update one StudentSubjectExclusion.
+     * @example
+     * // Update one StudentSubjectExclusion
+     * const studentSubjectExclusion = await prisma.studentSubjectExclusion.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StudentSubjectExclusionUpdateArgs>(args: SelectSubset<T, StudentSubjectExclusionUpdateArgs<ExtArgs>>): Prisma__StudentSubjectExclusionClient<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StudentSubjectExclusions.
+     * @param {StudentSubjectExclusionDeleteManyArgs} args - Arguments to filter StudentSubjectExclusions to delete.
+     * @example
+     * // Delete a few StudentSubjectExclusions
+     * const { count } = await prisma.studentSubjectExclusion.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StudentSubjectExclusionDeleteManyArgs>(args?: SelectSubset<T, StudentSubjectExclusionDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StudentSubjectExclusions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentSubjectExclusionUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StudentSubjectExclusions
+     * const studentSubjectExclusion = await prisma.studentSubjectExclusion.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StudentSubjectExclusionUpdateManyArgs>(args: SelectSubset<T, StudentSubjectExclusionUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StudentSubjectExclusions and returns the data updated in the database.
+     * @param {StudentSubjectExclusionUpdateManyAndReturnArgs} args - Arguments to update many StudentSubjectExclusions.
+     * @example
+     * // Update many StudentSubjectExclusions
+     * const studentSubjectExclusion = await prisma.studentSubjectExclusion.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StudentSubjectExclusions and only return the `id`
+     * const studentSubjectExclusionWithIdOnly = await prisma.studentSubjectExclusion.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StudentSubjectExclusionUpdateManyAndReturnArgs>(args: SelectSubset<T, StudentSubjectExclusionUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StudentSubjectExclusion.
+     * @param {StudentSubjectExclusionUpsertArgs} args - Arguments to update or create a StudentSubjectExclusion.
+     * @example
+     * // Update or create a StudentSubjectExclusion
+     * const studentSubjectExclusion = await prisma.studentSubjectExclusion.upsert({
+     *   create: {
+     *     // ... data to create a StudentSubjectExclusion
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StudentSubjectExclusion we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StudentSubjectExclusionUpsertArgs>(args: SelectSubset<T, StudentSubjectExclusionUpsertArgs<ExtArgs>>): Prisma__StudentSubjectExclusionClient<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StudentSubjectExclusions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentSubjectExclusionCountArgs} args - Arguments to filter StudentSubjectExclusions to count.
+     * @example
+     * // Count the number of StudentSubjectExclusions
+     * const count = await prisma.studentSubjectExclusion.count({
+     *   where: {
+     *     // ... the filter for the StudentSubjectExclusions we want to count
+     *   }
+     * })
+    **/
+    count<T extends StudentSubjectExclusionCountArgs>(
+      args?: Subset<T, StudentSubjectExclusionCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StudentSubjectExclusionCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StudentSubjectExclusion.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentSubjectExclusionAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StudentSubjectExclusionAggregateArgs>(args: Subset<T, StudentSubjectExclusionAggregateArgs>): Prisma.PrismaPromise<GetStudentSubjectExclusionAggregateType<T>>
+
+    /**
+     * Group by StudentSubjectExclusion.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentSubjectExclusionGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StudentSubjectExclusionGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StudentSubjectExclusionGroupByArgs['orderBy'] }
+        : { orderBy?: StudentSubjectExclusionGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StudentSubjectExclusionGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStudentSubjectExclusionGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StudentSubjectExclusion model
+   */
+  readonly fields: StudentSubjectExclusionFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StudentSubjectExclusion.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StudentSubjectExclusionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    student<T extends StudentProfileDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StudentProfileDefaultArgs<ExtArgs>>): Prisma__StudentProfileClient<$Result.GetResult<Prisma.$StudentProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    subject<T extends SubjectDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SubjectDefaultArgs<ExtArgs>>): Prisma__SubjectClient<$Result.GetResult<Prisma.$SubjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StudentSubjectExclusion model
+   */
+  interface StudentSubjectExclusionFieldRefs {
+    readonly id: FieldRef<"StudentSubjectExclusion", 'String'>
+    readonly studentId: FieldRef<"StudentSubjectExclusion", 'String'>
+    readonly subjectId: FieldRef<"StudentSubjectExclusion", 'String'>
+    readonly createdAt: FieldRef<"StudentSubjectExclusion", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StudentSubjectExclusion findUnique
+   */
+  export type StudentSubjectExclusionFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionInclude<ExtArgs> | null
+    /**
+     * Filter, which StudentSubjectExclusion to fetch.
+     */
+    where: StudentSubjectExclusionWhereUniqueInput
+  }
+
+  /**
+   * StudentSubjectExclusion findUniqueOrThrow
+   */
+  export type StudentSubjectExclusionFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionInclude<ExtArgs> | null
+    /**
+     * Filter, which StudentSubjectExclusion to fetch.
+     */
+    where: StudentSubjectExclusionWhereUniqueInput
+  }
+
+  /**
+   * StudentSubjectExclusion findFirst
+   */
+  export type StudentSubjectExclusionFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionInclude<ExtArgs> | null
+    /**
+     * Filter, which StudentSubjectExclusion to fetch.
+     */
+    where?: StudentSubjectExclusionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StudentSubjectExclusions to fetch.
+     */
+    orderBy?: StudentSubjectExclusionOrderByWithRelationInput | StudentSubjectExclusionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StudentSubjectExclusions.
+     */
+    cursor?: StudentSubjectExclusionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StudentSubjectExclusions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StudentSubjectExclusions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StudentSubjectExclusions.
+     */
+    distinct?: StudentSubjectExclusionScalarFieldEnum | StudentSubjectExclusionScalarFieldEnum[]
+  }
+
+  /**
+   * StudentSubjectExclusion findFirstOrThrow
+   */
+  export type StudentSubjectExclusionFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionInclude<ExtArgs> | null
+    /**
+     * Filter, which StudentSubjectExclusion to fetch.
+     */
+    where?: StudentSubjectExclusionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StudentSubjectExclusions to fetch.
+     */
+    orderBy?: StudentSubjectExclusionOrderByWithRelationInput | StudentSubjectExclusionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StudentSubjectExclusions.
+     */
+    cursor?: StudentSubjectExclusionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StudentSubjectExclusions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StudentSubjectExclusions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StudentSubjectExclusions.
+     */
+    distinct?: StudentSubjectExclusionScalarFieldEnum | StudentSubjectExclusionScalarFieldEnum[]
+  }
+
+  /**
+   * StudentSubjectExclusion findMany
+   */
+  export type StudentSubjectExclusionFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionInclude<ExtArgs> | null
+    /**
+     * Filter, which StudentSubjectExclusions to fetch.
+     */
+    where?: StudentSubjectExclusionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StudentSubjectExclusions to fetch.
+     */
+    orderBy?: StudentSubjectExclusionOrderByWithRelationInput | StudentSubjectExclusionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StudentSubjectExclusions.
+     */
+    cursor?: StudentSubjectExclusionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StudentSubjectExclusions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StudentSubjectExclusions.
+     */
+    skip?: number
+    distinct?: StudentSubjectExclusionScalarFieldEnum | StudentSubjectExclusionScalarFieldEnum[]
+  }
+
+  /**
+   * StudentSubjectExclusion create
+   */
+  export type StudentSubjectExclusionCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionInclude<ExtArgs> | null
+    /**
+     * The data needed to create a StudentSubjectExclusion.
+     */
+    data: XOR<StudentSubjectExclusionCreateInput, StudentSubjectExclusionUncheckedCreateInput>
+  }
+
+  /**
+   * StudentSubjectExclusion createMany
+   */
+  export type StudentSubjectExclusionCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StudentSubjectExclusions.
+     */
+    data: StudentSubjectExclusionCreateManyInput | StudentSubjectExclusionCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StudentSubjectExclusion createManyAndReturn
+   */
+  export type StudentSubjectExclusionCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * The data used to create many StudentSubjectExclusions.
+     */
+    data: StudentSubjectExclusionCreateManyInput | StudentSubjectExclusionCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StudentSubjectExclusion update
+   */
+  export type StudentSubjectExclusionUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionInclude<ExtArgs> | null
+    /**
+     * The data needed to update a StudentSubjectExclusion.
+     */
+    data: XOR<StudentSubjectExclusionUpdateInput, StudentSubjectExclusionUncheckedUpdateInput>
+    /**
+     * Choose, which StudentSubjectExclusion to update.
+     */
+    where: StudentSubjectExclusionWhereUniqueInput
+  }
+
+  /**
+   * StudentSubjectExclusion updateMany
+   */
+  export type StudentSubjectExclusionUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StudentSubjectExclusions.
+     */
+    data: XOR<StudentSubjectExclusionUpdateManyMutationInput, StudentSubjectExclusionUncheckedUpdateManyInput>
+    /**
+     * Filter which StudentSubjectExclusions to update
+     */
+    where?: StudentSubjectExclusionWhereInput
+    /**
+     * Limit how many StudentSubjectExclusions to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StudentSubjectExclusion updateManyAndReturn
+   */
+  export type StudentSubjectExclusionUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * The data used to update StudentSubjectExclusions.
+     */
+    data: XOR<StudentSubjectExclusionUpdateManyMutationInput, StudentSubjectExclusionUncheckedUpdateManyInput>
+    /**
+     * Filter which StudentSubjectExclusions to update
+     */
+    where?: StudentSubjectExclusionWhereInput
+    /**
+     * Limit how many StudentSubjectExclusions to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StudentSubjectExclusion upsert
+   */
+  export type StudentSubjectExclusionUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionInclude<ExtArgs> | null
+    /**
+     * The filter to search for the StudentSubjectExclusion to update in case it exists.
+     */
+    where: StudentSubjectExclusionWhereUniqueInput
+    /**
+     * In case the StudentSubjectExclusion found by the `where` argument doesn't exist, create a new StudentSubjectExclusion with this data.
+     */
+    create: XOR<StudentSubjectExclusionCreateInput, StudentSubjectExclusionUncheckedCreateInput>
+    /**
+     * In case the StudentSubjectExclusion was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StudentSubjectExclusionUpdateInput, StudentSubjectExclusionUncheckedUpdateInput>
+  }
+
+  /**
+   * StudentSubjectExclusion delete
+   */
+  export type StudentSubjectExclusionDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionInclude<ExtArgs> | null
+    /**
+     * Filter which StudentSubjectExclusion to delete.
+     */
+    where: StudentSubjectExclusionWhereUniqueInput
+  }
+
+  /**
+   * StudentSubjectExclusion deleteMany
+   */
+  export type StudentSubjectExclusionDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StudentSubjectExclusions to delete
+     */
+    where?: StudentSubjectExclusionWhereInput
+    /**
+     * Limit how many StudentSubjectExclusions to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StudentSubjectExclusion without action
+   */
+  export type StudentSubjectExclusionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentSubjectExclusion
+     */
+    select?: StudentSubjectExclusionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentSubjectExclusion
+     */
+    omit?: StudentSubjectExclusionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentSubjectExclusionInclude<ExtArgs> | null
   }
 
 
@@ -31421,6 +32640,16 @@ export namespace Prisma {
   export type ScoreScalarFieldEnum = (typeof ScoreScalarFieldEnum)[keyof typeof ScoreScalarFieldEnum]
 
 
+  export const StudentSubjectExclusionScalarFieldEnum: {
+    id: 'id',
+    studentId: 'studentId',
+    subjectId: 'subjectId',
+    createdAt: 'createdAt'
+  };
+
+  export type StudentSubjectExclusionScalarFieldEnum = (typeof StudentSubjectExclusionScalarFieldEnum)[keyof typeof StudentSubjectExclusionScalarFieldEnum]
+
+
   export const ScoreSubmissionScalarFieldEnum: {
     id: 'id',
     subjectId: 'subjectId',
@@ -32128,6 +33357,7 @@ export namespace Prisma {
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
     school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
     reportStatuses?: StudentReportStatusListRelationFilter
+    subjectExclusions?: StudentSubjectExclusionListRelationFilter
   }
 
   export type StudentProfileOrderByWithRelationInput = {
@@ -32159,6 +33389,7 @@ export namespace Prisma {
     user?: UserOrderByWithRelationInput
     school?: SchoolOrderByWithRelationInput
     reportStatuses?: StudentReportStatusOrderByRelationAggregateInput
+    subjectExclusions?: StudentSubjectExclusionOrderByRelationAggregateInput
   }
 
   export type StudentProfileWhereUniqueInput = Prisma.AtLeast<{
@@ -32194,6 +33425,7 @@ export namespace Prisma {
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
     school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
     reportStatuses?: StudentReportStatusListRelationFilter
+    subjectExclusions?: StudentSubjectExclusionListRelationFilter
   }, "id" | "userId" | "admissionNumber_classId">
 
   export type StudentProfileOrderByWithAggregationInput = {
@@ -32597,6 +33829,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionListRelationFilter
     class?: XOR<ClassScalarRelationFilter, ClassWhereInput>
     classArm?: XOR<ClassArmNullableScalarRelationFilter, ClassArmWhereInput> | null
+    studentExclusions?: StudentSubjectExclusionListRelationFilter
   }
 
   export type SubjectOrderByWithRelationInput = {
@@ -32612,6 +33845,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
     class?: ClassOrderByWithRelationInput
     classArm?: ClassArmOrderByWithRelationInput
+    studentExclusions?: StudentSubjectExclusionOrderByRelationAggregateInput
   }
 
   export type SubjectWhereUniqueInput = Prisma.AtLeast<{
@@ -32630,6 +33864,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionListRelationFilter
     class?: XOR<ClassScalarRelationFilter, ClassWhereInput>
     classArm?: XOR<ClassArmNullableScalarRelationFilter, ClassArmWhereInput> | null
+    studentExclusions?: StudentSubjectExclusionListRelationFilter
   }, "id">
 
   export type SubjectOrderByWithAggregationInput = {
@@ -32744,6 +33979,60 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"Score"> | Date | string
     sessionId?: StringWithAggregatesFilter<"Score"> | string
     termId?: StringWithAggregatesFilter<"Score"> | string
+  }
+
+  export type StudentSubjectExclusionWhereInput = {
+    AND?: StudentSubjectExclusionWhereInput | StudentSubjectExclusionWhereInput[]
+    OR?: StudentSubjectExclusionWhereInput[]
+    NOT?: StudentSubjectExclusionWhereInput | StudentSubjectExclusionWhereInput[]
+    id?: StringFilter<"StudentSubjectExclusion"> | string
+    studentId?: StringFilter<"StudentSubjectExclusion"> | string
+    subjectId?: StringFilter<"StudentSubjectExclusion"> | string
+    createdAt?: DateTimeFilter<"StudentSubjectExclusion"> | Date | string
+    student?: XOR<StudentProfileScalarRelationFilter, StudentProfileWhereInput>
+    subject?: XOR<SubjectScalarRelationFilter, SubjectWhereInput>
+  }
+
+  export type StudentSubjectExclusionOrderByWithRelationInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    subjectId?: SortOrder
+    createdAt?: SortOrder
+    student?: StudentProfileOrderByWithRelationInput
+    subject?: SubjectOrderByWithRelationInput
+  }
+
+  export type StudentSubjectExclusionWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    studentId_subjectId?: StudentSubjectExclusionStudentIdSubjectIdCompoundUniqueInput
+    AND?: StudentSubjectExclusionWhereInput | StudentSubjectExclusionWhereInput[]
+    OR?: StudentSubjectExclusionWhereInput[]
+    NOT?: StudentSubjectExclusionWhereInput | StudentSubjectExclusionWhereInput[]
+    studentId?: StringFilter<"StudentSubjectExclusion"> | string
+    subjectId?: StringFilter<"StudentSubjectExclusion"> | string
+    createdAt?: DateTimeFilter<"StudentSubjectExclusion"> | Date | string
+    student?: XOR<StudentProfileScalarRelationFilter, StudentProfileWhereInput>
+    subject?: XOR<SubjectScalarRelationFilter, SubjectWhereInput>
+  }, "id" | "studentId_subjectId">
+
+  export type StudentSubjectExclusionOrderByWithAggregationInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    subjectId?: SortOrder
+    createdAt?: SortOrder
+    _count?: StudentSubjectExclusionCountOrderByAggregateInput
+    _max?: StudentSubjectExclusionMaxOrderByAggregateInput
+    _min?: StudentSubjectExclusionMinOrderByAggregateInput
+  }
+
+  export type StudentSubjectExclusionScalarWhereWithAggregatesInput = {
+    AND?: StudentSubjectExclusionScalarWhereWithAggregatesInput | StudentSubjectExclusionScalarWhereWithAggregatesInput[]
+    OR?: StudentSubjectExclusionScalarWhereWithAggregatesInput[]
+    NOT?: StudentSubjectExclusionScalarWhereWithAggregatesInput | StudentSubjectExclusionScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"StudentSubjectExclusion"> | string
+    studentId?: StringWithAggregatesFilter<"StudentSubjectExclusion"> | string
+    subjectId?: StringWithAggregatesFilter<"StudentSubjectExclusion"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"StudentSubjectExclusion"> | Date | string
   }
 
   export type ScoreSubmissionWhereInput = {
@@ -34089,6 +35378,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutStudentProfileInput
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateInput = {
@@ -34116,6 +35406,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUpdateInput = {
@@ -34143,6 +35434,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateInput = {
@@ -34170,6 +35462,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileCreateManyInput = {
@@ -34610,6 +35903,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     class: ClassCreateNestedOneWithoutSubjectsInput
     classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
+    studentExclusions?: StudentSubjectExclusionCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectUncheckedCreateInput = {
@@ -34623,6 +35917,7 @@ export namespace Prisma {
     teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    studentExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectUpdateInput = {
@@ -34636,6 +35931,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
     classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
+    studentExclusions?: StudentSubjectExclusionUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectUncheckedUpdateInput = {
@@ -34649,6 +35945,7 @@ export namespace Prisma {
     teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    studentExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectCreateManyInput = {
@@ -34758,6 +36055,53 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessionId?: StringFieldUpdateOperationsInput | string
     termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type StudentSubjectExclusionCreateInput = {
+    id?: string
+    createdAt?: Date | string
+    student: StudentProfileCreateNestedOneWithoutSubjectExclusionsInput
+    subject: SubjectCreateNestedOneWithoutStudentExclusionsInput
+  }
+
+  export type StudentSubjectExclusionUncheckedCreateInput = {
+    id?: string
+    studentId: string
+    subjectId: string
+    createdAt?: Date | string
+  }
+
+  export type StudentSubjectExclusionUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    student?: StudentProfileUpdateOneRequiredWithoutSubjectExclusionsNestedInput
+    subject?: SubjectUpdateOneRequiredWithoutStudentExclusionsNestedInput
+  }
+
+  export type StudentSubjectExclusionUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentSubjectExclusionCreateManyInput = {
+    id?: string
+    studentId: string
+    subjectId: string
+    createdAt?: Date | string
+  }
+
+  export type StudentSubjectExclusionUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentSubjectExclusionUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ScoreSubmissionCreateInput = {
@@ -36129,6 +37473,12 @@ export namespace Prisma {
     none?: StudentReportStatusWhereInput
   }
 
+  export type StudentSubjectExclusionListRelationFilter = {
+    every?: StudentSubjectExclusionWhereInput
+    some?: StudentSubjectExclusionWhereInput
+    none?: StudentSubjectExclusionWhereInput
+  }
+
   export type ScoreOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -36138,6 +37488,10 @@ export namespace Prisma {
   }
 
   export type StudentReportStatusOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type StudentSubjectExclusionOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -36502,6 +37856,32 @@ export namespace Prisma {
     _sum?: NestedFloatNullableFilter<$PrismaModel>
     _min?: NestedFloatNullableFilter<$PrismaModel>
     _max?: NestedFloatNullableFilter<$PrismaModel>
+  }
+
+  export type StudentSubjectExclusionStudentIdSubjectIdCompoundUniqueInput = {
+    studentId: string
+    subjectId: string
+  }
+
+  export type StudentSubjectExclusionCountOrderByAggregateInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    subjectId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StudentSubjectExclusionMaxOrderByAggregateInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    subjectId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StudentSubjectExclusionMinOrderByAggregateInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    subjectId?: SortOrder
+    createdAt?: SortOrder
   }
 
   export type ScoreSubmissionSubjectIdClassIdClassArmIdTermIdSessionIdSchoolIdCompoundUniqueInput = {
@@ -37975,6 +39355,13 @@ export namespace Prisma {
     connect?: StudentReportStatusWhereUniqueInput | StudentReportStatusWhereUniqueInput[]
   }
 
+  export type StudentSubjectExclusionCreateNestedManyWithoutStudentInput = {
+    create?: XOR<StudentSubjectExclusionCreateWithoutStudentInput, StudentSubjectExclusionUncheckedCreateWithoutStudentInput> | StudentSubjectExclusionCreateWithoutStudentInput[] | StudentSubjectExclusionUncheckedCreateWithoutStudentInput[]
+    connectOrCreate?: StudentSubjectExclusionCreateOrConnectWithoutStudentInput | StudentSubjectExclusionCreateOrConnectWithoutStudentInput[]
+    createMany?: StudentSubjectExclusionCreateManyStudentInputEnvelope
+    connect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+  }
+
   export type ScoreUncheckedCreateNestedManyWithoutStudentInput = {
     create?: XOR<ScoreCreateWithoutStudentInput, ScoreUncheckedCreateWithoutStudentInput> | ScoreCreateWithoutStudentInput[] | ScoreUncheckedCreateWithoutStudentInput[]
     connectOrCreate?: ScoreCreateOrConnectWithoutStudentInput | ScoreCreateOrConnectWithoutStudentInput[]
@@ -37994,6 +39381,13 @@ export namespace Prisma {
     connectOrCreate?: StudentReportStatusCreateOrConnectWithoutStudentInput | StudentReportStatusCreateOrConnectWithoutStudentInput[]
     createMany?: StudentReportStatusCreateManyStudentInputEnvelope
     connect?: StudentReportStatusWhereUniqueInput | StudentReportStatusWhereUniqueInput[]
+  }
+
+  export type StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput = {
+    create?: XOR<StudentSubjectExclusionCreateWithoutStudentInput, StudentSubjectExclusionUncheckedCreateWithoutStudentInput> | StudentSubjectExclusionCreateWithoutStudentInput[] | StudentSubjectExclusionUncheckedCreateWithoutStudentInput[]
+    connectOrCreate?: StudentSubjectExclusionCreateOrConnectWithoutStudentInput | StudentSubjectExclusionCreateOrConnectWithoutStudentInput[]
+    createMany?: StudentSubjectExclusionCreateManyStudentInputEnvelope
+    connect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
   }
 
   export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -38076,6 +39470,20 @@ export namespace Prisma {
     deleteMany?: StudentReportStatusScalarWhereInput | StudentReportStatusScalarWhereInput[]
   }
 
+  export type StudentSubjectExclusionUpdateManyWithoutStudentNestedInput = {
+    create?: XOR<StudentSubjectExclusionCreateWithoutStudentInput, StudentSubjectExclusionUncheckedCreateWithoutStudentInput> | StudentSubjectExclusionCreateWithoutStudentInput[] | StudentSubjectExclusionUncheckedCreateWithoutStudentInput[]
+    connectOrCreate?: StudentSubjectExclusionCreateOrConnectWithoutStudentInput | StudentSubjectExclusionCreateOrConnectWithoutStudentInput[]
+    upsert?: StudentSubjectExclusionUpsertWithWhereUniqueWithoutStudentInput | StudentSubjectExclusionUpsertWithWhereUniqueWithoutStudentInput[]
+    createMany?: StudentSubjectExclusionCreateManyStudentInputEnvelope
+    set?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    disconnect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    delete?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    connect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    update?: StudentSubjectExclusionUpdateWithWhereUniqueWithoutStudentInput | StudentSubjectExclusionUpdateWithWhereUniqueWithoutStudentInput[]
+    updateMany?: StudentSubjectExclusionUpdateManyWithWhereWithoutStudentInput | StudentSubjectExclusionUpdateManyWithWhereWithoutStudentInput[]
+    deleteMany?: StudentSubjectExclusionScalarWhereInput | StudentSubjectExclusionScalarWhereInput[]
+  }
+
   export type ScoreUncheckedUpdateManyWithoutStudentNestedInput = {
     create?: XOR<ScoreCreateWithoutStudentInput, ScoreUncheckedCreateWithoutStudentInput> | ScoreCreateWithoutStudentInput[] | ScoreUncheckedCreateWithoutStudentInput[]
     connectOrCreate?: ScoreCreateOrConnectWithoutStudentInput | ScoreCreateOrConnectWithoutStudentInput[]
@@ -38116,6 +39524,20 @@ export namespace Prisma {
     update?: StudentReportStatusUpdateWithWhereUniqueWithoutStudentInput | StudentReportStatusUpdateWithWhereUniqueWithoutStudentInput[]
     updateMany?: StudentReportStatusUpdateManyWithWhereWithoutStudentInput | StudentReportStatusUpdateManyWithWhereWithoutStudentInput[]
     deleteMany?: StudentReportStatusScalarWhereInput | StudentReportStatusScalarWhereInput[]
+  }
+
+  export type StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput = {
+    create?: XOR<StudentSubjectExclusionCreateWithoutStudentInput, StudentSubjectExclusionUncheckedCreateWithoutStudentInput> | StudentSubjectExclusionCreateWithoutStudentInput[] | StudentSubjectExclusionUncheckedCreateWithoutStudentInput[]
+    connectOrCreate?: StudentSubjectExclusionCreateOrConnectWithoutStudentInput | StudentSubjectExclusionCreateOrConnectWithoutStudentInput[]
+    upsert?: StudentSubjectExclusionUpsertWithWhereUniqueWithoutStudentInput | StudentSubjectExclusionUpsertWithWhereUniqueWithoutStudentInput[]
+    createMany?: StudentSubjectExclusionCreateManyStudentInputEnvelope
+    set?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    disconnect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    delete?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    connect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    update?: StudentSubjectExclusionUpdateWithWhereUniqueWithoutStudentInput | StudentSubjectExclusionUpdateWithWhereUniqueWithoutStudentInput[]
+    updateMany?: StudentSubjectExclusionUpdateManyWithWhereWithoutStudentInput | StudentSubjectExclusionUpdateManyWithWhereWithoutStudentInput[]
+    deleteMany?: StudentSubjectExclusionScalarWhereInput | StudentSubjectExclusionScalarWhereInput[]
   }
 
   export type SchoolCreateNestedOneWithoutSessionsInput = {
@@ -39411,6 +40833,13 @@ export namespace Prisma {
     connect?: ClassArmWhereUniqueInput
   }
 
+  export type StudentSubjectExclusionCreateNestedManyWithoutSubjectInput = {
+    create?: XOR<StudentSubjectExclusionCreateWithoutSubjectInput, StudentSubjectExclusionUncheckedCreateWithoutSubjectInput> | StudentSubjectExclusionCreateWithoutSubjectInput[] | StudentSubjectExclusionUncheckedCreateWithoutSubjectInput[]
+    connectOrCreate?: StudentSubjectExclusionCreateOrConnectWithoutSubjectInput | StudentSubjectExclusionCreateOrConnectWithoutSubjectInput[]
+    createMany?: StudentSubjectExclusionCreateManySubjectInputEnvelope
+    connect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+  }
+
   export type ScoreUncheckedCreateNestedManyWithoutSubjectInput = {
     create?: XOR<ScoreCreateWithoutSubjectInput, ScoreUncheckedCreateWithoutSubjectInput> | ScoreCreateWithoutSubjectInput[] | ScoreUncheckedCreateWithoutSubjectInput[]
     connectOrCreate?: ScoreCreateOrConnectWithoutSubjectInput | ScoreCreateOrConnectWithoutSubjectInput[]
@@ -39444,6 +40873,13 @@ export namespace Prisma {
     connectOrCreate?: MockSubmissionCreateOrConnectWithoutSubjectInput | MockSubmissionCreateOrConnectWithoutSubjectInput[]
     createMany?: MockSubmissionCreateManySubjectInputEnvelope
     connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
+  export type StudentSubjectExclusionUncheckedCreateNestedManyWithoutSubjectInput = {
+    create?: XOR<StudentSubjectExclusionCreateWithoutSubjectInput, StudentSubjectExclusionUncheckedCreateWithoutSubjectInput> | StudentSubjectExclusionCreateWithoutSubjectInput[] | StudentSubjectExclusionUncheckedCreateWithoutSubjectInput[]
+    connectOrCreate?: StudentSubjectExclusionCreateOrConnectWithoutSubjectInput | StudentSubjectExclusionCreateOrConnectWithoutSubjectInput[]
+    createMany?: StudentSubjectExclusionCreateManySubjectInputEnvelope
+    connect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
   }
 
   export type ScoreUpdateManyWithoutSubjectNestedInput = {
@@ -39534,6 +40970,20 @@ export namespace Prisma {
     update?: XOR<XOR<ClassArmUpdateToOneWithWhereWithoutSubjectsInput, ClassArmUpdateWithoutSubjectsInput>, ClassArmUncheckedUpdateWithoutSubjectsInput>
   }
 
+  export type StudentSubjectExclusionUpdateManyWithoutSubjectNestedInput = {
+    create?: XOR<StudentSubjectExclusionCreateWithoutSubjectInput, StudentSubjectExclusionUncheckedCreateWithoutSubjectInput> | StudentSubjectExclusionCreateWithoutSubjectInput[] | StudentSubjectExclusionUncheckedCreateWithoutSubjectInput[]
+    connectOrCreate?: StudentSubjectExclusionCreateOrConnectWithoutSubjectInput | StudentSubjectExclusionCreateOrConnectWithoutSubjectInput[]
+    upsert?: StudentSubjectExclusionUpsertWithWhereUniqueWithoutSubjectInput | StudentSubjectExclusionUpsertWithWhereUniqueWithoutSubjectInput[]
+    createMany?: StudentSubjectExclusionCreateManySubjectInputEnvelope
+    set?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    disconnect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    delete?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    connect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    update?: StudentSubjectExclusionUpdateWithWhereUniqueWithoutSubjectInput | StudentSubjectExclusionUpdateWithWhereUniqueWithoutSubjectInput[]
+    updateMany?: StudentSubjectExclusionUpdateManyWithWhereWithoutSubjectInput | StudentSubjectExclusionUpdateManyWithWhereWithoutSubjectInput[]
+    deleteMany?: StudentSubjectExclusionScalarWhereInput | StudentSubjectExclusionScalarWhereInput[]
+  }
+
   export type ScoreUncheckedUpdateManyWithoutSubjectNestedInput = {
     create?: XOR<ScoreCreateWithoutSubjectInput, ScoreUncheckedCreateWithoutSubjectInput> | ScoreCreateWithoutSubjectInput[] | ScoreUncheckedCreateWithoutSubjectInput[]
     connectOrCreate?: ScoreCreateOrConnectWithoutSubjectInput | ScoreCreateOrConnectWithoutSubjectInput[]
@@ -39604,6 +41054,20 @@ export namespace Prisma {
     deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
+  export type StudentSubjectExclusionUncheckedUpdateManyWithoutSubjectNestedInput = {
+    create?: XOR<StudentSubjectExclusionCreateWithoutSubjectInput, StudentSubjectExclusionUncheckedCreateWithoutSubjectInput> | StudentSubjectExclusionCreateWithoutSubjectInput[] | StudentSubjectExclusionUncheckedCreateWithoutSubjectInput[]
+    connectOrCreate?: StudentSubjectExclusionCreateOrConnectWithoutSubjectInput | StudentSubjectExclusionCreateOrConnectWithoutSubjectInput[]
+    upsert?: StudentSubjectExclusionUpsertWithWhereUniqueWithoutSubjectInput | StudentSubjectExclusionUpsertWithWhereUniqueWithoutSubjectInput[]
+    createMany?: StudentSubjectExclusionCreateManySubjectInputEnvelope
+    set?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    disconnect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    delete?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    connect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+    update?: StudentSubjectExclusionUpdateWithWhereUniqueWithoutSubjectInput | StudentSubjectExclusionUpdateWithWhereUniqueWithoutSubjectInput[]
+    updateMany?: StudentSubjectExclusionUpdateManyWithWhereWithoutSubjectInput | StudentSubjectExclusionUpdateManyWithWhereWithoutSubjectInput[]
+    deleteMany?: StudentSubjectExclusionScalarWhereInput | StudentSubjectExclusionScalarWhereInput[]
+  }
+
   export type AcademicSessionCreateNestedOneWithoutScoresInput = {
     create?: XOR<AcademicSessionCreateWithoutScoresInput, AcademicSessionUncheckedCreateWithoutScoresInput>
     connectOrCreate?: AcademicSessionCreateOrConnectWithoutScoresInput
@@ -39666,6 +41130,34 @@ export namespace Prisma {
     upsert?: AcademicTermUpsertWithoutScoresInput
     connect?: AcademicTermWhereUniqueInput
     update?: XOR<XOR<AcademicTermUpdateToOneWithWhereWithoutScoresInput, AcademicTermUpdateWithoutScoresInput>, AcademicTermUncheckedUpdateWithoutScoresInput>
+  }
+
+  export type StudentProfileCreateNestedOneWithoutSubjectExclusionsInput = {
+    create?: XOR<StudentProfileCreateWithoutSubjectExclusionsInput, StudentProfileUncheckedCreateWithoutSubjectExclusionsInput>
+    connectOrCreate?: StudentProfileCreateOrConnectWithoutSubjectExclusionsInput
+    connect?: StudentProfileWhereUniqueInput
+  }
+
+  export type SubjectCreateNestedOneWithoutStudentExclusionsInput = {
+    create?: XOR<SubjectCreateWithoutStudentExclusionsInput, SubjectUncheckedCreateWithoutStudentExclusionsInput>
+    connectOrCreate?: SubjectCreateOrConnectWithoutStudentExclusionsInput
+    connect?: SubjectWhereUniqueInput
+  }
+
+  export type StudentProfileUpdateOneRequiredWithoutSubjectExclusionsNestedInput = {
+    create?: XOR<StudentProfileCreateWithoutSubjectExclusionsInput, StudentProfileUncheckedCreateWithoutSubjectExclusionsInput>
+    connectOrCreate?: StudentProfileCreateOrConnectWithoutSubjectExclusionsInput
+    upsert?: StudentProfileUpsertWithoutSubjectExclusionsInput
+    connect?: StudentProfileWhereUniqueInput
+    update?: XOR<XOR<StudentProfileUpdateToOneWithWhereWithoutSubjectExclusionsInput, StudentProfileUpdateWithoutSubjectExclusionsInput>, StudentProfileUncheckedUpdateWithoutSubjectExclusionsInput>
+  }
+
+  export type SubjectUpdateOneRequiredWithoutStudentExclusionsNestedInput = {
+    create?: XOR<SubjectCreateWithoutStudentExclusionsInput, SubjectUncheckedCreateWithoutStudentExclusionsInput>
+    connectOrCreate?: SubjectCreateOrConnectWithoutStudentExclusionsInput
+    upsert?: SubjectUpsertWithoutStudentExclusionsInput
+    connect?: SubjectWhereUniqueInput
+    update?: XOR<XOR<SubjectUpdateToOneWithWhereWithoutStudentExclusionsInput, SubjectUpdateWithoutStudentExclusionsInput>, SubjectUncheckedUpdateWithoutStudentExclusionsInput>
   }
 
   export type SubjectCreateNestedOneWithoutScoreSubmissionsInput = {
@@ -40867,6 +42359,7 @@ export namespace Prisma {
     classArm?: ClassArmCreateNestedOneWithoutStudentsInput
     user: UserCreateNestedOneWithoutStudentProfileInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutSchoolInput = {
@@ -40893,6 +42386,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutSchoolInput = {
@@ -41555,6 +43049,7 @@ export namespace Prisma {
     classArm?: ClassArmCreateNestedOneWithoutStudentsInput
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutUserInput = {
@@ -41581,6 +43076,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutUserInput = {
@@ -41703,6 +43199,7 @@ export namespace Prisma {
     classArm?: ClassArmUpdateOneWithoutStudentsNestedInput
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutUserInput = {
@@ -41729,6 +43226,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type TeacherProfileUpsertWithoutUserInput = {
@@ -42143,6 +43641,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     class: ClassCreateNestedOneWithoutSubjectsInput
     classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
+    studentExclusions?: StudentSubjectExclusionCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectUncheckedCreateWithoutTeacherAssignmentsInput = {
@@ -42155,6 +43654,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    studentExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectCreateOrConnectWithoutTeacherAssignmentsInput = {
@@ -42282,6 +43782,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
     classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
+    studentExclusions?: StudentSubjectExclusionUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectUncheckedUpdateWithoutTeacherAssignmentsInput = {
@@ -42294,6 +43795,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    studentExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type ClassUpsertWithoutSubjectAssignmentsInput = {
@@ -42808,6 +44310,28 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type StudentSubjectExclusionCreateWithoutStudentInput = {
+    id?: string
+    createdAt?: Date | string
+    subject: SubjectCreateNestedOneWithoutStudentExclusionsInput
+  }
+
+  export type StudentSubjectExclusionUncheckedCreateWithoutStudentInput = {
+    id?: string
+    subjectId: string
+    createdAt?: Date | string
+  }
+
+  export type StudentSubjectExclusionCreateOrConnectWithoutStudentInput = {
+    where: StudentSubjectExclusionWhereUniqueInput
+    create: XOR<StudentSubjectExclusionCreateWithoutStudentInput, StudentSubjectExclusionUncheckedCreateWithoutStudentInput>
+  }
+
+  export type StudentSubjectExclusionCreateManyStudentInputEnvelope = {
+    data: StudentSubjectExclusionCreateManyStudentInput | StudentSubjectExclusionCreateManyStudentInput[]
+    skipDuplicates?: boolean
+  }
+
   export type ScoreUpsertWithWhereUniqueWithoutStudentInput = {
     where: ScoreWhereUniqueInput
     update: XOR<ScoreUpdateWithoutStudentInput, ScoreUncheckedUpdateWithoutStudentInput>
@@ -43063,6 +44587,32 @@ export namespace Prisma {
     isPublished?: BoolFilter<"StudentReportStatus"> | boolean
     teacherComment?: StringNullableFilter<"StudentReportStatus"> | string | null
     principalComment?: StringNullableFilter<"StudentReportStatus"> | string | null
+  }
+
+  export type StudentSubjectExclusionUpsertWithWhereUniqueWithoutStudentInput = {
+    where: StudentSubjectExclusionWhereUniqueInput
+    update: XOR<StudentSubjectExclusionUpdateWithoutStudentInput, StudentSubjectExclusionUncheckedUpdateWithoutStudentInput>
+    create: XOR<StudentSubjectExclusionCreateWithoutStudentInput, StudentSubjectExclusionUncheckedCreateWithoutStudentInput>
+  }
+
+  export type StudentSubjectExclusionUpdateWithWhereUniqueWithoutStudentInput = {
+    where: StudentSubjectExclusionWhereUniqueInput
+    data: XOR<StudentSubjectExclusionUpdateWithoutStudentInput, StudentSubjectExclusionUncheckedUpdateWithoutStudentInput>
+  }
+
+  export type StudentSubjectExclusionUpdateManyWithWhereWithoutStudentInput = {
+    where: StudentSubjectExclusionScalarWhereInput
+    data: XOR<StudentSubjectExclusionUpdateManyMutationInput, StudentSubjectExclusionUncheckedUpdateManyWithoutStudentInput>
+  }
+
+  export type StudentSubjectExclusionScalarWhereInput = {
+    AND?: StudentSubjectExclusionScalarWhereInput | StudentSubjectExclusionScalarWhereInput[]
+    OR?: StudentSubjectExclusionScalarWhereInput[]
+    NOT?: StudentSubjectExclusionScalarWhereInput | StudentSubjectExclusionScalarWhereInput[]
+    id?: StringFilter<"StudentSubjectExclusion"> | string
+    studentId?: StringFilter<"StudentSubjectExclusion"> | string
+    subjectId?: StringFilter<"StudentSubjectExclusion"> | string
+    createdAt?: DateTimeFilter<"StudentSubjectExclusion"> | Date | string
   }
 
   export type SchoolCreateWithoutSessionsInput = {
@@ -44090,6 +45640,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutStudentProfileInput
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutClassInput = {
@@ -44116,6 +45667,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutClassInput = {
@@ -44172,6 +45724,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSubjectInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
+    studentExclusions?: StudentSubjectExclusionCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectUncheckedCreateWithoutClassInput = {
@@ -44184,6 +45737,7 @@ export namespace Prisma {
     teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    studentExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectCreateOrConnectWithoutClassInput = {
@@ -44612,6 +46166,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutStudentProfileInput
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutClassArmInput = {
@@ -44638,6 +46193,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutClassArmInput = {
@@ -44660,6 +46216,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSubjectInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     class: ClassCreateNestedOneWithoutSubjectsInput
+    studentExclusions?: StudentSubjectExclusionCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectUncheckedCreateWithoutClassArmInput = {
@@ -44672,6 +46229,7 @@ export namespace Prisma {
     teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    studentExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectCreateOrConnectWithoutClassArmInput = {
@@ -45217,6 +46775,28 @@ export namespace Prisma {
     create: XOR<ClassArmCreateWithoutSubjectsInput, ClassArmUncheckedCreateWithoutSubjectsInput>
   }
 
+  export type StudentSubjectExclusionCreateWithoutSubjectInput = {
+    id?: string
+    createdAt?: Date | string
+    student: StudentProfileCreateNestedOneWithoutSubjectExclusionsInput
+  }
+
+  export type StudentSubjectExclusionUncheckedCreateWithoutSubjectInput = {
+    id?: string
+    studentId: string
+    createdAt?: Date | string
+  }
+
+  export type StudentSubjectExclusionCreateOrConnectWithoutSubjectInput = {
+    where: StudentSubjectExclusionWhereUniqueInput
+    create: XOR<StudentSubjectExclusionCreateWithoutSubjectInput, StudentSubjectExclusionUncheckedCreateWithoutSubjectInput>
+  }
+
+  export type StudentSubjectExclusionCreateManySubjectInputEnvelope = {
+    data: StudentSubjectExclusionCreateManySubjectInput | StudentSubjectExclusionCreateManySubjectInput[]
+    skipDuplicates?: boolean
+  }
+
   export type ScoreUpsertWithWhereUniqueWithoutSubjectInput = {
     where: ScoreWhereUniqueInput
     update: XOR<ScoreUpdateWithoutSubjectInput, ScoreUncheckedUpdateWithoutSubjectInput>
@@ -45371,6 +46951,22 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
+  export type StudentSubjectExclusionUpsertWithWhereUniqueWithoutSubjectInput = {
+    where: StudentSubjectExclusionWhereUniqueInput
+    update: XOR<StudentSubjectExclusionUpdateWithoutSubjectInput, StudentSubjectExclusionUncheckedUpdateWithoutSubjectInput>
+    create: XOR<StudentSubjectExclusionCreateWithoutSubjectInput, StudentSubjectExclusionUncheckedCreateWithoutSubjectInput>
+  }
+
+  export type StudentSubjectExclusionUpdateWithWhereUniqueWithoutSubjectInput = {
+    where: StudentSubjectExclusionWhereUniqueInput
+    data: XOR<StudentSubjectExclusionUpdateWithoutSubjectInput, StudentSubjectExclusionUncheckedUpdateWithoutSubjectInput>
+  }
+
+  export type StudentSubjectExclusionUpdateManyWithWhereWithoutSubjectInput = {
+    where: StudentSubjectExclusionScalarWhereInput
+    data: XOR<StudentSubjectExclusionUpdateManyMutationInput, StudentSubjectExclusionUncheckedUpdateManyWithoutSubjectInput>
+  }
+
   export type AcademicSessionCreateWithoutScoresInput = {
     id?: string
     name: string
@@ -45434,6 +47030,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutStudentProfileInput
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutScoresInput = {
@@ -45460,6 +47057,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutScoresInput = {
@@ -45477,6 +47075,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     class: ClassCreateNestedOneWithoutSubjectsInput
     classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
+    studentExclusions?: StudentSubjectExclusionCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectUncheckedCreateWithoutScoresInput = {
@@ -45489,6 +47088,7 @@ export namespace Prisma {
     teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    studentExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectCreateOrConnectWithoutScoresInput = {
@@ -45615,6 +47215,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutScoresInput = {
@@ -45641,6 +47242,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type SubjectUpsertWithoutScoresInput = {
@@ -45664,6 +47266,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
     classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
+    studentExclusions?: StudentSubjectExclusionUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectUncheckedUpdateWithoutScoresInput = {
@@ -45676,6 +47279,7 @@ export namespace Prisma {
     teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    studentExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type AcademicTermUpsertWithoutScoresInput = {
@@ -45723,6 +47327,198 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
   }
 
+  export type StudentProfileCreateWithoutSubjectExclusionsInput = {
+    id?: string
+    admissionNumber: string
+    status?: string
+    firstName: string
+    lastName: string
+    middleName?: string | null
+    gender: string
+    dateOfBirth?: Date | string | null
+    enrollmentDate?: Date | string
+    parentName: string
+    parentPhone: string
+    parentEmail?: string | null
+    parentAddress?: string | null
+    address?: string | null
+    passportPhoto?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: ScoreCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreCreateNestedManyWithoutStudentInput
+    class: ClassCreateNestedOneWithoutStudentsInput
+    classArm?: ClassArmCreateNestedOneWithoutStudentsInput
+    user: UserCreateNestedOneWithoutStudentProfileInput
+    school: SchoolCreateNestedOneWithoutStudentsInput
+    reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
+  }
+
+  export type StudentProfileUncheckedCreateWithoutSubjectExclusionsInput = {
+    id?: string
+    userId: string
+    admissionNumber: string
+    status?: string
+    classId: string
+    firstName: string
+    lastName: string
+    middleName?: string | null
+    gender: string
+    dateOfBirth?: Date | string | null
+    classArmId?: string | null
+    enrollmentDate?: Date | string
+    parentName: string
+    parentPhone: string
+    parentEmail?: string | null
+    parentAddress?: string | null
+    address?: string | null
+    passportPhoto?: string | null
+    schoolId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
+    reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
+  }
+
+  export type StudentProfileCreateOrConnectWithoutSubjectExclusionsInput = {
+    where: StudentProfileWhereUniqueInput
+    create: XOR<StudentProfileCreateWithoutSubjectExclusionsInput, StudentProfileUncheckedCreateWithoutSubjectExclusionsInput>
+  }
+
+  export type SubjectCreateWithoutStudentExclusionsInput = {
+    id?: string
+    name: string
+    status?: string
+    scores?: ScoreCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreCreateNestedManyWithoutSubjectInput
+    teacherAssignments?: TeacherSubjectCreateNestedManyWithoutSubjectInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
+    class: ClassCreateNestedOneWithoutSubjectsInput
+    classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
+  }
+
+  export type SubjectUncheckedCreateWithoutStudentExclusionsInput = {
+    id?: string
+    name: string
+    classId: string
+    classArmId?: string | null
+    status?: string
+    scores?: ScoreUncheckedCreateNestedManyWithoutSubjectInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutSubjectInput
+    teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+  }
+
+  export type SubjectCreateOrConnectWithoutStudentExclusionsInput = {
+    where: SubjectWhereUniqueInput
+    create: XOR<SubjectCreateWithoutStudentExclusionsInput, SubjectUncheckedCreateWithoutStudentExclusionsInput>
+  }
+
+  export type StudentProfileUpsertWithoutSubjectExclusionsInput = {
+    update: XOR<StudentProfileUpdateWithoutSubjectExclusionsInput, StudentProfileUncheckedUpdateWithoutSubjectExclusionsInput>
+    create: XOR<StudentProfileCreateWithoutSubjectExclusionsInput, StudentProfileUncheckedCreateWithoutSubjectExclusionsInput>
+    where?: StudentProfileWhereInput
+  }
+
+  export type StudentProfileUpdateToOneWithWhereWithoutSubjectExclusionsInput = {
+    where?: StudentProfileWhereInput
+    data: XOR<StudentProfileUpdateWithoutSubjectExclusionsInput, StudentProfileUncheckedUpdateWithoutSubjectExclusionsInput>
+  }
+
+  export type StudentProfileUpdateWithoutSubjectExclusionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    admissionNumber?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    gender?: StringFieldUpdateOperationsInput | string
+    dateOfBirth?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enrollmentDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    parentName?: StringFieldUpdateOperationsInput | string
+    parentPhone?: StringFieldUpdateOperationsInput | string
+    parentEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    parentAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    passportPhoto?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: ScoreUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUpdateManyWithoutStudentNestedInput
+    class?: ClassUpdateOneRequiredWithoutStudentsNestedInput
+    classArm?: ClassArmUpdateOneWithoutStudentsNestedInput
+    user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
+    school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
+    reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
+  }
+
+  export type StudentProfileUncheckedUpdateWithoutSubjectExclusionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    admissionNumber?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    gender?: StringFieldUpdateOperationsInput | string
+    dateOfBirth?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    enrollmentDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    parentName?: StringFieldUpdateOperationsInput | string
+    parentPhone?: StringFieldUpdateOperationsInput | string
+    parentEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    parentAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    passportPhoto?: NullableStringFieldUpdateOperationsInput | string | null
+    schoolId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
+    reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
+  }
+
+  export type SubjectUpsertWithoutStudentExclusionsInput = {
+    update: XOR<SubjectUpdateWithoutStudentExclusionsInput, SubjectUncheckedUpdateWithoutStudentExclusionsInput>
+    create: XOR<SubjectCreateWithoutStudentExclusionsInput, SubjectUncheckedCreateWithoutStudentExclusionsInput>
+    where?: SubjectWhereInput
+  }
+
+  export type SubjectUpdateToOneWithWhereWithoutStudentExclusionsInput = {
+    where?: SubjectWhereInput
+    data: XOR<SubjectUpdateWithoutStudentExclusionsInput, SubjectUncheckedUpdateWithoutStudentExclusionsInput>
+  }
+
+  export type SubjectUpdateWithoutStudentExclusionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    scores?: ScoreUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUpdateManyWithoutSubjectNestedInput
+    teacherAssignments?: TeacherSubjectUpdateManyWithoutSubjectNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
+    class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
+    classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
+  }
+
+  export type SubjectUncheckedUpdateWithoutStudentExclusionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    scores?: ScoreUncheckedUpdateManyWithoutSubjectNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutSubjectNestedInput
+    teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+  }
+
   export type SubjectCreateWithoutScoreSubmissionsInput = {
     id?: string
     name: string
@@ -45733,6 +47529,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     class: ClassCreateNestedOneWithoutSubjectsInput
     classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
+    studentExclusions?: StudentSubjectExclusionCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -45745,6 +47542,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutSubjectInput
     teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    studentExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -45993,6 +47791,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
     classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
+    studentExclusions?: StudentSubjectExclusionUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -46005,6 +47804,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedUpdateManyWithoutSubjectNestedInput
     teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    studentExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type ClassUpsertWithoutScoreSubmissionsInput = {
@@ -47201,6 +49001,7 @@ export namespace Prisma {
     classArm?: ClassArmCreateNestedOneWithoutStudentsInput
     user: UserCreateNestedOneWithoutStudentProfileInput
     school: SchoolCreateNestedOneWithoutStudentsInput
+    subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutReportStatusesInput = {
@@ -47227,6 +49028,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutReportStatusesInput = {
@@ -47347,6 +49149,7 @@ export namespace Prisma {
     classArm?: ClassArmUpdateOneWithoutStudentsNestedInput
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
+    subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutReportStatusesInput = {
@@ -47373,6 +49176,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type AcademicTermUpsertWithoutStudentReportStatusesInput = {
@@ -47921,6 +49725,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutStudentProfileInput
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutMockScoresInput = {
@@ -47947,6 +49752,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutMockScoresInput = {
@@ -47964,6 +49770,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSubjectInput
     class: ClassCreateNestedOneWithoutSubjectsInput
     classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
+    studentExclusions?: StudentSubjectExclusionCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectUncheckedCreateWithoutMockScoresInput = {
@@ -47976,6 +49783,7 @@ export namespace Prisma {
     teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    studentExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectCreateOrConnectWithoutMockScoresInput = {
@@ -48049,6 +49857,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutMockScoresInput = {
@@ -48075,6 +49884,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type SubjectUpsertWithoutMockScoresInput = {
@@ -48098,6 +49908,7 @@ export namespace Prisma {
     mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
     classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
+    studentExclusions?: StudentSubjectExclusionUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectUncheckedUpdateWithoutMockScoresInput = {
@@ -48110,6 +49921,7 @@ export namespace Prisma {
     teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    studentExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type MockExamUpsertWithoutScoresInput = {
@@ -48190,6 +50002,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSubjectInput
     class: ClassCreateNestedOneWithoutSubjectsInput
     classArm?: ClassArmCreateNestedOneWithoutSubjectsInput
+    studentExclusions?: StudentSubjectExclusionCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectUncheckedCreateWithoutMockSubmissionsInput = {
@@ -48202,6 +50015,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutSubjectInput
     teacherAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutSubjectInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSubjectInput
+    studentExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutSubjectInput
   }
 
   export type SubjectCreateOrConnectWithoutMockSubmissionsInput = {
@@ -48487,6 +50301,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSubjectNestedInput
     class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
     classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
+    studentExclusions?: StudentSubjectExclusionUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectUncheckedUpdateWithoutMockSubmissionsInput = {
@@ -48499,6 +50314,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedUpdateManyWithoutSubjectNestedInput
     teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    studentExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type ClassUpsertWithoutMockSubmissionsInput = {
@@ -49287,6 +51103,7 @@ export namespace Prisma {
     classArm?: ClassArmUpdateOneWithoutStudentsNestedInput
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutSchoolInput = {
@@ -49313,6 +51130,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateManyWithoutSchoolInput = {
@@ -49750,6 +51568,12 @@ export namespace Prisma {
     principalComment?: string | null
   }
 
+  export type StudentSubjectExclusionCreateManyStudentInput = {
+    id?: string
+    subjectId: string
+    createdAt?: Date | string
+  }
+
   export type ScoreUpdateWithoutStudentInput = {
     id?: StringFieldUpdateOperationsInput | string
     caScore?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -49841,6 +51665,24 @@ export namespace Prisma {
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
     principalComment?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type StudentSubjectExclusionUpdateWithoutStudentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    subject?: SubjectUpdateOneRequiredWithoutStudentExclusionsNestedInput
+  }
+
+  export type StudentSubjectExclusionUncheckedUpdateWithoutStudentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentSubjectExclusionUncheckedUpdateManyWithoutStudentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    subjectId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type AcademicTermCreateManySessionInput = {
@@ -50579,6 +52421,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutClassInput = {
@@ -50605,6 +52448,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateManyWithoutClassInput = {
@@ -50669,6 +52513,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSubjectNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     classArm?: ClassArmUpdateOneWithoutSubjectsNestedInput
+    studentExclusions?: StudentSubjectExclusionUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectUncheckedUpdateWithoutClassInput = {
@@ -50681,6 +52526,7 @@ export namespace Prisma {
     teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    studentExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectUncheckedUpdateManyWithoutClassInput = {
@@ -50956,6 +52802,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutClassArmInput = {
@@ -50982,6 +52829,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateManyWithoutClassArmInput = {
@@ -51017,6 +52865,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSubjectNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSubjectNestedInput
     class?: ClassUpdateOneRequiredWithoutSubjectsNestedInput
+    studentExclusions?: StudentSubjectExclusionUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectUncheckedUpdateWithoutClassArmInput = {
@@ -51029,6 +52878,7 @@ export namespace Prisma {
     teacherAssignments?: TeacherSubjectUncheckedUpdateManyWithoutSubjectNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSubjectNestedInput
+    studentExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutSubjectNestedInput
   }
 
   export type SubjectUncheckedUpdateManyWithoutClassArmInput = {
@@ -51254,6 +53104,12 @@ export namespace Prisma {
     termId: string
   }
 
+  export type StudentSubjectExclusionCreateManySubjectInput = {
+    id?: string
+    studentId: string
+    createdAt?: Date | string
+  }
+
   export type ScoreUpdateWithoutSubjectInput = {
     id?: StringFieldUpdateOperationsInput | string
     caScore?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -51423,6 +53279,24 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessionId?: StringFieldUpdateOperationsInput | string
     termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type StudentSubjectExclusionUpdateWithoutSubjectInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    student?: StudentProfileUpdateOneRequiredWithoutSubjectExclusionsNestedInput
+  }
+
+  export type StudentSubjectExclusionUncheckedUpdateWithoutSubjectInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentSubjectExclusionUncheckedUpdateManyWithoutSubjectInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type GradeRuleCreateManyGradingSystemInput = {

@@ -15,7 +15,8 @@ import {
     UploadCloud,
     ChevronLeft,
     Menu,
-    BookOpen
+    BookOpen,
+    BarChart3,
 } from "lucide-react";
 
 export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest", schoolLogoUrl?: string | null }) {
@@ -40,6 +41,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
         "class-teacher": [
             { name: "Dashboard", href: "/class", icon: LayoutDashboard },
             { name: "Class Management", href: "/class/students", icon: GraduationCap },
+            { name: "Class Subject Management", href: "/class/subjects", icon: BarChart3 },
             { name: "My Subjects", href: "/teacher/classes", icon: BookOpen },
             { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
         ],

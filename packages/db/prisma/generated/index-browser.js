@@ -252,6 +252,13 @@ exports.Prisma.ScoreScalarFieldEnum = {
   termId: 'termId'
 };
 
+exports.Prisma.StudentSubjectExclusionScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  subjectId: 'subjectId',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.ScoreSubmissionScalarFieldEnum = {
   id: 'id',
   subjectId: 'subjectId',
@@ -420,6 +427,7 @@ exports.Prisma.ModelName = {
   ClassArm: 'ClassArm',
   Subject: 'Subject',
   Score: 'Score',
+  StudentSubjectExclusion: 'StudentSubjectExclusion',
   ScoreSubmission: 'ScoreSubmission',
   GradingSystem: 'GradingSystem',
   GradeRule: 'GradeRule',

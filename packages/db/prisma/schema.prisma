@@ -121,6 +121,7 @@ model StudentProfile {
   user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   school   School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   reportStatuses StudentReportStatus[]
+  subjectExclusions StudentSubjectExclusion[]
 
   @@unique([admissionNumber, classId])
 }
@@ -215,6 +216,7 @@ model Subject {
   mockSubmissions    MockSubmission[]
   class              Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
   classArm           ClassArm?        @relation(fields: [classArmId], references: [id], onDelete: Cascade)
+  studentExclusions  StudentSubjectExclusion[]
 }
 
 model Score {
@@ -234,6 +236,20 @@ model Score {
   term       AcademicTerm    @relation(fields: [termId], references: [id], onDelete: Cascade)
 
   @@unique([studentId, subjectId, termId, sessionId])
+}
+
+/// Opt-out table: if a record exists here, the student does NOT take this subject.
+/// By default (no record) a student is enrolled in all subjects in their class/arm.
+model StudentSubjectExclusion {
+  id        String   @id @default(cuid())
+  studentId String
+  subjectId String
+  createdAt DateTime @default(now())
+
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject   Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, subjectId])
 }
 
 enum Role {
