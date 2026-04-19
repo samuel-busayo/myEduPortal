@@ -179,7 +179,7 @@ function GradingSystemModal({
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent className="max-w-2xl rounded-[2rem] border-none shadow-2xl p-0 overflow-hidden my-6">
+            <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col rounded-[2rem] border-none shadow-2xl p-0 overflow-hidden my-6">
                 {/* Header */}
                 <div className="bg-slate-900 text-white px-8 pt-8 pb-6">
                     <DialogHeader>
@@ -198,7 +198,7 @@ function GradingSystemModal({
                 </div>
 
                 {/* Body */}
-                <div className="px-8 py-6 space-y-6 bg-white max-h-[70vh] overflow-y-auto">
+                <div className="px-8 py-6 space-y-6 bg-white flex-1 overflow-y-auto">
                     {/* Name */}
                     <div className="space-y-2">
                         <Label className="text-xs font-black uppercase tracking-widest text-slate-500">
@@ -294,6 +294,156 @@ function GradingSystemModal({
                 </div>
             </DialogContent>
         </Dialog>
+    );
+}
+
+// ─── Grading System Card ───────────────────────────────────────────────────────
+function GradingSystemCard({ 
+    sys, 
+    onEdit, 
+    onDelete, 
+    onSetDefault 
+}: { 
+    sys: GradingSystem; 
+    onEdit: () => void; 
+    onDelete: () => void; 
+    onSetDefault: () => void; 
+}) {
+    const [expanded, setExpanded] = useState(false);
+    
+    // Sort rules by minScore descending
+    const sortedRules = [...sys.rules].sort((a, b) => Number(b.minScore) - Number(a.minScore));
+    const previewRules = expanded ? sortedRules : sortedRules.slice(0, 4);
+    const hasMore = sys.rules.length > 4;
+
+    return (
+        <Card
+            className={`relative border-2 bg-white transition-all group rounded-[2rem] overflow-hidden shadow-sm hover:shadow-xl ${
+                sys.isDefault
+                    ? "border-primary/40 ring-2 ring-primary/10 shadow-md"
+                    : "border-slate-100 hover:border-primary/30"
+            }`}
+        >
+            {/* Default ribbon */}
+            {sys.isDefault && (
+                <div className="absolute top-0 right-0 z-10">
+                    <div className="bg-primary text-white text-[9px] font-black uppercase tracking-widest px-4 py-1.5 rounded-bl-2xl shadow-md flex items-center gap-1.5">
+                        <Star className="h-3 w-3 fill-current" /> Default
+                    </div>
+                </div>
+            )}
+
+            {/* Card Header */}
+            <div className="p-6 border-b bg-slate-50/30 flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 bg-white rounded-2xl shadow-sm flex items-center justify-center group-hover:rotate-6 transition-all border border-slate-100">
+                        <Award className={`h-6 w-6 ${sys.isDefault ? "text-primary" : "text-slate-400"}`} />
+                    </div>
+                    <div>
+                        <h5 className="font-black text-slate-900 tracking-tight uppercase text-base leading-none">{sys.name}</h5>
+                        <p className="text-[11px] text-slate-400 font-bold mt-1">{sys.rules.length} rules defined</p>
+                    </div>
+                </div>
+
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                            <MoreVertical className="h-5 w-5" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl shadow-2xl border-slate-200">
+                        <DropdownMenuItem
+                            className="font-black py-3 rounded-xl cursor-pointer gap-3 text-xs uppercase tracking-wider"
+                            onClick={onEdit}
+                        >
+                            <Pencil className="h-4 w-4 text-slate-400" /> Edit System
+                        </DropdownMenuItem>
+                        {!sys.isDefault && (
+                            <DropdownMenuItem
+                                className="font-black py-3 rounded-xl cursor-pointer gap-3 text-xs uppercase tracking-wider"
+                                onClick={onSetDefault}
+                            >
+                                <Star className="h-4 w-4 text-amber-500" /> Make Default
+                            </DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator className="my-2" />
+                        <DropdownMenuItem
+                            className="font-black py-3 rounded-xl cursor-pointer gap-3 text-xs uppercase tracking-wider text-rose-600 focus:text-rose-600 focus:bg-rose-50"
+                            onClick={onDelete}
+                        >
+                            <Trash2 className="h-4 w-4" /> Delete System
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+
+            {/* Rules preview */}
+            <CardContent className="p-6">
+                <div className="grid grid-cols-2 gap-3">
+                    {previewRules.map((rule, i) => (
+                        <div key={i} className="p-3.5 bg-slate-50/80 rounded-[1.25rem] border border-slate-100 group-hover:bg-white transition-all hover:shadow-sm">
+                            <div className="flex items-center justify-between mb-1.5">
+                                <span className="text-[11px] font-black text-slate-900 uppercase leading-none tracking-wider">{rule.grade}</span>
+                                <span className="text-[10px] font-black text-rose-800 italic leading-none tracking-widest uppercase">{rule.remark}</span>
+                            </div>
+                            <span className="text-base font-black text-slate-900 tracking-tighter">
+                                {rule.minScore}–{rule.maxScore}%
+                            </span>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Show All / Collapse Toggle */}
+                {hasMore && (
+                    <div className="mt-4 flex justify-center">
+                        <button 
+                            onClick={() => setExpanded(!expanded)}
+                            className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] py-2 hover:text-primary transition-colors flex items-center gap-2 group/btn"
+                        >
+                            {expanded ? (
+                                <>Show Less <Zap className="h-3 w-3 rotate-180" /></>
+                            ) : (
+                                <>+{sys.rules.length - 4} More Rules</>
+                            )}
+                        </button>
+                    </div>
+                )}
+
+                {/* Action row */}
+                <div className="flex items-center gap-3 mt-6">
+                    <Button
+                        variant="outline"
+                        className="flex-1 font-black uppercase text-[11px] tracking-[0.1em] h-12 rounded-2xl border-2 border-dashed border-rose-900/20 text-rose-900 hover:bg-rose-50 hover:border-rose-900/40 transition-all flex items-center justify-center gap-3"
+                        onClick={onEdit}
+                    >
+                        <Pencil className="h-4 w-4" />
+                        Edit Grading System
+                    </Button>
+                    {!sys.isDefault && (
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-12 w-12 rounded-2xl border-2 border-amber-200 text-amber-600 hover:bg-amber-50 hover:border-amber-400 shrink-0 shadow-sm"
+                            title="Set as Default"
+                            onClick={onSetDefault}
+                        >
+                            <StarOff className="h-5 w-5" />
+                        </Button>
+                    )}
+                    {sys.isDefault && (
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-12 w-12 rounded-2xl border-2 border-primary/30 text-primary bg-primary/5 shrink-0 cursor-default shadow-sm"
+                            title="Current Default"
+                            disabled
+                        >
+                            <Star className="h-5 w-5 fill-current" />
+                        </Button>
+                    )}
+                </div>
+            </CardContent>
+        </Card>
     );
 }
 
@@ -596,128 +746,15 @@ export function ReportsDashboardClient({
                                 </Button>
                             </div>
                         ) : (
-                            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
                                 {systems.map((sys) => (
-                                    <Card
-                                        key={sys.id}
-                                        className={`relative border-2 bg-white transition-all group rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 ${
-                                            sys.isDefault
-                                                ? "border-primary/40 ring-2 ring-primary/10"
-                                                : "border-slate-100 hover:border-primary/30"
-                                        }`}
-                                    >
-                                        {/* Default ribbon */}
-                                        {sys.isDefault && (
-                                            <div className="absolute top-0 right-0">
-                                                <div className="bg-primary text-white text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-bl-xl shadow-md flex items-center gap-1">
-                                                    <Star className="h-2.5 w-2.5 fill-current" /> Default
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {/* Card Header */}
-                                        <div className="p-5 border-b bg-slate-50/50 flex items-center justify-between">
-                                            <div className="flex items-center gap-3">
-                                                <div className="h-10 w-10 bg-white rounded-xl shadow-sm flex items-center justify-center group-hover:rotate-6 transition-all border border-slate-100">
-                                                    <Award className={`h-5 w-5 ${sys.isDefault ? "text-primary" : "text-slate-400"}`} />
-                                                </div>
-                                                <div>
-                                                    <h5 className="font-black text-slate-900 tracking-tight uppercase text-sm leading-none">{sys.name}</h5>
-                                                    <p className="text-[10px] text-slate-400 font-semibold mt-0.5">{sys.rules.length} rules defined</p>
-                                                </div>
-                                            </div>
-
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-slate-400 hover:text-slate-700">
-                                                        <MoreVertical className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end" className="w-52 p-2 rounded-xl shadow-xl border-slate-200">
-                                                    <DropdownMenuItem
-                                                        className="font-bold py-2.5 rounded-lg cursor-pointer gap-2"
-                                                        onClick={() => openEdit(sys)}
-                                                    >
-                                                        <Pencil className="h-4 w-4 text-slate-400" /> Edit Grading System
-                                                    </DropdownMenuItem>
-                                                    {!sys.isDefault && (
-                                                        <DropdownMenuItem
-                                                            className="font-bold py-2.5 rounded-lg cursor-pointer gap-2"
-                                                            onClick={() => handleSetDefault(sys)}
-                                                        >
-                                                            <Star className="h-4 w-4 text-amber-500" /> Set as Default
-                                                        </DropdownMenuItem>
-                                                    )}
-                                                    <DropdownMenuSeparator className="my-1" />
-                                                    <DropdownMenuItem
-                                                        className="font-bold py-2.5 rounded-lg cursor-pointer gap-2 text-rose-600 focus:text-rose-600 focus:bg-rose-50"
-                                                        onClick={() => handleDelete(sys)}
-                                                    >
-                                                        <Trash2 className="h-4 w-4" /> Delete System
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </div>
-
-                                        {/* Rules preview */}
-                                        <CardContent className="p-5">
-                                            <div className="grid grid-cols-2 gap-2">
-                                                {[...sys.rules]
-                                                    .sort((a, b) => Number(b.minScore) - Number(a.minScore))
-                                                    .slice(0, 4)
-                                                    .map((rule, i) => (
-                                                        <div key={i} className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 group-hover:bg-white transition-colors">
-                                                            <div className="flex items-center justify-between mb-0.5">
-                                                                <span className="text-[10px] font-black text-slate-500 uppercase leading-none">{rule.grade}</span>
-                                                                <span className="text-[10px] font-bold text-primary italic leading-none">{rule.remark}</span>
-                                                            </div>
-                                                            <span className="text-sm font-black text-slate-800 tracking-tighter">
-                                                                {rule.minScore}–{rule.maxScore}%
-                                                            </span>
-                                                        </div>
-                                                    ))}
-                                                {sys.rules.length > 4 && (
-                                                    <div className="col-span-2 text-center text-[10px] font-black text-slate-400 uppercase tracking-widest pt-1">
-                                                        +{sys.rules.length - 4} more rules
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            {/* Action row */}
-                                            <div className="flex items-center gap-2 mt-4">
-                                                <Button
-                                                    variant="outline"
-                                                    className="flex-1 font-black uppercase text-[10px] tracking-[0.15em] h-10 rounded-xl border-dashed hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all"
-                                                    onClick={() => openEdit(sys)}
-                                                >
-                                                    <Pencil className="h-3.5 w-3.5 mr-1.5" />
-                                                    Edit Grading System
-                                                </Button>
-                                                {!sys.isDefault && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="icon"
-                                                        className="h-10 w-10 rounded-xl border-amber-200 text-amber-600 hover:bg-amber-50 hover:border-amber-400 shrink-0"
-                                                        title="Set as Default"
-                                                        onClick={() => handleSetDefault(sys)}
-                                                    >
-                                                        <StarOff className="h-4 w-4" />
-                                                    </Button>
-                                                )}
-                                                {sys.isDefault && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="icon"
-                                                        className="h-10 w-10 rounded-xl border-primary/30 text-primary bg-primary/5 shrink-0 cursor-default"
-                                                        title="Current Default"
-                                                        disabled
-                                                    >
-                                                        <Star className="h-4 w-4 fill-current" />
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </CardContent>
-                                    </Card>
+                                    <GradingSystemCard 
+                                        key={sys.id} 
+                                        sys={sys} 
+                                        onEdit={() => openEdit(sys)}
+                                        onDelete={() => handleDelete(sys)}
+                                        onSetDefault={() => handleSetDefault(sys)}
+                                    />
                                 ))}
                             </div>
                         )}

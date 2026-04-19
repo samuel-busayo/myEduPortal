@@ -79,22 +79,28 @@ export function TeacherExportPdf({ teachers, schoolName, themePrimary = "#3f51b5
                 // Portal Email
                 const email = t.user?.email || "N/A";
                 
-                // Construct Teaching Role Label
-                const classRoles = t.classTeacherRoles || [];
-                const subjects = t.subjectAssignments || [];
-                let roleLabel = "Staff Only";
-                if (classRoles.length > 0) {
-                    roleLabel = `Class Teacher (${classRoles.length})`;
-                } else if (subjects.length > 0) {
-                    roleLabel = `Subject Teacher (${subjects.length})`;
-                }
+                // Subjects taught — "SubjectName (ClassName [ArmName])"
+                const subjects: any[] = t.subjectAssignments || [];
+                const uniqueSubjectLines = Array.from(
+                    new Set(subjects.map((s: any) =>
+                        `${s.subject?.name || '?'} (${s.class?.name || '?'}${s.classArm ? ` ${s.classArm.name}` : ''})`
+                    ))
+                );
+                const subjectText = uniqueSubjectLines.length > 0 ? uniqueSubjectLines.join(', ') : 'None';
+
+                // Class Teacher role — "ClassName [ArmName]"
+                const classRoles: any[] = t.classTeacherRoles || [];
+                const roleText = classRoles.length > 0
+                    ? classRoles.map((r: any) => `${r.class?.name || '?'}${r.classArm ? ` ${r.classArm.name}` : ''}`).join(', ')
+                    : '—';
 
                 return [
                     i + 1,
                     `${t.firstName || ''} ${t.lastName || ''}`.trim() || t.user?.name,
                     t.gender?.[0] || 'N/A',
                     t.phone || "N/A",
-                    roleLabel,
+                    subjectText,
+                    roleText,
                     email,
                     defaultPassword
                 ];
@@ -103,30 +109,31 @@ export function TeacherExportPdf({ teachers, schoolName, themePrimary = "#3f51b5
             // 3. Generate Table (Landscape)
             (doc as any).autoTable({
                 startY: 50,
-                head: [["S/N", "Staff Name", "G", "Phone Contact", "Role Assignment", "Portal Email", "Default Password"]],
+                head: [["S/N", "Staff Name", "G", "Phone", "Subjects Taught", "Class Teacher Role", "Portal Email", "Default Password"]],
                 body: tableRows,
                 headStyles: {
                     fillColor: primaryRGB,
                     textColor: [255, 255, 255],
-                    fontSize: 9,
+                    fontSize: 8,
                     fontStyle: "bold",
                     halign: "center"
                 },
                 bodyStyles: {
-                    fontSize: 8,
+                    fontSize: 7,
                     textColor: [40, 40, 40]
                 },
                 alternateRowStyles: {
                     fillColor: [248, 250, 252]
                 },
                 columnStyles: {
-                    0: { halign: "center", cellWidth: 10 },
-                    1: { fontStyle: "bold", cellWidth: 45 },
-                    2: { halign: "center", cellWidth: 10 },
-                    3: { halign: "center", cellWidth: 35 },
-                    4: { halign: "center", cellWidth: 35 },
-                    5: { cellWidth: 60 }, // Email column
-                    6: { fontStyle: "bold", textColor: primaryRGB } // Password column highlight
+                    0: { halign: "center", cellWidth: 8 },
+                    1: { fontStyle: "bold", cellWidth: 35 },
+                    2: { halign: "center", cellWidth: 8 },
+                    3: { halign: "center", cellWidth: 25 },
+                    4: { cellWidth: 60 },           // Subjects Taught
+                    5: { cellWidth: 35 },           // Class Teacher Role
+                    6: { cellWidth: 55 },           // Email
+                    7: { fontStyle: "bold", textColor: primaryRGB } // Password
                 },
                 margin: { top: 50 },
                 didDrawPage: (data: any) => {
@@ -134,7 +141,7 @@ export function TeacherExportPdf({ teachers, schoolName, themePrimary = "#3f51b5
                     doc.setFontSize(8);
                     doc.setTextColor(150, 150, 150);
                     doc.text(str, data.settings.margin.left, doc.internal.pageSize.height - 10);
-                    doc.text("CONFIDENTIAL: Staff Information & Access Credentials", 220, doc.internal.pageSize.height - 10);
+                    doc.text("CONFIDENTIAL: Staff Information & Access Credentials", 200, doc.internal.pageSize.height - 10);
                 }
             });
 

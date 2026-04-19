@@ -56,7 +56,7 @@ export default async function TeacherClassesPage() {
                 <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none mb-1">
                     <BookOpen className="h-3.5 w-3.5" /> Subject Management
                 </div>
-                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">My Classes & Subjects</h1>
+                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">My Subjects</h1>
                 <p className="text-slate-400 font-medium italic text-xs">Access student scores and record academic performance metrics.</p>
             </div>
 

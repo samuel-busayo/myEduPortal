@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -24,6 +25,7 @@ export function ClassTeacherSection({
     existingRoles, 
     allClasses 
 }: any) {
+    const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [conflict, setConflict] = useState<{ message: string; existingId: string } | null>(null);
@@ -62,6 +64,7 @@ export function ClassTeacherSection({
             setSelectedClassId("");
             setSelectedArmId("NONE");
             toast.success("Role assigned successfully");
+            router.push("/admin/teachers");
         }
         setLoading(false);
     }
