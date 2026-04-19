@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { BookOpen, Plus } from "lucide-react";
 import Link from "next/link";
 import { TeacherRowActions } from "./teacher-actions";
+import { BulkUploadButton } from "./bulk-upload";
+import { TeacherExportPdf } from "./teacher-export-pdf";
 
 export default async function TeachersDirectoryPage() {
     const session = await getServerSession(authOptions);
@@ -16,7 +18,11 @@ export default async function TeachersDirectoryPage() {
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
     if (!user.schoolId) return <div className="p-10 font-bold text-rose-500">Error: Admin not bound to a school database.</div>;
 
-    const [teachers, availableClasses] = await Promise.all([
+    const [school, teachers, availableClasses] = await Promise.all([
+        db.school.findUnique({
+            where: { id: user.schoolId },
+            select: { name: true, themePrimary: true }
+        }),
         (db as any).teacherProfile.findMany({
             where: { user: { schoolId: user.schoolId } },
             include: {
@@ -51,9 +57,13 @@ export default async function TeachersDirectoryPage() {
                     <h1 className="text-3xl font-black tracking-tight text-slate-900">Teachers</h1>
                     <p className="text-slate-500 mt-1 font-medium">Manage teacher accounts, assign classes, and view the full staff list.</p>
                 </div>
-                <Button asChild className="bg-primary text-white hover:bg-primary/95 font-bold rounded-xl shadow-lg shadow-primary/10 transition-all active:scale-95">
-                    <Link href="/admin/teachers/new"><Plus className="mr-2 h-4 w-4" /> Add Teacher</Link>
-                </Button>
+                <div className="flex items-center gap-3">
+                    <TeacherExportPdf teachers={teachers} schoolName={school?.name || "School Portal"} themePrimary={school?.themePrimary || "#3f51b5"} />
+                    <BulkUploadButton />
+                    <Button asChild className="bg-primary text-white hover:bg-primary/95 font-bold rounded-xl shadow-lg shadow-primary/10 transition-all active:scale-95">
+                        <Link href="/admin/teachers/new"><Plus className="mr-2 h-4 w-4" /> Add Teacher</Link>
+                    </Button>
+                </div>
             </div>
 
             <Card className="shadow-lg border-slate-100 overflow-hidden rounded-2xl bg-white text-slate-900">

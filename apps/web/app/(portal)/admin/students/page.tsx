@@ -27,7 +27,7 @@ export default async function StudentsDirectoryPage({
     // Fetch school for branding
     const school = await db.school.findUnique({
         where: { id: user.schoolId },
-        select: { name: true }
+        select: { name: true, themePrimary: true }
     });
 
     const { q, classId, status, classArmId } = await searchParams;
@@ -85,7 +85,7 @@ export default async function StudentsDirectoryPage({
                     <p className="text-slate-500 mt-1 font-medium italic">Manage global enrollment, edit profiles, and overview academic status.</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <StudentExportPdf students={students} schoolName={school?.name || "School Portal"} />
+                    <StudentExportPdf students={students} schoolName={school?.name || "School Portal"} themePrimary={school?.themePrimary || "#3f51b5"} />
                     <BulkUploadButton />
                     <Button asChild className="bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 font-bold rounded-xl h-11 px-6 active:scale-95 transition-all">
                         <Link href="/admin/students/new"><Plus className="mr-2 h-4 w-4" /> Enroll Student</Link>

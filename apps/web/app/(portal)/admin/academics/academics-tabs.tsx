@@ -867,6 +867,7 @@ function SubjectsTab({ subjects, classes }: any) {
     const [subjectNames, setSubjectNames] = useState<string[]>([]);
     const [loading, setLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
+    const [categoryFilter, setCategoryFilter] = useState("ALL");
     const [formError, setFormError] = useState<string | null>(null);
 
     const handleClassToggle = (classId: string, checked: boolean) => {
@@ -989,9 +990,28 @@ function SubjectsTab({ subjects, classes }: any) {
     }, {});
     const groupedSubjects = Object.values(groupedSubjectsMap);
     
-    const filteredGroups = groupedSubjects.filter((g: any) => 
-        g.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const filteredGroups = groupedSubjects.filter((g: any) => {
+        const matchSearch = g.name.toLowerCase().includes(searchTerm.toLowerCase());
+        if (!matchSearch) return false;
+        
+        if (categoryFilter === "ALL") return true;
+        
+        const hasJSS = g.instances.some((sub: any) => {
+            const cname = sub.class?.name?.toUpperCase() || "";
+            return cname.includes("JSS") || cname.includes("J.S.S") || cname.includes("JUNIOR");
+        });
+        
+        const hasSS = g.instances.some((sub: any) => {
+            const cname = sub.class?.name?.toUpperCase() || "";
+            const isJuniorContext = cname.includes("JSS") || cname.includes("J.S.S") || cname.includes("JUNIOR");
+            return !isJuniorContext && (cname.includes("SS") || cname.includes("S.S") || cname.includes("SENIOR"));
+        });
+
+        if (categoryFilter === "JSS") return hasJSS;
+        if (categoryFilter === "SS") return hasSS;
+        
+        return true;
+    });
 
     return (
         <div className="space-y-6">
@@ -1114,6 +1134,15 @@ function SubjectsTab({ subjects, classes }: any) {
                                 className="pl-9 h-10 rounded-xl bg-slate-50 border-slate-200"
                             />
                         </div>
+                        <select
+                            value={categoryFilter}
+                            onChange={e => setCategoryFilter(e.target.value)}
+                            className="h-10 rounded-xl bg-slate-50 border border-slate-200 text-sm px-3 outline-none text-slate-600 focus:ring-2 focus:ring-primary/20 shrink-0"
+                        >
+                            <option value="ALL">All Levels</option>
+                            <option value="JSS">Junior Secondary (J.S.S)</option>
+                            <option value="SS">Senior Secondary (S.S)</option>
+                        </select>
                         <Button onClick={() => setOpen(true)} className="rounded-xl font-bold bg-primary hover:bg-primary/95 text-white h-10 px-5 transition-all hover:scale-[1.02] shrink-0">
                             <Plus className="h-4 w-4 mr-2" /> Add Subjects
                         </Button>
@@ -1307,7 +1336,7 @@ function GroupedSubjectRow({ group, classes }: any) {
             </TableCell>
             <TableCell className="text-right px-8 py-4">
                 <div className="flex justify-end gap-2">
-                    <Button onClick={() => setOpenEdit(true)} variant="outline" size="sm" className="h-8 px-3 rounded-md font-bold text-[10px] uppercase text-slate-500 hover:text-slate-900 border-slate-200">
+                    <Button onClick={() => handleOpenEdit(true)} variant="outline" size="sm" className="h-8 px-3 rounded-md font-bold text-[10px] uppercase text-slate-500 hover:text-slate-900 border-slate-200">
                         Edit
                     </Button>
                     <Button onClick={() => setDeleteOpen(true)} variant="outline" size="sm" className="h-8 w-8 p-0 rounded-md bg-white text-rose-500 border-rose-100 hover:bg-rose-50">
@@ -1324,7 +1353,7 @@ function GroupedSubjectRow({ group, classes }: any) {
                 description={`Are you sure you want to completely remove ${group.name}? This will delete the subject across ALL currently assigned classes and arms.`} 
             />
 
-            <Dialog open={openEdit} onOpenChange={setOpenEdit}>
+            <Dialog open={openEdit} onOpenChange={handleOpenEdit}>
                 <DialogContent className="sm:max-w-xl max-h-[85vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle className="text-lg font-black">Edit Subject Group</DialogTitle>
@@ -1389,7 +1418,7 @@ function GroupedSubjectRow({ group, classes }: any) {
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setOpenEdit(false)} className="rounded-xl">Cancel</Button>
+                        <Button variant="outline" onClick={() => handleOpenEdit(false)} className="rounded-xl">Cancel</Button>
                         <Button 
                             onClick={handleUpdate} 
                             disabled={loading || !editName.trim() || Object.keys(selectedTargets).length === 0} 

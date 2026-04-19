@@ -111,7 +111,7 @@ export function BulkUploadButton() {
                     <Upload className="mr-2 h-4 w-4" /> Bulk Enroll
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px] rounded-[2rem] p-8 border-none shadow-2xl bg-white overflow-hidden">
+            <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto rounded-[2rem] p-8 border-none shadow-2xl bg-white">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-primary/100/5 rounded-full blur-3xl -mr-16 -mt-16" />
                 
                 <DialogHeader className="relative z-10">

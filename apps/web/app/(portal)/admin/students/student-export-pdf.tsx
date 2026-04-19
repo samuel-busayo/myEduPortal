@@ -8,9 +8,10 @@ import { toast } from "sonner";
 interface StudentExportProps {
     students: any[];
     schoolName: string;
+    themePrimary?: string;
 }
 
-export function StudentExportPdf({ students, schoolName }: StudentExportProps) {
+export function StudentExportPdf({ students, schoolName, themePrimary = "#3f51b5" }: StudentExportProps) {
     const [isGenerating, setIsGenerating] = useState(false);
 
     const loadLibrary = async () => {
@@ -45,8 +46,17 @@ export function StudentExportPdf({ students, schoolName }: StudentExportProps) {
 
             const date = new Date().toLocaleDateString();
 
+            // Extract HEX to RGB for jsPDF compatibility
+            const hexToRgb = (hex: string): [number, number, number] => {
+                const cleanHex = hex.replace(/^#/, '');
+                const bigint = parseInt(cleanHex, 16);
+                if (isNaN(bigint)) return [63, 81, 181]; // Safefail
+                return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
+            };
+            const primaryRGB = hexToRgb(themePrimary);
+
             // 1. Header Section
-            doc.setFillColor(63, 81, 181);
+            doc.setFillColor(...primaryRGB);
             doc.rect(0, 0, 297, 40, "F");
             
             doc.setTextColor(255, 255, 255);
@@ -82,13 +92,12 @@ export function StudentExportPdf({ students, schoolName }: StudentExportProps) {
                 ];
             });
 
-            // 3. Generate Table (Landscape)
             (doc as any).autoTable({
                 startY: 50,
                 head: [["S/N", "Admission ID", "Student Name", "G", "Placement", "D.O.B", "Guardian Contact", "Portal Email", "Default Password"]],
                 body: tableRows,
                 headStyles: {
-                    fillColor: [63, 81, 181],
+                    fillColor: primaryRGB,
                     textColor: [255, 255, 255],
                     fontSize: 9,
                     fontStyle: "bold",
@@ -107,7 +116,7 @@ export function StudentExportPdf({ students, schoolName }: StudentExportProps) {
                     3: { halign: "center", cellWidth: 10 },
                     5: { halign: "center" },
                     7: { cellWidth: 50 }, // Email column
-                    8: { fontStyle: "bold", textColor: [63, 81, 181] } // Password column highlight
+                    8: { fontStyle: "bold", textColor: primaryRGB } // Password column highlight
                 },
                 margin: { top: 50 },
                 didDrawPage: (data: any) => {

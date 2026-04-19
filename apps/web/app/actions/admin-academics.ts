@@ -259,11 +259,11 @@ export async function createSubject(name: string, classId: string) {
     try {
         const { schoolId } = await authenticateAdmin();
 
-        // Enforce: no duplicate subject name within the school (across all classes)
+        // Enforce: no duplicate subject name within the target class
         const existing = await (db as any).subject.findFirst({
-            where: { name: { equals: name.trim(), mode: "insensitive" }, class: { schoolId } }
+            where: { name: { equals: name.trim(), mode: "insensitive" }, classId }
         });
-        if (existing) return { error: `A subject named "${name.trim()}" already exists in this school.` };
+        if (existing) return { error: `A subject named "${name.trim()}" already exists in this class.` };
 
         await (db as any).subject.create({ data: { name: name.trim(), classId } });
         revalidatePath("/admin/academics");
@@ -279,20 +279,31 @@ export async function createSubjects(subjects: { name: string, classId: string, 
         if (subjects.length === 0) return { success: true };
 
         // Check all incoming names against existing subjects in this school (case-insensitive)
-        const incomingNames = subjects.map(s => s.name.trim().toLowerCase());
         const conflicts = await (db as any).subject.findMany({
             where: { class: { schoolId }, name: { in: subjects.map(s => s.name.trim()), mode: "insensitive" } },
-            select: { name: true }
+            select: { name: true, classId: true, classArmId: true }
         });
-        if (conflicts.length > 0) {
-            const names = conflicts.map((c: any) => c.name).join(", ");
-            return { error: `The following subject(s) already exist in this school: ${names}` };
+        
+        const conflictNames: string[] = [];
+        for (const inc of subjects) {
+            const incNameStr = inc.name.trim().toLowerCase();
+            const hasConflict = conflicts.some((c: any) => 
+                c.name.toLowerCase() === incNameStr && 
+                c.classId === inc.classId && 
+                c.classArmId === inc.classArmId
+            );
+            if (hasConflict) conflictNames.push(inc.name.trim());
+        }
+
+        if (conflictNames.length > 0) {
+            const names = Array.from(new Set(conflictNames)).join(", ");
+            return { error: `The following subject(s) already exist in the target classes: ${names}` };
         }
 
         // Also prevent duplicates within the incoming batch itself
-        const uniqueNames = new Set(incomingNames);
-        if (uniqueNames.size !== incomingNames.length) {
-            return { error: "Duplicate subject names detected in the batch. Each subject must have a unique name." };
+        const batchSet = new Set(subjects.map(s => `${s.name.trim().toLowerCase()}-${s.classId}-${s.classArmId || 'all'}`));
+        if (batchSet.size !== subjects.length) {
+            return { error: "Duplicate subject assignments detected in the batch for the same class." };
         }
 
         await (db as any).subject.createMany({ data: subjects.map(s => ({ ...s, name: s.name.trim() })) });
@@ -307,11 +318,20 @@ export async function updateSubject(id: string, data: { name: string, classId?: 
     try {
         const { schoolId } = await authenticateAdmin();
 
-        // Ensure no OTHER subject already has this name in the school
+        // Ensure no OTHER subject already has this name in THIS class
+        const currentParams = await db.subject.findUnique({ where: { id }, select: { classId: true, classArmId: true } });
+        const targetClassId = data.classId || currentParams?.classId;
+        const targetArmId = data.classArmId !== undefined ? data.classArmId : currentParams?.classArmId;
+
         const conflict = await (db as any).subject.findFirst({
-            where: { name: { equals: data.name.trim(), mode: "insensitive" }, class: { schoolId }, NOT: { id } }
+            where: { 
+                name: { equals: data.name.trim(), mode: "insensitive" }, 
+                classId: targetClassId,
+                classArmId: targetArmId,
+                NOT: { id } 
+            }
         });
-        if (conflict) return { error: `A subject named "${data.name.trim()}" already exists in this school.` };
+        if (conflict) return { error: `A subject named "${data.name.trim()}" already exists in the target class.` };
 
         const updateData: any = { name: data.name.trim() };
         if (data.classId) updateData.classId = data.classId;

@@ -18,55 +18,64 @@ async function authenticateAdmin() {
 // SUBJECT ASSIGNMENTS
 // ─────────────────────────────────────────────────────
 
-export async function assignSubjectToTeacher(data: {
+export async function assignBulkSubjectToTeacher(data: {
     teacherProfileId: string;
-    subjectId: string;
-    classId: string;
-    classArmIds: string[]; // List of specific arm IDs or ["ALL"]
+    subjectName: string;
+    placements: { classId: string; classArmIds: string[] }[];
 }) {
     try {
         await authenticateAdmin();
 
         const results = [];
-        let armIdsToProcess = data.classArmIds;
+        
+        for (const placement of data.placements) {
+            const classId = placement.classId;
+            let armIdsToProcess = placement.classArmIds;
 
-        // If "ALL" is in the selection, fetch all arms for this class and replace the list
-        if (data.classArmIds.includes("ALL")) {
-            const allClassArms = await db.classArm.findMany({
-                where: { classId: data.classId },
-                select: { id: true }
+            // Find the actual native Subject record inside this specific class dynamically by name
+            const subject = await db.subject.findFirst({
+                where: { classId: classId, name: { equals: data.subjectName, mode: 'insensitive' } }
             });
-            armIdsToProcess = allClassArms.map(a => a.id);
-            
-            // If the class has NO arms, then we use null (All Arms as a single unit)
-            if (armIdsToProcess.length === 0) {
-                armIdsToProcess = [null as any];
+
+            if (!subject) continue; // If this class doesn't offer this subject natively, safely skip it
+
+            // If "ALL" is in the selection, fetch all arms for this specific class
+            if (armIdsToProcess.includes("ALL")) {
+                const allClassArms = await db.classArm.findMany({
+                    where: { classId: classId },
+                    select: { id: true }
+                });
+                armIdsToProcess = allClassArms.map(a => a.id);
+                
+                // If the class has NO arms, then we use null (All Arms as a single unit)
+                if (armIdsToProcess.length === 0) {
+                    armIdsToProcess = [null as any];
+                }
             }
-        }
 
-        for (const armId of armIdsToProcess) {
-            const actualArmId = armId; // Now it's always a specific ID or null if no arms exist
+            for (const armId of armIdsToProcess) {
+                const actualArmId = armId; 
 
-            // Check for duplicate
-            const existing = await (db as any).teacherSubject.findFirst({
-                where: {
-                    teacherId: data.teacherProfileId,
-                    subjectId: data.subjectId,
-                    classId: data.classId,
-                    classArmId: actualArmId,
-                },
-            });
-
-            if (!existing) {
-                await (db as any).teacherSubject.create({
-                    data: {
+                const existing = await (db as any).teacherSubject.findFirst({
+                    where: {
                         teacherId: data.teacherProfileId,
-                        subjectId: data.subjectId,
-                        classId: data.classId,
+                        subjectId: subject.id,
+                        classId: classId,
                         classArmId: actualArmId,
                     },
                 });
-                results.push({ success: true });
+
+                if (!existing) {
+                    await (db as any).teacherSubject.create({
+                        data: {
+                            teacherId: data.teacherProfileId,
+                            subjectId: subject.id,
+                            classId: classId,
+                            classArmId: actualArmId,
+                        },
+                    });
+                    results.push({ success: true });
+                }
             }
         }
 

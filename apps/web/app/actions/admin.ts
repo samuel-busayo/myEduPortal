@@ -622,3 +622,82 @@ export async function uploadSchoolLogo(file: File) {
     }
 }
 
+export async function bulkHireTeachers(teachersData: any[]) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+        const school = await db.school.findUnique({ where: { id: schoolId } });
+
+        const results = {
+            countSucceeded: 0,
+            countFailed: 0,
+            errors: [] as { row: number, name: string, error: string }[]
+        };
+
+        for (let i = 0; i < teachersData.length; i++) {
+            const row = teachersData[i];
+            const rowNum = i + 1;
+            const name = `${row.firstName || ''} ${row.lastName || ''}`.trim() || `Row ${rowNum}`;
+
+            try {
+                if (!row.firstName || !row.lastName || !row.email || !row.phone) {
+                    throw new Error("Missing required fields (First Name, Last Name, Email, Phone)");
+                }
+
+                const email = row.email.trim();
+                const existingUser = await db.user.findUnique({ where: { email } });
+                if (existingUser) {
+                    throw new Error(`Email "${email}" is already registered.`);
+                }
+
+                // Generate Default Password (f.lastname)
+                const firstInitial = row.firstName.charAt(0).toLowerCase();
+                const lastNameClean = row.lastName.toLowerCase().replace(/\s+/g, '');
+                const defaultPassword = `${firstInitial}.${lastNameClean}`;
+                const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+
+                await db.$transaction(async (tx: any) => {
+                    const newUser = await tx.user.create({
+                        data: {
+                            name,
+                            email,
+                            hashedPassword,
+                            role: "TEACHER",
+                            schoolId,
+                            mustChangePassword: true
+                        }
+                    });
+
+                    await tx.teacherProfile.create({
+                        data: {
+                            userId: newUser.id,
+                            firstName: row.firstName,
+                            lastName: row.lastName,
+                            phone: row.phone,
+                            gender: row.gender || null,
+                            address: row.address || null
+                        }
+                    });
+                });
+
+                results.countSucceeded++;
+            } catch (err: any) {
+                results.countFailed++;
+                results.errors.push({
+                    row: rowNum,
+                    name,
+                    error: err.message || "Failed to compile transaction."
+                });
+            }
+        }
+
+        revalidatePath("/admin/teachers");
+        return results;
+
+    } catch (e: any) {
+        return { 
+            countSucceeded: 0, 
+            countFailed: teachersData.length, 
+            errors: [{ row: 0, name: "System", error: e.message || "Processing failed." }] 
+        };
+    }
+}
