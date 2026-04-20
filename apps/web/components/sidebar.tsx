@@ -20,6 +20,7 @@ import {
     BarChart3,
     ClipboardList,
     TableProperties,
+    BookMarked,
 } from "lucide-react";
 
 export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest", schoolLogoUrl?: string | null }) {
@@ -47,6 +48,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "Class Management", href: "/class/students", icon: GraduationCap },
             { name: "Class Subject Management", href: "/class/subjects", icon: BarChart3 },
             { name: "Class Scores Management", href: "/class/scores", icon: ClipboardList },
+            { name: "Report Sheet", href: "/class/report-sheet", icon: BookMarked },
             { name: "My Subjects", href: "/teacher/classes", icon: BookOpen },
             { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
         ],

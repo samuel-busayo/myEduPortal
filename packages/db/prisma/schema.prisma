@@ -30,6 +30,11 @@ model School {
   mockExams MockExam[]
   mockSubmissions MockSubmission[]
   commentCategories CommentCategory[]
+  reportSheetSessions ReportSheetSession[]
+  studentReportData   StudentReportData[]
+  schoolClubs         SchoolClub[]
+  prefectPositions    PrefectPosition[]
+  classPositionTitles ClassPositionTitle[]
 }
 
 model User {
@@ -122,6 +127,7 @@ model StudentProfile {
   school   School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   reportStatuses StudentReportStatus[]
   subjectExclusions StudentSubjectExclusion[]
+  studentReportData StudentReportData[]
 
   @@unique([admissionNumber, classId])
 }
@@ -143,6 +149,8 @@ model AcademicSession {
   studentReportStatuses   StudentReportStatus[]
   mockExams MockExam[]
   mockSubmissions MockSubmission[]
+  reportSheetSessions ReportSheetSession[]
+  studentReportData   StudentReportData[]
 
   @@unique([name, schoolId])
 }
@@ -165,6 +173,8 @@ model AcademicTerm {
   studentReportStatuses   StudentReportStatus[]
   mockExams MockExam[]
   mockSubmissions MockSubmission[]
+  reportSheetSessions ReportSheetSession[]
+  studentReportData   StudentReportData[]
 
   @@unique([name, sessionId])
 }
@@ -183,6 +193,7 @@ model Class {
   scoreSubmissions   ScoreSubmission[]
   termlyReportSubmissions TermlyReportSubmission[]
   mockSubmissions    MockSubmission[]
+  reportSheetSessions ReportSheetSession[]
 
   @@unique([name, schoolId])
 }
@@ -199,6 +210,7 @@ model ClassArm {
   scoreSubmissions   ScoreSubmission[]
   termlyReportSubmissions TermlyReportSubmission[]
   mockSubmissions    MockSubmission[]
+  reportSheetSessions ReportSheetSession[]
 
   @@unique([name, classId])
 }
@@ -470,4 +482,107 @@ model CommentTemplate {
   updatedAt         DateTime        @updatedAt
 
   category          CommentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+}
+
+// ─── Report Sheet Management ──────────────────────────────────────────────────
+
+/// Shared attendance record — one per class/arm/term/session (same for all students)
+model ReportSheetSession {
+  id          String   @id @default(cuid())
+  classId     String
+  classArmId  String?
+  termId      String
+  sessionId   String
+  schoolId    String
+  daysOpened  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  class    Class           @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classArm ClassArm?       @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  term     AcademicTerm    @relation(fields: [termId], references: [id], onDelete: Cascade)
+  session  AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  school   School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, classArmId, termId, sessionId, schoolId])
+}
+
+/// Per-student report data — all stages stored here
+model StudentReportData {
+  id          String @id @default(cuid())
+  studentId   String
+  termId      String
+  sessionId   String
+  schoolId    String
+  daysPresent Int?
+
+  // ── Psychomotor traits (scale 1–5)
+  psyNeatness      Int?
+  psyPoliteness    Int?
+  psyPunctuality   Int?
+  psyCreativity    Int?
+  psySports        Int?
+  psyHandwriting   Int?
+  psyVerbalFluency Int?
+
+  // ── Affective / character traits (scale 1–5)
+  affAttentiveness Int?
+  affHonesty       Int?
+  affCooperation   Int?
+  affPerseverance  Int?
+
+  // ── Extra report fields
+  clubs          String[]
+  prefectRoles   String[]
+  classPosition  String?
+  teacherComment String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student  StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  term     AcademicTerm    @relation(fields: [termId], references: [id], onDelete: Cascade)
+  session  AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  school   School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, termId, sessionId])
+}
+
+/// Clubs available to students at this school
+model SchoolClub {
+  id        String   @id @default(cuid())
+  name      String
+  schoolId  String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([name, schoolId])
+}
+
+/// Prefect positions at this school
+model PrefectPosition {
+  id        String   @id @default(cuid())
+  name      String
+  schoolId  String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([name, schoolId])
+}
+
+/// Class leadership titles at this school
+model ClassPositionTitle {
+  id        String   @id @default(cuid())
+  name      String
+  schoolId  String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([name, schoolId])
 }

@@ -134,6 +134,31 @@ export type CommentCategory = $Result.DefaultSelection<Prisma.$CommentCategoryPa
  * 
  */
 export type CommentTemplate = $Result.DefaultSelection<Prisma.$CommentTemplatePayload>
+/**
+ * Model ReportSheetSession
+ * Shared attendance record — one per class/arm/term/session (same for all students)
+ */
+export type ReportSheetSession = $Result.DefaultSelection<Prisma.$ReportSheetSessionPayload>
+/**
+ * Model StudentReportData
+ * Per-student report data — all stages stored here
+ */
+export type StudentReportData = $Result.DefaultSelection<Prisma.$StudentReportDataPayload>
+/**
+ * Model SchoolClub
+ * Clubs available to students at this school
+ */
+export type SchoolClub = $Result.DefaultSelection<Prisma.$SchoolClubPayload>
+/**
+ * Model PrefectPosition
+ * Prefect positions at this school
+ */
+export type PrefectPosition = $Result.DefaultSelection<Prisma.$PrefectPositionPayload>
+/**
+ * Model ClassPositionTitle
+ * Class leadership titles at this school
+ */
+export type ClassPositionTitle = $Result.DefaultSelection<Prisma.$ClassPositionTitlePayload>
 
 /**
  * Enums
@@ -538,6 +563,56 @@ export class PrismaClient<
     * ```
     */
   get commentTemplate(): Prisma.CommentTemplateDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.reportSheetSession`: Exposes CRUD operations for the **ReportSheetSession** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ReportSheetSessions
+    * const reportSheetSessions = await prisma.reportSheetSession.findMany()
+    * ```
+    */
+  get reportSheetSession(): Prisma.ReportSheetSessionDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.studentReportData`: Exposes CRUD operations for the **StudentReportData** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StudentReportData
+    * const studentReportData = await prisma.studentReportData.findMany()
+    * ```
+    */
+  get studentReportData(): Prisma.StudentReportDataDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.schoolClub`: Exposes CRUD operations for the **SchoolClub** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more SchoolClubs
+    * const schoolClubs = await prisma.schoolClub.findMany()
+    * ```
+    */
+  get schoolClub(): Prisma.SchoolClubDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.prefectPosition`: Exposes CRUD operations for the **PrefectPosition** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PrefectPositions
+    * const prefectPositions = await prisma.prefectPosition.findMany()
+    * ```
+    */
+  get prefectPosition(): Prisma.PrefectPositionDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.classPositionTitle`: Exposes CRUD operations for the **ClassPositionTitle** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ClassPositionTitles
+    * const classPositionTitles = await prisma.classPositionTitle.findMany()
+    * ```
+    */
+  get classPositionTitle(): Prisma.ClassPositionTitleDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -1002,7 +1077,12 @@ export namespace Prisma {
     MockScore: 'MockScore',
     MockSubmission: 'MockSubmission',
     CommentCategory: 'CommentCategory',
-    CommentTemplate: 'CommentTemplate'
+    CommentTemplate: 'CommentTemplate',
+    ReportSheetSession: 'ReportSheetSession',
+    StudentReportData: 'StudentReportData',
+    SchoolClub: 'SchoolClub',
+    PrefectPosition: 'PrefectPosition',
+    ClassPositionTitle: 'ClassPositionTitle'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1021,7 +1101,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "school" | "user" | "teacherProfile" | "teacherSubject" | "classTeacher" | "studentProfile" | "academicSession" | "academicTerm" | "class" | "classArm" | "subject" | "score" | "studentSubjectExclusion" | "scoreSubmission" | "gradingSystem" | "gradeRule" | "reportSettings" | "termlyReportSubmission" | "studentReportStatus" | "mockExam" | "mockScore" | "mockSubmission" | "commentCategory" | "commentTemplate"
+      modelProps: "school" | "user" | "teacherProfile" | "teacherSubject" | "classTeacher" | "studentProfile" | "academicSession" | "academicTerm" | "class" | "classArm" | "subject" | "score" | "studentSubjectExclusion" | "scoreSubmission" | "gradingSystem" | "gradeRule" | "reportSettings" | "termlyReportSubmission" | "studentReportStatus" | "mockExam" | "mockScore" | "mockSubmission" | "commentCategory" | "commentTemplate" | "reportSheetSession" | "studentReportData" | "schoolClub" | "prefectPosition" | "classPositionTitle"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -2801,6 +2881,376 @@ export namespace Prisma {
           }
         }
       }
+      ReportSheetSession: {
+        payload: Prisma.$ReportSheetSessionPayload<ExtArgs>
+        fields: Prisma.ReportSheetSessionFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ReportSheetSessionFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSheetSessionPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ReportSheetSessionFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSheetSessionPayload>
+          }
+          findFirst: {
+            args: Prisma.ReportSheetSessionFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSheetSessionPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ReportSheetSessionFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSheetSessionPayload>
+          }
+          findMany: {
+            args: Prisma.ReportSheetSessionFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSheetSessionPayload>[]
+          }
+          create: {
+            args: Prisma.ReportSheetSessionCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSheetSessionPayload>
+          }
+          createMany: {
+            args: Prisma.ReportSheetSessionCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ReportSheetSessionCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSheetSessionPayload>[]
+          }
+          delete: {
+            args: Prisma.ReportSheetSessionDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSheetSessionPayload>
+          }
+          update: {
+            args: Prisma.ReportSheetSessionUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSheetSessionPayload>
+          }
+          deleteMany: {
+            args: Prisma.ReportSheetSessionDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ReportSheetSessionUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ReportSheetSessionUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSheetSessionPayload>[]
+          }
+          upsert: {
+            args: Prisma.ReportSheetSessionUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSheetSessionPayload>
+          }
+          aggregate: {
+            args: Prisma.ReportSheetSessionAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateReportSheetSession>
+          }
+          groupBy: {
+            args: Prisma.ReportSheetSessionGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ReportSheetSessionGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ReportSheetSessionCountArgs<ExtArgs>
+            result: $Utils.Optional<ReportSheetSessionCountAggregateOutputType> | number
+          }
+        }
+      }
+      StudentReportData: {
+        payload: Prisma.$StudentReportDataPayload<ExtArgs>
+        fields: Prisma.StudentReportDataFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StudentReportDataFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentReportDataPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StudentReportDataFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentReportDataPayload>
+          }
+          findFirst: {
+            args: Prisma.StudentReportDataFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentReportDataPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StudentReportDataFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentReportDataPayload>
+          }
+          findMany: {
+            args: Prisma.StudentReportDataFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentReportDataPayload>[]
+          }
+          create: {
+            args: Prisma.StudentReportDataCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentReportDataPayload>
+          }
+          createMany: {
+            args: Prisma.StudentReportDataCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StudentReportDataCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentReportDataPayload>[]
+          }
+          delete: {
+            args: Prisma.StudentReportDataDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentReportDataPayload>
+          }
+          update: {
+            args: Prisma.StudentReportDataUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentReportDataPayload>
+          }
+          deleteMany: {
+            args: Prisma.StudentReportDataDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StudentReportDataUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StudentReportDataUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentReportDataPayload>[]
+          }
+          upsert: {
+            args: Prisma.StudentReportDataUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StudentReportDataPayload>
+          }
+          aggregate: {
+            args: Prisma.StudentReportDataAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStudentReportData>
+          }
+          groupBy: {
+            args: Prisma.StudentReportDataGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StudentReportDataGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StudentReportDataCountArgs<ExtArgs>
+            result: $Utils.Optional<StudentReportDataCountAggregateOutputType> | number
+          }
+        }
+      }
+      SchoolClub: {
+        payload: Prisma.$SchoolClubPayload<ExtArgs>
+        fields: Prisma.SchoolClubFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.SchoolClubFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SchoolClubPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.SchoolClubFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SchoolClubPayload>
+          }
+          findFirst: {
+            args: Prisma.SchoolClubFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SchoolClubPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.SchoolClubFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SchoolClubPayload>
+          }
+          findMany: {
+            args: Prisma.SchoolClubFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SchoolClubPayload>[]
+          }
+          create: {
+            args: Prisma.SchoolClubCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SchoolClubPayload>
+          }
+          createMany: {
+            args: Prisma.SchoolClubCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.SchoolClubCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SchoolClubPayload>[]
+          }
+          delete: {
+            args: Prisma.SchoolClubDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SchoolClubPayload>
+          }
+          update: {
+            args: Prisma.SchoolClubUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SchoolClubPayload>
+          }
+          deleteMany: {
+            args: Prisma.SchoolClubDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.SchoolClubUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.SchoolClubUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SchoolClubPayload>[]
+          }
+          upsert: {
+            args: Prisma.SchoolClubUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SchoolClubPayload>
+          }
+          aggregate: {
+            args: Prisma.SchoolClubAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateSchoolClub>
+          }
+          groupBy: {
+            args: Prisma.SchoolClubGroupByArgs<ExtArgs>
+            result: $Utils.Optional<SchoolClubGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.SchoolClubCountArgs<ExtArgs>
+            result: $Utils.Optional<SchoolClubCountAggregateOutputType> | number
+          }
+        }
+      }
+      PrefectPosition: {
+        payload: Prisma.$PrefectPositionPayload<ExtArgs>
+        fields: Prisma.PrefectPositionFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PrefectPositionFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrefectPositionPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PrefectPositionFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrefectPositionPayload>
+          }
+          findFirst: {
+            args: Prisma.PrefectPositionFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrefectPositionPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PrefectPositionFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrefectPositionPayload>
+          }
+          findMany: {
+            args: Prisma.PrefectPositionFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrefectPositionPayload>[]
+          }
+          create: {
+            args: Prisma.PrefectPositionCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrefectPositionPayload>
+          }
+          createMany: {
+            args: Prisma.PrefectPositionCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PrefectPositionCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrefectPositionPayload>[]
+          }
+          delete: {
+            args: Prisma.PrefectPositionDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrefectPositionPayload>
+          }
+          update: {
+            args: Prisma.PrefectPositionUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrefectPositionPayload>
+          }
+          deleteMany: {
+            args: Prisma.PrefectPositionDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PrefectPositionUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PrefectPositionUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrefectPositionPayload>[]
+          }
+          upsert: {
+            args: Prisma.PrefectPositionUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrefectPositionPayload>
+          }
+          aggregate: {
+            args: Prisma.PrefectPositionAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePrefectPosition>
+          }
+          groupBy: {
+            args: Prisma.PrefectPositionGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PrefectPositionGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PrefectPositionCountArgs<ExtArgs>
+            result: $Utils.Optional<PrefectPositionCountAggregateOutputType> | number
+          }
+        }
+      }
+      ClassPositionTitle: {
+        payload: Prisma.$ClassPositionTitlePayload<ExtArgs>
+        fields: Prisma.ClassPositionTitleFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ClassPositionTitleFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ClassPositionTitlePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ClassPositionTitleFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ClassPositionTitlePayload>
+          }
+          findFirst: {
+            args: Prisma.ClassPositionTitleFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ClassPositionTitlePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ClassPositionTitleFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ClassPositionTitlePayload>
+          }
+          findMany: {
+            args: Prisma.ClassPositionTitleFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ClassPositionTitlePayload>[]
+          }
+          create: {
+            args: Prisma.ClassPositionTitleCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ClassPositionTitlePayload>
+          }
+          createMany: {
+            args: Prisma.ClassPositionTitleCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ClassPositionTitleCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ClassPositionTitlePayload>[]
+          }
+          delete: {
+            args: Prisma.ClassPositionTitleDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ClassPositionTitlePayload>
+          }
+          update: {
+            args: Prisma.ClassPositionTitleUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ClassPositionTitlePayload>
+          }
+          deleteMany: {
+            args: Prisma.ClassPositionTitleDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ClassPositionTitleUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ClassPositionTitleUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ClassPositionTitlePayload>[]
+          }
+          upsert: {
+            args: Prisma.ClassPositionTitleUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ClassPositionTitlePayload>
+          }
+          aggregate: {
+            args: Prisma.ClassPositionTitleAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateClassPositionTitle>
+          }
+          groupBy: {
+            args: Prisma.ClassPositionTitleGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ClassPositionTitleGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ClassPositionTitleCountArgs<ExtArgs>
+            result: $Utils.Optional<ClassPositionTitleCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -2921,6 +3371,11 @@ export namespace Prisma {
     mockSubmission?: MockSubmissionOmit
     commentCategory?: CommentCategoryOmit
     commentTemplate?: CommentTemplateOmit
+    reportSheetSession?: ReportSheetSessionOmit
+    studentReportData?: StudentReportDataOmit
+    schoolClub?: SchoolClubOmit
+    prefectPosition?: PrefectPositionOmit
+    classPositionTitle?: ClassPositionTitleOmit
   }
 
   /* Types for Logging */
@@ -3012,6 +3467,11 @@ export namespace Prisma {
     mockExams: number
     mockSubmissions: number
     commentCategories: number
+    reportSheetSessions: number
+    studentReportData: number
+    schoolClubs: number
+    prefectPositions: number
+    classPositionTitles: number
   }
 
   export type SchoolCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3026,6 +3486,11 @@ export namespace Prisma {
     mockExams?: boolean | SchoolCountOutputTypeCountMockExamsArgs
     mockSubmissions?: boolean | SchoolCountOutputTypeCountMockSubmissionsArgs
     commentCategories?: boolean | SchoolCountOutputTypeCountCommentCategoriesArgs
+    reportSheetSessions?: boolean | SchoolCountOutputTypeCountReportSheetSessionsArgs
+    studentReportData?: boolean | SchoolCountOutputTypeCountStudentReportDataArgs
+    schoolClubs?: boolean | SchoolCountOutputTypeCountSchoolClubsArgs
+    prefectPositions?: boolean | SchoolCountOutputTypeCountPrefectPositionsArgs
+    classPositionTitles?: boolean | SchoolCountOutputTypeCountClassPositionTitlesArgs
   }
 
   // Custom InputTypes
@@ -3116,6 +3581,41 @@ export namespace Prisma {
     where?: CommentCategoryWhereInput
   }
 
+  /**
+   * SchoolCountOutputType without action
+   */
+  export type SchoolCountOutputTypeCountReportSheetSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ReportSheetSessionWhereInput
+  }
+
+  /**
+   * SchoolCountOutputType without action
+   */
+  export type SchoolCountOutputTypeCountStudentReportDataArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StudentReportDataWhereInput
+  }
+
+  /**
+   * SchoolCountOutputType without action
+   */
+  export type SchoolCountOutputTypeCountSchoolClubsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SchoolClubWhereInput
+  }
+
+  /**
+   * SchoolCountOutputType without action
+   */
+  export type SchoolCountOutputTypeCountPrefectPositionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PrefectPositionWhereInput
+  }
+
+  /**
+   * SchoolCountOutputType without action
+   */
+  export type SchoolCountOutputTypeCountClassPositionTitlesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ClassPositionTitleWhereInput
+  }
+
 
   /**
    * Count Type TeacherProfileCountOutputType
@@ -3184,6 +3684,7 @@ export namespace Prisma {
     mockScores: number
     reportStatuses: number
     subjectExclusions: number
+    studentReportData: number
   }
 
   export type StudentProfileCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3191,6 +3692,7 @@ export namespace Prisma {
     mockScores?: boolean | StudentProfileCountOutputTypeCountMockScoresArgs
     reportStatuses?: boolean | StudentProfileCountOutputTypeCountReportStatusesArgs
     subjectExclusions?: boolean | StudentProfileCountOutputTypeCountSubjectExclusionsArgs
+    studentReportData?: boolean | StudentProfileCountOutputTypeCountStudentReportDataArgs
   }
 
   // Custom InputTypes
@@ -3232,6 +3734,13 @@ export namespace Prisma {
     where?: StudentSubjectExclusionWhereInput
   }
 
+  /**
+   * StudentProfileCountOutputType without action
+   */
+  export type StudentProfileCountOutputTypeCountStudentReportDataArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StudentReportDataWhereInput
+  }
+
 
   /**
    * Count Type AcademicSessionCountOutputType
@@ -3245,6 +3754,8 @@ export namespace Prisma {
     studentReportStatuses: number
     mockExams: number
     mockSubmissions: number
+    reportSheetSessions: number
+    studentReportData: number
   }
 
   export type AcademicSessionCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3255,6 +3766,8 @@ export namespace Prisma {
     studentReportStatuses?: boolean | AcademicSessionCountOutputTypeCountStudentReportStatusesArgs
     mockExams?: boolean | AcademicSessionCountOutputTypeCountMockExamsArgs
     mockSubmissions?: boolean | AcademicSessionCountOutputTypeCountMockSubmissionsArgs
+    reportSheetSessions?: boolean | AcademicSessionCountOutputTypeCountReportSheetSessionsArgs
+    studentReportData?: boolean | AcademicSessionCountOutputTypeCountStudentReportDataArgs
   }
 
   // Custom InputTypes
@@ -3317,6 +3830,20 @@ export namespace Prisma {
     where?: MockSubmissionWhereInput
   }
 
+  /**
+   * AcademicSessionCountOutputType without action
+   */
+  export type AcademicSessionCountOutputTypeCountReportSheetSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ReportSheetSessionWhereInput
+  }
+
+  /**
+   * AcademicSessionCountOutputType without action
+   */
+  export type AcademicSessionCountOutputTypeCountStudentReportDataArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StudentReportDataWhereInput
+  }
+
 
   /**
    * Count Type AcademicTermCountOutputType
@@ -3329,6 +3856,8 @@ export namespace Prisma {
     studentReportStatuses: number
     mockExams: number
     mockSubmissions: number
+    reportSheetSessions: number
+    studentReportData: number
   }
 
   export type AcademicTermCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3338,6 +3867,8 @@ export namespace Prisma {
     studentReportStatuses?: boolean | AcademicTermCountOutputTypeCountStudentReportStatusesArgs
     mockExams?: boolean | AcademicTermCountOutputTypeCountMockExamsArgs
     mockSubmissions?: boolean | AcademicTermCountOutputTypeCountMockSubmissionsArgs
+    reportSheetSessions?: boolean | AcademicTermCountOutputTypeCountReportSheetSessionsArgs
+    studentReportData?: boolean | AcademicTermCountOutputTypeCountStudentReportDataArgs
   }
 
   // Custom InputTypes
@@ -3393,6 +3924,20 @@ export namespace Prisma {
     where?: MockSubmissionWhereInput
   }
 
+  /**
+   * AcademicTermCountOutputType without action
+   */
+  export type AcademicTermCountOutputTypeCountReportSheetSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ReportSheetSessionWhereInput
+  }
+
+  /**
+   * AcademicTermCountOutputType without action
+   */
+  export type AcademicTermCountOutputTypeCountStudentReportDataArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StudentReportDataWhereInput
+  }
+
 
   /**
    * Count Type ClassCountOutputType
@@ -3407,6 +3952,7 @@ export namespace Prisma {
     scoreSubmissions: number
     termlyReportSubmissions: number
     mockSubmissions: number
+    reportSheetSessions: number
   }
 
   export type ClassCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3418,6 +3964,7 @@ export namespace Prisma {
     scoreSubmissions?: boolean | ClassCountOutputTypeCountScoreSubmissionsArgs
     termlyReportSubmissions?: boolean | ClassCountOutputTypeCountTermlyReportSubmissionsArgs
     mockSubmissions?: boolean | ClassCountOutputTypeCountMockSubmissionsArgs
+    reportSheetSessions?: boolean | ClassCountOutputTypeCountReportSheetSessionsArgs
   }
 
   // Custom InputTypes
@@ -3487,6 +4034,13 @@ export namespace Prisma {
     where?: MockSubmissionWhereInput
   }
 
+  /**
+   * ClassCountOutputType without action
+   */
+  export type ClassCountOutputTypeCountReportSheetSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ReportSheetSessionWhereInput
+  }
+
 
   /**
    * Count Type ClassArmCountOutputType
@@ -3500,6 +4054,7 @@ export namespace Prisma {
     scoreSubmissions: number
     termlyReportSubmissions: number
     mockSubmissions: number
+    reportSheetSessions: number
   }
 
   export type ClassArmCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3510,6 +4065,7 @@ export namespace Prisma {
     scoreSubmissions?: boolean | ClassArmCountOutputTypeCountScoreSubmissionsArgs
     termlyReportSubmissions?: boolean | ClassArmCountOutputTypeCountTermlyReportSubmissionsArgs
     mockSubmissions?: boolean | ClassArmCountOutputTypeCountMockSubmissionsArgs
+    reportSheetSessions?: boolean | ClassArmCountOutputTypeCountReportSheetSessionsArgs
   }
 
   // Custom InputTypes
@@ -3570,6 +4126,13 @@ export namespace Prisma {
    */
   export type ClassArmCountOutputTypeCountMockSubmissionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: MockSubmissionWhereInput
+  }
+
+  /**
+   * ClassArmCountOutputType without action
+   */
+  export type ClassArmCountOutputTypeCountReportSheetSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ReportSheetSessionWhereInput
   }
 
 
@@ -3973,6 +4536,11 @@ export namespace Prisma {
     mockExams?: boolean | School$mockExamsArgs<ExtArgs>
     mockSubmissions?: boolean | School$mockSubmissionsArgs<ExtArgs>
     commentCategories?: boolean | School$commentCategoriesArgs<ExtArgs>
+    reportSheetSessions?: boolean | School$reportSheetSessionsArgs<ExtArgs>
+    studentReportData?: boolean | School$studentReportDataArgs<ExtArgs>
+    schoolClubs?: boolean | School$schoolClubsArgs<ExtArgs>
+    prefectPositions?: boolean | School$prefectPositionsArgs<ExtArgs>
+    classPositionTitles?: boolean | School$classPositionTitlesArgs<ExtArgs>
     _count?: boolean | SchoolCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["school"]>
 
@@ -4023,6 +4591,11 @@ export namespace Prisma {
     mockExams?: boolean | School$mockExamsArgs<ExtArgs>
     mockSubmissions?: boolean | School$mockSubmissionsArgs<ExtArgs>
     commentCategories?: boolean | School$commentCategoriesArgs<ExtArgs>
+    reportSheetSessions?: boolean | School$reportSheetSessionsArgs<ExtArgs>
+    studentReportData?: boolean | School$studentReportDataArgs<ExtArgs>
+    schoolClubs?: boolean | School$schoolClubsArgs<ExtArgs>
+    prefectPositions?: boolean | School$prefectPositionsArgs<ExtArgs>
+    classPositionTitles?: boolean | School$classPositionTitlesArgs<ExtArgs>
     _count?: boolean | SchoolCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type SchoolIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -4043,6 +4616,11 @@ export namespace Prisma {
       mockExams: Prisma.$MockExamPayload<ExtArgs>[]
       mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
       commentCategories: Prisma.$CommentCategoryPayload<ExtArgs>[]
+      reportSheetSessions: Prisma.$ReportSheetSessionPayload<ExtArgs>[]
+      studentReportData: Prisma.$StudentReportDataPayload<ExtArgs>[]
+      schoolClubs: Prisma.$SchoolClubPayload<ExtArgs>[]
+      prefectPositions: Prisma.$PrefectPositionPayload<ExtArgs>[]
+      classPositionTitles: Prisma.$ClassPositionTitlePayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -4459,6 +5037,11 @@ export namespace Prisma {
     mockExams<T extends School$mockExamsArgs<ExtArgs> = {}>(args?: Subset<T, School$mockExamsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     mockSubmissions<T extends School$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, School$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     commentCategories<T extends School$commentCategoriesArgs<ExtArgs> = {}>(args?: Subset<T, School$commentCategoriesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentCategoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    reportSheetSessions<T extends School$reportSheetSessionsArgs<ExtArgs> = {}>(args?: Subset<T, School$reportSheetSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    studentReportData<T extends School$studentReportDataArgs<ExtArgs> = {}>(args?: Subset<T, School$studentReportDataArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    schoolClubs<T extends School$schoolClubsArgs<ExtArgs> = {}>(args?: Subset<T, School$schoolClubsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SchoolClubPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    prefectPositions<T extends School$prefectPositionsArgs<ExtArgs> = {}>(args?: Subset<T, School$prefectPositionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PrefectPositionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    classPositionTitles<T extends School$classPositionTitlesArgs<ExtArgs> = {}>(args?: Subset<T, School$classPositionTitlesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ClassPositionTitlePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5164,6 +5747,126 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: CommentCategoryScalarFieldEnum | CommentCategoryScalarFieldEnum[]
+  }
+
+  /**
+   * School.reportSheetSessions
+   */
+  export type School$reportSheetSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    where?: ReportSheetSessionWhereInput
+    orderBy?: ReportSheetSessionOrderByWithRelationInput | ReportSheetSessionOrderByWithRelationInput[]
+    cursor?: ReportSheetSessionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ReportSheetSessionScalarFieldEnum | ReportSheetSessionScalarFieldEnum[]
+  }
+
+  /**
+   * School.studentReportData
+   */
+  export type School$studentReportDataArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    where?: StudentReportDataWhereInput
+    orderBy?: StudentReportDataOrderByWithRelationInput | StudentReportDataOrderByWithRelationInput[]
+    cursor?: StudentReportDataWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StudentReportDataScalarFieldEnum | StudentReportDataScalarFieldEnum[]
+  }
+
+  /**
+   * School.schoolClubs
+   */
+  export type School$schoolClubsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubInclude<ExtArgs> | null
+    where?: SchoolClubWhereInput
+    orderBy?: SchoolClubOrderByWithRelationInput | SchoolClubOrderByWithRelationInput[]
+    cursor?: SchoolClubWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SchoolClubScalarFieldEnum | SchoolClubScalarFieldEnum[]
+  }
+
+  /**
+   * School.prefectPositions
+   */
+  export type School$prefectPositionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionInclude<ExtArgs> | null
+    where?: PrefectPositionWhereInput
+    orderBy?: PrefectPositionOrderByWithRelationInput | PrefectPositionOrderByWithRelationInput[]
+    cursor?: PrefectPositionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: PrefectPositionScalarFieldEnum | PrefectPositionScalarFieldEnum[]
+  }
+
+  /**
+   * School.classPositionTitles
+   */
+  export type School$classPositionTitlesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleInclude<ExtArgs> | null
+    where?: ClassPositionTitleWhereInput
+    orderBy?: ClassPositionTitleOrderByWithRelationInput | ClassPositionTitleOrderByWithRelationInput[]
+    cursor?: ClassPositionTitleWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ClassPositionTitleScalarFieldEnum | ClassPositionTitleScalarFieldEnum[]
   }
 
   /**
@@ -10065,6 +10768,7 @@ export namespace Prisma {
     school?: boolean | SchoolDefaultArgs<ExtArgs>
     reportStatuses?: boolean | StudentProfile$reportStatusesArgs<ExtArgs>
     subjectExclusions?: boolean | StudentProfile$subjectExclusionsArgs<ExtArgs>
+    studentReportData?: boolean | StudentProfile$studentReportDataArgs<ExtArgs>
     _count?: boolean | StudentProfileCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["studentProfile"]>
 
@@ -10158,6 +10862,7 @@ export namespace Prisma {
     school?: boolean | SchoolDefaultArgs<ExtArgs>
     reportStatuses?: boolean | StudentProfile$reportStatusesArgs<ExtArgs>
     subjectExclusions?: boolean | StudentProfile$subjectExclusionsArgs<ExtArgs>
+    studentReportData?: boolean | StudentProfile$studentReportDataArgs<ExtArgs>
     _count?: boolean | StudentProfileCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type StudentProfileIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -10184,6 +10889,7 @@ export namespace Prisma {
       school: Prisma.$SchoolPayload<ExtArgs>
       reportStatuses: Prisma.$StudentReportStatusPayload<ExtArgs>[]
       subjectExclusions: Prisma.$StudentSubjectExclusionPayload<ExtArgs>[]
+      studentReportData: Prisma.$StudentReportDataPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -10609,6 +11315,7 @@ export namespace Prisma {
     school<T extends SchoolDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SchoolDefaultArgs<ExtArgs>>): Prisma__SchoolClient<$Result.GetResult<Prisma.$SchoolPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     reportStatuses<T extends StudentProfile$reportStatusesArgs<ExtArgs> = {}>(args?: Subset<T, StudentProfile$reportStatusesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportStatusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     subjectExclusions<T extends StudentProfile$subjectExclusionsArgs<ExtArgs> = {}>(args?: Subset<T, StudentProfile$subjectExclusionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentSubjectExclusionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    studentReportData<T extends StudentProfile$studentReportDataArgs<ExtArgs> = {}>(args?: Subset<T, StudentProfile$studentReportDataArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -11170,6 +11877,30 @@ export namespace Prisma {
   }
 
   /**
+   * StudentProfile.studentReportData
+   */
+  export type StudentProfile$studentReportDataArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    where?: StudentReportDataWhereInput
+    orderBy?: StudentReportDataOrderByWithRelationInput | StudentReportDataOrderByWithRelationInput[]
+    cursor?: StudentReportDataWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StudentReportDataScalarFieldEnum | StudentReportDataScalarFieldEnum[]
+  }
+
+  /**
    * StudentProfile without action
    */
   export type StudentProfileDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -11384,6 +12115,8 @@ export namespace Prisma {
     studentReportStatuses?: boolean | AcademicSession$studentReportStatusesArgs<ExtArgs>
     mockExams?: boolean | AcademicSession$mockExamsArgs<ExtArgs>
     mockSubmissions?: boolean | AcademicSession$mockSubmissionsArgs<ExtArgs>
+    reportSheetSessions?: boolean | AcademicSession$reportSheetSessionsArgs<ExtArgs>
+    studentReportData?: boolean | AcademicSession$studentReportDataArgs<ExtArgs>
     _count?: boolean | AcademicSessionCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["academicSession"]>
 
@@ -11432,6 +12165,8 @@ export namespace Prisma {
     studentReportStatuses?: boolean | AcademicSession$studentReportStatusesArgs<ExtArgs>
     mockExams?: boolean | AcademicSession$mockExamsArgs<ExtArgs>
     mockSubmissions?: boolean | AcademicSession$mockSubmissionsArgs<ExtArgs>
+    reportSheetSessions?: boolean | AcademicSession$reportSheetSessionsArgs<ExtArgs>
+    studentReportData?: boolean | AcademicSession$studentReportDataArgs<ExtArgs>
     _count?: boolean | AcademicSessionCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type AcademicSessionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -11452,6 +12187,8 @@ export namespace Prisma {
       studentReportStatuses: Prisma.$StudentReportStatusPayload<ExtArgs>[]
       mockExams: Prisma.$MockExamPayload<ExtArgs>[]
       mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
+      reportSheetSessions: Prisma.$ReportSheetSessionPayload<ExtArgs>[]
+      studentReportData: Prisma.$StudentReportDataPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -11864,6 +12601,8 @@ export namespace Prisma {
     studentReportStatuses<T extends AcademicSession$studentReportStatusesArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSession$studentReportStatusesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportStatusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     mockExams<T extends AcademicSession$mockExamsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSession$mockExamsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     mockSubmissions<T extends AcademicSession$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSession$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    reportSheetSessions<T extends AcademicSession$reportSheetSessionsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSession$reportSheetSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    studentReportData<T extends AcademicSession$studentReportDataArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSession$studentReportDataArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -12465,6 +13204,54 @@ export namespace Prisma {
   }
 
   /**
+   * AcademicSession.reportSheetSessions
+   */
+  export type AcademicSession$reportSheetSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    where?: ReportSheetSessionWhereInput
+    orderBy?: ReportSheetSessionOrderByWithRelationInput | ReportSheetSessionOrderByWithRelationInput[]
+    cursor?: ReportSheetSessionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ReportSheetSessionScalarFieldEnum | ReportSheetSessionScalarFieldEnum[]
+  }
+
+  /**
+   * AcademicSession.studentReportData
+   */
+  export type AcademicSession$studentReportDataArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    where?: StudentReportDataWhereInput
+    orderBy?: StudentReportDataOrderByWithRelationInput | StudentReportDataOrderByWithRelationInput[]
+    cursor?: StudentReportDataWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StudentReportDataScalarFieldEnum | StudentReportDataScalarFieldEnum[]
+  }
+
+  /**
    * AcademicSession without action
    */
   export type AcademicSessionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -12687,6 +13474,8 @@ export namespace Prisma {
     studentReportStatuses?: boolean | AcademicTerm$studentReportStatusesArgs<ExtArgs>
     mockExams?: boolean | AcademicTerm$mockExamsArgs<ExtArgs>
     mockSubmissions?: boolean | AcademicTerm$mockSubmissionsArgs<ExtArgs>
+    reportSheetSessions?: boolean | AcademicTerm$reportSheetSessionsArgs<ExtArgs>
+    studentReportData?: boolean | AcademicTerm$studentReportDataArgs<ExtArgs>
     _count?: boolean | AcademicTermCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["academicTerm"]>
 
@@ -12740,6 +13529,8 @@ export namespace Prisma {
     studentReportStatuses?: boolean | AcademicTerm$studentReportStatusesArgs<ExtArgs>
     mockExams?: boolean | AcademicTerm$mockExamsArgs<ExtArgs>
     mockSubmissions?: boolean | AcademicTerm$mockSubmissionsArgs<ExtArgs>
+    reportSheetSessions?: boolean | AcademicTerm$reportSheetSessionsArgs<ExtArgs>
+    studentReportData?: boolean | AcademicTerm$studentReportDataArgs<ExtArgs>
     _count?: boolean | AcademicTermCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type AcademicTermIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -12762,6 +13553,8 @@ export namespace Prisma {
       studentReportStatuses: Prisma.$StudentReportStatusPayload<ExtArgs>[]
       mockExams: Prisma.$MockExamPayload<ExtArgs>[]
       mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
+      reportSheetSessions: Prisma.$ReportSheetSessionPayload<ExtArgs>[]
+      studentReportData: Prisma.$StudentReportDataPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -13175,6 +13968,8 @@ export namespace Prisma {
     studentReportStatuses<T extends AcademicTerm$studentReportStatusesArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTerm$studentReportStatusesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportStatusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     mockExams<T extends AcademicTerm$mockExamsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTerm$mockExamsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockExamPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     mockSubmissions<T extends AcademicTerm$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTerm$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    reportSheetSessions<T extends AcademicTerm$reportSheetSessionsArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTerm$reportSheetSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    studentReportData<T extends AcademicTerm$studentReportDataArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTerm$studentReportDataArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -13753,6 +14548,54 @@ export namespace Prisma {
   }
 
   /**
+   * AcademicTerm.reportSheetSessions
+   */
+  export type AcademicTerm$reportSheetSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    where?: ReportSheetSessionWhereInput
+    orderBy?: ReportSheetSessionOrderByWithRelationInput | ReportSheetSessionOrderByWithRelationInput[]
+    cursor?: ReportSheetSessionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ReportSheetSessionScalarFieldEnum | ReportSheetSessionScalarFieldEnum[]
+  }
+
+  /**
+   * AcademicTerm.studentReportData
+   */
+  export type AcademicTerm$studentReportDataArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    where?: StudentReportDataWhereInput
+    orderBy?: StudentReportDataOrderByWithRelationInput | StudentReportDataOrderByWithRelationInput[]
+    cursor?: StudentReportDataWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StudentReportDataScalarFieldEnum | StudentReportDataScalarFieldEnum[]
+  }
+
+  /**
    * AcademicTerm without action
    */
   export type AcademicTermDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -13936,6 +14779,7 @@ export namespace Prisma {
     scoreSubmissions?: boolean | Class$scoreSubmissionsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | Class$termlyReportSubmissionsArgs<ExtArgs>
     mockSubmissions?: boolean | Class$mockSubmissionsArgs<ExtArgs>
+    reportSheetSessions?: boolean | Class$reportSheetSessionsArgs<ExtArgs>
     _count?: boolean | ClassCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["class"]>
 
@@ -13973,6 +14817,7 @@ export namespace Prisma {
     scoreSubmissions?: boolean | Class$scoreSubmissionsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | Class$termlyReportSubmissionsArgs<ExtArgs>
     mockSubmissions?: boolean | Class$mockSubmissionsArgs<ExtArgs>
+    reportSheetSessions?: boolean | Class$reportSheetSessionsArgs<ExtArgs>
     _count?: boolean | ClassCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type ClassIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -13994,6 +14839,7 @@ export namespace Prisma {
       scoreSubmissions: Prisma.$ScoreSubmissionPayload<ExtArgs>[]
       termlyReportSubmissions: Prisma.$TermlyReportSubmissionPayload<ExtArgs>[]
       mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
+      reportSheetSessions: Prisma.$ReportSheetSessionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -14403,6 +15249,7 @@ export namespace Prisma {
     scoreSubmissions<T extends Class$scoreSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, Class$scoreSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ScoreSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     termlyReportSubmissions<T extends Class$termlyReportSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, Class$termlyReportSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TermlyReportSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     mockSubmissions<T extends Class$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, Class$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    reportSheetSessions<T extends Class$reportSheetSessionsArgs<ExtArgs> = {}>(args?: Subset<T, Class$reportSheetSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -15024,6 +15871,30 @@ export namespace Prisma {
   }
 
   /**
+   * Class.reportSheetSessions
+   */
+  export type Class$reportSheetSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    where?: ReportSheetSessionWhereInput
+    orderBy?: ReportSheetSessionOrderByWithRelationInput | ReportSheetSessionOrderByWithRelationInput[]
+    cursor?: ReportSheetSessionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ReportSheetSessionScalarFieldEnum | ReportSheetSessionScalarFieldEnum[]
+  }
+
+  /**
    * Class without action
    */
   export type ClassDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -15198,6 +16069,7 @@ export namespace Prisma {
     scoreSubmissions?: boolean | ClassArm$scoreSubmissionsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | ClassArm$termlyReportSubmissionsArgs<ExtArgs>
     mockSubmissions?: boolean | ClassArm$mockSubmissionsArgs<ExtArgs>
+    reportSheetSessions?: boolean | ClassArm$reportSheetSessionsArgs<ExtArgs>
     _count?: boolean | ClassArmCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["classArm"]>
 
@@ -15231,6 +16103,7 @@ export namespace Prisma {
     scoreSubmissions?: boolean | ClassArm$scoreSubmissionsArgs<ExtArgs>
     termlyReportSubmissions?: boolean | ClassArm$termlyReportSubmissionsArgs<ExtArgs>
     mockSubmissions?: boolean | ClassArm$mockSubmissionsArgs<ExtArgs>
+    reportSheetSessions?: boolean | ClassArm$reportSheetSessionsArgs<ExtArgs>
     _count?: boolean | ClassArmCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type ClassArmIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -15251,6 +16124,7 @@ export namespace Prisma {
       scoreSubmissions: Prisma.$ScoreSubmissionPayload<ExtArgs>[]
       termlyReportSubmissions: Prisma.$TermlyReportSubmissionPayload<ExtArgs>[]
       mockSubmissions: Prisma.$MockSubmissionPayload<ExtArgs>[]
+      reportSheetSessions: Prisma.$ReportSheetSessionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -15658,6 +16532,7 @@ export namespace Prisma {
     scoreSubmissions<T extends ClassArm$scoreSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, ClassArm$scoreSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ScoreSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     termlyReportSubmissions<T extends ClassArm$termlyReportSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, ClassArm$termlyReportSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TermlyReportSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     mockSubmissions<T extends ClassArm$mockSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, ClassArm$mockSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MockSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    reportSheetSessions<T extends ClassArm$reportSheetSessionsArgs<ExtArgs> = {}>(args?: Subset<T, ClassArm$reportSheetSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -16251,6 +17126,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: MockSubmissionScalarFieldEnum | MockSubmissionScalarFieldEnum[]
+  }
+
+  /**
+   * ClassArm.reportSheetSessions
+   */
+  export type ClassArm$reportSheetSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    where?: ReportSheetSessionWhereInput
+    orderBy?: ReportSheetSessionOrderByWithRelationInput | ReportSheetSessionOrderByWithRelationInput[]
+    cursor?: ReportSheetSessionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ReportSheetSessionScalarFieldEnum | ReportSheetSessionScalarFieldEnum[]
   }
 
   /**
@@ -32460,6 +33359,5761 @@ export namespace Prisma {
 
 
   /**
+   * Model ReportSheetSession
+   */
+
+  export type AggregateReportSheetSession = {
+    _count: ReportSheetSessionCountAggregateOutputType | null
+    _avg: ReportSheetSessionAvgAggregateOutputType | null
+    _sum: ReportSheetSessionSumAggregateOutputType | null
+    _min: ReportSheetSessionMinAggregateOutputType | null
+    _max: ReportSheetSessionMaxAggregateOutputType | null
+  }
+
+  export type ReportSheetSessionAvgAggregateOutputType = {
+    daysOpened: number | null
+  }
+
+  export type ReportSheetSessionSumAggregateOutputType = {
+    daysOpened: number | null
+  }
+
+  export type ReportSheetSessionMinAggregateOutputType = {
+    id: string | null
+    classId: string | null
+    classArmId: string | null
+    termId: string | null
+    sessionId: string | null
+    schoolId: string | null
+    daysOpened: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ReportSheetSessionMaxAggregateOutputType = {
+    id: string | null
+    classId: string | null
+    classArmId: string | null
+    termId: string | null
+    sessionId: string | null
+    schoolId: string | null
+    daysOpened: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ReportSheetSessionCountAggregateOutputType = {
+    id: number
+    classId: number
+    classArmId: number
+    termId: number
+    sessionId: number
+    schoolId: number
+    daysOpened: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type ReportSheetSessionAvgAggregateInputType = {
+    daysOpened?: true
+  }
+
+  export type ReportSheetSessionSumAggregateInputType = {
+    daysOpened?: true
+  }
+
+  export type ReportSheetSessionMinAggregateInputType = {
+    id?: true
+    classId?: true
+    classArmId?: true
+    termId?: true
+    sessionId?: true
+    schoolId?: true
+    daysOpened?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ReportSheetSessionMaxAggregateInputType = {
+    id?: true
+    classId?: true
+    classArmId?: true
+    termId?: true
+    sessionId?: true
+    schoolId?: true
+    daysOpened?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ReportSheetSessionCountAggregateInputType = {
+    id?: true
+    classId?: true
+    classArmId?: true
+    termId?: true
+    sessionId?: true
+    schoolId?: true
+    daysOpened?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type ReportSheetSessionAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ReportSheetSession to aggregate.
+     */
+    where?: ReportSheetSessionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ReportSheetSessions to fetch.
+     */
+    orderBy?: ReportSheetSessionOrderByWithRelationInput | ReportSheetSessionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ReportSheetSessionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ReportSheetSessions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ReportSheetSessions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ReportSheetSessions
+    **/
+    _count?: true | ReportSheetSessionCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: ReportSheetSessionAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ReportSheetSessionSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ReportSheetSessionMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ReportSheetSessionMaxAggregateInputType
+  }
+
+  export type GetReportSheetSessionAggregateType<T extends ReportSheetSessionAggregateArgs> = {
+        [P in keyof T & keyof AggregateReportSheetSession]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateReportSheetSession[P]>
+      : GetScalarType<T[P], AggregateReportSheetSession[P]>
+  }
+
+
+
+
+  export type ReportSheetSessionGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ReportSheetSessionWhereInput
+    orderBy?: ReportSheetSessionOrderByWithAggregationInput | ReportSheetSessionOrderByWithAggregationInput[]
+    by: ReportSheetSessionScalarFieldEnum[] | ReportSheetSessionScalarFieldEnum
+    having?: ReportSheetSessionScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ReportSheetSessionCountAggregateInputType | true
+    _avg?: ReportSheetSessionAvgAggregateInputType
+    _sum?: ReportSheetSessionSumAggregateInputType
+    _min?: ReportSheetSessionMinAggregateInputType
+    _max?: ReportSheetSessionMaxAggregateInputType
+  }
+
+  export type ReportSheetSessionGroupByOutputType = {
+    id: string
+    classId: string
+    classArmId: string | null
+    termId: string
+    sessionId: string
+    schoolId: string
+    daysOpened: number
+    createdAt: Date
+    updatedAt: Date
+    _count: ReportSheetSessionCountAggregateOutputType | null
+    _avg: ReportSheetSessionAvgAggregateOutputType | null
+    _sum: ReportSheetSessionSumAggregateOutputType | null
+    _min: ReportSheetSessionMinAggregateOutputType | null
+    _max: ReportSheetSessionMaxAggregateOutputType | null
+  }
+
+  type GetReportSheetSessionGroupByPayload<T extends ReportSheetSessionGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ReportSheetSessionGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ReportSheetSessionGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ReportSheetSessionGroupByOutputType[P]>
+            : GetScalarType<T[P], ReportSheetSessionGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ReportSheetSessionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    classId?: boolean
+    classArmId?: boolean
+    termId?: boolean
+    sessionId?: boolean
+    schoolId?: boolean
+    daysOpened?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    class?: boolean | ClassDefaultArgs<ExtArgs>
+    classArm?: boolean | ReportSheetSession$classArmArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["reportSheetSession"]>
+
+  export type ReportSheetSessionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    classId?: boolean
+    classArmId?: boolean
+    termId?: boolean
+    sessionId?: boolean
+    schoolId?: boolean
+    daysOpened?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    class?: boolean | ClassDefaultArgs<ExtArgs>
+    classArm?: boolean | ReportSheetSession$classArmArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["reportSheetSession"]>
+
+  export type ReportSheetSessionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    classId?: boolean
+    classArmId?: boolean
+    termId?: boolean
+    sessionId?: boolean
+    schoolId?: boolean
+    daysOpened?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    class?: boolean | ClassDefaultArgs<ExtArgs>
+    classArm?: boolean | ReportSheetSession$classArmArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["reportSheetSession"]>
+
+  export type ReportSheetSessionSelectScalar = {
+    id?: boolean
+    classId?: boolean
+    classArmId?: boolean
+    termId?: boolean
+    sessionId?: boolean
+    schoolId?: boolean
+    daysOpened?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type ReportSheetSessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "classId" | "classArmId" | "termId" | "sessionId" | "schoolId" | "daysOpened" | "createdAt" | "updatedAt", ExtArgs["result"]["reportSheetSession"]>
+  export type ReportSheetSessionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    class?: boolean | ClassDefaultArgs<ExtArgs>
+    classArm?: boolean | ReportSheetSession$classArmArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type ReportSheetSessionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    class?: boolean | ClassDefaultArgs<ExtArgs>
+    classArm?: boolean | ReportSheetSession$classArmArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type ReportSheetSessionIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    class?: boolean | ClassDefaultArgs<ExtArgs>
+    classArm?: boolean | ReportSheetSession$classArmArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+
+  export type $ReportSheetSessionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ReportSheetSession"
+    objects: {
+      class: Prisma.$ClassPayload<ExtArgs>
+      classArm: Prisma.$ClassArmPayload<ExtArgs> | null
+      term: Prisma.$AcademicTermPayload<ExtArgs>
+      session: Prisma.$AcademicSessionPayload<ExtArgs>
+      school: Prisma.$SchoolPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      classId: string
+      classArmId: string | null
+      termId: string
+      sessionId: string
+      schoolId: string
+      daysOpened: number
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["reportSheetSession"]>
+    composites: {}
+  }
+
+  type ReportSheetSessionGetPayload<S extends boolean | null | undefined | ReportSheetSessionDefaultArgs> = $Result.GetResult<Prisma.$ReportSheetSessionPayload, S>
+
+  type ReportSheetSessionCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ReportSheetSessionFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ReportSheetSessionCountAggregateInputType | true
+    }
+
+  export interface ReportSheetSessionDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ReportSheetSession'], meta: { name: 'ReportSheetSession' } }
+    /**
+     * Find zero or one ReportSheetSession that matches the filter.
+     * @param {ReportSheetSessionFindUniqueArgs} args - Arguments to find a ReportSheetSession
+     * @example
+     * // Get one ReportSheetSession
+     * const reportSheetSession = await prisma.reportSheetSession.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ReportSheetSessionFindUniqueArgs>(args: SelectSubset<T, ReportSheetSessionFindUniqueArgs<ExtArgs>>): Prisma__ReportSheetSessionClient<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ReportSheetSession that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ReportSheetSessionFindUniqueOrThrowArgs} args - Arguments to find a ReportSheetSession
+     * @example
+     * // Get one ReportSheetSession
+     * const reportSheetSession = await prisma.reportSheetSession.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ReportSheetSessionFindUniqueOrThrowArgs>(args: SelectSubset<T, ReportSheetSessionFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ReportSheetSessionClient<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ReportSheetSession that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportSheetSessionFindFirstArgs} args - Arguments to find a ReportSheetSession
+     * @example
+     * // Get one ReportSheetSession
+     * const reportSheetSession = await prisma.reportSheetSession.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ReportSheetSessionFindFirstArgs>(args?: SelectSubset<T, ReportSheetSessionFindFirstArgs<ExtArgs>>): Prisma__ReportSheetSessionClient<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ReportSheetSession that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportSheetSessionFindFirstOrThrowArgs} args - Arguments to find a ReportSheetSession
+     * @example
+     * // Get one ReportSheetSession
+     * const reportSheetSession = await prisma.reportSheetSession.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ReportSheetSessionFindFirstOrThrowArgs>(args?: SelectSubset<T, ReportSheetSessionFindFirstOrThrowArgs<ExtArgs>>): Prisma__ReportSheetSessionClient<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ReportSheetSessions that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportSheetSessionFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ReportSheetSessions
+     * const reportSheetSessions = await prisma.reportSheetSession.findMany()
+     * 
+     * // Get first 10 ReportSheetSessions
+     * const reportSheetSessions = await prisma.reportSheetSession.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const reportSheetSessionWithIdOnly = await prisma.reportSheetSession.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ReportSheetSessionFindManyArgs>(args?: SelectSubset<T, ReportSheetSessionFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ReportSheetSession.
+     * @param {ReportSheetSessionCreateArgs} args - Arguments to create a ReportSheetSession.
+     * @example
+     * // Create one ReportSheetSession
+     * const ReportSheetSession = await prisma.reportSheetSession.create({
+     *   data: {
+     *     // ... data to create a ReportSheetSession
+     *   }
+     * })
+     * 
+     */
+    create<T extends ReportSheetSessionCreateArgs>(args: SelectSubset<T, ReportSheetSessionCreateArgs<ExtArgs>>): Prisma__ReportSheetSessionClient<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ReportSheetSessions.
+     * @param {ReportSheetSessionCreateManyArgs} args - Arguments to create many ReportSheetSessions.
+     * @example
+     * // Create many ReportSheetSessions
+     * const reportSheetSession = await prisma.reportSheetSession.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ReportSheetSessionCreateManyArgs>(args?: SelectSubset<T, ReportSheetSessionCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ReportSheetSessions and returns the data saved in the database.
+     * @param {ReportSheetSessionCreateManyAndReturnArgs} args - Arguments to create many ReportSheetSessions.
+     * @example
+     * // Create many ReportSheetSessions
+     * const reportSheetSession = await prisma.reportSheetSession.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ReportSheetSessions and only return the `id`
+     * const reportSheetSessionWithIdOnly = await prisma.reportSheetSession.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ReportSheetSessionCreateManyAndReturnArgs>(args?: SelectSubset<T, ReportSheetSessionCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ReportSheetSession.
+     * @param {ReportSheetSessionDeleteArgs} args - Arguments to delete one ReportSheetSession.
+     * @example
+     * // Delete one ReportSheetSession
+     * const ReportSheetSession = await prisma.reportSheetSession.delete({
+     *   where: {
+     *     // ... filter to delete one ReportSheetSession
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ReportSheetSessionDeleteArgs>(args: SelectSubset<T, ReportSheetSessionDeleteArgs<ExtArgs>>): Prisma__ReportSheetSessionClient<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ReportSheetSession.
+     * @param {ReportSheetSessionUpdateArgs} args - Arguments to update one ReportSheetSession.
+     * @example
+     * // Update one ReportSheetSession
+     * const reportSheetSession = await prisma.reportSheetSession.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ReportSheetSessionUpdateArgs>(args: SelectSubset<T, ReportSheetSessionUpdateArgs<ExtArgs>>): Prisma__ReportSheetSessionClient<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ReportSheetSessions.
+     * @param {ReportSheetSessionDeleteManyArgs} args - Arguments to filter ReportSheetSessions to delete.
+     * @example
+     * // Delete a few ReportSheetSessions
+     * const { count } = await prisma.reportSheetSession.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ReportSheetSessionDeleteManyArgs>(args?: SelectSubset<T, ReportSheetSessionDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ReportSheetSessions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportSheetSessionUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ReportSheetSessions
+     * const reportSheetSession = await prisma.reportSheetSession.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ReportSheetSessionUpdateManyArgs>(args: SelectSubset<T, ReportSheetSessionUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ReportSheetSessions and returns the data updated in the database.
+     * @param {ReportSheetSessionUpdateManyAndReturnArgs} args - Arguments to update many ReportSheetSessions.
+     * @example
+     * // Update many ReportSheetSessions
+     * const reportSheetSession = await prisma.reportSheetSession.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ReportSheetSessions and only return the `id`
+     * const reportSheetSessionWithIdOnly = await prisma.reportSheetSession.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ReportSheetSessionUpdateManyAndReturnArgs>(args: SelectSubset<T, ReportSheetSessionUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ReportSheetSession.
+     * @param {ReportSheetSessionUpsertArgs} args - Arguments to update or create a ReportSheetSession.
+     * @example
+     * // Update or create a ReportSheetSession
+     * const reportSheetSession = await prisma.reportSheetSession.upsert({
+     *   create: {
+     *     // ... data to create a ReportSheetSession
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ReportSheetSession we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ReportSheetSessionUpsertArgs>(args: SelectSubset<T, ReportSheetSessionUpsertArgs<ExtArgs>>): Prisma__ReportSheetSessionClient<$Result.GetResult<Prisma.$ReportSheetSessionPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ReportSheetSessions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportSheetSessionCountArgs} args - Arguments to filter ReportSheetSessions to count.
+     * @example
+     * // Count the number of ReportSheetSessions
+     * const count = await prisma.reportSheetSession.count({
+     *   where: {
+     *     // ... the filter for the ReportSheetSessions we want to count
+     *   }
+     * })
+    **/
+    count<T extends ReportSheetSessionCountArgs>(
+      args?: Subset<T, ReportSheetSessionCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ReportSheetSessionCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ReportSheetSession.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportSheetSessionAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ReportSheetSessionAggregateArgs>(args: Subset<T, ReportSheetSessionAggregateArgs>): Prisma.PrismaPromise<GetReportSheetSessionAggregateType<T>>
+
+    /**
+     * Group by ReportSheetSession.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportSheetSessionGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ReportSheetSessionGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ReportSheetSessionGroupByArgs['orderBy'] }
+        : { orderBy?: ReportSheetSessionGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ReportSheetSessionGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetReportSheetSessionGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ReportSheetSession model
+   */
+  readonly fields: ReportSheetSessionFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ReportSheetSession.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ReportSheetSessionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    class<T extends ClassDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ClassDefaultArgs<ExtArgs>>): Prisma__ClassClient<$Result.GetResult<Prisma.$ClassPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    classArm<T extends ReportSheetSession$classArmArgs<ExtArgs> = {}>(args?: Subset<T, ReportSheetSession$classArmArgs<ExtArgs>>): Prisma__ClassArmClient<$Result.GetResult<Prisma.$ClassArmPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    term<T extends AcademicTermDefaultArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTermDefaultArgs<ExtArgs>>): Prisma__AcademicTermClient<$Result.GetResult<Prisma.$AcademicTermPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    session<T extends AcademicSessionDefaultArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSessionDefaultArgs<ExtArgs>>): Prisma__AcademicSessionClient<$Result.GetResult<Prisma.$AcademicSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    school<T extends SchoolDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SchoolDefaultArgs<ExtArgs>>): Prisma__SchoolClient<$Result.GetResult<Prisma.$SchoolPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ReportSheetSession model
+   */
+  interface ReportSheetSessionFieldRefs {
+    readonly id: FieldRef<"ReportSheetSession", 'String'>
+    readonly classId: FieldRef<"ReportSheetSession", 'String'>
+    readonly classArmId: FieldRef<"ReportSheetSession", 'String'>
+    readonly termId: FieldRef<"ReportSheetSession", 'String'>
+    readonly sessionId: FieldRef<"ReportSheetSession", 'String'>
+    readonly schoolId: FieldRef<"ReportSheetSession", 'String'>
+    readonly daysOpened: FieldRef<"ReportSheetSession", 'Int'>
+    readonly createdAt: FieldRef<"ReportSheetSession", 'DateTime'>
+    readonly updatedAt: FieldRef<"ReportSheetSession", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ReportSheetSession findUnique
+   */
+  export type ReportSheetSessionFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    /**
+     * Filter, which ReportSheetSession to fetch.
+     */
+    where: ReportSheetSessionWhereUniqueInput
+  }
+
+  /**
+   * ReportSheetSession findUniqueOrThrow
+   */
+  export type ReportSheetSessionFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    /**
+     * Filter, which ReportSheetSession to fetch.
+     */
+    where: ReportSheetSessionWhereUniqueInput
+  }
+
+  /**
+   * ReportSheetSession findFirst
+   */
+  export type ReportSheetSessionFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    /**
+     * Filter, which ReportSheetSession to fetch.
+     */
+    where?: ReportSheetSessionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ReportSheetSessions to fetch.
+     */
+    orderBy?: ReportSheetSessionOrderByWithRelationInput | ReportSheetSessionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ReportSheetSessions.
+     */
+    cursor?: ReportSheetSessionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ReportSheetSessions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ReportSheetSessions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ReportSheetSessions.
+     */
+    distinct?: ReportSheetSessionScalarFieldEnum | ReportSheetSessionScalarFieldEnum[]
+  }
+
+  /**
+   * ReportSheetSession findFirstOrThrow
+   */
+  export type ReportSheetSessionFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    /**
+     * Filter, which ReportSheetSession to fetch.
+     */
+    where?: ReportSheetSessionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ReportSheetSessions to fetch.
+     */
+    orderBy?: ReportSheetSessionOrderByWithRelationInput | ReportSheetSessionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ReportSheetSessions.
+     */
+    cursor?: ReportSheetSessionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ReportSheetSessions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ReportSheetSessions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ReportSheetSessions.
+     */
+    distinct?: ReportSheetSessionScalarFieldEnum | ReportSheetSessionScalarFieldEnum[]
+  }
+
+  /**
+   * ReportSheetSession findMany
+   */
+  export type ReportSheetSessionFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    /**
+     * Filter, which ReportSheetSessions to fetch.
+     */
+    where?: ReportSheetSessionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ReportSheetSessions to fetch.
+     */
+    orderBy?: ReportSheetSessionOrderByWithRelationInput | ReportSheetSessionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ReportSheetSessions.
+     */
+    cursor?: ReportSheetSessionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ReportSheetSessions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ReportSheetSessions.
+     */
+    skip?: number
+    distinct?: ReportSheetSessionScalarFieldEnum | ReportSheetSessionScalarFieldEnum[]
+  }
+
+  /**
+   * ReportSheetSession create
+   */
+  export type ReportSheetSessionCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ReportSheetSession.
+     */
+    data: XOR<ReportSheetSessionCreateInput, ReportSheetSessionUncheckedCreateInput>
+  }
+
+  /**
+   * ReportSheetSession createMany
+   */
+  export type ReportSheetSessionCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ReportSheetSessions.
+     */
+    data: ReportSheetSessionCreateManyInput | ReportSheetSessionCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ReportSheetSession createManyAndReturn
+   */
+  export type ReportSheetSessionCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * The data used to create many ReportSheetSessions.
+     */
+    data: ReportSheetSessionCreateManyInput | ReportSheetSessionCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ReportSheetSession update
+   */
+  export type ReportSheetSessionUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ReportSheetSession.
+     */
+    data: XOR<ReportSheetSessionUpdateInput, ReportSheetSessionUncheckedUpdateInput>
+    /**
+     * Choose, which ReportSheetSession to update.
+     */
+    where: ReportSheetSessionWhereUniqueInput
+  }
+
+  /**
+   * ReportSheetSession updateMany
+   */
+  export type ReportSheetSessionUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ReportSheetSessions.
+     */
+    data: XOR<ReportSheetSessionUpdateManyMutationInput, ReportSheetSessionUncheckedUpdateManyInput>
+    /**
+     * Filter which ReportSheetSessions to update
+     */
+    where?: ReportSheetSessionWhereInput
+    /**
+     * Limit how many ReportSheetSessions to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ReportSheetSession updateManyAndReturn
+   */
+  export type ReportSheetSessionUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * The data used to update ReportSheetSessions.
+     */
+    data: XOR<ReportSheetSessionUpdateManyMutationInput, ReportSheetSessionUncheckedUpdateManyInput>
+    /**
+     * Filter which ReportSheetSessions to update
+     */
+    where?: ReportSheetSessionWhereInput
+    /**
+     * Limit how many ReportSheetSessions to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ReportSheetSession upsert
+   */
+  export type ReportSheetSessionUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ReportSheetSession to update in case it exists.
+     */
+    where: ReportSheetSessionWhereUniqueInput
+    /**
+     * In case the ReportSheetSession found by the `where` argument doesn't exist, create a new ReportSheetSession with this data.
+     */
+    create: XOR<ReportSheetSessionCreateInput, ReportSheetSessionUncheckedCreateInput>
+    /**
+     * In case the ReportSheetSession was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ReportSheetSessionUpdateInput, ReportSheetSessionUncheckedUpdateInput>
+  }
+
+  /**
+   * ReportSheetSession delete
+   */
+  export type ReportSheetSessionDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+    /**
+     * Filter which ReportSheetSession to delete.
+     */
+    where: ReportSheetSessionWhereUniqueInput
+  }
+
+  /**
+   * ReportSheetSession deleteMany
+   */
+  export type ReportSheetSessionDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ReportSheetSessions to delete
+     */
+    where?: ReportSheetSessionWhereInput
+    /**
+     * Limit how many ReportSheetSessions to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ReportSheetSession.classArm
+   */
+  export type ReportSheetSession$classArmArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassArm
+     */
+    select?: ClassArmSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassArm
+     */
+    omit?: ClassArmOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassArmInclude<ExtArgs> | null
+    where?: ClassArmWhereInput
+  }
+
+  /**
+   * ReportSheetSession without action
+   */
+  export type ReportSheetSessionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSheetSession
+     */
+    select?: ReportSheetSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSheetSession
+     */
+    omit?: ReportSheetSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportSheetSessionInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StudentReportData
+   */
+
+  export type AggregateStudentReportData = {
+    _count: StudentReportDataCountAggregateOutputType | null
+    _avg: StudentReportDataAvgAggregateOutputType | null
+    _sum: StudentReportDataSumAggregateOutputType | null
+    _min: StudentReportDataMinAggregateOutputType | null
+    _max: StudentReportDataMaxAggregateOutputType | null
+  }
+
+  export type StudentReportDataAvgAggregateOutputType = {
+    daysPresent: number | null
+    psyNeatness: number | null
+    psyPoliteness: number | null
+    psyPunctuality: number | null
+    psyCreativity: number | null
+    psySports: number | null
+    psyHandwriting: number | null
+    psyVerbalFluency: number | null
+    affAttentiveness: number | null
+    affHonesty: number | null
+    affCooperation: number | null
+    affPerseverance: number | null
+  }
+
+  export type StudentReportDataSumAggregateOutputType = {
+    daysPresent: number | null
+    psyNeatness: number | null
+    psyPoliteness: number | null
+    psyPunctuality: number | null
+    psyCreativity: number | null
+    psySports: number | null
+    psyHandwriting: number | null
+    psyVerbalFluency: number | null
+    affAttentiveness: number | null
+    affHonesty: number | null
+    affCooperation: number | null
+    affPerseverance: number | null
+  }
+
+  export type StudentReportDataMinAggregateOutputType = {
+    id: string | null
+    studentId: string | null
+    termId: string | null
+    sessionId: string | null
+    schoolId: string | null
+    daysPresent: number | null
+    psyNeatness: number | null
+    psyPoliteness: number | null
+    psyPunctuality: number | null
+    psyCreativity: number | null
+    psySports: number | null
+    psyHandwriting: number | null
+    psyVerbalFluency: number | null
+    affAttentiveness: number | null
+    affHonesty: number | null
+    affCooperation: number | null
+    affPerseverance: number | null
+    classPosition: string | null
+    teacherComment: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StudentReportDataMaxAggregateOutputType = {
+    id: string | null
+    studentId: string | null
+    termId: string | null
+    sessionId: string | null
+    schoolId: string | null
+    daysPresent: number | null
+    psyNeatness: number | null
+    psyPoliteness: number | null
+    psyPunctuality: number | null
+    psyCreativity: number | null
+    psySports: number | null
+    psyHandwriting: number | null
+    psyVerbalFluency: number | null
+    affAttentiveness: number | null
+    affHonesty: number | null
+    affCooperation: number | null
+    affPerseverance: number | null
+    classPosition: string | null
+    teacherComment: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StudentReportDataCountAggregateOutputType = {
+    id: number
+    studentId: number
+    termId: number
+    sessionId: number
+    schoolId: number
+    daysPresent: number
+    psyNeatness: number
+    psyPoliteness: number
+    psyPunctuality: number
+    psyCreativity: number
+    psySports: number
+    psyHandwriting: number
+    psyVerbalFluency: number
+    affAttentiveness: number
+    affHonesty: number
+    affCooperation: number
+    affPerseverance: number
+    clubs: number
+    prefectRoles: number
+    classPosition: number
+    teacherComment: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type StudentReportDataAvgAggregateInputType = {
+    daysPresent?: true
+    psyNeatness?: true
+    psyPoliteness?: true
+    psyPunctuality?: true
+    psyCreativity?: true
+    psySports?: true
+    psyHandwriting?: true
+    psyVerbalFluency?: true
+    affAttentiveness?: true
+    affHonesty?: true
+    affCooperation?: true
+    affPerseverance?: true
+  }
+
+  export type StudentReportDataSumAggregateInputType = {
+    daysPresent?: true
+    psyNeatness?: true
+    psyPoliteness?: true
+    psyPunctuality?: true
+    psyCreativity?: true
+    psySports?: true
+    psyHandwriting?: true
+    psyVerbalFluency?: true
+    affAttentiveness?: true
+    affHonesty?: true
+    affCooperation?: true
+    affPerseverance?: true
+  }
+
+  export type StudentReportDataMinAggregateInputType = {
+    id?: true
+    studentId?: true
+    termId?: true
+    sessionId?: true
+    schoolId?: true
+    daysPresent?: true
+    psyNeatness?: true
+    psyPoliteness?: true
+    psyPunctuality?: true
+    psyCreativity?: true
+    psySports?: true
+    psyHandwriting?: true
+    psyVerbalFluency?: true
+    affAttentiveness?: true
+    affHonesty?: true
+    affCooperation?: true
+    affPerseverance?: true
+    classPosition?: true
+    teacherComment?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StudentReportDataMaxAggregateInputType = {
+    id?: true
+    studentId?: true
+    termId?: true
+    sessionId?: true
+    schoolId?: true
+    daysPresent?: true
+    psyNeatness?: true
+    psyPoliteness?: true
+    psyPunctuality?: true
+    psyCreativity?: true
+    psySports?: true
+    psyHandwriting?: true
+    psyVerbalFluency?: true
+    affAttentiveness?: true
+    affHonesty?: true
+    affCooperation?: true
+    affPerseverance?: true
+    classPosition?: true
+    teacherComment?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StudentReportDataCountAggregateInputType = {
+    id?: true
+    studentId?: true
+    termId?: true
+    sessionId?: true
+    schoolId?: true
+    daysPresent?: true
+    psyNeatness?: true
+    psyPoliteness?: true
+    psyPunctuality?: true
+    psyCreativity?: true
+    psySports?: true
+    psyHandwriting?: true
+    psyVerbalFluency?: true
+    affAttentiveness?: true
+    affHonesty?: true
+    affCooperation?: true
+    affPerseverance?: true
+    clubs?: true
+    prefectRoles?: true
+    classPosition?: true
+    teacherComment?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type StudentReportDataAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StudentReportData to aggregate.
+     */
+    where?: StudentReportDataWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StudentReportData to fetch.
+     */
+    orderBy?: StudentReportDataOrderByWithRelationInput | StudentReportDataOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StudentReportDataWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StudentReportData from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StudentReportData.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StudentReportData
+    **/
+    _count?: true | StudentReportDataCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: StudentReportDataAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: StudentReportDataSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StudentReportDataMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StudentReportDataMaxAggregateInputType
+  }
+
+  export type GetStudentReportDataAggregateType<T extends StudentReportDataAggregateArgs> = {
+        [P in keyof T & keyof AggregateStudentReportData]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStudentReportData[P]>
+      : GetScalarType<T[P], AggregateStudentReportData[P]>
+  }
+
+
+
+
+  export type StudentReportDataGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StudentReportDataWhereInput
+    orderBy?: StudentReportDataOrderByWithAggregationInput | StudentReportDataOrderByWithAggregationInput[]
+    by: StudentReportDataScalarFieldEnum[] | StudentReportDataScalarFieldEnum
+    having?: StudentReportDataScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StudentReportDataCountAggregateInputType | true
+    _avg?: StudentReportDataAvgAggregateInputType
+    _sum?: StudentReportDataSumAggregateInputType
+    _min?: StudentReportDataMinAggregateInputType
+    _max?: StudentReportDataMaxAggregateInputType
+  }
+
+  export type StudentReportDataGroupByOutputType = {
+    id: string
+    studentId: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    daysPresent: number | null
+    psyNeatness: number | null
+    psyPoliteness: number | null
+    psyPunctuality: number | null
+    psyCreativity: number | null
+    psySports: number | null
+    psyHandwriting: number | null
+    psyVerbalFluency: number | null
+    affAttentiveness: number | null
+    affHonesty: number | null
+    affCooperation: number | null
+    affPerseverance: number | null
+    clubs: string[]
+    prefectRoles: string[]
+    classPosition: string | null
+    teacherComment: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: StudentReportDataCountAggregateOutputType | null
+    _avg: StudentReportDataAvgAggregateOutputType | null
+    _sum: StudentReportDataSumAggregateOutputType | null
+    _min: StudentReportDataMinAggregateOutputType | null
+    _max: StudentReportDataMaxAggregateOutputType | null
+  }
+
+  type GetStudentReportDataGroupByPayload<T extends StudentReportDataGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StudentReportDataGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StudentReportDataGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StudentReportDataGroupByOutputType[P]>
+            : GetScalarType<T[P], StudentReportDataGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StudentReportDataSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    studentId?: boolean
+    termId?: boolean
+    sessionId?: boolean
+    schoolId?: boolean
+    daysPresent?: boolean
+    psyNeatness?: boolean
+    psyPoliteness?: boolean
+    psyPunctuality?: boolean
+    psyCreativity?: boolean
+    psySports?: boolean
+    psyHandwriting?: boolean
+    psyVerbalFluency?: boolean
+    affAttentiveness?: boolean
+    affHonesty?: boolean
+    affCooperation?: boolean
+    affPerseverance?: boolean
+    clubs?: boolean
+    prefectRoles?: boolean
+    classPosition?: boolean
+    teacherComment?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["studentReportData"]>
+
+  export type StudentReportDataSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    studentId?: boolean
+    termId?: boolean
+    sessionId?: boolean
+    schoolId?: boolean
+    daysPresent?: boolean
+    psyNeatness?: boolean
+    psyPoliteness?: boolean
+    psyPunctuality?: boolean
+    psyCreativity?: boolean
+    psySports?: boolean
+    psyHandwriting?: boolean
+    psyVerbalFluency?: boolean
+    affAttentiveness?: boolean
+    affHonesty?: boolean
+    affCooperation?: boolean
+    affPerseverance?: boolean
+    clubs?: boolean
+    prefectRoles?: boolean
+    classPosition?: boolean
+    teacherComment?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["studentReportData"]>
+
+  export type StudentReportDataSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    studentId?: boolean
+    termId?: boolean
+    sessionId?: boolean
+    schoolId?: boolean
+    daysPresent?: boolean
+    psyNeatness?: boolean
+    psyPoliteness?: boolean
+    psyPunctuality?: boolean
+    psyCreativity?: boolean
+    psySports?: boolean
+    psyHandwriting?: boolean
+    psyVerbalFluency?: boolean
+    affAttentiveness?: boolean
+    affHonesty?: boolean
+    affCooperation?: boolean
+    affPerseverance?: boolean
+    clubs?: boolean
+    prefectRoles?: boolean
+    classPosition?: boolean
+    teacherComment?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["studentReportData"]>
+
+  export type StudentReportDataSelectScalar = {
+    id?: boolean
+    studentId?: boolean
+    termId?: boolean
+    sessionId?: boolean
+    schoolId?: boolean
+    daysPresent?: boolean
+    psyNeatness?: boolean
+    psyPoliteness?: boolean
+    psyPunctuality?: boolean
+    psyCreativity?: boolean
+    psySports?: boolean
+    psyHandwriting?: boolean
+    psyVerbalFluency?: boolean
+    affAttentiveness?: boolean
+    affHonesty?: boolean
+    affCooperation?: boolean
+    affPerseverance?: boolean
+    clubs?: boolean
+    prefectRoles?: boolean
+    classPosition?: boolean
+    teacherComment?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type StudentReportDataOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "studentId" | "termId" | "sessionId" | "schoolId" | "daysPresent" | "psyNeatness" | "psyPoliteness" | "psyPunctuality" | "psyCreativity" | "psySports" | "psyHandwriting" | "psyVerbalFluency" | "affAttentiveness" | "affHonesty" | "affCooperation" | "affPerseverance" | "clubs" | "prefectRoles" | "classPosition" | "teacherComment" | "createdAt" | "updatedAt", ExtArgs["result"]["studentReportData"]>
+  export type StudentReportDataInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type StudentReportDataIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type StudentReportDataIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    student?: boolean | StudentProfileDefaultArgs<ExtArgs>
+    term?: boolean | AcademicTermDefaultArgs<ExtArgs>
+    session?: boolean | AcademicSessionDefaultArgs<ExtArgs>
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+
+  export type $StudentReportDataPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StudentReportData"
+    objects: {
+      student: Prisma.$StudentProfilePayload<ExtArgs>
+      term: Prisma.$AcademicTermPayload<ExtArgs>
+      session: Prisma.$AcademicSessionPayload<ExtArgs>
+      school: Prisma.$SchoolPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      studentId: string
+      termId: string
+      sessionId: string
+      schoolId: string
+      daysPresent: number | null
+      psyNeatness: number | null
+      psyPoliteness: number | null
+      psyPunctuality: number | null
+      psyCreativity: number | null
+      psySports: number | null
+      psyHandwriting: number | null
+      psyVerbalFluency: number | null
+      affAttentiveness: number | null
+      affHonesty: number | null
+      affCooperation: number | null
+      affPerseverance: number | null
+      clubs: string[]
+      prefectRoles: string[]
+      classPosition: string | null
+      teacherComment: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["studentReportData"]>
+    composites: {}
+  }
+
+  type StudentReportDataGetPayload<S extends boolean | null | undefined | StudentReportDataDefaultArgs> = $Result.GetResult<Prisma.$StudentReportDataPayload, S>
+
+  type StudentReportDataCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StudentReportDataFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StudentReportDataCountAggregateInputType | true
+    }
+
+  export interface StudentReportDataDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StudentReportData'], meta: { name: 'StudentReportData' } }
+    /**
+     * Find zero or one StudentReportData that matches the filter.
+     * @param {StudentReportDataFindUniqueArgs} args - Arguments to find a StudentReportData
+     * @example
+     * // Get one StudentReportData
+     * const studentReportData = await prisma.studentReportData.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StudentReportDataFindUniqueArgs>(args: SelectSubset<T, StudentReportDataFindUniqueArgs<ExtArgs>>): Prisma__StudentReportDataClient<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StudentReportData that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StudentReportDataFindUniqueOrThrowArgs} args - Arguments to find a StudentReportData
+     * @example
+     * // Get one StudentReportData
+     * const studentReportData = await prisma.studentReportData.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StudentReportDataFindUniqueOrThrowArgs>(args: SelectSubset<T, StudentReportDataFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StudentReportDataClient<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StudentReportData that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentReportDataFindFirstArgs} args - Arguments to find a StudentReportData
+     * @example
+     * // Get one StudentReportData
+     * const studentReportData = await prisma.studentReportData.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StudentReportDataFindFirstArgs>(args?: SelectSubset<T, StudentReportDataFindFirstArgs<ExtArgs>>): Prisma__StudentReportDataClient<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StudentReportData that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentReportDataFindFirstOrThrowArgs} args - Arguments to find a StudentReportData
+     * @example
+     * // Get one StudentReportData
+     * const studentReportData = await prisma.studentReportData.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StudentReportDataFindFirstOrThrowArgs>(args?: SelectSubset<T, StudentReportDataFindFirstOrThrowArgs<ExtArgs>>): Prisma__StudentReportDataClient<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StudentReportData that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentReportDataFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StudentReportData
+     * const studentReportData = await prisma.studentReportData.findMany()
+     * 
+     * // Get first 10 StudentReportData
+     * const studentReportData = await prisma.studentReportData.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const studentReportDataWithIdOnly = await prisma.studentReportData.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends StudentReportDataFindManyArgs>(args?: SelectSubset<T, StudentReportDataFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StudentReportData.
+     * @param {StudentReportDataCreateArgs} args - Arguments to create a StudentReportData.
+     * @example
+     * // Create one StudentReportData
+     * const StudentReportData = await prisma.studentReportData.create({
+     *   data: {
+     *     // ... data to create a StudentReportData
+     *   }
+     * })
+     * 
+     */
+    create<T extends StudentReportDataCreateArgs>(args: SelectSubset<T, StudentReportDataCreateArgs<ExtArgs>>): Prisma__StudentReportDataClient<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StudentReportData.
+     * @param {StudentReportDataCreateManyArgs} args - Arguments to create many StudentReportData.
+     * @example
+     * // Create many StudentReportData
+     * const studentReportData = await prisma.studentReportData.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StudentReportDataCreateManyArgs>(args?: SelectSubset<T, StudentReportDataCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StudentReportData and returns the data saved in the database.
+     * @param {StudentReportDataCreateManyAndReturnArgs} args - Arguments to create many StudentReportData.
+     * @example
+     * // Create many StudentReportData
+     * const studentReportData = await prisma.studentReportData.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StudentReportData and only return the `id`
+     * const studentReportDataWithIdOnly = await prisma.studentReportData.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StudentReportDataCreateManyAndReturnArgs>(args?: SelectSubset<T, StudentReportDataCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StudentReportData.
+     * @param {StudentReportDataDeleteArgs} args - Arguments to delete one StudentReportData.
+     * @example
+     * // Delete one StudentReportData
+     * const StudentReportData = await prisma.studentReportData.delete({
+     *   where: {
+     *     // ... filter to delete one StudentReportData
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StudentReportDataDeleteArgs>(args: SelectSubset<T, StudentReportDataDeleteArgs<ExtArgs>>): Prisma__StudentReportDataClient<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StudentReportData.
+     * @param {StudentReportDataUpdateArgs} args - Arguments to update one StudentReportData.
+     * @example
+     * // Update one StudentReportData
+     * const studentReportData = await prisma.studentReportData.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StudentReportDataUpdateArgs>(args: SelectSubset<T, StudentReportDataUpdateArgs<ExtArgs>>): Prisma__StudentReportDataClient<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StudentReportData.
+     * @param {StudentReportDataDeleteManyArgs} args - Arguments to filter StudentReportData to delete.
+     * @example
+     * // Delete a few StudentReportData
+     * const { count } = await prisma.studentReportData.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StudentReportDataDeleteManyArgs>(args?: SelectSubset<T, StudentReportDataDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StudentReportData.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentReportDataUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StudentReportData
+     * const studentReportData = await prisma.studentReportData.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StudentReportDataUpdateManyArgs>(args: SelectSubset<T, StudentReportDataUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StudentReportData and returns the data updated in the database.
+     * @param {StudentReportDataUpdateManyAndReturnArgs} args - Arguments to update many StudentReportData.
+     * @example
+     * // Update many StudentReportData
+     * const studentReportData = await prisma.studentReportData.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StudentReportData and only return the `id`
+     * const studentReportDataWithIdOnly = await prisma.studentReportData.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StudentReportDataUpdateManyAndReturnArgs>(args: SelectSubset<T, StudentReportDataUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StudentReportData.
+     * @param {StudentReportDataUpsertArgs} args - Arguments to update or create a StudentReportData.
+     * @example
+     * // Update or create a StudentReportData
+     * const studentReportData = await prisma.studentReportData.upsert({
+     *   create: {
+     *     // ... data to create a StudentReportData
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StudentReportData we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StudentReportDataUpsertArgs>(args: SelectSubset<T, StudentReportDataUpsertArgs<ExtArgs>>): Prisma__StudentReportDataClient<$Result.GetResult<Prisma.$StudentReportDataPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StudentReportData.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentReportDataCountArgs} args - Arguments to filter StudentReportData to count.
+     * @example
+     * // Count the number of StudentReportData
+     * const count = await prisma.studentReportData.count({
+     *   where: {
+     *     // ... the filter for the StudentReportData we want to count
+     *   }
+     * })
+    **/
+    count<T extends StudentReportDataCountArgs>(
+      args?: Subset<T, StudentReportDataCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StudentReportDataCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StudentReportData.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentReportDataAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StudentReportDataAggregateArgs>(args: Subset<T, StudentReportDataAggregateArgs>): Prisma.PrismaPromise<GetStudentReportDataAggregateType<T>>
+
+    /**
+     * Group by StudentReportData.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StudentReportDataGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StudentReportDataGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StudentReportDataGroupByArgs['orderBy'] }
+        : { orderBy?: StudentReportDataGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StudentReportDataGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStudentReportDataGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StudentReportData model
+   */
+  readonly fields: StudentReportDataFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StudentReportData.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StudentReportDataClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    student<T extends StudentProfileDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StudentProfileDefaultArgs<ExtArgs>>): Prisma__StudentProfileClient<$Result.GetResult<Prisma.$StudentProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    term<T extends AcademicTermDefaultArgs<ExtArgs> = {}>(args?: Subset<T, AcademicTermDefaultArgs<ExtArgs>>): Prisma__AcademicTermClient<$Result.GetResult<Prisma.$AcademicTermPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    session<T extends AcademicSessionDefaultArgs<ExtArgs> = {}>(args?: Subset<T, AcademicSessionDefaultArgs<ExtArgs>>): Prisma__AcademicSessionClient<$Result.GetResult<Prisma.$AcademicSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    school<T extends SchoolDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SchoolDefaultArgs<ExtArgs>>): Prisma__SchoolClient<$Result.GetResult<Prisma.$SchoolPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StudentReportData model
+   */
+  interface StudentReportDataFieldRefs {
+    readonly id: FieldRef<"StudentReportData", 'String'>
+    readonly studentId: FieldRef<"StudentReportData", 'String'>
+    readonly termId: FieldRef<"StudentReportData", 'String'>
+    readonly sessionId: FieldRef<"StudentReportData", 'String'>
+    readonly schoolId: FieldRef<"StudentReportData", 'String'>
+    readonly daysPresent: FieldRef<"StudentReportData", 'Int'>
+    readonly psyNeatness: FieldRef<"StudentReportData", 'Int'>
+    readonly psyPoliteness: FieldRef<"StudentReportData", 'Int'>
+    readonly psyPunctuality: FieldRef<"StudentReportData", 'Int'>
+    readonly psyCreativity: FieldRef<"StudentReportData", 'Int'>
+    readonly psySports: FieldRef<"StudentReportData", 'Int'>
+    readonly psyHandwriting: FieldRef<"StudentReportData", 'Int'>
+    readonly psyVerbalFluency: FieldRef<"StudentReportData", 'Int'>
+    readonly affAttentiveness: FieldRef<"StudentReportData", 'Int'>
+    readonly affHonesty: FieldRef<"StudentReportData", 'Int'>
+    readonly affCooperation: FieldRef<"StudentReportData", 'Int'>
+    readonly affPerseverance: FieldRef<"StudentReportData", 'Int'>
+    readonly clubs: FieldRef<"StudentReportData", 'String[]'>
+    readonly prefectRoles: FieldRef<"StudentReportData", 'String[]'>
+    readonly classPosition: FieldRef<"StudentReportData", 'String'>
+    readonly teacherComment: FieldRef<"StudentReportData", 'String'>
+    readonly createdAt: FieldRef<"StudentReportData", 'DateTime'>
+    readonly updatedAt: FieldRef<"StudentReportData", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StudentReportData findUnique
+   */
+  export type StudentReportDataFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    /**
+     * Filter, which StudentReportData to fetch.
+     */
+    where: StudentReportDataWhereUniqueInput
+  }
+
+  /**
+   * StudentReportData findUniqueOrThrow
+   */
+  export type StudentReportDataFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    /**
+     * Filter, which StudentReportData to fetch.
+     */
+    where: StudentReportDataWhereUniqueInput
+  }
+
+  /**
+   * StudentReportData findFirst
+   */
+  export type StudentReportDataFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    /**
+     * Filter, which StudentReportData to fetch.
+     */
+    where?: StudentReportDataWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StudentReportData to fetch.
+     */
+    orderBy?: StudentReportDataOrderByWithRelationInput | StudentReportDataOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StudentReportData.
+     */
+    cursor?: StudentReportDataWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StudentReportData from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StudentReportData.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StudentReportData.
+     */
+    distinct?: StudentReportDataScalarFieldEnum | StudentReportDataScalarFieldEnum[]
+  }
+
+  /**
+   * StudentReportData findFirstOrThrow
+   */
+  export type StudentReportDataFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    /**
+     * Filter, which StudentReportData to fetch.
+     */
+    where?: StudentReportDataWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StudentReportData to fetch.
+     */
+    orderBy?: StudentReportDataOrderByWithRelationInput | StudentReportDataOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StudentReportData.
+     */
+    cursor?: StudentReportDataWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StudentReportData from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StudentReportData.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StudentReportData.
+     */
+    distinct?: StudentReportDataScalarFieldEnum | StudentReportDataScalarFieldEnum[]
+  }
+
+  /**
+   * StudentReportData findMany
+   */
+  export type StudentReportDataFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    /**
+     * Filter, which StudentReportData to fetch.
+     */
+    where?: StudentReportDataWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StudentReportData to fetch.
+     */
+    orderBy?: StudentReportDataOrderByWithRelationInput | StudentReportDataOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StudentReportData.
+     */
+    cursor?: StudentReportDataWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StudentReportData from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StudentReportData.
+     */
+    skip?: number
+    distinct?: StudentReportDataScalarFieldEnum | StudentReportDataScalarFieldEnum[]
+  }
+
+  /**
+   * StudentReportData create
+   */
+  export type StudentReportDataCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    /**
+     * The data needed to create a StudentReportData.
+     */
+    data: XOR<StudentReportDataCreateInput, StudentReportDataUncheckedCreateInput>
+  }
+
+  /**
+   * StudentReportData createMany
+   */
+  export type StudentReportDataCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StudentReportData.
+     */
+    data: StudentReportDataCreateManyInput | StudentReportDataCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StudentReportData createManyAndReturn
+   */
+  export type StudentReportDataCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * The data used to create many StudentReportData.
+     */
+    data: StudentReportDataCreateManyInput | StudentReportDataCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StudentReportData update
+   */
+  export type StudentReportDataUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    /**
+     * The data needed to update a StudentReportData.
+     */
+    data: XOR<StudentReportDataUpdateInput, StudentReportDataUncheckedUpdateInput>
+    /**
+     * Choose, which StudentReportData to update.
+     */
+    where: StudentReportDataWhereUniqueInput
+  }
+
+  /**
+   * StudentReportData updateMany
+   */
+  export type StudentReportDataUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StudentReportData.
+     */
+    data: XOR<StudentReportDataUpdateManyMutationInput, StudentReportDataUncheckedUpdateManyInput>
+    /**
+     * Filter which StudentReportData to update
+     */
+    where?: StudentReportDataWhereInput
+    /**
+     * Limit how many StudentReportData to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StudentReportData updateManyAndReturn
+   */
+  export type StudentReportDataUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * The data used to update StudentReportData.
+     */
+    data: XOR<StudentReportDataUpdateManyMutationInput, StudentReportDataUncheckedUpdateManyInput>
+    /**
+     * Filter which StudentReportData to update
+     */
+    where?: StudentReportDataWhereInput
+    /**
+     * Limit how many StudentReportData to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StudentReportData upsert
+   */
+  export type StudentReportDataUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    /**
+     * The filter to search for the StudentReportData to update in case it exists.
+     */
+    where: StudentReportDataWhereUniqueInput
+    /**
+     * In case the StudentReportData found by the `where` argument doesn't exist, create a new StudentReportData with this data.
+     */
+    create: XOR<StudentReportDataCreateInput, StudentReportDataUncheckedCreateInput>
+    /**
+     * In case the StudentReportData was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StudentReportDataUpdateInput, StudentReportDataUncheckedUpdateInput>
+  }
+
+  /**
+   * StudentReportData delete
+   */
+  export type StudentReportDataDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+    /**
+     * Filter which StudentReportData to delete.
+     */
+    where: StudentReportDataWhereUniqueInput
+  }
+
+  /**
+   * StudentReportData deleteMany
+   */
+  export type StudentReportDataDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StudentReportData to delete
+     */
+    where?: StudentReportDataWhereInput
+    /**
+     * Limit how many StudentReportData to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StudentReportData without action
+   */
+  export type StudentReportDataDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StudentReportData
+     */
+    select?: StudentReportDataSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StudentReportData
+     */
+    omit?: StudentReportDataOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StudentReportDataInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model SchoolClub
+   */
+
+  export type AggregateSchoolClub = {
+    _count: SchoolClubCountAggregateOutputType | null
+    _min: SchoolClubMinAggregateOutputType | null
+    _max: SchoolClubMaxAggregateOutputType | null
+  }
+
+  export type SchoolClubMinAggregateOutputType = {
+    id: string | null
+    name: string | null
+    schoolId: string | null
+    isDefault: boolean | null
+    createdAt: Date | null
+  }
+
+  export type SchoolClubMaxAggregateOutputType = {
+    id: string | null
+    name: string | null
+    schoolId: string | null
+    isDefault: boolean | null
+    createdAt: Date | null
+  }
+
+  export type SchoolClubCountAggregateOutputType = {
+    id: number
+    name: number
+    schoolId: number
+    isDefault: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type SchoolClubMinAggregateInputType = {
+    id?: true
+    name?: true
+    schoolId?: true
+    isDefault?: true
+    createdAt?: true
+  }
+
+  export type SchoolClubMaxAggregateInputType = {
+    id?: true
+    name?: true
+    schoolId?: true
+    isDefault?: true
+    createdAt?: true
+  }
+
+  export type SchoolClubCountAggregateInputType = {
+    id?: true
+    name?: true
+    schoolId?: true
+    isDefault?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type SchoolClubAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which SchoolClub to aggregate.
+     */
+    where?: SchoolClubWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SchoolClubs to fetch.
+     */
+    orderBy?: SchoolClubOrderByWithRelationInput | SchoolClubOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: SchoolClubWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SchoolClubs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SchoolClubs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned SchoolClubs
+    **/
+    _count?: true | SchoolClubCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: SchoolClubMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: SchoolClubMaxAggregateInputType
+  }
+
+  export type GetSchoolClubAggregateType<T extends SchoolClubAggregateArgs> = {
+        [P in keyof T & keyof AggregateSchoolClub]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateSchoolClub[P]>
+      : GetScalarType<T[P], AggregateSchoolClub[P]>
+  }
+
+
+
+
+  export type SchoolClubGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SchoolClubWhereInput
+    orderBy?: SchoolClubOrderByWithAggregationInput | SchoolClubOrderByWithAggregationInput[]
+    by: SchoolClubScalarFieldEnum[] | SchoolClubScalarFieldEnum
+    having?: SchoolClubScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: SchoolClubCountAggregateInputType | true
+    _min?: SchoolClubMinAggregateInputType
+    _max?: SchoolClubMaxAggregateInputType
+  }
+
+  export type SchoolClubGroupByOutputType = {
+    id: string
+    name: string
+    schoolId: string
+    isDefault: boolean
+    createdAt: Date
+    _count: SchoolClubCountAggregateOutputType | null
+    _min: SchoolClubMinAggregateOutputType | null
+    _max: SchoolClubMaxAggregateOutputType | null
+  }
+
+  type GetSchoolClubGroupByPayload<T extends SchoolClubGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<SchoolClubGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof SchoolClubGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], SchoolClubGroupByOutputType[P]>
+            : GetScalarType<T[P], SchoolClubGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type SchoolClubSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    schoolId?: boolean
+    isDefault?: boolean
+    createdAt?: boolean
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["schoolClub"]>
+
+  export type SchoolClubSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    schoolId?: boolean
+    isDefault?: boolean
+    createdAt?: boolean
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["schoolClub"]>
+
+  export type SchoolClubSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    schoolId?: boolean
+    isDefault?: boolean
+    createdAt?: boolean
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["schoolClub"]>
+
+  export type SchoolClubSelectScalar = {
+    id?: boolean
+    name?: boolean
+    schoolId?: boolean
+    isDefault?: boolean
+    createdAt?: boolean
+  }
+
+  export type SchoolClubOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "schoolId" | "isDefault" | "createdAt", ExtArgs["result"]["schoolClub"]>
+  export type SchoolClubInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type SchoolClubIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type SchoolClubIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+
+  export type $SchoolClubPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "SchoolClub"
+    objects: {
+      school: Prisma.$SchoolPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      name: string
+      schoolId: string
+      isDefault: boolean
+      createdAt: Date
+    }, ExtArgs["result"]["schoolClub"]>
+    composites: {}
+  }
+
+  type SchoolClubGetPayload<S extends boolean | null | undefined | SchoolClubDefaultArgs> = $Result.GetResult<Prisma.$SchoolClubPayload, S>
+
+  type SchoolClubCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<SchoolClubFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: SchoolClubCountAggregateInputType | true
+    }
+
+  export interface SchoolClubDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['SchoolClub'], meta: { name: 'SchoolClub' } }
+    /**
+     * Find zero or one SchoolClub that matches the filter.
+     * @param {SchoolClubFindUniqueArgs} args - Arguments to find a SchoolClub
+     * @example
+     * // Get one SchoolClub
+     * const schoolClub = await prisma.schoolClub.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends SchoolClubFindUniqueArgs>(args: SelectSubset<T, SchoolClubFindUniqueArgs<ExtArgs>>): Prisma__SchoolClubClient<$Result.GetResult<Prisma.$SchoolClubPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one SchoolClub that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {SchoolClubFindUniqueOrThrowArgs} args - Arguments to find a SchoolClub
+     * @example
+     * // Get one SchoolClub
+     * const schoolClub = await prisma.schoolClub.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends SchoolClubFindUniqueOrThrowArgs>(args: SelectSubset<T, SchoolClubFindUniqueOrThrowArgs<ExtArgs>>): Prisma__SchoolClubClient<$Result.GetResult<Prisma.$SchoolClubPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first SchoolClub that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SchoolClubFindFirstArgs} args - Arguments to find a SchoolClub
+     * @example
+     * // Get one SchoolClub
+     * const schoolClub = await prisma.schoolClub.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends SchoolClubFindFirstArgs>(args?: SelectSubset<T, SchoolClubFindFirstArgs<ExtArgs>>): Prisma__SchoolClubClient<$Result.GetResult<Prisma.$SchoolClubPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first SchoolClub that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SchoolClubFindFirstOrThrowArgs} args - Arguments to find a SchoolClub
+     * @example
+     * // Get one SchoolClub
+     * const schoolClub = await prisma.schoolClub.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends SchoolClubFindFirstOrThrowArgs>(args?: SelectSubset<T, SchoolClubFindFirstOrThrowArgs<ExtArgs>>): Prisma__SchoolClubClient<$Result.GetResult<Prisma.$SchoolClubPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more SchoolClubs that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SchoolClubFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all SchoolClubs
+     * const schoolClubs = await prisma.schoolClub.findMany()
+     * 
+     * // Get first 10 SchoolClubs
+     * const schoolClubs = await prisma.schoolClub.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const schoolClubWithIdOnly = await prisma.schoolClub.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends SchoolClubFindManyArgs>(args?: SelectSubset<T, SchoolClubFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SchoolClubPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a SchoolClub.
+     * @param {SchoolClubCreateArgs} args - Arguments to create a SchoolClub.
+     * @example
+     * // Create one SchoolClub
+     * const SchoolClub = await prisma.schoolClub.create({
+     *   data: {
+     *     // ... data to create a SchoolClub
+     *   }
+     * })
+     * 
+     */
+    create<T extends SchoolClubCreateArgs>(args: SelectSubset<T, SchoolClubCreateArgs<ExtArgs>>): Prisma__SchoolClubClient<$Result.GetResult<Prisma.$SchoolClubPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many SchoolClubs.
+     * @param {SchoolClubCreateManyArgs} args - Arguments to create many SchoolClubs.
+     * @example
+     * // Create many SchoolClubs
+     * const schoolClub = await prisma.schoolClub.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends SchoolClubCreateManyArgs>(args?: SelectSubset<T, SchoolClubCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many SchoolClubs and returns the data saved in the database.
+     * @param {SchoolClubCreateManyAndReturnArgs} args - Arguments to create many SchoolClubs.
+     * @example
+     * // Create many SchoolClubs
+     * const schoolClub = await prisma.schoolClub.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many SchoolClubs and only return the `id`
+     * const schoolClubWithIdOnly = await prisma.schoolClub.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends SchoolClubCreateManyAndReturnArgs>(args?: SelectSubset<T, SchoolClubCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SchoolClubPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a SchoolClub.
+     * @param {SchoolClubDeleteArgs} args - Arguments to delete one SchoolClub.
+     * @example
+     * // Delete one SchoolClub
+     * const SchoolClub = await prisma.schoolClub.delete({
+     *   where: {
+     *     // ... filter to delete one SchoolClub
+     *   }
+     * })
+     * 
+     */
+    delete<T extends SchoolClubDeleteArgs>(args: SelectSubset<T, SchoolClubDeleteArgs<ExtArgs>>): Prisma__SchoolClubClient<$Result.GetResult<Prisma.$SchoolClubPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one SchoolClub.
+     * @param {SchoolClubUpdateArgs} args - Arguments to update one SchoolClub.
+     * @example
+     * // Update one SchoolClub
+     * const schoolClub = await prisma.schoolClub.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends SchoolClubUpdateArgs>(args: SelectSubset<T, SchoolClubUpdateArgs<ExtArgs>>): Prisma__SchoolClubClient<$Result.GetResult<Prisma.$SchoolClubPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more SchoolClubs.
+     * @param {SchoolClubDeleteManyArgs} args - Arguments to filter SchoolClubs to delete.
+     * @example
+     * // Delete a few SchoolClubs
+     * const { count } = await prisma.schoolClub.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends SchoolClubDeleteManyArgs>(args?: SelectSubset<T, SchoolClubDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more SchoolClubs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SchoolClubUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many SchoolClubs
+     * const schoolClub = await prisma.schoolClub.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends SchoolClubUpdateManyArgs>(args: SelectSubset<T, SchoolClubUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more SchoolClubs and returns the data updated in the database.
+     * @param {SchoolClubUpdateManyAndReturnArgs} args - Arguments to update many SchoolClubs.
+     * @example
+     * // Update many SchoolClubs
+     * const schoolClub = await prisma.schoolClub.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more SchoolClubs and only return the `id`
+     * const schoolClubWithIdOnly = await prisma.schoolClub.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends SchoolClubUpdateManyAndReturnArgs>(args: SelectSubset<T, SchoolClubUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SchoolClubPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one SchoolClub.
+     * @param {SchoolClubUpsertArgs} args - Arguments to update or create a SchoolClub.
+     * @example
+     * // Update or create a SchoolClub
+     * const schoolClub = await prisma.schoolClub.upsert({
+     *   create: {
+     *     // ... data to create a SchoolClub
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the SchoolClub we want to update
+     *   }
+     * })
+     */
+    upsert<T extends SchoolClubUpsertArgs>(args: SelectSubset<T, SchoolClubUpsertArgs<ExtArgs>>): Prisma__SchoolClubClient<$Result.GetResult<Prisma.$SchoolClubPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of SchoolClubs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SchoolClubCountArgs} args - Arguments to filter SchoolClubs to count.
+     * @example
+     * // Count the number of SchoolClubs
+     * const count = await prisma.schoolClub.count({
+     *   where: {
+     *     // ... the filter for the SchoolClubs we want to count
+     *   }
+     * })
+    **/
+    count<T extends SchoolClubCountArgs>(
+      args?: Subset<T, SchoolClubCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], SchoolClubCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a SchoolClub.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SchoolClubAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends SchoolClubAggregateArgs>(args: Subset<T, SchoolClubAggregateArgs>): Prisma.PrismaPromise<GetSchoolClubAggregateType<T>>
+
+    /**
+     * Group by SchoolClub.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SchoolClubGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends SchoolClubGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: SchoolClubGroupByArgs['orderBy'] }
+        : { orderBy?: SchoolClubGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, SchoolClubGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetSchoolClubGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the SchoolClub model
+   */
+  readonly fields: SchoolClubFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for SchoolClub.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__SchoolClubClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    school<T extends SchoolDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SchoolDefaultArgs<ExtArgs>>): Prisma__SchoolClient<$Result.GetResult<Prisma.$SchoolPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the SchoolClub model
+   */
+  interface SchoolClubFieldRefs {
+    readonly id: FieldRef<"SchoolClub", 'String'>
+    readonly name: FieldRef<"SchoolClub", 'String'>
+    readonly schoolId: FieldRef<"SchoolClub", 'String'>
+    readonly isDefault: FieldRef<"SchoolClub", 'Boolean'>
+    readonly createdAt: FieldRef<"SchoolClub", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * SchoolClub findUnique
+   */
+  export type SchoolClubFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubInclude<ExtArgs> | null
+    /**
+     * Filter, which SchoolClub to fetch.
+     */
+    where: SchoolClubWhereUniqueInput
+  }
+
+  /**
+   * SchoolClub findUniqueOrThrow
+   */
+  export type SchoolClubFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubInclude<ExtArgs> | null
+    /**
+     * Filter, which SchoolClub to fetch.
+     */
+    where: SchoolClubWhereUniqueInput
+  }
+
+  /**
+   * SchoolClub findFirst
+   */
+  export type SchoolClubFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubInclude<ExtArgs> | null
+    /**
+     * Filter, which SchoolClub to fetch.
+     */
+    where?: SchoolClubWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SchoolClubs to fetch.
+     */
+    orderBy?: SchoolClubOrderByWithRelationInput | SchoolClubOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for SchoolClubs.
+     */
+    cursor?: SchoolClubWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SchoolClubs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SchoolClubs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SchoolClubs.
+     */
+    distinct?: SchoolClubScalarFieldEnum | SchoolClubScalarFieldEnum[]
+  }
+
+  /**
+   * SchoolClub findFirstOrThrow
+   */
+  export type SchoolClubFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubInclude<ExtArgs> | null
+    /**
+     * Filter, which SchoolClub to fetch.
+     */
+    where?: SchoolClubWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SchoolClubs to fetch.
+     */
+    orderBy?: SchoolClubOrderByWithRelationInput | SchoolClubOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for SchoolClubs.
+     */
+    cursor?: SchoolClubWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SchoolClubs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SchoolClubs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SchoolClubs.
+     */
+    distinct?: SchoolClubScalarFieldEnum | SchoolClubScalarFieldEnum[]
+  }
+
+  /**
+   * SchoolClub findMany
+   */
+  export type SchoolClubFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubInclude<ExtArgs> | null
+    /**
+     * Filter, which SchoolClubs to fetch.
+     */
+    where?: SchoolClubWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SchoolClubs to fetch.
+     */
+    orderBy?: SchoolClubOrderByWithRelationInput | SchoolClubOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing SchoolClubs.
+     */
+    cursor?: SchoolClubWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SchoolClubs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SchoolClubs.
+     */
+    skip?: number
+    distinct?: SchoolClubScalarFieldEnum | SchoolClubScalarFieldEnum[]
+  }
+
+  /**
+   * SchoolClub create
+   */
+  export type SchoolClubCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubInclude<ExtArgs> | null
+    /**
+     * The data needed to create a SchoolClub.
+     */
+    data: XOR<SchoolClubCreateInput, SchoolClubUncheckedCreateInput>
+  }
+
+  /**
+   * SchoolClub createMany
+   */
+  export type SchoolClubCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many SchoolClubs.
+     */
+    data: SchoolClubCreateManyInput | SchoolClubCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * SchoolClub createManyAndReturn
+   */
+  export type SchoolClubCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * The data used to create many SchoolClubs.
+     */
+    data: SchoolClubCreateManyInput | SchoolClubCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * SchoolClub update
+   */
+  export type SchoolClubUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubInclude<ExtArgs> | null
+    /**
+     * The data needed to update a SchoolClub.
+     */
+    data: XOR<SchoolClubUpdateInput, SchoolClubUncheckedUpdateInput>
+    /**
+     * Choose, which SchoolClub to update.
+     */
+    where: SchoolClubWhereUniqueInput
+  }
+
+  /**
+   * SchoolClub updateMany
+   */
+  export type SchoolClubUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update SchoolClubs.
+     */
+    data: XOR<SchoolClubUpdateManyMutationInput, SchoolClubUncheckedUpdateManyInput>
+    /**
+     * Filter which SchoolClubs to update
+     */
+    where?: SchoolClubWhereInput
+    /**
+     * Limit how many SchoolClubs to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * SchoolClub updateManyAndReturn
+   */
+  export type SchoolClubUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * The data used to update SchoolClubs.
+     */
+    data: XOR<SchoolClubUpdateManyMutationInput, SchoolClubUncheckedUpdateManyInput>
+    /**
+     * Filter which SchoolClubs to update
+     */
+    where?: SchoolClubWhereInput
+    /**
+     * Limit how many SchoolClubs to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * SchoolClub upsert
+   */
+  export type SchoolClubUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubInclude<ExtArgs> | null
+    /**
+     * The filter to search for the SchoolClub to update in case it exists.
+     */
+    where: SchoolClubWhereUniqueInput
+    /**
+     * In case the SchoolClub found by the `where` argument doesn't exist, create a new SchoolClub with this data.
+     */
+    create: XOR<SchoolClubCreateInput, SchoolClubUncheckedCreateInput>
+    /**
+     * In case the SchoolClub was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<SchoolClubUpdateInput, SchoolClubUncheckedUpdateInput>
+  }
+
+  /**
+   * SchoolClub delete
+   */
+  export type SchoolClubDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubInclude<ExtArgs> | null
+    /**
+     * Filter which SchoolClub to delete.
+     */
+    where: SchoolClubWhereUniqueInput
+  }
+
+  /**
+   * SchoolClub deleteMany
+   */
+  export type SchoolClubDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which SchoolClubs to delete
+     */
+    where?: SchoolClubWhereInput
+    /**
+     * Limit how many SchoolClubs to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * SchoolClub without action
+   */
+  export type SchoolClubDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SchoolClub
+     */
+    select?: SchoolClubSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SchoolClub
+     */
+    omit?: SchoolClubOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SchoolClubInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model PrefectPosition
+   */
+
+  export type AggregatePrefectPosition = {
+    _count: PrefectPositionCountAggregateOutputType | null
+    _min: PrefectPositionMinAggregateOutputType | null
+    _max: PrefectPositionMaxAggregateOutputType | null
+  }
+
+  export type PrefectPositionMinAggregateOutputType = {
+    id: string | null
+    name: string | null
+    schoolId: string | null
+    isDefault: boolean | null
+    createdAt: Date | null
+  }
+
+  export type PrefectPositionMaxAggregateOutputType = {
+    id: string | null
+    name: string | null
+    schoolId: string | null
+    isDefault: boolean | null
+    createdAt: Date | null
+  }
+
+  export type PrefectPositionCountAggregateOutputType = {
+    id: number
+    name: number
+    schoolId: number
+    isDefault: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type PrefectPositionMinAggregateInputType = {
+    id?: true
+    name?: true
+    schoolId?: true
+    isDefault?: true
+    createdAt?: true
+  }
+
+  export type PrefectPositionMaxAggregateInputType = {
+    id?: true
+    name?: true
+    schoolId?: true
+    isDefault?: true
+    createdAt?: true
+  }
+
+  export type PrefectPositionCountAggregateInputType = {
+    id?: true
+    name?: true
+    schoolId?: true
+    isDefault?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type PrefectPositionAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PrefectPosition to aggregate.
+     */
+    where?: PrefectPositionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PrefectPositions to fetch.
+     */
+    orderBy?: PrefectPositionOrderByWithRelationInput | PrefectPositionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PrefectPositionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PrefectPositions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PrefectPositions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PrefectPositions
+    **/
+    _count?: true | PrefectPositionCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PrefectPositionMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PrefectPositionMaxAggregateInputType
+  }
+
+  export type GetPrefectPositionAggregateType<T extends PrefectPositionAggregateArgs> = {
+        [P in keyof T & keyof AggregatePrefectPosition]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePrefectPosition[P]>
+      : GetScalarType<T[P], AggregatePrefectPosition[P]>
+  }
+
+
+
+
+  export type PrefectPositionGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PrefectPositionWhereInput
+    orderBy?: PrefectPositionOrderByWithAggregationInput | PrefectPositionOrderByWithAggregationInput[]
+    by: PrefectPositionScalarFieldEnum[] | PrefectPositionScalarFieldEnum
+    having?: PrefectPositionScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PrefectPositionCountAggregateInputType | true
+    _min?: PrefectPositionMinAggregateInputType
+    _max?: PrefectPositionMaxAggregateInputType
+  }
+
+  export type PrefectPositionGroupByOutputType = {
+    id: string
+    name: string
+    schoolId: string
+    isDefault: boolean
+    createdAt: Date
+    _count: PrefectPositionCountAggregateOutputType | null
+    _min: PrefectPositionMinAggregateOutputType | null
+    _max: PrefectPositionMaxAggregateOutputType | null
+  }
+
+  type GetPrefectPositionGroupByPayload<T extends PrefectPositionGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PrefectPositionGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PrefectPositionGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PrefectPositionGroupByOutputType[P]>
+            : GetScalarType<T[P], PrefectPositionGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PrefectPositionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    schoolId?: boolean
+    isDefault?: boolean
+    createdAt?: boolean
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["prefectPosition"]>
+
+  export type PrefectPositionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    schoolId?: boolean
+    isDefault?: boolean
+    createdAt?: boolean
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["prefectPosition"]>
+
+  export type PrefectPositionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    schoolId?: boolean
+    isDefault?: boolean
+    createdAt?: boolean
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["prefectPosition"]>
+
+  export type PrefectPositionSelectScalar = {
+    id?: boolean
+    name?: boolean
+    schoolId?: boolean
+    isDefault?: boolean
+    createdAt?: boolean
+  }
+
+  export type PrefectPositionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "schoolId" | "isDefault" | "createdAt", ExtArgs["result"]["prefectPosition"]>
+  export type PrefectPositionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type PrefectPositionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type PrefectPositionIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+
+  export type $PrefectPositionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PrefectPosition"
+    objects: {
+      school: Prisma.$SchoolPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      name: string
+      schoolId: string
+      isDefault: boolean
+      createdAt: Date
+    }, ExtArgs["result"]["prefectPosition"]>
+    composites: {}
+  }
+
+  type PrefectPositionGetPayload<S extends boolean | null | undefined | PrefectPositionDefaultArgs> = $Result.GetResult<Prisma.$PrefectPositionPayload, S>
+
+  type PrefectPositionCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PrefectPositionFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PrefectPositionCountAggregateInputType | true
+    }
+
+  export interface PrefectPositionDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PrefectPosition'], meta: { name: 'PrefectPosition' } }
+    /**
+     * Find zero or one PrefectPosition that matches the filter.
+     * @param {PrefectPositionFindUniqueArgs} args - Arguments to find a PrefectPosition
+     * @example
+     * // Get one PrefectPosition
+     * const prefectPosition = await prisma.prefectPosition.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PrefectPositionFindUniqueArgs>(args: SelectSubset<T, PrefectPositionFindUniqueArgs<ExtArgs>>): Prisma__PrefectPositionClient<$Result.GetResult<Prisma.$PrefectPositionPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PrefectPosition that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PrefectPositionFindUniqueOrThrowArgs} args - Arguments to find a PrefectPosition
+     * @example
+     * // Get one PrefectPosition
+     * const prefectPosition = await prisma.prefectPosition.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PrefectPositionFindUniqueOrThrowArgs>(args: SelectSubset<T, PrefectPositionFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PrefectPositionClient<$Result.GetResult<Prisma.$PrefectPositionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PrefectPosition that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrefectPositionFindFirstArgs} args - Arguments to find a PrefectPosition
+     * @example
+     * // Get one PrefectPosition
+     * const prefectPosition = await prisma.prefectPosition.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PrefectPositionFindFirstArgs>(args?: SelectSubset<T, PrefectPositionFindFirstArgs<ExtArgs>>): Prisma__PrefectPositionClient<$Result.GetResult<Prisma.$PrefectPositionPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PrefectPosition that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrefectPositionFindFirstOrThrowArgs} args - Arguments to find a PrefectPosition
+     * @example
+     * // Get one PrefectPosition
+     * const prefectPosition = await prisma.prefectPosition.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PrefectPositionFindFirstOrThrowArgs>(args?: SelectSubset<T, PrefectPositionFindFirstOrThrowArgs<ExtArgs>>): Prisma__PrefectPositionClient<$Result.GetResult<Prisma.$PrefectPositionPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PrefectPositions that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrefectPositionFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PrefectPositions
+     * const prefectPositions = await prisma.prefectPosition.findMany()
+     * 
+     * // Get first 10 PrefectPositions
+     * const prefectPositions = await prisma.prefectPosition.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const prefectPositionWithIdOnly = await prisma.prefectPosition.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PrefectPositionFindManyArgs>(args?: SelectSubset<T, PrefectPositionFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PrefectPositionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PrefectPosition.
+     * @param {PrefectPositionCreateArgs} args - Arguments to create a PrefectPosition.
+     * @example
+     * // Create one PrefectPosition
+     * const PrefectPosition = await prisma.prefectPosition.create({
+     *   data: {
+     *     // ... data to create a PrefectPosition
+     *   }
+     * })
+     * 
+     */
+    create<T extends PrefectPositionCreateArgs>(args: SelectSubset<T, PrefectPositionCreateArgs<ExtArgs>>): Prisma__PrefectPositionClient<$Result.GetResult<Prisma.$PrefectPositionPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PrefectPositions.
+     * @param {PrefectPositionCreateManyArgs} args - Arguments to create many PrefectPositions.
+     * @example
+     * // Create many PrefectPositions
+     * const prefectPosition = await prisma.prefectPosition.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PrefectPositionCreateManyArgs>(args?: SelectSubset<T, PrefectPositionCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PrefectPositions and returns the data saved in the database.
+     * @param {PrefectPositionCreateManyAndReturnArgs} args - Arguments to create many PrefectPositions.
+     * @example
+     * // Create many PrefectPositions
+     * const prefectPosition = await prisma.prefectPosition.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PrefectPositions and only return the `id`
+     * const prefectPositionWithIdOnly = await prisma.prefectPosition.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PrefectPositionCreateManyAndReturnArgs>(args?: SelectSubset<T, PrefectPositionCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PrefectPositionPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PrefectPosition.
+     * @param {PrefectPositionDeleteArgs} args - Arguments to delete one PrefectPosition.
+     * @example
+     * // Delete one PrefectPosition
+     * const PrefectPosition = await prisma.prefectPosition.delete({
+     *   where: {
+     *     // ... filter to delete one PrefectPosition
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PrefectPositionDeleteArgs>(args: SelectSubset<T, PrefectPositionDeleteArgs<ExtArgs>>): Prisma__PrefectPositionClient<$Result.GetResult<Prisma.$PrefectPositionPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PrefectPosition.
+     * @param {PrefectPositionUpdateArgs} args - Arguments to update one PrefectPosition.
+     * @example
+     * // Update one PrefectPosition
+     * const prefectPosition = await prisma.prefectPosition.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PrefectPositionUpdateArgs>(args: SelectSubset<T, PrefectPositionUpdateArgs<ExtArgs>>): Prisma__PrefectPositionClient<$Result.GetResult<Prisma.$PrefectPositionPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PrefectPositions.
+     * @param {PrefectPositionDeleteManyArgs} args - Arguments to filter PrefectPositions to delete.
+     * @example
+     * // Delete a few PrefectPositions
+     * const { count } = await prisma.prefectPosition.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PrefectPositionDeleteManyArgs>(args?: SelectSubset<T, PrefectPositionDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PrefectPositions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrefectPositionUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PrefectPositions
+     * const prefectPosition = await prisma.prefectPosition.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PrefectPositionUpdateManyArgs>(args: SelectSubset<T, PrefectPositionUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PrefectPositions and returns the data updated in the database.
+     * @param {PrefectPositionUpdateManyAndReturnArgs} args - Arguments to update many PrefectPositions.
+     * @example
+     * // Update many PrefectPositions
+     * const prefectPosition = await prisma.prefectPosition.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PrefectPositions and only return the `id`
+     * const prefectPositionWithIdOnly = await prisma.prefectPosition.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PrefectPositionUpdateManyAndReturnArgs>(args: SelectSubset<T, PrefectPositionUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PrefectPositionPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PrefectPosition.
+     * @param {PrefectPositionUpsertArgs} args - Arguments to update or create a PrefectPosition.
+     * @example
+     * // Update or create a PrefectPosition
+     * const prefectPosition = await prisma.prefectPosition.upsert({
+     *   create: {
+     *     // ... data to create a PrefectPosition
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PrefectPosition we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PrefectPositionUpsertArgs>(args: SelectSubset<T, PrefectPositionUpsertArgs<ExtArgs>>): Prisma__PrefectPositionClient<$Result.GetResult<Prisma.$PrefectPositionPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PrefectPositions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrefectPositionCountArgs} args - Arguments to filter PrefectPositions to count.
+     * @example
+     * // Count the number of PrefectPositions
+     * const count = await prisma.prefectPosition.count({
+     *   where: {
+     *     // ... the filter for the PrefectPositions we want to count
+     *   }
+     * })
+    **/
+    count<T extends PrefectPositionCountArgs>(
+      args?: Subset<T, PrefectPositionCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PrefectPositionCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PrefectPosition.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrefectPositionAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PrefectPositionAggregateArgs>(args: Subset<T, PrefectPositionAggregateArgs>): Prisma.PrismaPromise<GetPrefectPositionAggregateType<T>>
+
+    /**
+     * Group by PrefectPosition.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrefectPositionGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PrefectPositionGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PrefectPositionGroupByArgs['orderBy'] }
+        : { orderBy?: PrefectPositionGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PrefectPositionGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPrefectPositionGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PrefectPosition model
+   */
+  readonly fields: PrefectPositionFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PrefectPosition.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PrefectPositionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    school<T extends SchoolDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SchoolDefaultArgs<ExtArgs>>): Prisma__SchoolClient<$Result.GetResult<Prisma.$SchoolPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PrefectPosition model
+   */
+  interface PrefectPositionFieldRefs {
+    readonly id: FieldRef<"PrefectPosition", 'String'>
+    readonly name: FieldRef<"PrefectPosition", 'String'>
+    readonly schoolId: FieldRef<"PrefectPosition", 'String'>
+    readonly isDefault: FieldRef<"PrefectPosition", 'Boolean'>
+    readonly createdAt: FieldRef<"PrefectPosition", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PrefectPosition findUnique
+   */
+  export type PrefectPositionFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionInclude<ExtArgs> | null
+    /**
+     * Filter, which PrefectPosition to fetch.
+     */
+    where: PrefectPositionWhereUniqueInput
+  }
+
+  /**
+   * PrefectPosition findUniqueOrThrow
+   */
+  export type PrefectPositionFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionInclude<ExtArgs> | null
+    /**
+     * Filter, which PrefectPosition to fetch.
+     */
+    where: PrefectPositionWhereUniqueInput
+  }
+
+  /**
+   * PrefectPosition findFirst
+   */
+  export type PrefectPositionFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionInclude<ExtArgs> | null
+    /**
+     * Filter, which PrefectPosition to fetch.
+     */
+    where?: PrefectPositionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PrefectPositions to fetch.
+     */
+    orderBy?: PrefectPositionOrderByWithRelationInput | PrefectPositionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PrefectPositions.
+     */
+    cursor?: PrefectPositionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PrefectPositions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PrefectPositions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PrefectPositions.
+     */
+    distinct?: PrefectPositionScalarFieldEnum | PrefectPositionScalarFieldEnum[]
+  }
+
+  /**
+   * PrefectPosition findFirstOrThrow
+   */
+  export type PrefectPositionFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionInclude<ExtArgs> | null
+    /**
+     * Filter, which PrefectPosition to fetch.
+     */
+    where?: PrefectPositionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PrefectPositions to fetch.
+     */
+    orderBy?: PrefectPositionOrderByWithRelationInput | PrefectPositionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PrefectPositions.
+     */
+    cursor?: PrefectPositionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PrefectPositions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PrefectPositions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PrefectPositions.
+     */
+    distinct?: PrefectPositionScalarFieldEnum | PrefectPositionScalarFieldEnum[]
+  }
+
+  /**
+   * PrefectPosition findMany
+   */
+  export type PrefectPositionFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionInclude<ExtArgs> | null
+    /**
+     * Filter, which PrefectPositions to fetch.
+     */
+    where?: PrefectPositionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PrefectPositions to fetch.
+     */
+    orderBy?: PrefectPositionOrderByWithRelationInput | PrefectPositionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PrefectPositions.
+     */
+    cursor?: PrefectPositionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PrefectPositions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PrefectPositions.
+     */
+    skip?: number
+    distinct?: PrefectPositionScalarFieldEnum | PrefectPositionScalarFieldEnum[]
+  }
+
+  /**
+   * PrefectPosition create
+   */
+  export type PrefectPositionCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionInclude<ExtArgs> | null
+    /**
+     * The data needed to create a PrefectPosition.
+     */
+    data: XOR<PrefectPositionCreateInput, PrefectPositionUncheckedCreateInput>
+  }
+
+  /**
+   * PrefectPosition createMany
+   */
+  export type PrefectPositionCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PrefectPositions.
+     */
+    data: PrefectPositionCreateManyInput | PrefectPositionCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PrefectPosition createManyAndReturn
+   */
+  export type PrefectPositionCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * The data used to create many PrefectPositions.
+     */
+    data: PrefectPositionCreateManyInput | PrefectPositionCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * PrefectPosition update
+   */
+  export type PrefectPositionUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionInclude<ExtArgs> | null
+    /**
+     * The data needed to update a PrefectPosition.
+     */
+    data: XOR<PrefectPositionUpdateInput, PrefectPositionUncheckedUpdateInput>
+    /**
+     * Choose, which PrefectPosition to update.
+     */
+    where: PrefectPositionWhereUniqueInput
+  }
+
+  /**
+   * PrefectPosition updateMany
+   */
+  export type PrefectPositionUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PrefectPositions.
+     */
+    data: XOR<PrefectPositionUpdateManyMutationInput, PrefectPositionUncheckedUpdateManyInput>
+    /**
+     * Filter which PrefectPositions to update
+     */
+    where?: PrefectPositionWhereInput
+    /**
+     * Limit how many PrefectPositions to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PrefectPosition updateManyAndReturn
+   */
+  export type PrefectPositionUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * The data used to update PrefectPositions.
+     */
+    data: XOR<PrefectPositionUpdateManyMutationInput, PrefectPositionUncheckedUpdateManyInput>
+    /**
+     * Filter which PrefectPositions to update
+     */
+    where?: PrefectPositionWhereInput
+    /**
+     * Limit how many PrefectPositions to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * PrefectPosition upsert
+   */
+  export type PrefectPositionUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionInclude<ExtArgs> | null
+    /**
+     * The filter to search for the PrefectPosition to update in case it exists.
+     */
+    where: PrefectPositionWhereUniqueInput
+    /**
+     * In case the PrefectPosition found by the `where` argument doesn't exist, create a new PrefectPosition with this data.
+     */
+    create: XOR<PrefectPositionCreateInput, PrefectPositionUncheckedCreateInput>
+    /**
+     * In case the PrefectPosition was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PrefectPositionUpdateInput, PrefectPositionUncheckedUpdateInput>
+  }
+
+  /**
+   * PrefectPosition delete
+   */
+  export type PrefectPositionDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionInclude<ExtArgs> | null
+    /**
+     * Filter which PrefectPosition to delete.
+     */
+    where: PrefectPositionWhereUniqueInput
+  }
+
+  /**
+   * PrefectPosition deleteMany
+   */
+  export type PrefectPositionDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PrefectPositions to delete
+     */
+    where?: PrefectPositionWhereInput
+    /**
+     * Limit how many PrefectPositions to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PrefectPosition without action
+   */
+  export type PrefectPositionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PrefectPosition
+     */
+    select?: PrefectPositionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PrefectPosition
+     */
+    omit?: PrefectPositionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PrefectPositionInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model ClassPositionTitle
+   */
+
+  export type AggregateClassPositionTitle = {
+    _count: ClassPositionTitleCountAggregateOutputType | null
+    _min: ClassPositionTitleMinAggregateOutputType | null
+    _max: ClassPositionTitleMaxAggregateOutputType | null
+  }
+
+  export type ClassPositionTitleMinAggregateOutputType = {
+    id: string | null
+    name: string | null
+    schoolId: string | null
+    isDefault: boolean | null
+    createdAt: Date | null
+  }
+
+  export type ClassPositionTitleMaxAggregateOutputType = {
+    id: string | null
+    name: string | null
+    schoolId: string | null
+    isDefault: boolean | null
+    createdAt: Date | null
+  }
+
+  export type ClassPositionTitleCountAggregateOutputType = {
+    id: number
+    name: number
+    schoolId: number
+    isDefault: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type ClassPositionTitleMinAggregateInputType = {
+    id?: true
+    name?: true
+    schoolId?: true
+    isDefault?: true
+    createdAt?: true
+  }
+
+  export type ClassPositionTitleMaxAggregateInputType = {
+    id?: true
+    name?: true
+    schoolId?: true
+    isDefault?: true
+    createdAt?: true
+  }
+
+  export type ClassPositionTitleCountAggregateInputType = {
+    id?: true
+    name?: true
+    schoolId?: true
+    isDefault?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type ClassPositionTitleAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ClassPositionTitle to aggregate.
+     */
+    where?: ClassPositionTitleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ClassPositionTitles to fetch.
+     */
+    orderBy?: ClassPositionTitleOrderByWithRelationInput | ClassPositionTitleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ClassPositionTitleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ClassPositionTitles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ClassPositionTitles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ClassPositionTitles
+    **/
+    _count?: true | ClassPositionTitleCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ClassPositionTitleMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ClassPositionTitleMaxAggregateInputType
+  }
+
+  export type GetClassPositionTitleAggregateType<T extends ClassPositionTitleAggregateArgs> = {
+        [P in keyof T & keyof AggregateClassPositionTitle]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateClassPositionTitle[P]>
+      : GetScalarType<T[P], AggregateClassPositionTitle[P]>
+  }
+
+
+
+
+  export type ClassPositionTitleGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ClassPositionTitleWhereInput
+    orderBy?: ClassPositionTitleOrderByWithAggregationInput | ClassPositionTitleOrderByWithAggregationInput[]
+    by: ClassPositionTitleScalarFieldEnum[] | ClassPositionTitleScalarFieldEnum
+    having?: ClassPositionTitleScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ClassPositionTitleCountAggregateInputType | true
+    _min?: ClassPositionTitleMinAggregateInputType
+    _max?: ClassPositionTitleMaxAggregateInputType
+  }
+
+  export type ClassPositionTitleGroupByOutputType = {
+    id: string
+    name: string
+    schoolId: string
+    isDefault: boolean
+    createdAt: Date
+    _count: ClassPositionTitleCountAggregateOutputType | null
+    _min: ClassPositionTitleMinAggregateOutputType | null
+    _max: ClassPositionTitleMaxAggregateOutputType | null
+  }
+
+  type GetClassPositionTitleGroupByPayload<T extends ClassPositionTitleGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ClassPositionTitleGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ClassPositionTitleGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ClassPositionTitleGroupByOutputType[P]>
+            : GetScalarType<T[P], ClassPositionTitleGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ClassPositionTitleSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    schoolId?: boolean
+    isDefault?: boolean
+    createdAt?: boolean
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["classPositionTitle"]>
+
+  export type ClassPositionTitleSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    schoolId?: boolean
+    isDefault?: boolean
+    createdAt?: boolean
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["classPositionTitle"]>
+
+  export type ClassPositionTitleSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    schoolId?: boolean
+    isDefault?: boolean
+    createdAt?: boolean
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["classPositionTitle"]>
+
+  export type ClassPositionTitleSelectScalar = {
+    id?: boolean
+    name?: boolean
+    schoolId?: boolean
+    isDefault?: boolean
+    createdAt?: boolean
+  }
+
+  export type ClassPositionTitleOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "schoolId" | "isDefault" | "createdAt", ExtArgs["result"]["classPositionTitle"]>
+  export type ClassPositionTitleInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type ClassPositionTitleIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+  export type ClassPositionTitleIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    school?: boolean | SchoolDefaultArgs<ExtArgs>
+  }
+
+  export type $ClassPositionTitlePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ClassPositionTitle"
+    objects: {
+      school: Prisma.$SchoolPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      name: string
+      schoolId: string
+      isDefault: boolean
+      createdAt: Date
+    }, ExtArgs["result"]["classPositionTitle"]>
+    composites: {}
+  }
+
+  type ClassPositionTitleGetPayload<S extends boolean | null | undefined | ClassPositionTitleDefaultArgs> = $Result.GetResult<Prisma.$ClassPositionTitlePayload, S>
+
+  type ClassPositionTitleCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ClassPositionTitleFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ClassPositionTitleCountAggregateInputType | true
+    }
+
+  export interface ClassPositionTitleDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ClassPositionTitle'], meta: { name: 'ClassPositionTitle' } }
+    /**
+     * Find zero or one ClassPositionTitle that matches the filter.
+     * @param {ClassPositionTitleFindUniqueArgs} args - Arguments to find a ClassPositionTitle
+     * @example
+     * // Get one ClassPositionTitle
+     * const classPositionTitle = await prisma.classPositionTitle.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ClassPositionTitleFindUniqueArgs>(args: SelectSubset<T, ClassPositionTitleFindUniqueArgs<ExtArgs>>): Prisma__ClassPositionTitleClient<$Result.GetResult<Prisma.$ClassPositionTitlePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ClassPositionTitle that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ClassPositionTitleFindUniqueOrThrowArgs} args - Arguments to find a ClassPositionTitle
+     * @example
+     * // Get one ClassPositionTitle
+     * const classPositionTitle = await prisma.classPositionTitle.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ClassPositionTitleFindUniqueOrThrowArgs>(args: SelectSubset<T, ClassPositionTitleFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ClassPositionTitleClient<$Result.GetResult<Prisma.$ClassPositionTitlePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ClassPositionTitle that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ClassPositionTitleFindFirstArgs} args - Arguments to find a ClassPositionTitle
+     * @example
+     * // Get one ClassPositionTitle
+     * const classPositionTitle = await prisma.classPositionTitle.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ClassPositionTitleFindFirstArgs>(args?: SelectSubset<T, ClassPositionTitleFindFirstArgs<ExtArgs>>): Prisma__ClassPositionTitleClient<$Result.GetResult<Prisma.$ClassPositionTitlePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ClassPositionTitle that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ClassPositionTitleFindFirstOrThrowArgs} args - Arguments to find a ClassPositionTitle
+     * @example
+     * // Get one ClassPositionTitle
+     * const classPositionTitle = await prisma.classPositionTitle.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ClassPositionTitleFindFirstOrThrowArgs>(args?: SelectSubset<T, ClassPositionTitleFindFirstOrThrowArgs<ExtArgs>>): Prisma__ClassPositionTitleClient<$Result.GetResult<Prisma.$ClassPositionTitlePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ClassPositionTitles that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ClassPositionTitleFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ClassPositionTitles
+     * const classPositionTitles = await prisma.classPositionTitle.findMany()
+     * 
+     * // Get first 10 ClassPositionTitles
+     * const classPositionTitles = await prisma.classPositionTitle.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const classPositionTitleWithIdOnly = await prisma.classPositionTitle.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ClassPositionTitleFindManyArgs>(args?: SelectSubset<T, ClassPositionTitleFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ClassPositionTitlePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ClassPositionTitle.
+     * @param {ClassPositionTitleCreateArgs} args - Arguments to create a ClassPositionTitle.
+     * @example
+     * // Create one ClassPositionTitle
+     * const ClassPositionTitle = await prisma.classPositionTitle.create({
+     *   data: {
+     *     // ... data to create a ClassPositionTitle
+     *   }
+     * })
+     * 
+     */
+    create<T extends ClassPositionTitleCreateArgs>(args: SelectSubset<T, ClassPositionTitleCreateArgs<ExtArgs>>): Prisma__ClassPositionTitleClient<$Result.GetResult<Prisma.$ClassPositionTitlePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ClassPositionTitles.
+     * @param {ClassPositionTitleCreateManyArgs} args - Arguments to create many ClassPositionTitles.
+     * @example
+     * // Create many ClassPositionTitles
+     * const classPositionTitle = await prisma.classPositionTitle.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ClassPositionTitleCreateManyArgs>(args?: SelectSubset<T, ClassPositionTitleCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ClassPositionTitles and returns the data saved in the database.
+     * @param {ClassPositionTitleCreateManyAndReturnArgs} args - Arguments to create many ClassPositionTitles.
+     * @example
+     * // Create many ClassPositionTitles
+     * const classPositionTitle = await prisma.classPositionTitle.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ClassPositionTitles and only return the `id`
+     * const classPositionTitleWithIdOnly = await prisma.classPositionTitle.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ClassPositionTitleCreateManyAndReturnArgs>(args?: SelectSubset<T, ClassPositionTitleCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ClassPositionTitlePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ClassPositionTitle.
+     * @param {ClassPositionTitleDeleteArgs} args - Arguments to delete one ClassPositionTitle.
+     * @example
+     * // Delete one ClassPositionTitle
+     * const ClassPositionTitle = await prisma.classPositionTitle.delete({
+     *   where: {
+     *     // ... filter to delete one ClassPositionTitle
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ClassPositionTitleDeleteArgs>(args: SelectSubset<T, ClassPositionTitleDeleteArgs<ExtArgs>>): Prisma__ClassPositionTitleClient<$Result.GetResult<Prisma.$ClassPositionTitlePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ClassPositionTitle.
+     * @param {ClassPositionTitleUpdateArgs} args - Arguments to update one ClassPositionTitle.
+     * @example
+     * // Update one ClassPositionTitle
+     * const classPositionTitle = await prisma.classPositionTitle.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ClassPositionTitleUpdateArgs>(args: SelectSubset<T, ClassPositionTitleUpdateArgs<ExtArgs>>): Prisma__ClassPositionTitleClient<$Result.GetResult<Prisma.$ClassPositionTitlePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ClassPositionTitles.
+     * @param {ClassPositionTitleDeleteManyArgs} args - Arguments to filter ClassPositionTitles to delete.
+     * @example
+     * // Delete a few ClassPositionTitles
+     * const { count } = await prisma.classPositionTitle.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ClassPositionTitleDeleteManyArgs>(args?: SelectSubset<T, ClassPositionTitleDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ClassPositionTitles.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ClassPositionTitleUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ClassPositionTitles
+     * const classPositionTitle = await prisma.classPositionTitle.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ClassPositionTitleUpdateManyArgs>(args: SelectSubset<T, ClassPositionTitleUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ClassPositionTitles and returns the data updated in the database.
+     * @param {ClassPositionTitleUpdateManyAndReturnArgs} args - Arguments to update many ClassPositionTitles.
+     * @example
+     * // Update many ClassPositionTitles
+     * const classPositionTitle = await prisma.classPositionTitle.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ClassPositionTitles and only return the `id`
+     * const classPositionTitleWithIdOnly = await prisma.classPositionTitle.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ClassPositionTitleUpdateManyAndReturnArgs>(args: SelectSubset<T, ClassPositionTitleUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ClassPositionTitlePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ClassPositionTitle.
+     * @param {ClassPositionTitleUpsertArgs} args - Arguments to update or create a ClassPositionTitle.
+     * @example
+     * // Update or create a ClassPositionTitle
+     * const classPositionTitle = await prisma.classPositionTitle.upsert({
+     *   create: {
+     *     // ... data to create a ClassPositionTitle
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ClassPositionTitle we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ClassPositionTitleUpsertArgs>(args: SelectSubset<T, ClassPositionTitleUpsertArgs<ExtArgs>>): Prisma__ClassPositionTitleClient<$Result.GetResult<Prisma.$ClassPositionTitlePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ClassPositionTitles.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ClassPositionTitleCountArgs} args - Arguments to filter ClassPositionTitles to count.
+     * @example
+     * // Count the number of ClassPositionTitles
+     * const count = await prisma.classPositionTitle.count({
+     *   where: {
+     *     // ... the filter for the ClassPositionTitles we want to count
+     *   }
+     * })
+    **/
+    count<T extends ClassPositionTitleCountArgs>(
+      args?: Subset<T, ClassPositionTitleCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ClassPositionTitleCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ClassPositionTitle.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ClassPositionTitleAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ClassPositionTitleAggregateArgs>(args: Subset<T, ClassPositionTitleAggregateArgs>): Prisma.PrismaPromise<GetClassPositionTitleAggregateType<T>>
+
+    /**
+     * Group by ClassPositionTitle.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ClassPositionTitleGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ClassPositionTitleGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ClassPositionTitleGroupByArgs['orderBy'] }
+        : { orderBy?: ClassPositionTitleGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ClassPositionTitleGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetClassPositionTitleGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ClassPositionTitle model
+   */
+  readonly fields: ClassPositionTitleFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ClassPositionTitle.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ClassPositionTitleClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    school<T extends SchoolDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SchoolDefaultArgs<ExtArgs>>): Prisma__SchoolClient<$Result.GetResult<Prisma.$SchoolPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ClassPositionTitle model
+   */
+  interface ClassPositionTitleFieldRefs {
+    readonly id: FieldRef<"ClassPositionTitle", 'String'>
+    readonly name: FieldRef<"ClassPositionTitle", 'String'>
+    readonly schoolId: FieldRef<"ClassPositionTitle", 'String'>
+    readonly isDefault: FieldRef<"ClassPositionTitle", 'Boolean'>
+    readonly createdAt: FieldRef<"ClassPositionTitle", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ClassPositionTitle findUnique
+   */
+  export type ClassPositionTitleFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleInclude<ExtArgs> | null
+    /**
+     * Filter, which ClassPositionTitle to fetch.
+     */
+    where: ClassPositionTitleWhereUniqueInput
+  }
+
+  /**
+   * ClassPositionTitle findUniqueOrThrow
+   */
+  export type ClassPositionTitleFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleInclude<ExtArgs> | null
+    /**
+     * Filter, which ClassPositionTitle to fetch.
+     */
+    where: ClassPositionTitleWhereUniqueInput
+  }
+
+  /**
+   * ClassPositionTitle findFirst
+   */
+  export type ClassPositionTitleFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleInclude<ExtArgs> | null
+    /**
+     * Filter, which ClassPositionTitle to fetch.
+     */
+    where?: ClassPositionTitleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ClassPositionTitles to fetch.
+     */
+    orderBy?: ClassPositionTitleOrderByWithRelationInput | ClassPositionTitleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ClassPositionTitles.
+     */
+    cursor?: ClassPositionTitleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ClassPositionTitles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ClassPositionTitles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ClassPositionTitles.
+     */
+    distinct?: ClassPositionTitleScalarFieldEnum | ClassPositionTitleScalarFieldEnum[]
+  }
+
+  /**
+   * ClassPositionTitle findFirstOrThrow
+   */
+  export type ClassPositionTitleFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleInclude<ExtArgs> | null
+    /**
+     * Filter, which ClassPositionTitle to fetch.
+     */
+    where?: ClassPositionTitleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ClassPositionTitles to fetch.
+     */
+    orderBy?: ClassPositionTitleOrderByWithRelationInput | ClassPositionTitleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ClassPositionTitles.
+     */
+    cursor?: ClassPositionTitleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ClassPositionTitles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ClassPositionTitles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ClassPositionTitles.
+     */
+    distinct?: ClassPositionTitleScalarFieldEnum | ClassPositionTitleScalarFieldEnum[]
+  }
+
+  /**
+   * ClassPositionTitle findMany
+   */
+  export type ClassPositionTitleFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleInclude<ExtArgs> | null
+    /**
+     * Filter, which ClassPositionTitles to fetch.
+     */
+    where?: ClassPositionTitleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ClassPositionTitles to fetch.
+     */
+    orderBy?: ClassPositionTitleOrderByWithRelationInput | ClassPositionTitleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ClassPositionTitles.
+     */
+    cursor?: ClassPositionTitleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ClassPositionTitles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ClassPositionTitles.
+     */
+    skip?: number
+    distinct?: ClassPositionTitleScalarFieldEnum | ClassPositionTitleScalarFieldEnum[]
+  }
+
+  /**
+   * ClassPositionTitle create
+   */
+  export type ClassPositionTitleCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ClassPositionTitle.
+     */
+    data: XOR<ClassPositionTitleCreateInput, ClassPositionTitleUncheckedCreateInput>
+  }
+
+  /**
+   * ClassPositionTitle createMany
+   */
+  export type ClassPositionTitleCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ClassPositionTitles.
+     */
+    data: ClassPositionTitleCreateManyInput | ClassPositionTitleCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ClassPositionTitle createManyAndReturn
+   */
+  export type ClassPositionTitleCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * The data used to create many ClassPositionTitles.
+     */
+    data: ClassPositionTitleCreateManyInput | ClassPositionTitleCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ClassPositionTitle update
+   */
+  export type ClassPositionTitleUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ClassPositionTitle.
+     */
+    data: XOR<ClassPositionTitleUpdateInput, ClassPositionTitleUncheckedUpdateInput>
+    /**
+     * Choose, which ClassPositionTitle to update.
+     */
+    where: ClassPositionTitleWhereUniqueInput
+  }
+
+  /**
+   * ClassPositionTitle updateMany
+   */
+  export type ClassPositionTitleUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ClassPositionTitles.
+     */
+    data: XOR<ClassPositionTitleUpdateManyMutationInput, ClassPositionTitleUncheckedUpdateManyInput>
+    /**
+     * Filter which ClassPositionTitles to update
+     */
+    where?: ClassPositionTitleWhereInput
+    /**
+     * Limit how many ClassPositionTitles to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ClassPositionTitle updateManyAndReturn
+   */
+  export type ClassPositionTitleUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * The data used to update ClassPositionTitles.
+     */
+    data: XOR<ClassPositionTitleUpdateManyMutationInput, ClassPositionTitleUncheckedUpdateManyInput>
+    /**
+     * Filter which ClassPositionTitles to update
+     */
+    where?: ClassPositionTitleWhereInput
+    /**
+     * Limit how many ClassPositionTitles to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ClassPositionTitle upsert
+   */
+  export type ClassPositionTitleUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ClassPositionTitle to update in case it exists.
+     */
+    where: ClassPositionTitleWhereUniqueInput
+    /**
+     * In case the ClassPositionTitle found by the `where` argument doesn't exist, create a new ClassPositionTitle with this data.
+     */
+    create: XOR<ClassPositionTitleCreateInput, ClassPositionTitleUncheckedCreateInput>
+    /**
+     * In case the ClassPositionTitle was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ClassPositionTitleUpdateInput, ClassPositionTitleUncheckedUpdateInput>
+  }
+
+  /**
+   * ClassPositionTitle delete
+   */
+  export type ClassPositionTitleDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleInclude<ExtArgs> | null
+    /**
+     * Filter which ClassPositionTitle to delete.
+     */
+    where: ClassPositionTitleWhereUniqueInput
+  }
+
+  /**
+   * ClassPositionTitle deleteMany
+   */
+  export type ClassPositionTitleDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ClassPositionTitles to delete
+     */
+    where?: ClassPositionTitleWhereInput
+    /**
+     * Limit how many ClassPositionTitles to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ClassPositionTitle without action
+   */
+  export type ClassPositionTitleDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ClassPositionTitle
+     */
+    select?: ClassPositionTitleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ClassPositionTitle
+     */
+    omit?: ClassPositionTitleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ClassPositionTitleInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -32810,6 +39464,83 @@ export namespace Prisma {
   export type CommentTemplateScalarFieldEnum = (typeof CommentTemplateScalarFieldEnum)[keyof typeof CommentTemplateScalarFieldEnum]
 
 
+  export const ReportSheetSessionScalarFieldEnum: {
+    id: 'id',
+    classId: 'classId',
+    classArmId: 'classArmId',
+    termId: 'termId',
+    sessionId: 'sessionId',
+    schoolId: 'schoolId',
+    daysOpened: 'daysOpened',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type ReportSheetSessionScalarFieldEnum = (typeof ReportSheetSessionScalarFieldEnum)[keyof typeof ReportSheetSessionScalarFieldEnum]
+
+
+  export const StudentReportDataScalarFieldEnum: {
+    id: 'id',
+    studentId: 'studentId',
+    termId: 'termId',
+    sessionId: 'sessionId',
+    schoolId: 'schoolId',
+    daysPresent: 'daysPresent',
+    psyNeatness: 'psyNeatness',
+    psyPoliteness: 'psyPoliteness',
+    psyPunctuality: 'psyPunctuality',
+    psyCreativity: 'psyCreativity',
+    psySports: 'psySports',
+    psyHandwriting: 'psyHandwriting',
+    psyVerbalFluency: 'psyVerbalFluency',
+    affAttentiveness: 'affAttentiveness',
+    affHonesty: 'affHonesty',
+    affCooperation: 'affCooperation',
+    affPerseverance: 'affPerseverance',
+    clubs: 'clubs',
+    prefectRoles: 'prefectRoles',
+    classPosition: 'classPosition',
+    teacherComment: 'teacherComment',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type StudentReportDataScalarFieldEnum = (typeof StudentReportDataScalarFieldEnum)[keyof typeof StudentReportDataScalarFieldEnum]
+
+
+  export const SchoolClubScalarFieldEnum: {
+    id: 'id',
+    name: 'name',
+    schoolId: 'schoolId',
+    isDefault: 'isDefault',
+    createdAt: 'createdAt'
+  };
+
+  export type SchoolClubScalarFieldEnum = (typeof SchoolClubScalarFieldEnum)[keyof typeof SchoolClubScalarFieldEnum]
+
+
+  export const PrefectPositionScalarFieldEnum: {
+    id: 'id',
+    name: 'name',
+    schoolId: 'schoolId',
+    isDefault: 'isDefault',
+    createdAt: 'createdAt'
+  };
+
+  export type PrefectPositionScalarFieldEnum = (typeof PrefectPositionScalarFieldEnum)[keyof typeof PrefectPositionScalarFieldEnum]
+
+
+  export const ClassPositionTitleScalarFieldEnum: {
+    id: 'id',
+    name: 'name',
+    schoolId: 'schoolId',
+    isDefault: 'isDefault',
+    createdAt: 'createdAt'
+  };
+
+  export type ClassPositionTitleScalarFieldEnum = (typeof ClassPositionTitleScalarFieldEnum)[keyof typeof ClassPositionTitleScalarFieldEnum]
+
+
   export const SortOrder: {
     asc: 'asc',
     desc: 'desc'
@@ -32957,6 +39688,11 @@ export namespace Prisma {
     mockExams?: MockExamListRelationFilter
     mockSubmissions?: MockSubmissionListRelationFilter
     commentCategories?: CommentCategoryListRelationFilter
+    reportSheetSessions?: ReportSheetSessionListRelationFilter
+    studentReportData?: StudentReportDataListRelationFilter
+    schoolClubs?: SchoolClubListRelationFilter
+    prefectPositions?: PrefectPositionListRelationFilter
+    classPositionTitles?: ClassPositionTitleListRelationFilter
   }
 
   export type SchoolOrderByWithRelationInput = {
@@ -32980,6 +39716,11 @@ export namespace Prisma {
     mockExams?: MockExamOrderByRelationAggregateInput
     mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
     commentCategories?: CommentCategoryOrderByRelationAggregateInput
+    reportSheetSessions?: ReportSheetSessionOrderByRelationAggregateInput
+    studentReportData?: StudentReportDataOrderByRelationAggregateInput
+    schoolClubs?: SchoolClubOrderByRelationAggregateInput
+    prefectPositions?: PrefectPositionOrderByRelationAggregateInput
+    classPositionTitles?: ClassPositionTitleOrderByRelationAggregateInput
   }
 
   export type SchoolWhereUniqueInput = Prisma.AtLeast<{
@@ -33006,6 +39747,11 @@ export namespace Prisma {
     mockExams?: MockExamListRelationFilter
     mockSubmissions?: MockSubmissionListRelationFilter
     commentCategories?: CommentCategoryListRelationFilter
+    reportSheetSessions?: ReportSheetSessionListRelationFilter
+    studentReportData?: StudentReportDataListRelationFilter
+    schoolClubs?: SchoolClubListRelationFilter
+    prefectPositions?: PrefectPositionListRelationFilter
+    classPositionTitles?: ClassPositionTitleListRelationFilter
   }, "id" | "subdomain">
 
   export type SchoolOrderByWithAggregationInput = {
@@ -33358,6 +40104,7 @@ export namespace Prisma {
     school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
     reportStatuses?: StudentReportStatusListRelationFilter
     subjectExclusions?: StudentSubjectExclusionListRelationFilter
+    studentReportData?: StudentReportDataListRelationFilter
   }
 
   export type StudentProfileOrderByWithRelationInput = {
@@ -33390,6 +40137,7 @@ export namespace Prisma {
     school?: SchoolOrderByWithRelationInput
     reportStatuses?: StudentReportStatusOrderByRelationAggregateInput
     subjectExclusions?: StudentSubjectExclusionOrderByRelationAggregateInput
+    studentReportData?: StudentReportDataOrderByRelationAggregateInput
   }
 
   export type StudentProfileWhereUniqueInput = Prisma.AtLeast<{
@@ -33426,6 +40174,7 @@ export namespace Prisma {
     school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
     reportStatuses?: StudentReportStatusListRelationFilter
     subjectExclusions?: StudentSubjectExclusionListRelationFilter
+    studentReportData?: StudentReportDataListRelationFilter
   }, "id" | "userId" | "admissionNumber_classId">
 
   export type StudentProfileOrderByWithAggregationInput = {
@@ -33502,6 +40251,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusListRelationFilter
     mockExams?: MockExamListRelationFilter
     mockSubmissions?: MockSubmissionListRelationFilter
+    reportSheetSessions?: ReportSheetSessionListRelationFilter
+    studentReportData?: StudentReportDataListRelationFilter
   }
 
   export type AcademicSessionOrderByWithRelationInput = {
@@ -33521,6 +40272,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusOrderByRelationAggregateInput
     mockExams?: MockExamOrderByRelationAggregateInput
     mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
+    reportSheetSessions?: ReportSheetSessionOrderByRelationAggregateInput
+    studentReportData?: StudentReportDataOrderByRelationAggregateInput
   }
 
   export type AcademicSessionWhereUniqueInput = Prisma.AtLeast<{
@@ -33544,6 +40297,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusListRelationFilter
     mockExams?: MockExamListRelationFilter
     mockSubmissions?: MockSubmissionListRelationFilter
+    reportSheetSessions?: ReportSheetSessionListRelationFilter
+    studentReportData?: StudentReportDataListRelationFilter
   }, "id" | "name_schoolId">
 
   export type AcademicSessionOrderByWithAggregationInput = {
@@ -33595,6 +40350,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusListRelationFilter
     mockExams?: MockExamListRelationFilter
     mockSubmissions?: MockSubmissionListRelationFilter
+    reportSheetSessions?: ReportSheetSessionListRelationFilter
+    studentReportData?: StudentReportDataListRelationFilter
   }
 
   export type AcademicTermOrderByWithRelationInput = {
@@ -33615,6 +40372,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusOrderByRelationAggregateInput
     mockExams?: MockExamOrderByRelationAggregateInput
     mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
+    reportSheetSessions?: ReportSheetSessionOrderByRelationAggregateInput
+    studentReportData?: StudentReportDataOrderByRelationAggregateInput
   }
 
   export type AcademicTermWhereUniqueInput = Prisma.AtLeast<{
@@ -33639,6 +40398,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusListRelationFilter
     mockExams?: MockExamListRelationFilter
     mockSubmissions?: MockSubmissionListRelationFilter
+    reportSheetSessions?: ReportSheetSessionListRelationFilter
+    studentReportData?: StudentReportDataListRelationFilter
   }, "id" | "name_sessionId">
 
   export type AcademicTermOrderByWithAggregationInput = {
@@ -33688,6 +40449,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionListRelationFilter
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
     mockSubmissions?: MockSubmissionListRelationFilter
+    reportSheetSessions?: ReportSheetSessionListRelationFilter
   }
 
   export type ClassOrderByWithRelationInput = {
@@ -33704,6 +40466,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionOrderByRelationAggregateInput
     termlyReportSubmissions?: TermlyReportSubmissionOrderByRelationAggregateInput
     mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
+    reportSheetSessions?: ReportSheetSessionOrderByRelationAggregateInput
   }
 
   export type ClassWhereUniqueInput = Prisma.AtLeast<{
@@ -33724,6 +40487,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionListRelationFilter
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
     mockSubmissions?: MockSubmissionListRelationFilter
+    reportSheetSessions?: ReportSheetSessionListRelationFilter
   }, "id" | "name_schoolId">
 
   export type ClassOrderByWithAggregationInput = {
@@ -33761,6 +40525,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionListRelationFilter
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
     mockSubmissions?: MockSubmissionListRelationFilter
+    reportSheetSessions?: ReportSheetSessionListRelationFilter
   }
 
   export type ClassArmOrderByWithRelationInput = {
@@ -33775,6 +40540,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionOrderByRelationAggregateInput
     termlyReportSubmissions?: TermlyReportSubmissionOrderByRelationAggregateInput
     mockSubmissions?: MockSubmissionOrderByRelationAggregateInput
+    reportSheetSessions?: ReportSheetSessionOrderByRelationAggregateInput
   }
 
   export type ClassArmWhereUniqueInput = Prisma.AtLeast<{
@@ -33793,6 +40559,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionListRelationFilter
     termlyReportSubmissions?: TermlyReportSubmissionListRelationFilter
     mockSubmissions?: MockSubmissionListRelationFilter
+    reportSheetSessions?: ReportSheetSessionListRelationFilter
   }, "id" | "name_classId">
 
   export type ClassArmOrderByWithAggregationInput = {
@@ -34940,6 +41707,421 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"CommentTemplate"> | Date | string
   }
 
+  export type ReportSheetSessionWhereInput = {
+    AND?: ReportSheetSessionWhereInput | ReportSheetSessionWhereInput[]
+    OR?: ReportSheetSessionWhereInput[]
+    NOT?: ReportSheetSessionWhereInput | ReportSheetSessionWhereInput[]
+    id?: StringFilter<"ReportSheetSession"> | string
+    classId?: StringFilter<"ReportSheetSession"> | string
+    classArmId?: StringNullableFilter<"ReportSheetSession"> | string | null
+    termId?: StringFilter<"ReportSheetSession"> | string
+    sessionId?: StringFilter<"ReportSheetSession"> | string
+    schoolId?: StringFilter<"ReportSheetSession"> | string
+    daysOpened?: IntFilter<"ReportSheetSession"> | number
+    createdAt?: DateTimeFilter<"ReportSheetSession"> | Date | string
+    updatedAt?: DateTimeFilter<"ReportSheetSession"> | Date | string
+    class?: XOR<ClassScalarRelationFilter, ClassWhereInput>
+    classArm?: XOR<ClassArmNullableScalarRelationFilter, ClassArmWhereInput> | null
+    term?: XOR<AcademicTermScalarRelationFilter, AcademicTermWhereInput>
+    session?: XOR<AcademicSessionScalarRelationFilter, AcademicSessionWhereInput>
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+  }
+
+  export type ReportSheetSessionOrderByWithRelationInput = {
+    id?: SortOrder
+    classId?: SortOrder
+    classArmId?: SortOrderInput | SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    daysOpened?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    class?: ClassOrderByWithRelationInput
+    classArm?: ClassArmOrderByWithRelationInput
+    term?: AcademicTermOrderByWithRelationInput
+    session?: AcademicSessionOrderByWithRelationInput
+    school?: SchoolOrderByWithRelationInput
+  }
+
+  export type ReportSheetSessionWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    classId_classArmId_termId_sessionId_schoolId?: ReportSheetSessionClassIdClassArmIdTermIdSessionIdSchoolIdCompoundUniqueInput
+    AND?: ReportSheetSessionWhereInput | ReportSheetSessionWhereInput[]
+    OR?: ReportSheetSessionWhereInput[]
+    NOT?: ReportSheetSessionWhereInput | ReportSheetSessionWhereInput[]
+    classId?: StringFilter<"ReportSheetSession"> | string
+    classArmId?: StringNullableFilter<"ReportSheetSession"> | string | null
+    termId?: StringFilter<"ReportSheetSession"> | string
+    sessionId?: StringFilter<"ReportSheetSession"> | string
+    schoolId?: StringFilter<"ReportSheetSession"> | string
+    daysOpened?: IntFilter<"ReportSheetSession"> | number
+    createdAt?: DateTimeFilter<"ReportSheetSession"> | Date | string
+    updatedAt?: DateTimeFilter<"ReportSheetSession"> | Date | string
+    class?: XOR<ClassScalarRelationFilter, ClassWhereInput>
+    classArm?: XOR<ClassArmNullableScalarRelationFilter, ClassArmWhereInput> | null
+    term?: XOR<AcademicTermScalarRelationFilter, AcademicTermWhereInput>
+    session?: XOR<AcademicSessionScalarRelationFilter, AcademicSessionWhereInput>
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+  }, "id" | "classId_classArmId_termId_sessionId_schoolId">
+
+  export type ReportSheetSessionOrderByWithAggregationInput = {
+    id?: SortOrder
+    classId?: SortOrder
+    classArmId?: SortOrderInput | SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    daysOpened?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: ReportSheetSessionCountOrderByAggregateInput
+    _avg?: ReportSheetSessionAvgOrderByAggregateInput
+    _max?: ReportSheetSessionMaxOrderByAggregateInput
+    _min?: ReportSheetSessionMinOrderByAggregateInput
+    _sum?: ReportSheetSessionSumOrderByAggregateInput
+  }
+
+  export type ReportSheetSessionScalarWhereWithAggregatesInput = {
+    AND?: ReportSheetSessionScalarWhereWithAggregatesInput | ReportSheetSessionScalarWhereWithAggregatesInput[]
+    OR?: ReportSheetSessionScalarWhereWithAggregatesInput[]
+    NOT?: ReportSheetSessionScalarWhereWithAggregatesInput | ReportSheetSessionScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"ReportSheetSession"> | string
+    classId?: StringWithAggregatesFilter<"ReportSheetSession"> | string
+    classArmId?: StringNullableWithAggregatesFilter<"ReportSheetSession"> | string | null
+    termId?: StringWithAggregatesFilter<"ReportSheetSession"> | string
+    sessionId?: StringWithAggregatesFilter<"ReportSheetSession"> | string
+    schoolId?: StringWithAggregatesFilter<"ReportSheetSession"> | string
+    daysOpened?: IntWithAggregatesFilter<"ReportSheetSession"> | number
+    createdAt?: DateTimeWithAggregatesFilter<"ReportSheetSession"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"ReportSheetSession"> | Date | string
+  }
+
+  export type StudentReportDataWhereInput = {
+    AND?: StudentReportDataWhereInput | StudentReportDataWhereInput[]
+    OR?: StudentReportDataWhereInput[]
+    NOT?: StudentReportDataWhereInput | StudentReportDataWhereInput[]
+    id?: StringFilter<"StudentReportData"> | string
+    studentId?: StringFilter<"StudentReportData"> | string
+    termId?: StringFilter<"StudentReportData"> | string
+    sessionId?: StringFilter<"StudentReportData"> | string
+    schoolId?: StringFilter<"StudentReportData"> | string
+    daysPresent?: IntNullableFilter<"StudentReportData"> | number | null
+    psyNeatness?: IntNullableFilter<"StudentReportData"> | number | null
+    psyPoliteness?: IntNullableFilter<"StudentReportData"> | number | null
+    psyPunctuality?: IntNullableFilter<"StudentReportData"> | number | null
+    psyCreativity?: IntNullableFilter<"StudentReportData"> | number | null
+    psySports?: IntNullableFilter<"StudentReportData"> | number | null
+    psyHandwriting?: IntNullableFilter<"StudentReportData"> | number | null
+    psyVerbalFluency?: IntNullableFilter<"StudentReportData"> | number | null
+    affAttentiveness?: IntNullableFilter<"StudentReportData"> | number | null
+    affHonesty?: IntNullableFilter<"StudentReportData"> | number | null
+    affCooperation?: IntNullableFilter<"StudentReportData"> | number | null
+    affPerseverance?: IntNullableFilter<"StudentReportData"> | number | null
+    clubs?: StringNullableListFilter<"StudentReportData">
+    prefectRoles?: StringNullableListFilter<"StudentReportData">
+    classPosition?: StringNullableFilter<"StudentReportData"> | string | null
+    teacherComment?: StringNullableFilter<"StudentReportData"> | string | null
+    createdAt?: DateTimeFilter<"StudentReportData"> | Date | string
+    updatedAt?: DateTimeFilter<"StudentReportData"> | Date | string
+    student?: XOR<StudentProfileScalarRelationFilter, StudentProfileWhereInput>
+    term?: XOR<AcademicTermScalarRelationFilter, AcademicTermWhereInput>
+    session?: XOR<AcademicSessionScalarRelationFilter, AcademicSessionWhereInput>
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+  }
+
+  export type StudentReportDataOrderByWithRelationInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    daysPresent?: SortOrderInput | SortOrder
+    psyNeatness?: SortOrderInput | SortOrder
+    psyPoliteness?: SortOrderInput | SortOrder
+    psyPunctuality?: SortOrderInput | SortOrder
+    psyCreativity?: SortOrderInput | SortOrder
+    psySports?: SortOrderInput | SortOrder
+    psyHandwriting?: SortOrderInput | SortOrder
+    psyVerbalFluency?: SortOrderInput | SortOrder
+    affAttentiveness?: SortOrderInput | SortOrder
+    affHonesty?: SortOrderInput | SortOrder
+    affCooperation?: SortOrderInput | SortOrder
+    affPerseverance?: SortOrderInput | SortOrder
+    clubs?: SortOrder
+    prefectRoles?: SortOrder
+    classPosition?: SortOrderInput | SortOrder
+    teacherComment?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    student?: StudentProfileOrderByWithRelationInput
+    term?: AcademicTermOrderByWithRelationInput
+    session?: AcademicSessionOrderByWithRelationInput
+    school?: SchoolOrderByWithRelationInput
+  }
+
+  export type StudentReportDataWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    studentId_termId_sessionId?: StudentReportDataStudentIdTermIdSessionIdCompoundUniqueInput
+    AND?: StudentReportDataWhereInput | StudentReportDataWhereInput[]
+    OR?: StudentReportDataWhereInput[]
+    NOT?: StudentReportDataWhereInput | StudentReportDataWhereInput[]
+    studentId?: StringFilter<"StudentReportData"> | string
+    termId?: StringFilter<"StudentReportData"> | string
+    sessionId?: StringFilter<"StudentReportData"> | string
+    schoolId?: StringFilter<"StudentReportData"> | string
+    daysPresent?: IntNullableFilter<"StudentReportData"> | number | null
+    psyNeatness?: IntNullableFilter<"StudentReportData"> | number | null
+    psyPoliteness?: IntNullableFilter<"StudentReportData"> | number | null
+    psyPunctuality?: IntNullableFilter<"StudentReportData"> | number | null
+    psyCreativity?: IntNullableFilter<"StudentReportData"> | number | null
+    psySports?: IntNullableFilter<"StudentReportData"> | number | null
+    psyHandwriting?: IntNullableFilter<"StudentReportData"> | number | null
+    psyVerbalFluency?: IntNullableFilter<"StudentReportData"> | number | null
+    affAttentiveness?: IntNullableFilter<"StudentReportData"> | number | null
+    affHonesty?: IntNullableFilter<"StudentReportData"> | number | null
+    affCooperation?: IntNullableFilter<"StudentReportData"> | number | null
+    affPerseverance?: IntNullableFilter<"StudentReportData"> | number | null
+    clubs?: StringNullableListFilter<"StudentReportData">
+    prefectRoles?: StringNullableListFilter<"StudentReportData">
+    classPosition?: StringNullableFilter<"StudentReportData"> | string | null
+    teacherComment?: StringNullableFilter<"StudentReportData"> | string | null
+    createdAt?: DateTimeFilter<"StudentReportData"> | Date | string
+    updatedAt?: DateTimeFilter<"StudentReportData"> | Date | string
+    student?: XOR<StudentProfileScalarRelationFilter, StudentProfileWhereInput>
+    term?: XOR<AcademicTermScalarRelationFilter, AcademicTermWhereInput>
+    session?: XOR<AcademicSessionScalarRelationFilter, AcademicSessionWhereInput>
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+  }, "id" | "studentId_termId_sessionId">
+
+  export type StudentReportDataOrderByWithAggregationInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    daysPresent?: SortOrderInput | SortOrder
+    psyNeatness?: SortOrderInput | SortOrder
+    psyPoliteness?: SortOrderInput | SortOrder
+    psyPunctuality?: SortOrderInput | SortOrder
+    psyCreativity?: SortOrderInput | SortOrder
+    psySports?: SortOrderInput | SortOrder
+    psyHandwriting?: SortOrderInput | SortOrder
+    psyVerbalFluency?: SortOrderInput | SortOrder
+    affAttentiveness?: SortOrderInput | SortOrder
+    affHonesty?: SortOrderInput | SortOrder
+    affCooperation?: SortOrderInput | SortOrder
+    affPerseverance?: SortOrderInput | SortOrder
+    clubs?: SortOrder
+    prefectRoles?: SortOrder
+    classPosition?: SortOrderInput | SortOrder
+    teacherComment?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: StudentReportDataCountOrderByAggregateInput
+    _avg?: StudentReportDataAvgOrderByAggregateInput
+    _max?: StudentReportDataMaxOrderByAggregateInput
+    _min?: StudentReportDataMinOrderByAggregateInput
+    _sum?: StudentReportDataSumOrderByAggregateInput
+  }
+
+  export type StudentReportDataScalarWhereWithAggregatesInput = {
+    AND?: StudentReportDataScalarWhereWithAggregatesInput | StudentReportDataScalarWhereWithAggregatesInput[]
+    OR?: StudentReportDataScalarWhereWithAggregatesInput[]
+    NOT?: StudentReportDataScalarWhereWithAggregatesInput | StudentReportDataScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"StudentReportData"> | string
+    studentId?: StringWithAggregatesFilter<"StudentReportData"> | string
+    termId?: StringWithAggregatesFilter<"StudentReportData"> | string
+    sessionId?: StringWithAggregatesFilter<"StudentReportData"> | string
+    schoolId?: StringWithAggregatesFilter<"StudentReportData"> | string
+    daysPresent?: IntNullableWithAggregatesFilter<"StudentReportData"> | number | null
+    psyNeatness?: IntNullableWithAggregatesFilter<"StudentReportData"> | number | null
+    psyPoliteness?: IntNullableWithAggregatesFilter<"StudentReportData"> | number | null
+    psyPunctuality?: IntNullableWithAggregatesFilter<"StudentReportData"> | number | null
+    psyCreativity?: IntNullableWithAggregatesFilter<"StudentReportData"> | number | null
+    psySports?: IntNullableWithAggregatesFilter<"StudentReportData"> | number | null
+    psyHandwriting?: IntNullableWithAggregatesFilter<"StudentReportData"> | number | null
+    psyVerbalFluency?: IntNullableWithAggregatesFilter<"StudentReportData"> | number | null
+    affAttentiveness?: IntNullableWithAggregatesFilter<"StudentReportData"> | number | null
+    affHonesty?: IntNullableWithAggregatesFilter<"StudentReportData"> | number | null
+    affCooperation?: IntNullableWithAggregatesFilter<"StudentReportData"> | number | null
+    affPerseverance?: IntNullableWithAggregatesFilter<"StudentReportData"> | number | null
+    clubs?: StringNullableListFilter<"StudentReportData">
+    prefectRoles?: StringNullableListFilter<"StudentReportData">
+    classPosition?: StringNullableWithAggregatesFilter<"StudentReportData"> | string | null
+    teacherComment?: StringNullableWithAggregatesFilter<"StudentReportData"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"StudentReportData"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"StudentReportData"> | Date | string
+  }
+
+  export type SchoolClubWhereInput = {
+    AND?: SchoolClubWhereInput | SchoolClubWhereInput[]
+    OR?: SchoolClubWhereInput[]
+    NOT?: SchoolClubWhereInput | SchoolClubWhereInput[]
+    id?: StringFilter<"SchoolClub"> | string
+    name?: StringFilter<"SchoolClub"> | string
+    schoolId?: StringFilter<"SchoolClub"> | string
+    isDefault?: BoolFilter<"SchoolClub"> | boolean
+    createdAt?: DateTimeFilter<"SchoolClub"> | Date | string
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+  }
+
+  export type SchoolClubOrderByWithRelationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+    school?: SchoolOrderByWithRelationInput
+  }
+
+  export type SchoolClubWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    name_schoolId?: SchoolClubNameSchoolIdCompoundUniqueInput
+    AND?: SchoolClubWhereInput | SchoolClubWhereInput[]
+    OR?: SchoolClubWhereInput[]
+    NOT?: SchoolClubWhereInput | SchoolClubWhereInput[]
+    name?: StringFilter<"SchoolClub"> | string
+    schoolId?: StringFilter<"SchoolClub"> | string
+    isDefault?: BoolFilter<"SchoolClub"> | boolean
+    createdAt?: DateTimeFilter<"SchoolClub"> | Date | string
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+  }, "id" | "name_schoolId">
+
+  export type SchoolClubOrderByWithAggregationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+    _count?: SchoolClubCountOrderByAggregateInput
+    _max?: SchoolClubMaxOrderByAggregateInput
+    _min?: SchoolClubMinOrderByAggregateInput
+  }
+
+  export type SchoolClubScalarWhereWithAggregatesInput = {
+    AND?: SchoolClubScalarWhereWithAggregatesInput | SchoolClubScalarWhereWithAggregatesInput[]
+    OR?: SchoolClubScalarWhereWithAggregatesInput[]
+    NOT?: SchoolClubScalarWhereWithAggregatesInput | SchoolClubScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"SchoolClub"> | string
+    name?: StringWithAggregatesFilter<"SchoolClub"> | string
+    schoolId?: StringWithAggregatesFilter<"SchoolClub"> | string
+    isDefault?: BoolWithAggregatesFilter<"SchoolClub"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"SchoolClub"> | Date | string
+  }
+
+  export type PrefectPositionWhereInput = {
+    AND?: PrefectPositionWhereInput | PrefectPositionWhereInput[]
+    OR?: PrefectPositionWhereInput[]
+    NOT?: PrefectPositionWhereInput | PrefectPositionWhereInput[]
+    id?: StringFilter<"PrefectPosition"> | string
+    name?: StringFilter<"PrefectPosition"> | string
+    schoolId?: StringFilter<"PrefectPosition"> | string
+    isDefault?: BoolFilter<"PrefectPosition"> | boolean
+    createdAt?: DateTimeFilter<"PrefectPosition"> | Date | string
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+  }
+
+  export type PrefectPositionOrderByWithRelationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+    school?: SchoolOrderByWithRelationInput
+  }
+
+  export type PrefectPositionWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    name_schoolId?: PrefectPositionNameSchoolIdCompoundUniqueInput
+    AND?: PrefectPositionWhereInput | PrefectPositionWhereInput[]
+    OR?: PrefectPositionWhereInput[]
+    NOT?: PrefectPositionWhereInput | PrefectPositionWhereInput[]
+    name?: StringFilter<"PrefectPosition"> | string
+    schoolId?: StringFilter<"PrefectPosition"> | string
+    isDefault?: BoolFilter<"PrefectPosition"> | boolean
+    createdAt?: DateTimeFilter<"PrefectPosition"> | Date | string
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+  }, "id" | "name_schoolId">
+
+  export type PrefectPositionOrderByWithAggregationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+    _count?: PrefectPositionCountOrderByAggregateInput
+    _max?: PrefectPositionMaxOrderByAggregateInput
+    _min?: PrefectPositionMinOrderByAggregateInput
+  }
+
+  export type PrefectPositionScalarWhereWithAggregatesInput = {
+    AND?: PrefectPositionScalarWhereWithAggregatesInput | PrefectPositionScalarWhereWithAggregatesInput[]
+    OR?: PrefectPositionScalarWhereWithAggregatesInput[]
+    NOT?: PrefectPositionScalarWhereWithAggregatesInput | PrefectPositionScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"PrefectPosition"> | string
+    name?: StringWithAggregatesFilter<"PrefectPosition"> | string
+    schoolId?: StringWithAggregatesFilter<"PrefectPosition"> | string
+    isDefault?: BoolWithAggregatesFilter<"PrefectPosition"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"PrefectPosition"> | Date | string
+  }
+
+  export type ClassPositionTitleWhereInput = {
+    AND?: ClassPositionTitleWhereInput | ClassPositionTitleWhereInput[]
+    OR?: ClassPositionTitleWhereInput[]
+    NOT?: ClassPositionTitleWhereInput | ClassPositionTitleWhereInput[]
+    id?: StringFilter<"ClassPositionTitle"> | string
+    name?: StringFilter<"ClassPositionTitle"> | string
+    schoolId?: StringFilter<"ClassPositionTitle"> | string
+    isDefault?: BoolFilter<"ClassPositionTitle"> | boolean
+    createdAt?: DateTimeFilter<"ClassPositionTitle"> | Date | string
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+  }
+
+  export type ClassPositionTitleOrderByWithRelationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+    school?: SchoolOrderByWithRelationInput
+  }
+
+  export type ClassPositionTitleWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    name_schoolId?: ClassPositionTitleNameSchoolIdCompoundUniqueInput
+    AND?: ClassPositionTitleWhereInput | ClassPositionTitleWhereInput[]
+    OR?: ClassPositionTitleWhereInput[]
+    NOT?: ClassPositionTitleWhereInput | ClassPositionTitleWhereInput[]
+    name?: StringFilter<"ClassPositionTitle"> | string
+    schoolId?: StringFilter<"ClassPositionTitle"> | string
+    isDefault?: BoolFilter<"ClassPositionTitle"> | boolean
+    createdAt?: DateTimeFilter<"ClassPositionTitle"> | Date | string
+    school?: XOR<SchoolScalarRelationFilter, SchoolWhereInput>
+  }, "id" | "name_schoolId">
+
+  export type ClassPositionTitleOrderByWithAggregationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+    _count?: ClassPositionTitleCountOrderByAggregateInput
+    _max?: ClassPositionTitleMaxOrderByAggregateInput
+    _min?: ClassPositionTitleMinOrderByAggregateInput
+  }
+
+  export type ClassPositionTitleScalarWhereWithAggregatesInput = {
+    AND?: ClassPositionTitleScalarWhereWithAggregatesInput | ClassPositionTitleScalarWhereWithAggregatesInput[]
+    OR?: ClassPositionTitleScalarWhereWithAggregatesInput[]
+    NOT?: ClassPositionTitleScalarWhereWithAggregatesInput | ClassPositionTitleScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"ClassPositionTitle"> | string
+    name?: StringWithAggregatesFilter<"ClassPositionTitle"> | string
+    schoolId?: StringWithAggregatesFilter<"ClassPositionTitle"> | string
+    isDefault?: BoolWithAggregatesFilter<"ClassPositionTitle"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"ClassPositionTitle"> | Date | string
+  }
+
   export type SchoolCreateInput = {
     id?: string
     name: string
@@ -34961,6 +42143,11 @@ export namespace Prisma {
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateInput = {
@@ -34984,6 +42171,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUpdateInput = {
@@ -35007,6 +42199,11 @@ export namespace Prisma {
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateInput = {
@@ -35030,6 +42227,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolCreateManyInput = {
@@ -35379,6 +42581,7 @@ export namespace Prisma {
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateInput = {
@@ -35407,6 +42610,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUpdateInput = {
@@ -35435,6 +42639,7 @@ export namespace Prisma {
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateInput = {
@@ -35463,6 +42668,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileCreateManyInput = {
@@ -35549,6 +42755,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
     mockExams?: MockExamCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateInput = {
@@ -35567,6 +42775,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUpdateInput = {
@@ -35585,6 +42795,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateInput = {
@@ -35603,6 +42815,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionCreateManyInput = {
@@ -35653,6 +42867,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
     mockExams?: MockExamCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateInput = {
@@ -35671,6 +42887,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUpdateInput = {
@@ -35689,6 +42907,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateInput = {
@@ -35707,6 +42927,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermCreateManyInput = {
@@ -35756,6 +42978,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateInput = {
@@ -35771,6 +42994,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassUpdateInput = {
@@ -35786,6 +43010,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateInput = {
@@ -35801,6 +43026,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassCreateManyInput = {
@@ -35834,6 +43060,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateInput = {
@@ -35847,6 +43074,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUpdateInput = {
@@ -35860,6 +43088,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateInput = {
@@ -35873,6 +43102,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmCreateManyInput = {
@@ -36981,6 +44211,428 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type ReportSheetSessionCreateInput = {
+    id?: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    class: ClassCreateNestedOneWithoutReportSheetSessionsInput
+    classArm?: ClassArmCreateNestedOneWithoutReportSheetSessionsInput
+    term: AcademicTermCreateNestedOneWithoutReportSheetSessionsInput
+    session: AcademicSessionCreateNestedOneWithoutReportSheetSessionsInput
+    school: SchoolCreateNestedOneWithoutReportSheetSessionsInput
+  }
+
+  export type ReportSheetSessionUncheckedCreateInput = {
+    id?: string
+    classId: string
+    classArmId?: string | null
+    termId: string
+    sessionId: string
+    schoolId: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportSheetSessionUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    class?: ClassUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    classArm?: ClassArmUpdateOneWithoutReportSheetSessionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+  }
+
+  export type ReportSheetSessionUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportSheetSessionCreateManyInput = {
+    id?: string
+    classId: string
+    classArmId?: string | null
+    termId: string
+    sessionId: string
+    schoolId: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportSheetSessionUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportSheetSessionUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentReportDataCreateInput = {
+    id?: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    student: StudentProfileCreateNestedOneWithoutStudentReportDataInput
+    term: AcademicTermCreateNestedOneWithoutStudentReportDataInput
+    session: AcademicSessionCreateNestedOneWithoutStudentReportDataInput
+    school: SchoolCreateNestedOneWithoutStudentReportDataInput
+  }
+
+  export type StudentReportDataUncheckedCreateInput = {
+    id?: string
+    studentId: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StudentReportDataUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    student?: StudentProfileUpdateOneRequiredWithoutStudentReportDataNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutStudentReportDataNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutStudentReportDataNestedInput
+    school?: SchoolUpdateOneRequiredWithoutStudentReportDataNestedInput
+  }
+
+  export type StudentReportDataUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentReportDataCreateManyInput = {
+    id?: string
+    studentId: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StudentReportDataUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentReportDataUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SchoolClubCreateInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+    school: SchoolCreateNestedOneWithoutSchoolClubsInput
+  }
+
+  export type SchoolClubUncheckedCreateInput = {
+    id?: string
+    name: string
+    schoolId: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type SchoolClubUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutSchoolClubsNestedInput
+  }
+
+  export type SchoolClubUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SchoolClubCreateManyInput = {
+    id?: string
+    name: string
+    schoolId: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type SchoolClubUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SchoolClubUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PrefectPositionCreateInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+    school: SchoolCreateNestedOneWithoutPrefectPositionsInput
+  }
+
+  export type PrefectPositionUncheckedCreateInput = {
+    id?: string
+    name: string
+    schoolId: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type PrefectPositionUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutPrefectPositionsNestedInput
+  }
+
+  export type PrefectPositionUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PrefectPositionCreateManyInput = {
+    id?: string
+    name: string
+    schoolId: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type PrefectPositionUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PrefectPositionUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ClassPositionTitleCreateInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+    school: SchoolCreateNestedOneWithoutClassPositionTitlesInput
+  }
+
+  export type ClassPositionTitleUncheckedCreateInput = {
+    id?: string
+    name: string
+    schoolId: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type ClassPositionTitleUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutClassPositionTitlesNestedInput
+  }
+
+  export type ClassPositionTitleUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ClassPositionTitleCreateManyInput = {
+    id?: string
+    name: string
+    schoolId: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type ClassPositionTitleUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ClassPositionTitleUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -37093,6 +44745,36 @@ export namespace Prisma {
     none?: CommentCategoryWhereInput
   }
 
+  export type ReportSheetSessionListRelationFilter = {
+    every?: ReportSheetSessionWhereInput
+    some?: ReportSheetSessionWhereInput
+    none?: ReportSheetSessionWhereInput
+  }
+
+  export type StudentReportDataListRelationFilter = {
+    every?: StudentReportDataWhereInput
+    some?: StudentReportDataWhereInput
+    none?: StudentReportDataWhereInput
+  }
+
+  export type SchoolClubListRelationFilter = {
+    every?: SchoolClubWhereInput
+    some?: SchoolClubWhereInput
+    none?: SchoolClubWhereInput
+  }
+
+  export type PrefectPositionListRelationFilter = {
+    every?: PrefectPositionWhereInput
+    some?: PrefectPositionWhereInput
+    none?: PrefectPositionWhereInput
+  }
+
+  export type ClassPositionTitleListRelationFilter = {
+    every?: ClassPositionTitleWhereInput
+    some?: ClassPositionTitleWhereInput
+    none?: ClassPositionTitleWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -37139,6 +44821,26 @@ export namespace Prisma {
   }
 
   export type CommentCategoryOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type ReportSheetSessionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type StudentReportDataOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type SchoolClubOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type PrefectPositionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type ClassPositionTitleOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -38432,6 +46134,317 @@ export namespace Prisma {
     updatedAt?: SortOrder
   }
 
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
+  export type ReportSheetSessionClassIdClassArmIdTermIdSessionIdSchoolIdCompoundUniqueInput = {
+    classId: string
+    classArmId: string
+    termId: string
+    sessionId: string
+    schoolId: string
+  }
+
+  export type ReportSheetSessionCountOrderByAggregateInput = {
+    id?: SortOrder
+    classId?: SortOrder
+    classArmId?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    daysOpened?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ReportSheetSessionAvgOrderByAggregateInput = {
+    daysOpened?: SortOrder
+  }
+
+  export type ReportSheetSessionMaxOrderByAggregateInput = {
+    id?: SortOrder
+    classId?: SortOrder
+    classArmId?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    daysOpened?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ReportSheetSessionMinOrderByAggregateInput = {
+    id?: SortOrder
+    classId?: SortOrder
+    classArmId?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    daysOpened?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ReportSheetSessionSumOrderByAggregateInput = {
+    daysOpened?: SortOrder
+  }
+
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type IntNullableFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableFilter<$PrismaModel> | number | null
+  }
+
+  export type StringNullableListFilter<$PrismaModel = never> = {
+    equals?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    has?: string | StringFieldRefInput<$PrismaModel> | null
+    hasEvery?: string[] | ListStringFieldRefInput<$PrismaModel>
+    hasSome?: string[] | ListStringFieldRefInput<$PrismaModel>
+    isEmpty?: boolean
+  }
+
+  export type StudentReportDataStudentIdTermIdSessionIdCompoundUniqueInput = {
+    studentId: string
+    termId: string
+    sessionId: string
+  }
+
+  export type StudentReportDataCountOrderByAggregateInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    daysPresent?: SortOrder
+    psyNeatness?: SortOrder
+    psyPoliteness?: SortOrder
+    psyPunctuality?: SortOrder
+    psyCreativity?: SortOrder
+    psySports?: SortOrder
+    psyHandwriting?: SortOrder
+    psyVerbalFluency?: SortOrder
+    affAttentiveness?: SortOrder
+    affHonesty?: SortOrder
+    affCooperation?: SortOrder
+    affPerseverance?: SortOrder
+    clubs?: SortOrder
+    prefectRoles?: SortOrder
+    classPosition?: SortOrder
+    teacherComment?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StudentReportDataAvgOrderByAggregateInput = {
+    daysPresent?: SortOrder
+    psyNeatness?: SortOrder
+    psyPoliteness?: SortOrder
+    psyPunctuality?: SortOrder
+    psyCreativity?: SortOrder
+    psySports?: SortOrder
+    psyHandwriting?: SortOrder
+    psyVerbalFluency?: SortOrder
+    affAttentiveness?: SortOrder
+    affHonesty?: SortOrder
+    affCooperation?: SortOrder
+    affPerseverance?: SortOrder
+  }
+
+  export type StudentReportDataMaxOrderByAggregateInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    daysPresent?: SortOrder
+    psyNeatness?: SortOrder
+    psyPoliteness?: SortOrder
+    psyPunctuality?: SortOrder
+    psyCreativity?: SortOrder
+    psySports?: SortOrder
+    psyHandwriting?: SortOrder
+    psyVerbalFluency?: SortOrder
+    affAttentiveness?: SortOrder
+    affHonesty?: SortOrder
+    affCooperation?: SortOrder
+    affPerseverance?: SortOrder
+    classPosition?: SortOrder
+    teacherComment?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StudentReportDataMinOrderByAggregateInput = {
+    id?: SortOrder
+    studentId?: SortOrder
+    termId?: SortOrder
+    sessionId?: SortOrder
+    schoolId?: SortOrder
+    daysPresent?: SortOrder
+    psyNeatness?: SortOrder
+    psyPoliteness?: SortOrder
+    psyPunctuality?: SortOrder
+    psyCreativity?: SortOrder
+    psySports?: SortOrder
+    psyHandwriting?: SortOrder
+    psyVerbalFluency?: SortOrder
+    affAttentiveness?: SortOrder
+    affHonesty?: SortOrder
+    affCooperation?: SortOrder
+    affPerseverance?: SortOrder
+    classPosition?: SortOrder
+    teacherComment?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StudentReportDataSumOrderByAggregateInput = {
+    daysPresent?: SortOrder
+    psyNeatness?: SortOrder
+    psyPoliteness?: SortOrder
+    psyPunctuality?: SortOrder
+    psyCreativity?: SortOrder
+    psySports?: SortOrder
+    psyHandwriting?: SortOrder
+    psyVerbalFluency?: SortOrder
+    affAttentiveness?: SortOrder
+    affHonesty?: SortOrder
+    affCooperation?: SortOrder
+    affPerseverance?: SortOrder
+  }
+
+  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
+  export type SchoolClubNameSchoolIdCompoundUniqueInput = {
+    name: string
+    schoolId: string
+  }
+
+  export type SchoolClubCountOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type SchoolClubMaxOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type SchoolClubMinOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type PrefectPositionNameSchoolIdCompoundUniqueInput = {
+    name: string
+    schoolId: string
+  }
+
+  export type PrefectPositionCountOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type PrefectPositionMaxOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type PrefectPositionMinOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type ClassPositionTitleNameSchoolIdCompoundUniqueInput = {
+    name: string
+    schoolId: string
+  }
+
+  export type ClassPositionTitleCountOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type ClassPositionTitleMaxOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type ClassPositionTitleMinOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    schoolId?: SortOrder
+    isDefault?: SortOrder
+    createdAt?: SortOrder
+  }
+
   export type AcademicSessionCreateNestedManyWithoutSchoolInput = {
     create?: XOR<AcademicSessionCreateWithoutSchoolInput, AcademicSessionUncheckedCreateWithoutSchoolInput> | AcademicSessionCreateWithoutSchoolInput[] | AcademicSessionUncheckedCreateWithoutSchoolInput[]
     connectOrCreate?: AcademicSessionCreateOrConnectWithoutSchoolInput | AcademicSessionCreateOrConnectWithoutSchoolInput[]
@@ -38515,6 +46528,41 @@ export namespace Prisma {
     connect?: CommentCategoryWhereUniqueInput | CommentCategoryWhereUniqueInput[]
   }
 
+  export type ReportSheetSessionCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutSchoolInput, ReportSheetSessionUncheckedCreateWithoutSchoolInput> | ReportSheetSessionCreateWithoutSchoolInput[] | ReportSheetSessionUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutSchoolInput | ReportSheetSessionCreateOrConnectWithoutSchoolInput[]
+    createMany?: ReportSheetSessionCreateManySchoolInputEnvelope
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+  }
+
+  export type StudentReportDataCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<StudentReportDataCreateWithoutSchoolInput, StudentReportDataUncheckedCreateWithoutSchoolInput> | StudentReportDataCreateWithoutSchoolInput[] | StudentReportDataUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutSchoolInput | StudentReportDataCreateOrConnectWithoutSchoolInput[]
+    createMany?: StudentReportDataCreateManySchoolInputEnvelope
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+  }
+
+  export type SchoolClubCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<SchoolClubCreateWithoutSchoolInput, SchoolClubUncheckedCreateWithoutSchoolInput> | SchoolClubCreateWithoutSchoolInput[] | SchoolClubUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: SchoolClubCreateOrConnectWithoutSchoolInput | SchoolClubCreateOrConnectWithoutSchoolInput[]
+    createMany?: SchoolClubCreateManySchoolInputEnvelope
+    connect?: SchoolClubWhereUniqueInput | SchoolClubWhereUniqueInput[]
+  }
+
+  export type PrefectPositionCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<PrefectPositionCreateWithoutSchoolInput, PrefectPositionUncheckedCreateWithoutSchoolInput> | PrefectPositionCreateWithoutSchoolInput[] | PrefectPositionUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: PrefectPositionCreateOrConnectWithoutSchoolInput | PrefectPositionCreateOrConnectWithoutSchoolInput[]
+    createMany?: PrefectPositionCreateManySchoolInputEnvelope
+    connect?: PrefectPositionWhereUniqueInput | PrefectPositionWhereUniqueInput[]
+  }
+
+  export type ClassPositionTitleCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<ClassPositionTitleCreateWithoutSchoolInput, ClassPositionTitleUncheckedCreateWithoutSchoolInput> | ClassPositionTitleCreateWithoutSchoolInput[] | ClassPositionTitleUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: ClassPositionTitleCreateOrConnectWithoutSchoolInput | ClassPositionTitleCreateOrConnectWithoutSchoolInput[]
+    createMany?: ClassPositionTitleCreateManySchoolInputEnvelope
+    connect?: ClassPositionTitleWhereUniqueInput | ClassPositionTitleWhereUniqueInput[]
+  }
+
   export type AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput = {
     create?: XOR<AcademicSessionCreateWithoutSchoolInput, AcademicSessionUncheckedCreateWithoutSchoolInput> | AcademicSessionCreateWithoutSchoolInput[] | AcademicSessionUncheckedCreateWithoutSchoolInput[]
     connectOrCreate?: AcademicSessionCreateOrConnectWithoutSchoolInput | AcademicSessionCreateOrConnectWithoutSchoolInput[]
@@ -38596,6 +46644,41 @@ export namespace Prisma {
     connectOrCreate?: CommentCategoryCreateOrConnectWithoutSchoolInput | CommentCategoryCreateOrConnectWithoutSchoolInput[]
     createMany?: CommentCategoryCreateManySchoolInputEnvelope
     connect?: CommentCategoryWhereUniqueInput | CommentCategoryWhereUniqueInput[]
+  }
+
+  export type ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutSchoolInput, ReportSheetSessionUncheckedCreateWithoutSchoolInput> | ReportSheetSessionCreateWithoutSchoolInput[] | ReportSheetSessionUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutSchoolInput | ReportSheetSessionCreateOrConnectWithoutSchoolInput[]
+    createMany?: ReportSheetSessionCreateManySchoolInputEnvelope
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+  }
+
+  export type StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<StudentReportDataCreateWithoutSchoolInput, StudentReportDataUncheckedCreateWithoutSchoolInput> | StudentReportDataCreateWithoutSchoolInput[] | StudentReportDataUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutSchoolInput | StudentReportDataCreateOrConnectWithoutSchoolInput[]
+    createMany?: StudentReportDataCreateManySchoolInputEnvelope
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+  }
+
+  export type SchoolClubUncheckedCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<SchoolClubCreateWithoutSchoolInput, SchoolClubUncheckedCreateWithoutSchoolInput> | SchoolClubCreateWithoutSchoolInput[] | SchoolClubUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: SchoolClubCreateOrConnectWithoutSchoolInput | SchoolClubCreateOrConnectWithoutSchoolInput[]
+    createMany?: SchoolClubCreateManySchoolInputEnvelope
+    connect?: SchoolClubWhereUniqueInput | SchoolClubWhereUniqueInput[]
+  }
+
+  export type PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<PrefectPositionCreateWithoutSchoolInput, PrefectPositionUncheckedCreateWithoutSchoolInput> | PrefectPositionCreateWithoutSchoolInput[] | PrefectPositionUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: PrefectPositionCreateOrConnectWithoutSchoolInput | PrefectPositionCreateOrConnectWithoutSchoolInput[]
+    createMany?: PrefectPositionCreateManySchoolInputEnvelope
+    connect?: PrefectPositionWhereUniqueInput | PrefectPositionWhereUniqueInput[]
+  }
+
+  export type ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput = {
+    create?: XOR<ClassPositionTitleCreateWithoutSchoolInput, ClassPositionTitleUncheckedCreateWithoutSchoolInput> | ClassPositionTitleCreateWithoutSchoolInput[] | ClassPositionTitleUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: ClassPositionTitleCreateOrConnectWithoutSchoolInput | ClassPositionTitleCreateOrConnectWithoutSchoolInput[]
+    createMany?: ClassPositionTitleCreateManySchoolInputEnvelope
+    connect?: ClassPositionTitleWhereUniqueInput | ClassPositionTitleWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -38774,6 +46857,76 @@ export namespace Prisma {
     deleteMany?: CommentCategoryScalarWhereInput | CommentCategoryScalarWhereInput[]
   }
 
+  export type ReportSheetSessionUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutSchoolInput, ReportSheetSessionUncheckedCreateWithoutSchoolInput> | ReportSheetSessionCreateWithoutSchoolInput[] | ReportSheetSessionUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutSchoolInput | ReportSheetSessionCreateOrConnectWithoutSchoolInput[]
+    upsert?: ReportSheetSessionUpsertWithWhereUniqueWithoutSchoolInput | ReportSheetSessionUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: ReportSheetSessionCreateManySchoolInputEnvelope
+    set?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    disconnect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    delete?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    update?: ReportSheetSessionUpdateWithWhereUniqueWithoutSchoolInput | ReportSheetSessionUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: ReportSheetSessionUpdateManyWithWhereWithoutSchoolInput | ReportSheetSessionUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: ReportSheetSessionScalarWhereInput | ReportSheetSessionScalarWhereInput[]
+  }
+
+  export type StudentReportDataUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<StudentReportDataCreateWithoutSchoolInput, StudentReportDataUncheckedCreateWithoutSchoolInput> | StudentReportDataCreateWithoutSchoolInput[] | StudentReportDataUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutSchoolInput | StudentReportDataCreateOrConnectWithoutSchoolInput[]
+    upsert?: StudentReportDataUpsertWithWhereUniqueWithoutSchoolInput | StudentReportDataUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: StudentReportDataCreateManySchoolInputEnvelope
+    set?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    disconnect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    delete?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    update?: StudentReportDataUpdateWithWhereUniqueWithoutSchoolInput | StudentReportDataUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: StudentReportDataUpdateManyWithWhereWithoutSchoolInput | StudentReportDataUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: StudentReportDataScalarWhereInput | StudentReportDataScalarWhereInput[]
+  }
+
+  export type SchoolClubUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<SchoolClubCreateWithoutSchoolInput, SchoolClubUncheckedCreateWithoutSchoolInput> | SchoolClubCreateWithoutSchoolInput[] | SchoolClubUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: SchoolClubCreateOrConnectWithoutSchoolInput | SchoolClubCreateOrConnectWithoutSchoolInput[]
+    upsert?: SchoolClubUpsertWithWhereUniqueWithoutSchoolInput | SchoolClubUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: SchoolClubCreateManySchoolInputEnvelope
+    set?: SchoolClubWhereUniqueInput | SchoolClubWhereUniqueInput[]
+    disconnect?: SchoolClubWhereUniqueInput | SchoolClubWhereUniqueInput[]
+    delete?: SchoolClubWhereUniqueInput | SchoolClubWhereUniqueInput[]
+    connect?: SchoolClubWhereUniqueInput | SchoolClubWhereUniqueInput[]
+    update?: SchoolClubUpdateWithWhereUniqueWithoutSchoolInput | SchoolClubUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: SchoolClubUpdateManyWithWhereWithoutSchoolInput | SchoolClubUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: SchoolClubScalarWhereInput | SchoolClubScalarWhereInput[]
+  }
+
+  export type PrefectPositionUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<PrefectPositionCreateWithoutSchoolInput, PrefectPositionUncheckedCreateWithoutSchoolInput> | PrefectPositionCreateWithoutSchoolInput[] | PrefectPositionUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: PrefectPositionCreateOrConnectWithoutSchoolInput | PrefectPositionCreateOrConnectWithoutSchoolInput[]
+    upsert?: PrefectPositionUpsertWithWhereUniqueWithoutSchoolInput | PrefectPositionUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: PrefectPositionCreateManySchoolInputEnvelope
+    set?: PrefectPositionWhereUniqueInput | PrefectPositionWhereUniqueInput[]
+    disconnect?: PrefectPositionWhereUniqueInput | PrefectPositionWhereUniqueInput[]
+    delete?: PrefectPositionWhereUniqueInput | PrefectPositionWhereUniqueInput[]
+    connect?: PrefectPositionWhereUniqueInput | PrefectPositionWhereUniqueInput[]
+    update?: PrefectPositionUpdateWithWhereUniqueWithoutSchoolInput | PrefectPositionUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: PrefectPositionUpdateManyWithWhereWithoutSchoolInput | PrefectPositionUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: PrefectPositionScalarWhereInput | PrefectPositionScalarWhereInput[]
+  }
+
+  export type ClassPositionTitleUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<ClassPositionTitleCreateWithoutSchoolInput, ClassPositionTitleUncheckedCreateWithoutSchoolInput> | ClassPositionTitleCreateWithoutSchoolInput[] | ClassPositionTitleUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: ClassPositionTitleCreateOrConnectWithoutSchoolInput | ClassPositionTitleCreateOrConnectWithoutSchoolInput[]
+    upsert?: ClassPositionTitleUpsertWithWhereUniqueWithoutSchoolInput | ClassPositionTitleUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: ClassPositionTitleCreateManySchoolInputEnvelope
+    set?: ClassPositionTitleWhereUniqueInput | ClassPositionTitleWhereUniqueInput[]
+    disconnect?: ClassPositionTitleWhereUniqueInput | ClassPositionTitleWhereUniqueInput[]
+    delete?: ClassPositionTitleWhereUniqueInput | ClassPositionTitleWhereUniqueInput[]
+    connect?: ClassPositionTitleWhereUniqueInput | ClassPositionTitleWhereUniqueInput[]
+    update?: ClassPositionTitleUpdateWithWhereUniqueWithoutSchoolInput | ClassPositionTitleUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: ClassPositionTitleUpdateManyWithWhereWithoutSchoolInput | ClassPositionTitleUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: ClassPositionTitleScalarWhereInput | ClassPositionTitleScalarWhereInput[]
+  }
+
   export type AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput = {
     create?: XOR<AcademicSessionCreateWithoutSchoolInput, AcademicSessionUncheckedCreateWithoutSchoolInput> | AcademicSessionCreateWithoutSchoolInput[] | AcademicSessionUncheckedCreateWithoutSchoolInput[]
     connectOrCreate?: AcademicSessionCreateOrConnectWithoutSchoolInput | AcademicSessionCreateOrConnectWithoutSchoolInput[]
@@ -38936,6 +47089,76 @@ export namespace Prisma {
     update?: CommentCategoryUpdateWithWhereUniqueWithoutSchoolInput | CommentCategoryUpdateWithWhereUniqueWithoutSchoolInput[]
     updateMany?: CommentCategoryUpdateManyWithWhereWithoutSchoolInput | CommentCategoryUpdateManyWithWhereWithoutSchoolInput[]
     deleteMany?: CommentCategoryScalarWhereInput | CommentCategoryScalarWhereInput[]
+  }
+
+  export type ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutSchoolInput, ReportSheetSessionUncheckedCreateWithoutSchoolInput> | ReportSheetSessionCreateWithoutSchoolInput[] | ReportSheetSessionUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutSchoolInput | ReportSheetSessionCreateOrConnectWithoutSchoolInput[]
+    upsert?: ReportSheetSessionUpsertWithWhereUniqueWithoutSchoolInput | ReportSheetSessionUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: ReportSheetSessionCreateManySchoolInputEnvelope
+    set?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    disconnect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    delete?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    update?: ReportSheetSessionUpdateWithWhereUniqueWithoutSchoolInput | ReportSheetSessionUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: ReportSheetSessionUpdateManyWithWhereWithoutSchoolInput | ReportSheetSessionUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: ReportSheetSessionScalarWhereInput | ReportSheetSessionScalarWhereInput[]
+  }
+
+  export type StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<StudentReportDataCreateWithoutSchoolInput, StudentReportDataUncheckedCreateWithoutSchoolInput> | StudentReportDataCreateWithoutSchoolInput[] | StudentReportDataUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutSchoolInput | StudentReportDataCreateOrConnectWithoutSchoolInput[]
+    upsert?: StudentReportDataUpsertWithWhereUniqueWithoutSchoolInput | StudentReportDataUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: StudentReportDataCreateManySchoolInputEnvelope
+    set?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    disconnect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    delete?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    update?: StudentReportDataUpdateWithWhereUniqueWithoutSchoolInput | StudentReportDataUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: StudentReportDataUpdateManyWithWhereWithoutSchoolInput | StudentReportDataUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: StudentReportDataScalarWhereInput | StudentReportDataScalarWhereInput[]
+  }
+
+  export type SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<SchoolClubCreateWithoutSchoolInput, SchoolClubUncheckedCreateWithoutSchoolInput> | SchoolClubCreateWithoutSchoolInput[] | SchoolClubUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: SchoolClubCreateOrConnectWithoutSchoolInput | SchoolClubCreateOrConnectWithoutSchoolInput[]
+    upsert?: SchoolClubUpsertWithWhereUniqueWithoutSchoolInput | SchoolClubUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: SchoolClubCreateManySchoolInputEnvelope
+    set?: SchoolClubWhereUniqueInput | SchoolClubWhereUniqueInput[]
+    disconnect?: SchoolClubWhereUniqueInput | SchoolClubWhereUniqueInput[]
+    delete?: SchoolClubWhereUniqueInput | SchoolClubWhereUniqueInput[]
+    connect?: SchoolClubWhereUniqueInput | SchoolClubWhereUniqueInput[]
+    update?: SchoolClubUpdateWithWhereUniqueWithoutSchoolInput | SchoolClubUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: SchoolClubUpdateManyWithWhereWithoutSchoolInput | SchoolClubUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: SchoolClubScalarWhereInput | SchoolClubScalarWhereInput[]
+  }
+
+  export type PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<PrefectPositionCreateWithoutSchoolInput, PrefectPositionUncheckedCreateWithoutSchoolInput> | PrefectPositionCreateWithoutSchoolInput[] | PrefectPositionUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: PrefectPositionCreateOrConnectWithoutSchoolInput | PrefectPositionCreateOrConnectWithoutSchoolInput[]
+    upsert?: PrefectPositionUpsertWithWhereUniqueWithoutSchoolInput | PrefectPositionUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: PrefectPositionCreateManySchoolInputEnvelope
+    set?: PrefectPositionWhereUniqueInput | PrefectPositionWhereUniqueInput[]
+    disconnect?: PrefectPositionWhereUniqueInput | PrefectPositionWhereUniqueInput[]
+    delete?: PrefectPositionWhereUniqueInput | PrefectPositionWhereUniqueInput[]
+    connect?: PrefectPositionWhereUniqueInput | PrefectPositionWhereUniqueInput[]
+    update?: PrefectPositionUpdateWithWhereUniqueWithoutSchoolInput | PrefectPositionUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: PrefectPositionUpdateManyWithWhereWithoutSchoolInput | PrefectPositionUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: PrefectPositionScalarWhereInput | PrefectPositionScalarWhereInput[]
+  }
+
+  export type ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput = {
+    create?: XOR<ClassPositionTitleCreateWithoutSchoolInput, ClassPositionTitleUncheckedCreateWithoutSchoolInput> | ClassPositionTitleCreateWithoutSchoolInput[] | ClassPositionTitleUncheckedCreateWithoutSchoolInput[]
+    connectOrCreate?: ClassPositionTitleCreateOrConnectWithoutSchoolInput | ClassPositionTitleCreateOrConnectWithoutSchoolInput[]
+    upsert?: ClassPositionTitleUpsertWithWhereUniqueWithoutSchoolInput | ClassPositionTitleUpsertWithWhereUniqueWithoutSchoolInput[]
+    createMany?: ClassPositionTitleCreateManySchoolInputEnvelope
+    set?: ClassPositionTitleWhereUniqueInput | ClassPositionTitleWhereUniqueInput[]
+    disconnect?: ClassPositionTitleWhereUniqueInput | ClassPositionTitleWhereUniqueInput[]
+    delete?: ClassPositionTitleWhereUniqueInput | ClassPositionTitleWhereUniqueInput[]
+    connect?: ClassPositionTitleWhereUniqueInput | ClassPositionTitleWhereUniqueInput[]
+    update?: ClassPositionTitleUpdateWithWhereUniqueWithoutSchoolInput | ClassPositionTitleUpdateWithWhereUniqueWithoutSchoolInput[]
+    updateMany?: ClassPositionTitleUpdateManyWithWhereWithoutSchoolInput | ClassPositionTitleUpdateManyWithWhereWithoutSchoolInput[]
+    deleteMany?: ClassPositionTitleScalarWhereInput | ClassPositionTitleScalarWhereInput[]
   }
 
   export type StudentProfileCreateNestedOneWithoutUserInput = {
@@ -39362,6 +47585,13 @@ export namespace Prisma {
     connect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
   }
 
+  export type StudentReportDataCreateNestedManyWithoutStudentInput = {
+    create?: XOR<StudentReportDataCreateWithoutStudentInput, StudentReportDataUncheckedCreateWithoutStudentInput> | StudentReportDataCreateWithoutStudentInput[] | StudentReportDataUncheckedCreateWithoutStudentInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutStudentInput | StudentReportDataCreateOrConnectWithoutStudentInput[]
+    createMany?: StudentReportDataCreateManyStudentInputEnvelope
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+  }
+
   export type ScoreUncheckedCreateNestedManyWithoutStudentInput = {
     create?: XOR<ScoreCreateWithoutStudentInput, ScoreUncheckedCreateWithoutStudentInput> | ScoreCreateWithoutStudentInput[] | ScoreUncheckedCreateWithoutStudentInput[]
     connectOrCreate?: ScoreCreateOrConnectWithoutStudentInput | ScoreCreateOrConnectWithoutStudentInput[]
@@ -39388,6 +47618,13 @@ export namespace Prisma {
     connectOrCreate?: StudentSubjectExclusionCreateOrConnectWithoutStudentInput | StudentSubjectExclusionCreateOrConnectWithoutStudentInput[]
     createMany?: StudentSubjectExclusionCreateManyStudentInputEnvelope
     connect?: StudentSubjectExclusionWhereUniqueInput | StudentSubjectExclusionWhereUniqueInput[]
+  }
+
+  export type StudentReportDataUncheckedCreateNestedManyWithoutStudentInput = {
+    create?: XOR<StudentReportDataCreateWithoutStudentInput, StudentReportDataUncheckedCreateWithoutStudentInput> | StudentReportDataCreateWithoutStudentInput[] | StudentReportDataUncheckedCreateWithoutStudentInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutStudentInput | StudentReportDataCreateOrConnectWithoutStudentInput[]
+    createMany?: StudentReportDataCreateManyStudentInputEnvelope
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
   }
 
   export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -39484,6 +47721,20 @@ export namespace Prisma {
     deleteMany?: StudentSubjectExclusionScalarWhereInput | StudentSubjectExclusionScalarWhereInput[]
   }
 
+  export type StudentReportDataUpdateManyWithoutStudentNestedInput = {
+    create?: XOR<StudentReportDataCreateWithoutStudentInput, StudentReportDataUncheckedCreateWithoutStudentInput> | StudentReportDataCreateWithoutStudentInput[] | StudentReportDataUncheckedCreateWithoutStudentInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutStudentInput | StudentReportDataCreateOrConnectWithoutStudentInput[]
+    upsert?: StudentReportDataUpsertWithWhereUniqueWithoutStudentInput | StudentReportDataUpsertWithWhereUniqueWithoutStudentInput[]
+    createMany?: StudentReportDataCreateManyStudentInputEnvelope
+    set?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    disconnect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    delete?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    update?: StudentReportDataUpdateWithWhereUniqueWithoutStudentInput | StudentReportDataUpdateWithWhereUniqueWithoutStudentInput[]
+    updateMany?: StudentReportDataUpdateManyWithWhereWithoutStudentInput | StudentReportDataUpdateManyWithWhereWithoutStudentInput[]
+    deleteMany?: StudentReportDataScalarWhereInput | StudentReportDataScalarWhereInput[]
+  }
+
   export type ScoreUncheckedUpdateManyWithoutStudentNestedInput = {
     create?: XOR<ScoreCreateWithoutStudentInput, ScoreUncheckedCreateWithoutStudentInput> | ScoreCreateWithoutStudentInput[] | ScoreUncheckedCreateWithoutStudentInput[]
     connectOrCreate?: ScoreCreateOrConnectWithoutStudentInput | ScoreCreateOrConnectWithoutStudentInput[]
@@ -39538,6 +47789,20 @@ export namespace Prisma {
     update?: StudentSubjectExclusionUpdateWithWhereUniqueWithoutStudentInput | StudentSubjectExclusionUpdateWithWhereUniqueWithoutStudentInput[]
     updateMany?: StudentSubjectExclusionUpdateManyWithWhereWithoutStudentInput | StudentSubjectExclusionUpdateManyWithWhereWithoutStudentInput[]
     deleteMany?: StudentSubjectExclusionScalarWhereInput | StudentSubjectExclusionScalarWhereInput[]
+  }
+
+  export type StudentReportDataUncheckedUpdateManyWithoutStudentNestedInput = {
+    create?: XOR<StudentReportDataCreateWithoutStudentInput, StudentReportDataUncheckedCreateWithoutStudentInput> | StudentReportDataCreateWithoutStudentInput[] | StudentReportDataUncheckedCreateWithoutStudentInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutStudentInput | StudentReportDataCreateOrConnectWithoutStudentInput[]
+    upsert?: StudentReportDataUpsertWithWhereUniqueWithoutStudentInput | StudentReportDataUpsertWithWhereUniqueWithoutStudentInput[]
+    createMany?: StudentReportDataCreateManyStudentInputEnvelope
+    set?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    disconnect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    delete?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    update?: StudentReportDataUpdateWithWhereUniqueWithoutStudentInput | StudentReportDataUpdateWithWhereUniqueWithoutStudentInput[]
+    updateMany?: StudentReportDataUpdateManyWithWhereWithoutStudentInput | StudentReportDataUpdateManyWithWhereWithoutStudentInput[]
+    deleteMany?: StudentReportDataScalarWhereInput | StudentReportDataScalarWhereInput[]
   }
 
   export type SchoolCreateNestedOneWithoutSessionsInput = {
@@ -39595,6 +47860,20 @@ export namespace Prisma {
     connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
   }
 
+  export type ReportSheetSessionCreateNestedManyWithoutSessionInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutSessionInput, ReportSheetSessionUncheckedCreateWithoutSessionInput> | ReportSheetSessionCreateWithoutSessionInput[] | ReportSheetSessionUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutSessionInput | ReportSheetSessionCreateOrConnectWithoutSessionInput[]
+    createMany?: ReportSheetSessionCreateManySessionInputEnvelope
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+  }
+
+  export type StudentReportDataCreateNestedManyWithoutSessionInput = {
+    create?: XOR<StudentReportDataCreateWithoutSessionInput, StudentReportDataUncheckedCreateWithoutSessionInput> | StudentReportDataCreateWithoutSessionInput[] | StudentReportDataUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutSessionInput | StudentReportDataCreateOrConnectWithoutSessionInput[]
+    createMany?: StudentReportDataCreateManySessionInputEnvelope
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+  }
+
   export type AcademicTermUncheckedCreateNestedManyWithoutSessionInput = {
     create?: XOR<AcademicTermCreateWithoutSessionInput, AcademicTermUncheckedCreateWithoutSessionInput> | AcademicTermCreateWithoutSessionInput[] | AcademicTermUncheckedCreateWithoutSessionInput[]
     connectOrCreate?: AcademicTermCreateOrConnectWithoutSessionInput | AcademicTermCreateOrConnectWithoutSessionInput[]
@@ -39642,6 +47921,20 @@ export namespace Prisma {
     connectOrCreate?: MockSubmissionCreateOrConnectWithoutSessionInput | MockSubmissionCreateOrConnectWithoutSessionInput[]
     createMany?: MockSubmissionCreateManySessionInputEnvelope
     connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
+  export type ReportSheetSessionUncheckedCreateNestedManyWithoutSessionInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutSessionInput, ReportSheetSessionUncheckedCreateWithoutSessionInput> | ReportSheetSessionCreateWithoutSessionInput[] | ReportSheetSessionUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutSessionInput | ReportSheetSessionCreateOrConnectWithoutSessionInput[]
+    createMany?: ReportSheetSessionCreateManySessionInputEnvelope
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+  }
+
+  export type StudentReportDataUncheckedCreateNestedManyWithoutSessionInput = {
+    create?: XOR<StudentReportDataCreateWithoutSessionInput, StudentReportDataUncheckedCreateWithoutSessionInput> | StudentReportDataCreateWithoutSessionInput[] | StudentReportDataUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutSessionInput | StudentReportDataCreateOrConnectWithoutSessionInput[]
+    createMany?: StudentReportDataCreateManySessionInputEnvelope
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
   }
 
   export type SchoolUpdateOneRequiredWithoutSessionsNestedInput = {
@@ -39750,6 +48043,34 @@ export namespace Prisma {
     deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
+  export type ReportSheetSessionUpdateManyWithoutSessionNestedInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutSessionInput, ReportSheetSessionUncheckedCreateWithoutSessionInput> | ReportSheetSessionCreateWithoutSessionInput[] | ReportSheetSessionUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutSessionInput | ReportSheetSessionCreateOrConnectWithoutSessionInput[]
+    upsert?: ReportSheetSessionUpsertWithWhereUniqueWithoutSessionInput | ReportSheetSessionUpsertWithWhereUniqueWithoutSessionInput[]
+    createMany?: ReportSheetSessionCreateManySessionInputEnvelope
+    set?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    disconnect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    delete?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    update?: ReportSheetSessionUpdateWithWhereUniqueWithoutSessionInput | ReportSheetSessionUpdateWithWhereUniqueWithoutSessionInput[]
+    updateMany?: ReportSheetSessionUpdateManyWithWhereWithoutSessionInput | ReportSheetSessionUpdateManyWithWhereWithoutSessionInput[]
+    deleteMany?: ReportSheetSessionScalarWhereInput | ReportSheetSessionScalarWhereInput[]
+  }
+
+  export type StudentReportDataUpdateManyWithoutSessionNestedInput = {
+    create?: XOR<StudentReportDataCreateWithoutSessionInput, StudentReportDataUncheckedCreateWithoutSessionInput> | StudentReportDataCreateWithoutSessionInput[] | StudentReportDataUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutSessionInput | StudentReportDataCreateOrConnectWithoutSessionInput[]
+    upsert?: StudentReportDataUpsertWithWhereUniqueWithoutSessionInput | StudentReportDataUpsertWithWhereUniqueWithoutSessionInput[]
+    createMany?: StudentReportDataCreateManySessionInputEnvelope
+    set?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    disconnect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    delete?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    update?: StudentReportDataUpdateWithWhereUniqueWithoutSessionInput | StudentReportDataUpdateWithWhereUniqueWithoutSessionInput[]
+    updateMany?: StudentReportDataUpdateManyWithWhereWithoutSessionInput | StudentReportDataUpdateManyWithWhereWithoutSessionInput[]
+    deleteMany?: StudentReportDataScalarWhereInput | StudentReportDataScalarWhereInput[]
+  }
+
   export type AcademicTermUncheckedUpdateManyWithoutSessionNestedInput = {
     create?: XOR<AcademicTermCreateWithoutSessionInput, AcademicTermUncheckedCreateWithoutSessionInput> | AcademicTermCreateWithoutSessionInput[] | AcademicTermUncheckedCreateWithoutSessionInput[]
     connectOrCreate?: AcademicTermCreateOrConnectWithoutSessionInput | AcademicTermCreateOrConnectWithoutSessionInput[]
@@ -39848,6 +48169,34 @@ export namespace Prisma {
     deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
+  export type ReportSheetSessionUncheckedUpdateManyWithoutSessionNestedInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutSessionInput, ReportSheetSessionUncheckedCreateWithoutSessionInput> | ReportSheetSessionCreateWithoutSessionInput[] | ReportSheetSessionUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutSessionInput | ReportSheetSessionCreateOrConnectWithoutSessionInput[]
+    upsert?: ReportSheetSessionUpsertWithWhereUniqueWithoutSessionInput | ReportSheetSessionUpsertWithWhereUniqueWithoutSessionInput[]
+    createMany?: ReportSheetSessionCreateManySessionInputEnvelope
+    set?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    disconnect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    delete?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    update?: ReportSheetSessionUpdateWithWhereUniqueWithoutSessionInput | ReportSheetSessionUpdateWithWhereUniqueWithoutSessionInput[]
+    updateMany?: ReportSheetSessionUpdateManyWithWhereWithoutSessionInput | ReportSheetSessionUpdateManyWithWhereWithoutSessionInput[]
+    deleteMany?: ReportSheetSessionScalarWhereInput | ReportSheetSessionScalarWhereInput[]
+  }
+
+  export type StudentReportDataUncheckedUpdateManyWithoutSessionNestedInput = {
+    create?: XOR<StudentReportDataCreateWithoutSessionInput, StudentReportDataUncheckedCreateWithoutSessionInput> | StudentReportDataCreateWithoutSessionInput[] | StudentReportDataUncheckedCreateWithoutSessionInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutSessionInput | StudentReportDataCreateOrConnectWithoutSessionInput[]
+    upsert?: StudentReportDataUpsertWithWhereUniqueWithoutSessionInput | StudentReportDataUpsertWithWhereUniqueWithoutSessionInput[]
+    createMany?: StudentReportDataCreateManySessionInputEnvelope
+    set?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    disconnect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    delete?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    update?: StudentReportDataUpdateWithWhereUniqueWithoutSessionInput | StudentReportDataUpdateWithWhereUniqueWithoutSessionInput[]
+    updateMany?: StudentReportDataUpdateManyWithWhereWithoutSessionInput | StudentReportDataUpdateManyWithWhereWithoutSessionInput[]
+    deleteMany?: StudentReportDataScalarWhereInput | StudentReportDataScalarWhereInput[]
+  }
+
   export type SchoolCreateNestedOneWithoutTermsInput = {
     create?: XOR<SchoolCreateWithoutTermsInput, SchoolUncheckedCreateWithoutTermsInput>
     connectOrCreate?: SchoolCreateOrConnectWithoutTermsInput
@@ -39902,6 +48251,20 @@ export namespace Prisma {
     connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
   }
 
+  export type ReportSheetSessionCreateNestedManyWithoutTermInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutTermInput, ReportSheetSessionUncheckedCreateWithoutTermInput> | ReportSheetSessionCreateWithoutTermInput[] | ReportSheetSessionUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutTermInput | ReportSheetSessionCreateOrConnectWithoutTermInput[]
+    createMany?: ReportSheetSessionCreateManyTermInputEnvelope
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+  }
+
+  export type StudentReportDataCreateNestedManyWithoutTermInput = {
+    create?: XOR<StudentReportDataCreateWithoutTermInput, StudentReportDataUncheckedCreateWithoutTermInput> | StudentReportDataCreateWithoutTermInput[] | StudentReportDataUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutTermInput | StudentReportDataCreateOrConnectWithoutTermInput[]
+    createMany?: StudentReportDataCreateManyTermInputEnvelope
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+  }
+
   export type ScoreUncheckedCreateNestedManyWithoutTermInput = {
     create?: XOR<ScoreCreateWithoutTermInput, ScoreUncheckedCreateWithoutTermInput> | ScoreCreateWithoutTermInput[] | ScoreUncheckedCreateWithoutTermInput[]
     connectOrCreate?: ScoreCreateOrConnectWithoutTermInput | ScoreCreateOrConnectWithoutTermInput[]
@@ -39942,6 +48305,20 @@ export namespace Prisma {
     connectOrCreate?: MockSubmissionCreateOrConnectWithoutTermInput | MockSubmissionCreateOrConnectWithoutTermInput[]
     createMany?: MockSubmissionCreateManyTermInputEnvelope
     connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
+  export type ReportSheetSessionUncheckedCreateNestedManyWithoutTermInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutTermInput, ReportSheetSessionUncheckedCreateWithoutTermInput> | ReportSheetSessionCreateWithoutTermInput[] | ReportSheetSessionUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutTermInput | ReportSheetSessionCreateOrConnectWithoutTermInput[]
+    createMany?: ReportSheetSessionCreateManyTermInputEnvelope
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+  }
+
+  export type StudentReportDataUncheckedCreateNestedManyWithoutTermInput = {
+    create?: XOR<StudentReportDataCreateWithoutTermInput, StudentReportDataUncheckedCreateWithoutTermInput> | StudentReportDataCreateWithoutTermInput[] | StudentReportDataUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutTermInput | StudentReportDataCreateOrConnectWithoutTermInput[]
+    createMany?: StudentReportDataCreateManyTermInputEnvelope
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
   }
 
   export type SchoolUpdateOneRequiredWithoutTermsNestedInput = {
@@ -40044,6 +48421,34 @@ export namespace Prisma {
     deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
+  export type ReportSheetSessionUpdateManyWithoutTermNestedInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutTermInput, ReportSheetSessionUncheckedCreateWithoutTermInput> | ReportSheetSessionCreateWithoutTermInput[] | ReportSheetSessionUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutTermInput | ReportSheetSessionCreateOrConnectWithoutTermInput[]
+    upsert?: ReportSheetSessionUpsertWithWhereUniqueWithoutTermInput | ReportSheetSessionUpsertWithWhereUniqueWithoutTermInput[]
+    createMany?: ReportSheetSessionCreateManyTermInputEnvelope
+    set?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    disconnect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    delete?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    update?: ReportSheetSessionUpdateWithWhereUniqueWithoutTermInput | ReportSheetSessionUpdateWithWhereUniqueWithoutTermInput[]
+    updateMany?: ReportSheetSessionUpdateManyWithWhereWithoutTermInput | ReportSheetSessionUpdateManyWithWhereWithoutTermInput[]
+    deleteMany?: ReportSheetSessionScalarWhereInput | ReportSheetSessionScalarWhereInput[]
+  }
+
+  export type StudentReportDataUpdateManyWithoutTermNestedInput = {
+    create?: XOR<StudentReportDataCreateWithoutTermInput, StudentReportDataUncheckedCreateWithoutTermInput> | StudentReportDataCreateWithoutTermInput[] | StudentReportDataUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutTermInput | StudentReportDataCreateOrConnectWithoutTermInput[]
+    upsert?: StudentReportDataUpsertWithWhereUniqueWithoutTermInput | StudentReportDataUpsertWithWhereUniqueWithoutTermInput[]
+    createMany?: StudentReportDataCreateManyTermInputEnvelope
+    set?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    disconnect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    delete?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    update?: StudentReportDataUpdateWithWhereUniqueWithoutTermInput | StudentReportDataUpdateWithWhereUniqueWithoutTermInput[]
+    updateMany?: StudentReportDataUpdateManyWithWhereWithoutTermInput | StudentReportDataUpdateManyWithWhereWithoutTermInput[]
+    deleteMany?: StudentReportDataScalarWhereInput | StudentReportDataScalarWhereInput[]
+  }
+
   export type ScoreUncheckedUpdateManyWithoutTermNestedInput = {
     create?: XOR<ScoreCreateWithoutTermInput, ScoreUncheckedCreateWithoutTermInput> | ScoreCreateWithoutTermInput[] | ScoreUncheckedCreateWithoutTermInput[]
     connectOrCreate?: ScoreCreateOrConnectWithoutTermInput | ScoreCreateOrConnectWithoutTermInput[]
@@ -40128,6 +48533,34 @@ export namespace Prisma {
     deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
+  export type ReportSheetSessionUncheckedUpdateManyWithoutTermNestedInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutTermInput, ReportSheetSessionUncheckedCreateWithoutTermInput> | ReportSheetSessionCreateWithoutTermInput[] | ReportSheetSessionUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutTermInput | ReportSheetSessionCreateOrConnectWithoutTermInput[]
+    upsert?: ReportSheetSessionUpsertWithWhereUniqueWithoutTermInput | ReportSheetSessionUpsertWithWhereUniqueWithoutTermInput[]
+    createMany?: ReportSheetSessionCreateManyTermInputEnvelope
+    set?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    disconnect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    delete?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    update?: ReportSheetSessionUpdateWithWhereUniqueWithoutTermInput | ReportSheetSessionUpdateWithWhereUniqueWithoutTermInput[]
+    updateMany?: ReportSheetSessionUpdateManyWithWhereWithoutTermInput | ReportSheetSessionUpdateManyWithWhereWithoutTermInput[]
+    deleteMany?: ReportSheetSessionScalarWhereInput | ReportSheetSessionScalarWhereInput[]
+  }
+
+  export type StudentReportDataUncheckedUpdateManyWithoutTermNestedInput = {
+    create?: XOR<StudentReportDataCreateWithoutTermInput, StudentReportDataUncheckedCreateWithoutTermInput> | StudentReportDataCreateWithoutTermInput[] | StudentReportDataUncheckedCreateWithoutTermInput[]
+    connectOrCreate?: StudentReportDataCreateOrConnectWithoutTermInput | StudentReportDataCreateOrConnectWithoutTermInput[]
+    upsert?: StudentReportDataUpsertWithWhereUniqueWithoutTermInput | StudentReportDataUpsertWithWhereUniqueWithoutTermInput[]
+    createMany?: StudentReportDataCreateManyTermInputEnvelope
+    set?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    disconnect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    delete?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
+    update?: StudentReportDataUpdateWithWhereUniqueWithoutTermInput | StudentReportDataUpdateWithWhereUniqueWithoutTermInput[]
+    updateMany?: StudentReportDataUpdateManyWithWhereWithoutTermInput | StudentReportDataUpdateManyWithWhereWithoutTermInput[]
+    deleteMany?: StudentReportDataScalarWhereInput | StudentReportDataScalarWhereInput[]
+  }
+
   export type SchoolCreateNestedOneWithoutClassesInput = {
     create?: XOR<SchoolCreateWithoutClassesInput, SchoolUncheckedCreateWithoutClassesInput>
     connectOrCreate?: SchoolCreateOrConnectWithoutClassesInput
@@ -40190,6 +48623,13 @@ export namespace Prisma {
     connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
   }
 
+  export type ReportSheetSessionCreateNestedManyWithoutClassInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutClassInput, ReportSheetSessionUncheckedCreateWithoutClassInput> | ReportSheetSessionCreateWithoutClassInput[] | ReportSheetSessionUncheckedCreateWithoutClassInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutClassInput | ReportSheetSessionCreateOrConnectWithoutClassInput[]
+    createMany?: ReportSheetSessionCreateManyClassInputEnvelope
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+  }
+
   export type StudentProfileUncheckedCreateNestedManyWithoutClassInput = {
     create?: XOR<StudentProfileCreateWithoutClassInput, StudentProfileUncheckedCreateWithoutClassInput> | StudentProfileCreateWithoutClassInput[] | StudentProfileUncheckedCreateWithoutClassInput[]
     connectOrCreate?: StudentProfileCreateOrConnectWithoutClassInput | StudentProfileCreateOrConnectWithoutClassInput[]
@@ -40244,6 +48684,13 @@ export namespace Prisma {
     connectOrCreate?: MockSubmissionCreateOrConnectWithoutClassInput | MockSubmissionCreateOrConnectWithoutClassInput[]
     createMany?: MockSubmissionCreateManyClassInputEnvelope
     connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
+  export type ReportSheetSessionUncheckedCreateNestedManyWithoutClassInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutClassInput, ReportSheetSessionUncheckedCreateWithoutClassInput> | ReportSheetSessionCreateWithoutClassInput[] | ReportSheetSessionUncheckedCreateWithoutClassInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutClassInput | ReportSheetSessionCreateOrConnectWithoutClassInput[]
+    createMany?: ReportSheetSessionCreateManyClassInputEnvelope
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
   }
 
   export type SchoolUpdateOneRequiredWithoutClassesNestedInput = {
@@ -40366,6 +48813,20 @@ export namespace Prisma {
     deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
+  export type ReportSheetSessionUpdateManyWithoutClassNestedInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutClassInput, ReportSheetSessionUncheckedCreateWithoutClassInput> | ReportSheetSessionCreateWithoutClassInput[] | ReportSheetSessionUncheckedCreateWithoutClassInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutClassInput | ReportSheetSessionCreateOrConnectWithoutClassInput[]
+    upsert?: ReportSheetSessionUpsertWithWhereUniqueWithoutClassInput | ReportSheetSessionUpsertWithWhereUniqueWithoutClassInput[]
+    createMany?: ReportSheetSessionCreateManyClassInputEnvelope
+    set?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    disconnect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    delete?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    update?: ReportSheetSessionUpdateWithWhereUniqueWithoutClassInput | ReportSheetSessionUpdateWithWhereUniqueWithoutClassInput[]
+    updateMany?: ReportSheetSessionUpdateManyWithWhereWithoutClassInput | ReportSheetSessionUpdateManyWithWhereWithoutClassInput[]
+    deleteMany?: ReportSheetSessionScalarWhereInput | ReportSheetSessionScalarWhereInput[]
+  }
+
   export type StudentProfileUncheckedUpdateManyWithoutClassNestedInput = {
     create?: XOR<StudentProfileCreateWithoutClassInput, StudentProfileUncheckedCreateWithoutClassInput> | StudentProfileCreateWithoutClassInput[] | StudentProfileUncheckedCreateWithoutClassInput[]
     connectOrCreate?: StudentProfileCreateOrConnectWithoutClassInput | StudentProfileCreateOrConnectWithoutClassInput[]
@@ -40478,6 +48939,20 @@ export namespace Prisma {
     deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
+  export type ReportSheetSessionUncheckedUpdateManyWithoutClassNestedInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutClassInput, ReportSheetSessionUncheckedCreateWithoutClassInput> | ReportSheetSessionCreateWithoutClassInput[] | ReportSheetSessionUncheckedCreateWithoutClassInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutClassInput | ReportSheetSessionCreateOrConnectWithoutClassInput[]
+    upsert?: ReportSheetSessionUpsertWithWhereUniqueWithoutClassInput | ReportSheetSessionUpsertWithWhereUniqueWithoutClassInput[]
+    createMany?: ReportSheetSessionCreateManyClassInputEnvelope
+    set?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    disconnect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    delete?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    update?: ReportSheetSessionUpdateWithWhereUniqueWithoutClassInput | ReportSheetSessionUpdateWithWhereUniqueWithoutClassInput[]
+    updateMany?: ReportSheetSessionUpdateManyWithWhereWithoutClassInput | ReportSheetSessionUpdateManyWithWhereWithoutClassInput[]
+    deleteMany?: ReportSheetSessionScalarWhereInput | ReportSheetSessionScalarWhereInput[]
+  }
+
   export type ClassCreateNestedOneWithoutArmsInput = {
     create?: XOR<ClassCreateWithoutArmsInput, ClassUncheckedCreateWithoutArmsInput>
     connectOrCreate?: ClassCreateOrConnectWithoutArmsInput
@@ -40533,6 +49008,13 @@ export namespace Prisma {
     connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
   }
 
+  export type ReportSheetSessionCreateNestedManyWithoutClassArmInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutClassArmInput, ReportSheetSessionUncheckedCreateWithoutClassArmInput> | ReportSheetSessionCreateWithoutClassArmInput[] | ReportSheetSessionUncheckedCreateWithoutClassArmInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutClassArmInput | ReportSheetSessionCreateOrConnectWithoutClassArmInput[]
+    createMany?: ReportSheetSessionCreateManyClassArmInputEnvelope
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+  }
+
   export type StudentProfileUncheckedCreateNestedManyWithoutClassArmInput = {
     create?: XOR<StudentProfileCreateWithoutClassArmInput, StudentProfileUncheckedCreateWithoutClassArmInput> | StudentProfileCreateWithoutClassArmInput[] | StudentProfileUncheckedCreateWithoutClassArmInput[]
     connectOrCreate?: StudentProfileCreateOrConnectWithoutClassArmInput | StudentProfileCreateOrConnectWithoutClassArmInput[]
@@ -40580,6 +49062,13 @@ export namespace Prisma {
     connectOrCreate?: MockSubmissionCreateOrConnectWithoutClassArmInput | MockSubmissionCreateOrConnectWithoutClassArmInput[]
     createMany?: MockSubmissionCreateManyClassArmInputEnvelope
     connect?: MockSubmissionWhereUniqueInput | MockSubmissionWhereUniqueInput[]
+  }
+
+  export type ReportSheetSessionUncheckedCreateNestedManyWithoutClassArmInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutClassArmInput, ReportSheetSessionUncheckedCreateWithoutClassArmInput> | ReportSheetSessionCreateWithoutClassArmInput[] | ReportSheetSessionUncheckedCreateWithoutClassArmInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutClassArmInput | ReportSheetSessionCreateOrConnectWithoutClassArmInput[]
+    createMany?: ReportSheetSessionCreateManyClassArmInputEnvelope
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
   }
 
   export type ClassUpdateOneRequiredWithoutArmsNestedInput = {
@@ -40688,6 +49177,20 @@ export namespace Prisma {
     deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
   }
 
+  export type ReportSheetSessionUpdateManyWithoutClassArmNestedInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutClassArmInput, ReportSheetSessionUncheckedCreateWithoutClassArmInput> | ReportSheetSessionCreateWithoutClassArmInput[] | ReportSheetSessionUncheckedCreateWithoutClassArmInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutClassArmInput | ReportSheetSessionCreateOrConnectWithoutClassArmInput[]
+    upsert?: ReportSheetSessionUpsertWithWhereUniqueWithoutClassArmInput | ReportSheetSessionUpsertWithWhereUniqueWithoutClassArmInput[]
+    createMany?: ReportSheetSessionCreateManyClassArmInputEnvelope
+    set?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    disconnect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    delete?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    update?: ReportSheetSessionUpdateWithWhereUniqueWithoutClassArmInput | ReportSheetSessionUpdateWithWhereUniqueWithoutClassArmInput[]
+    updateMany?: ReportSheetSessionUpdateManyWithWhereWithoutClassArmInput | ReportSheetSessionUpdateManyWithWhereWithoutClassArmInput[]
+    deleteMany?: ReportSheetSessionScalarWhereInput | ReportSheetSessionScalarWhereInput[]
+  }
+
   export type StudentProfileUncheckedUpdateManyWithoutClassArmNestedInput = {
     create?: XOR<StudentProfileCreateWithoutClassArmInput, StudentProfileUncheckedCreateWithoutClassArmInput> | StudentProfileCreateWithoutClassArmInput[] | StudentProfileUncheckedCreateWithoutClassArmInput[]
     connectOrCreate?: StudentProfileCreateOrConnectWithoutClassArmInput | StudentProfileCreateOrConnectWithoutClassArmInput[]
@@ -40784,6 +49287,20 @@ export namespace Prisma {
     update?: MockSubmissionUpdateWithWhereUniqueWithoutClassArmInput | MockSubmissionUpdateWithWhereUniqueWithoutClassArmInput[]
     updateMany?: MockSubmissionUpdateManyWithWhereWithoutClassArmInput | MockSubmissionUpdateManyWithWhereWithoutClassArmInput[]
     deleteMany?: MockSubmissionScalarWhereInput | MockSubmissionScalarWhereInput[]
+  }
+
+  export type ReportSheetSessionUncheckedUpdateManyWithoutClassArmNestedInput = {
+    create?: XOR<ReportSheetSessionCreateWithoutClassArmInput, ReportSheetSessionUncheckedCreateWithoutClassArmInput> | ReportSheetSessionCreateWithoutClassArmInput[] | ReportSheetSessionUncheckedCreateWithoutClassArmInput[]
+    connectOrCreate?: ReportSheetSessionCreateOrConnectWithoutClassArmInput | ReportSheetSessionCreateOrConnectWithoutClassArmInput[]
+    upsert?: ReportSheetSessionUpsertWithWhereUniqueWithoutClassArmInput | ReportSheetSessionUpsertWithWhereUniqueWithoutClassArmInput[]
+    createMany?: ReportSheetSessionCreateManyClassArmInputEnvelope
+    set?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    disconnect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    delete?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    connect?: ReportSheetSessionWhereUniqueInput | ReportSheetSessionWhereUniqueInput[]
+    update?: ReportSheetSessionUpdateWithWhereUniqueWithoutClassArmInput | ReportSheetSessionUpdateWithWhereUniqueWithoutClassArmInput[]
+    updateMany?: ReportSheetSessionUpdateManyWithWhereWithoutClassArmInput | ReportSheetSessionUpdateManyWithWhereWithoutClassArmInput[]
+    deleteMany?: ReportSheetSessionScalarWhereInput | ReportSheetSessionScalarWhereInput[]
   }
 
   export type ScoreCreateNestedManyWithoutSubjectInput = {
@@ -41938,6 +50455,210 @@ export namespace Prisma {
     update?: XOR<XOR<CommentCategoryUpdateToOneWithWhereWithoutTemplatesInput, CommentCategoryUpdateWithoutTemplatesInput>, CommentCategoryUncheckedUpdateWithoutTemplatesInput>
   }
 
+  export type ClassCreateNestedOneWithoutReportSheetSessionsInput = {
+    create?: XOR<ClassCreateWithoutReportSheetSessionsInput, ClassUncheckedCreateWithoutReportSheetSessionsInput>
+    connectOrCreate?: ClassCreateOrConnectWithoutReportSheetSessionsInput
+    connect?: ClassWhereUniqueInput
+  }
+
+  export type ClassArmCreateNestedOneWithoutReportSheetSessionsInput = {
+    create?: XOR<ClassArmCreateWithoutReportSheetSessionsInput, ClassArmUncheckedCreateWithoutReportSheetSessionsInput>
+    connectOrCreate?: ClassArmCreateOrConnectWithoutReportSheetSessionsInput
+    connect?: ClassArmWhereUniqueInput
+  }
+
+  export type AcademicTermCreateNestedOneWithoutReportSheetSessionsInput = {
+    create?: XOR<AcademicTermCreateWithoutReportSheetSessionsInput, AcademicTermUncheckedCreateWithoutReportSheetSessionsInput>
+    connectOrCreate?: AcademicTermCreateOrConnectWithoutReportSheetSessionsInput
+    connect?: AcademicTermWhereUniqueInput
+  }
+
+  export type AcademicSessionCreateNestedOneWithoutReportSheetSessionsInput = {
+    create?: XOR<AcademicSessionCreateWithoutReportSheetSessionsInput, AcademicSessionUncheckedCreateWithoutReportSheetSessionsInput>
+    connectOrCreate?: AcademicSessionCreateOrConnectWithoutReportSheetSessionsInput
+    connect?: AcademicSessionWhereUniqueInput
+  }
+
+  export type SchoolCreateNestedOneWithoutReportSheetSessionsInput = {
+    create?: XOR<SchoolCreateWithoutReportSheetSessionsInput, SchoolUncheckedCreateWithoutReportSheetSessionsInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutReportSheetSessionsInput
+    connect?: SchoolWhereUniqueInput
+  }
+
+  export type IntFieldUpdateOperationsInput = {
+    set?: number
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
+  export type ClassUpdateOneRequiredWithoutReportSheetSessionsNestedInput = {
+    create?: XOR<ClassCreateWithoutReportSheetSessionsInput, ClassUncheckedCreateWithoutReportSheetSessionsInput>
+    connectOrCreate?: ClassCreateOrConnectWithoutReportSheetSessionsInput
+    upsert?: ClassUpsertWithoutReportSheetSessionsInput
+    connect?: ClassWhereUniqueInput
+    update?: XOR<XOR<ClassUpdateToOneWithWhereWithoutReportSheetSessionsInput, ClassUpdateWithoutReportSheetSessionsInput>, ClassUncheckedUpdateWithoutReportSheetSessionsInput>
+  }
+
+  export type ClassArmUpdateOneWithoutReportSheetSessionsNestedInput = {
+    create?: XOR<ClassArmCreateWithoutReportSheetSessionsInput, ClassArmUncheckedCreateWithoutReportSheetSessionsInput>
+    connectOrCreate?: ClassArmCreateOrConnectWithoutReportSheetSessionsInput
+    upsert?: ClassArmUpsertWithoutReportSheetSessionsInput
+    disconnect?: ClassArmWhereInput | boolean
+    delete?: ClassArmWhereInput | boolean
+    connect?: ClassArmWhereUniqueInput
+    update?: XOR<XOR<ClassArmUpdateToOneWithWhereWithoutReportSheetSessionsInput, ClassArmUpdateWithoutReportSheetSessionsInput>, ClassArmUncheckedUpdateWithoutReportSheetSessionsInput>
+  }
+
+  export type AcademicTermUpdateOneRequiredWithoutReportSheetSessionsNestedInput = {
+    create?: XOR<AcademicTermCreateWithoutReportSheetSessionsInput, AcademicTermUncheckedCreateWithoutReportSheetSessionsInput>
+    connectOrCreate?: AcademicTermCreateOrConnectWithoutReportSheetSessionsInput
+    upsert?: AcademicTermUpsertWithoutReportSheetSessionsInput
+    connect?: AcademicTermWhereUniqueInput
+    update?: XOR<XOR<AcademicTermUpdateToOneWithWhereWithoutReportSheetSessionsInput, AcademicTermUpdateWithoutReportSheetSessionsInput>, AcademicTermUncheckedUpdateWithoutReportSheetSessionsInput>
+  }
+
+  export type AcademicSessionUpdateOneRequiredWithoutReportSheetSessionsNestedInput = {
+    create?: XOR<AcademicSessionCreateWithoutReportSheetSessionsInput, AcademicSessionUncheckedCreateWithoutReportSheetSessionsInput>
+    connectOrCreate?: AcademicSessionCreateOrConnectWithoutReportSheetSessionsInput
+    upsert?: AcademicSessionUpsertWithoutReportSheetSessionsInput
+    connect?: AcademicSessionWhereUniqueInput
+    update?: XOR<XOR<AcademicSessionUpdateToOneWithWhereWithoutReportSheetSessionsInput, AcademicSessionUpdateWithoutReportSheetSessionsInput>, AcademicSessionUncheckedUpdateWithoutReportSheetSessionsInput>
+  }
+
+  export type SchoolUpdateOneRequiredWithoutReportSheetSessionsNestedInput = {
+    create?: XOR<SchoolCreateWithoutReportSheetSessionsInput, SchoolUncheckedCreateWithoutReportSheetSessionsInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutReportSheetSessionsInput
+    upsert?: SchoolUpsertWithoutReportSheetSessionsInput
+    connect?: SchoolWhereUniqueInput
+    update?: XOR<XOR<SchoolUpdateToOneWithWhereWithoutReportSheetSessionsInput, SchoolUpdateWithoutReportSheetSessionsInput>, SchoolUncheckedUpdateWithoutReportSheetSessionsInput>
+  }
+
+  export type StudentReportDataCreateclubsInput = {
+    set: string[]
+  }
+
+  export type StudentReportDataCreateprefectRolesInput = {
+    set: string[]
+  }
+
+  export type StudentProfileCreateNestedOneWithoutStudentReportDataInput = {
+    create?: XOR<StudentProfileCreateWithoutStudentReportDataInput, StudentProfileUncheckedCreateWithoutStudentReportDataInput>
+    connectOrCreate?: StudentProfileCreateOrConnectWithoutStudentReportDataInput
+    connect?: StudentProfileWhereUniqueInput
+  }
+
+  export type AcademicTermCreateNestedOneWithoutStudentReportDataInput = {
+    create?: XOR<AcademicTermCreateWithoutStudentReportDataInput, AcademicTermUncheckedCreateWithoutStudentReportDataInput>
+    connectOrCreate?: AcademicTermCreateOrConnectWithoutStudentReportDataInput
+    connect?: AcademicTermWhereUniqueInput
+  }
+
+  export type AcademicSessionCreateNestedOneWithoutStudentReportDataInput = {
+    create?: XOR<AcademicSessionCreateWithoutStudentReportDataInput, AcademicSessionUncheckedCreateWithoutStudentReportDataInput>
+    connectOrCreate?: AcademicSessionCreateOrConnectWithoutStudentReportDataInput
+    connect?: AcademicSessionWhereUniqueInput
+  }
+
+  export type SchoolCreateNestedOneWithoutStudentReportDataInput = {
+    create?: XOR<SchoolCreateWithoutStudentReportDataInput, SchoolUncheckedCreateWithoutStudentReportDataInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutStudentReportDataInput
+    connect?: SchoolWhereUniqueInput
+  }
+
+  export type NullableIntFieldUpdateOperationsInput = {
+    set?: number | null
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
+  export type StudentReportDataUpdateclubsInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type StudentReportDataUpdateprefectRolesInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type StudentProfileUpdateOneRequiredWithoutStudentReportDataNestedInput = {
+    create?: XOR<StudentProfileCreateWithoutStudentReportDataInput, StudentProfileUncheckedCreateWithoutStudentReportDataInput>
+    connectOrCreate?: StudentProfileCreateOrConnectWithoutStudentReportDataInput
+    upsert?: StudentProfileUpsertWithoutStudentReportDataInput
+    connect?: StudentProfileWhereUniqueInput
+    update?: XOR<XOR<StudentProfileUpdateToOneWithWhereWithoutStudentReportDataInput, StudentProfileUpdateWithoutStudentReportDataInput>, StudentProfileUncheckedUpdateWithoutStudentReportDataInput>
+  }
+
+  export type AcademicTermUpdateOneRequiredWithoutStudentReportDataNestedInput = {
+    create?: XOR<AcademicTermCreateWithoutStudentReportDataInput, AcademicTermUncheckedCreateWithoutStudentReportDataInput>
+    connectOrCreate?: AcademicTermCreateOrConnectWithoutStudentReportDataInput
+    upsert?: AcademicTermUpsertWithoutStudentReportDataInput
+    connect?: AcademicTermWhereUniqueInput
+    update?: XOR<XOR<AcademicTermUpdateToOneWithWhereWithoutStudentReportDataInput, AcademicTermUpdateWithoutStudentReportDataInput>, AcademicTermUncheckedUpdateWithoutStudentReportDataInput>
+  }
+
+  export type AcademicSessionUpdateOneRequiredWithoutStudentReportDataNestedInput = {
+    create?: XOR<AcademicSessionCreateWithoutStudentReportDataInput, AcademicSessionUncheckedCreateWithoutStudentReportDataInput>
+    connectOrCreate?: AcademicSessionCreateOrConnectWithoutStudentReportDataInput
+    upsert?: AcademicSessionUpsertWithoutStudentReportDataInput
+    connect?: AcademicSessionWhereUniqueInput
+    update?: XOR<XOR<AcademicSessionUpdateToOneWithWhereWithoutStudentReportDataInput, AcademicSessionUpdateWithoutStudentReportDataInput>, AcademicSessionUncheckedUpdateWithoutStudentReportDataInput>
+  }
+
+  export type SchoolUpdateOneRequiredWithoutStudentReportDataNestedInput = {
+    create?: XOR<SchoolCreateWithoutStudentReportDataInput, SchoolUncheckedCreateWithoutStudentReportDataInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutStudentReportDataInput
+    upsert?: SchoolUpsertWithoutStudentReportDataInput
+    connect?: SchoolWhereUniqueInput
+    update?: XOR<XOR<SchoolUpdateToOneWithWhereWithoutStudentReportDataInput, SchoolUpdateWithoutStudentReportDataInput>, SchoolUncheckedUpdateWithoutStudentReportDataInput>
+  }
+
+  export type SchoolCreateNestedOneWithoutSchoolClubsInput = {
+    create?: XOR<SchoolCreateWithoutSchoolClubsInput, SchoolUncheckedCreateWithoutSchoolClubsInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutSchoolClubsInput
+    connect?: SchoolWhereUniqueInput
+  }
+
+  export type SchoolUpdateOneRequiredWithoutSchoolClubsNestedInput = {
+    create?: XOR<SchoolCreateWithoutSchoolClubsInput, SchoolUncheckedCreateWithoutSchoolClubsInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutSchoolClubsInput
+    upsert?: SchoolUpsertWithoutSchoolClubsInput
+    connect?: SchoolWhereUniqueInput
+    update?: XOR<XOR<SchoolUpdateToOneWithWhereWithoutSchoolClubsInput, SchoolUpdateWithoutSchoolClubsInput>, SchoolUncheckedUpdateWithoutSchoolClubsInput>
+  }
+
+  export type SchoolCreateNestedOneWithoutPrefectPositionsInput = {
+    create?: XOR<SchoolCreateWithoutPrefectPositionsInput, SchoolUncheckedCreateWithoutPrefectPositionsInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutPrefectPositionsInput
+    connect?: SchoolWhereUniqueInput
+  }
+
+  export type SchoolUpdateOneRequiredWithoutPrefectPositionsNestedInput = {
+    create?: XOR<SchoolCreateWithoutPrefectPositionsInput, SchoolUncheckedCreateWithoutPrefectPositionsInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutPrefectPositionsInput
+    upsert?: SchoolUpsertWithoutPrefectPositionsInput
+    connect?: SchoolWhereUniqueInput
+    update?: XOR<XOR<SchoolUpdateToOneWithWhereWithoutPrefectPositionsInput, SchoolUpdateWithoutPrefectPositionsInput>, SchoolUncheckedUpdateWithoutPrefectPositionsInput>
+  }
+
+  export type SchoolCreateNestedOneWithoutClassPositionTitlesInput = {
+    create?: XOR<SchoolCreateWithoutClassPositionTitlesInput, SchoolUncheckedCreateWithoutClassPositionTitlesInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutClassPositionTitlesInput
+    connect?: SchoolWhereUniqueInput
+  }
+
+  export type SchoolUpdateOneRequiredWithoutClassPositionTitlesNestedInput = {
+    create?: XOR<SchoolCreateWithoutClassPositionTitlesInput, SchoolUncheckedCreateWithoutClassPositionTitlesInput>
+    connectOrCreate?: SchoolCreateOrConnectWithoutClassPositionTitlesInput
+    upsert?: SchoolUpsertWithoutClassPositionTitlesInput
+    connect?: SchoolWhereUniqueInput
+    update?: XOR<XOR<SchoolUpdateToOneWithWhereWithoutClassPositionTitlesInput, SchoolUpdateWithoutClassPositionTitlesInput>, SchoolUncheckedUpdateWithoutClassPositionTitlesInput>
+  }
+
   export type NestedStringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -42173,6 +50894,38 @@ export namespace Prisma {
     _max?: NestedEnumReportStatusFilter<$PrismaModel>
   }
 
+  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
   export type AcademicSessionCreateWithoutSchoolInput = {
     id?: string
     name: string
@@ -42188,6 +50941,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
     mockExams?: MockExamCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutSchoolInput = {
@@ -42205,6 +50960,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutSchoolInput = {
@@ -42232,6 +50989,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
     mockExams?: MockExamCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutSchoolInput = {
@@ -42249,6 +51008,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutSchoolInput = {
@@ -42273,6 +51034,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutSchoolInput = {
@@ -42287,6 +51049,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutSchoolInput = {
@@ -42360,6 +51123,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutStudentProfileInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutSchoolInput = {
@@ -42387,6 +51151,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutSchoolInput = {
@@ -42635,6 +51400,170 @@ export namespace Prisma {
 
   export type CommentCategoryCreateManySchoolInputEnvelope = {
     data: CommentCategoryCreateManySchoolInput | CommentCategoryCreateManySchoolInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ReportSheetSessionCreateWithoutSchoolInput = {
+    id?: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    class: ClassCreateNestedOneWithoutReportSheetSessionsInput
+    classArm?: ClassArmCreateNestedOneWithoutReportSheetSessionsInput
+    term: AcademicTermCreateNestedOneWithoutReportSheetSessionsInput
+    session: AcademicSessionCreateNestedOneWithoutReportSheetSessionsInput
+  }
+
+  export type ReportSheetSessionUncheckedCreateWithoutSchoolInput = {
+    id?: string
+    classId: string
+    classArmId?: string | null
+    termId: string
+    sessionId: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportSheetSessionCreateOrConnectWithoutSchoolInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    create: XOR<ReportSheetSessionCreateWithoutSchoolInput, ReportSheetSessionUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type ReportSheetSessionCreateManySchoolInputEnvelope = {
+    data: ReportSheetSessionCreateManySchoolInput | ReportSheetSessionCreateManySchoolInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type StudentReportDataCreateWithoutSchoolInput = {
+    id?: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    student: StudentProfileCreateNestedOneWithoutStudentReportDataInput
+    term: AcademicTermCreateNestedOneWithoutStudentReportDataInput
+    session: AcademicSessionCreateNestedOneWithoutStudentReportDataInput
+  }
+
+  export type StudentReportDataUncheckedCreateWithoutSchoolInput = {
+    id?: string
+    studentId: string
+    termId: string
+    sessionId: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StudentReportDataCreateOrConnectWithoutSchoolInput = {
+    where: StudentReportDataWhereUniqueInput
+    create: XOR<StudentReportDataCreateWithoutSchoolInput, StudentReportDataUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type StudentReportDataCreateManySchoolInputEnvelope = {
+    data: StudentReportDataCreateManySchoolInput | StudentReportDataCreateManySchoolInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type SchoolClubCreateWithoutSchoolInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type SchoolClubUncheckedCreateWithoutSchoolInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type SchoolClubCreateOrConnectWithoutSchoolInput = {
+    where: SchoolClubWhereUniqueInput
+    create: XOR<SchoolClubCreateWithoutSchoolInput, SchoolClubUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type SchoolClubCreateManySchoolInputEnvelope = {
+    data: SchoolClubCreateManySchoolInput | SchoolClubCreateManySchoolInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type PrefectPositionCreateWithoutSchoolInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type PrefectPositionUncheckedCreateWithoutSchoolInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type PrefectPositionCreateOrConnectWithoutSchoolInput = {
+    where: PrefectPositionWhereUniqueInput
+    create: XOR<PrefectPositionCreateWithoutSchoolInput, PrefectPositionUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type PrefectPositionCreateManySchoolInputEnvelope = {
+    data: PrefectPositionCreateManySchoolInput | PrefectPositionCreateManySchoolInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ClassPositionTitleCreateWithoutSchoolInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type ClassPositionTitleUncheckedCreateWithoutSchoolInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type ClassPositionTitleCreateOrConnectWithoutSchoolInput = {
+    where: ClassPositionTitleWhereUniqueInput
+    create: XOR<ClassPositionTitleCreateWithoutSchoolInput, ClassPositionTitleUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type ClassPositionTitleCreateManySchoolInputEnvelope = {
+    data: ClassPositionTitleCreateManySchoolInput | ClassPositionTitleCreateManySchoolInput[]
     skipDuplicates?: boolean
   }
 
@@ -43025,6 +51954,163 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"CommentCategory"> | Date | string
   }
 
+  export type ReportSheetSessionUpsertWithWhereUniqueWithoutSchoolInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    update: XOR<ReportSheetSessionUpdateWithoutSchoolInput, ReportSheetSessionUncheckedUpdateWithoutSchoolInput>
+    create: XOR<ReportSheetSessionCreateWithoutSchoolInput, ReportSheetSessionUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type ReportSheetSessionUpdateWithWhereUniqueWithoutSchoolInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    data: XOR<ReportSheetSessionUpdateWithoutSchoolInput, ReportSheetSessionUncheckedUpdateWithoutSchoolInput>
+  }
+
+  export type ReportSheetSessionUpdateManyWithWhereWithoutSchoolInput = {
+    where: ReportSheetSessionScalarWhereInput
+    data: XOR<ReportSheetSessionUpdateManyMutationInput, ReportSheetSessionUncheckedUpdateManyWithoutSchoolInput>
+  }
+
+  export type ReportSheetSessionScalarWhereInput = {
+    AND?: ReportSheetSessionScalarWhereInput | ReportSheetSessionScalarWhereInput[]
+    OR?: ReportSheetSessionScalarWhereInput[]
+    NOT?: ReportSheetSessionScalarWhereInput | ReportSheetSessionScalarWhereInput[]
+    id?: StringFilter<"ReportSheetSession"> | string
+    classId?: StringFilter<"ReportSheetSession"> | string
+    classArmId?: StringNullableFilter<"ReportSheetSession"> | string | null
+    termId?: StringFilter<"ReportSheetSession"> | string
+    sessionId?: StringFilter<"ReportSheetSession"> | string
+    schoolId?: StringFilter<"ReportSheetSession"> | string
+    daysOpened?: IntFilter<"ReportSheetSession"> | number
+    createdAt?: DateTimeFilter<"ReportSheetSession"> | Date | string
+    updatedAt?: DateTimeFilter<"ReportSheetSession"> | Date | string
+  }
+
+  export type StudentReportDataUpsertWithWhereUniqueWithoutSchoolInput = {
+    where: StudentReportDataWhereUniqueInput
+    update: XOR<StudentReportDataUpdateWithoutSchoolInput, StudentReportDataUncheckedUpdateWithoutSchoolInput>
+    create: XOR<StudentReportDataCreateWithoutSchoolInput, StudentReportDataUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type StudentReportDataUpdateWithWhereUniqueWithoutSchoolInput = {
+    where: StudentReportDataWhereUniqueInput
+    data: XOR<StudentReportDataUpdateWithoutSchoolInput, StudentReportDataUncheckedUpdateWithoutSchoolInput>
+  }
+
+  export type StudentReportDataUpdateManyWithWhereWithoutSchoolInput = {
+    where: StudentReportDataScalarWhereInput
+    data: XOR<StudentReportDataUpdateManyMutationInput, StudentReportDataUncheckedUpdateManyWithoutSchoolInput>
+  }
+
+  export type StudentReportDataScalarWhereInput = {
+    AND?: StudentReportDataScalarWhereInput | StudentReportDataScalarWhereInput[]
+    OR?: StudentReportDataScalarWhereInput[]
+    NOT?: StudentReportDataScalarWhereInput | StudentReportDataScalarWhereInput[]
+    id?: StringFilter<"StudentReportData"> | string
+    studentId?: StringFilter<"StudentReportData"> | string
+    termId?: StringFilter<"StudentReportData"> | string
+    sessionId?: StringFilter<"StudentReportData"> | string
+    schoolId?: StringFilter<"StudentReportData"> | string
+    daysPresent?: IntNullableFilter<"StudentReportData"> | number | null
+    psyNeatness?: IntNullableFilter<"StudentReportData"> | number | null
+    psyPoliteness?: IntNullableFilter<"StudentReportData"> | number | null
+    psyPunctuality?: IntNullableFilter<"StudentReportData"> | number | null
+    psyCreativity?: IntNullableFilter<"StudentReportData"> | number | null
+    psySports?: IntNullableFilter<"StudentReportData"> | number | null
+    psyHandwriting?: IntNullableFilter<"StudentReportData"> | number | null
+    psyVerbalFluency?: IntNullableFilter<"StudentReportData"> | number | null
+    affAttentiveness?: IntNullableFilter<"StudentReportData"> | number | null
+    affHonesty?: IntNullableFilter<"StudentReportData"> | number | null
+    affCooperation?: IntNullableFilter<"StudentReportData"> | number | null
+    affPerseverance?: IntNullableFilter<"StudentReportData"> | number | null
+    clubs?: StringNullableListFilter<"StudentReportData">
+    prefectRoles?: StringNullableListFilter<"StudentReportData">
+    classPosition?: StringNullableFilter<"StudentReportData"> | string | null
+    teacherComment?: StringNullableFilter<"StudentReportData"> | string | null
+    createdAt?: DateTimeFilter<"StudentReportData"> | Date | string
+    updatedAt?: DateTimeFilter<"StudentReportData"> | Date | string
+  }
+
+  export type SchoolClubUpsertWithWhereUniqueWithoutSchoolInput = {
+    where: SchoolClubWhereUniqueInput
+    update: XOR<SchoolClubUpdateWithoutSchoolInput, SchoolClubUncheckedUpdateWithoutSchoolInput>
+    create: XOR<SchoolClubCreateWithoutSchoolInput, SchoolClubUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type SchoolClubUpdateWithWhereUniqueWithoutSchoolInput = {
+    where: SchoolClubWhereUniqueInput
+    data: XOR<SchoolClubUpdateWithoutSchoolInput, SchoolClubUncheckedUpdateWithoutSchoolInput>
+  }
+
+  export type SchoolClubUpdateManyWithWhereWithoutSchoolInput = {
+    where: SchoolClubScalarWhereInput
+    data: XOR<SchoolClubUpdateManyMutationInput, SchoolClubUncheckedUpdateManyWithoutSchoolInput>
+  }
+
+  export type SchoolClubScalarWhereInput = {
+    AND?: SchoolClubScalarWhereInput | SchoolClubScalarWhereInput[]
+    OR?: SchoolClubScalarWhereInput[]
+    NOT?: SchoolClubScalarWhereInput | SchoolClubScalarWhereInput[]
+    id?: StringFilter<"SchoolClub"> | string
+    name?: StringFilter<"SchoolClub"> | string
+    schoolId?: StringFilter<"SchoolClub"> | string
+    isDefault?: BoolFilter<"SchoolClub"> | boolean
+    createdAt?: DateTimeFilter<"SchoolClub"> | Date | string
+  }
+
+  export type PrefectPositionUpsertWithWhereUniqueWithoutSchoolInput = {
+    where: PrefectPositionWhereUniqueInput
+    update: XOR<PrefectPositionUpdateWithoutSchoolInput, PrefectPositionUncheckedUpdateWithoutSchoolInput>
+    create: XOR<PrefectPositionCreateWithoutSchoolInput, PrefectPositionUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type PrefectPositionUpdateWithWhereUniqueWithoutSchoolInput = {
+    where: PrefectPositionWhereUniqueInput
+    data: XOR<PrefectPositionUpdateWithoutSchoolInput, PrefectPositionUncheckedUpdateWithoutSchoolInput>
+  }
+
+  export type PrefectPositionUpdateManyWithWhereWithoutSchoolInput = {
+    where: PrefectPositionScalarWhereInput
+    data: XOR<PrefectPositionUpdateManyMutationInput, PrefectPositionUncheckedUpdateManyWithoutSchoolInput>
+  }
+
+  export type PrefectPositionScalarWhereInput = {
+    AND?: PrefectPositionScalarWhereInput | PrefectPositionScalarWhereInput[]
+    OR?: PrefectPositionScalarWhereInput[]
+    NOT?: PrefectPositionScalarWhereInput | PrefectPositionScalarWhereInput[]
+    id?: StringFilter<"PrefectPosition"> | string
+    name?: StringFilter<"PrefectPosition"> | string
+    schoolId?: StringFilter<"PrefectPosition"> | string
+    isDefault?: BoolFilter<"PrefectPosition"> | boolean
+    createdAt?: DateTimeFilter<"PrefectPosition"> | Date | string
+  }
+
+  export type ClassPositionTitleUpsertWithWhereUniqueWithoutSchoolInput = {
+    where: ClassPositionTitleWhereUniqueInput
+    update: XOR<ClassPositionTitleUpdateWithoutSchoolInput, ClassPositionTitleUncheckedUpdateWithoutSchoolInput>
+    create: XOR<ClassPositionTitleCreateWithoutSchoolInput, ClassPositionTitleUncheckedCreateWithoutSchoolInput>
+  }
+
+  export type ClassPositionTitleUpdateWithWhereUniqueWithoutSchoolInput = {
+    where: ClassPositionTitleWhereUniqueInput
+    data: XOR<ClassPositionTitleUpdateWithoutSchoolInput, ClassPositionTitleUncheckedUpdateWithoutSchoolInput>
+  }
+
+  export type ClassPositionTitleUpdateManyWithWhereWithoutSchoolInput = {
+    where: ClassPositionTitleScalarWhereInput
+    data: XOR<ClassPositionTitleUpdateManyMutationInput, ClassPositionTitleUncheckedUpdateManyWithoutSchoolInput>
+  }
+
+  export type ClassPositionTitleScalarWhereInput = {
+    AND?: ClassPositionTitleScalarWhereInput | ClassPositionTitleScalarWhereInput[]
+    OR?: ClassPositionTitleScalarWhereInput[]
+    NOT?: ClassPositionTitleScalarWhereInput | ClassPositionTitleScalarWhereInput[]
+    id?: StringFilter<"ClassPositionTitle"> | string
+    name?: StringFilter<"ClassPositionTitle"> | string
+    schoolId?: StringFilter<"ClassPositionTitle"> | string
+    isDefault?: BoolFilter<"ClassPositionTitle"> | boolean
+    createdAt?: DateTimeFilter<"ClassPositionTitle"> | Date | string
+  }
+
   export type StudentProfileCreateWithoutUserInput = {
     id?: string
     admissionNumber: string
@@ -43050,6 +52136,7 @@ export namespace Prisma {
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutUserInput = {
@@ -43077,6 +52164,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutUserInput = {
@@ -43135,6 +52223,11 @@ export namespace Prisma {
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutUsersInput = {
@@ -43157,6 +52250,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutUsersInput = {
@@ -43200,6 +52298,7 @@ export namespace Prisma {
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutUserInput = {
@@ -43227,6 +52326,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type TeacherProfileUpsertWithoutUserInput = {
@@ -43297,6 +52397,11 @@ export namespace Prisma {
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutUsersInput = {
@@ -43319,6 +52424,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type UserCreateWithoutTeacherProfileInput = {
@@ -43674,6 +52784,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutSubjectAssignmentsInput = {
@@ -43688,6 +52799,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutSubjectAssignmentsInput = {
@@ -43705,6 +52817,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutSubjectAssignmentsInput = {
@@ -43717,6 +52830,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutSubjectAssignmentsInput = {
@@ -43821,6 +52935,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutSubjectAssignmentsInput = {
@@ -43835,6 +52950,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassArmUpsertWithoutSubjectAssignmentsInput = {
@@ -43858,6 +52974,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutSubjectAssignmentsInput = {
@@ -43870,6 +52987,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type TeacherProfileCreateWithoutClassTeacherRolesInput = {
@@ -43915,6 +53033,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutClassTeachersInput = {
@@ -43929,6 +53048,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutClassTeachersInput = {
@@ -43946,6 +53066,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutClassTeachersInput = {
@@ -43958,6 +53079,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutClassTeachersInput = {
@@ -44025,6 +53147,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutClassTeachersInput = {
@@ -44039,6 +53162,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassArmUpsertWithoutClassTeachersInput = {
@@ -44062,6 +53186,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutClassTeachersInput = {
@@ -44074,6 +53199,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type ScoreCreateWithoutStudentInput = {
@@ -44152,6 +53278,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutStudentsInput = {
@@ -44166,6 +53293,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutStudentsInput = {
@@ -44183,6 +53311,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutStudentsInput = {
@@ -44195,6 +53324,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutStudentsInput = {
@@ -44253,6 +53383,11 @@ export namespace Prisma {
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutStudentsInput = {
@@ -44275,6 +53410,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutStudentsInput = {
@@ -44329,6 +53469,66 @@ export namespace Prisma {
 
   export type StudentSubjectExclusionCreateManyStudentInputEnvelope = {
     data: StudentSubjectExclusionCreateManyStudentInput | StudentSubjectExclusionCreateManyStudentInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type StudentReportDataCreateWithoutStudentInput = {
+    id?: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    term: AcademicTermCreateNestedOneWithoutStudentReportDataInput
+    session: AcademicSessionCreateNestedOneWithoutStudentReportDataInput
+    school: SchoolCreateNestedOneWithoutStudentReportDataInput
+  }
+
+  export type StudentReportDataUncheckedCreateWithoutStudentInput = {
+    id?: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StudentReportDataCreateOrConnectWithoutStudentInput = {
+    where: StudentReportDataWhereUniqueInput
+    create: XOR<StudentReportDataCreateWithoutStudentInput, StudentReportDataUncheckedCreateWithoutStudentInput>
+  }
+
+  export type StudentReportDataCreateManyStudentInputEnvelope = {
+    data: StudentReportDataCreateManyStudentInput | StudentReportDataCreateManyStudentInput[]
     skipDuplicates?: boolean
   }
 
@@ -44417,6 +53617,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutStudentsInput = {
@@ -44431,6 +53632,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassArmUpsertWithoutStudentsInput = {
@@ -44454,6 +53656,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutStudentsInput = {
@@ -44466,6 +53669,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type UserUpsertWithoutStudentProfileInput = {
@@ -44536,6 +53740,11 @@ export namespace Prisma {
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutStudentsInput = {
@@ -44558,6 +53767,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type StudentReportStatusUpsertWithWhereUniqueWithoutStudentInput = {
@@ -44615,6 +53829,22 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"StudentSubjectExclusion"> | Date | string
   }
 
+  export type StudentReportDataUpsertWithWhereUniqueWithoutStudentInput = {
+    where: StudentReportDataWhereUniqueInput
+    update: XOR<StudentReportDataUpdateWithoutStudentInput, StudentReportDataUncheckedUpdateWithoutStudentInput>
+    create: XOR<StudentReportDataCreateWithoutStudentInput, StudentReportDataUncheckedCreateWithoutStudentInput>
+  }
+
+  export type StudentReportDataUpdateWithWhereUniqueWithoutStudentInput = {
+    where: StudentReportDataWhereUniqueInput
+    data: XOR<StudentReportDataUpdateWithoutStudentInput, StudentReportDataUncheckedUpdateWithoutStudentInput>
+  }
+
+  export type StudentReportDataUpdateManyWithWhereWithoutStudentInput = {
+    where: StudentReportDataScalarWhereInput
+    data: XOR<StudentReportDataUpdateManyMutationInput, StudentReportDataUncheckedUpdateManyWithoutStudentInput>
+  }
+
   export type SchoolCreateWithoutSessionsInput = {
     id?: string
     name: string
@@ -44635,6 +53865,11 @@ export namespace Prisma {
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutSessionsInput = {
@@ -44657,6 +53892,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutSessionsInput = {
@@ -44679,6 +53919,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
     mockExams?: MockExamCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutSessionInput = {
@@ -44696,6 +53938,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutSessionInput = {
@@ -44912,6 +54156,98 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type ReportSheetSessionCreateWithoutSessionInput = {
+    id?: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    class: ClassCreateNestedOneWithoutReportSheetSessionsInput
+    classArm?: ClassArmCreateNestedOneWithoutReportSheetSessionsInput
+    term: AcademicTermCreateNestedOneWithoutReportSheetSessionsInput
+    school: SchoolCreateNestedOneWithoutReportSheetSessionsInput
+  }
+
+  export type ReportSheetSessionUncheckedCreateWithoutSessionInput = {
+    id?: string
+    classId: string
+    classArmId?: string | null
+    termId: string
+    schoolId: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportSheetSessionCreateOrConnectWithoutSessionInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    create: XOR<ReportSheetSessionCreateWithoutSessionInput, ReportSheetSessionUncheckedCreateWithoutSessionInput>
+  }
+
+  export type ReportSheetSessionCreateManySessionInputEnvelope = {
+    data: ReportSheetSessionCreateManySessionInput | ReportSheetSessionCreateManySessionInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type StudentReportDataCreateWithoutSessionInput = {
+    id?: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    student: StudentProfileCreateNestedOneWithoutStudentReportDataInput
+    term: AcademicTermCreateNestedOneWithoutStudentReportDataInput
+    school: SchoolCreateNestedOneWithoutStudentReportDataInput
+  }
+
+  export type StudentReportDataUncheckedCreateWithoutSessionInput = {
+    id?: string
+    studentId: string
+    termId: string
+    schoolId: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StudentReportDataCreateOrConnectWithoutSessionInput = {
+    where: StudentReportDataWhereUniqueInput
+    create: XOR<StudentReportDataCreateWithoutSessionInput, StudentReportDataUncheckedCreateWithoutSessionInput>
+  }
+
+  export type StudentReportDataCreateManySessionInputEnvelope = {
+    data: StudentReportDataCreateManySessionInput | StudentReportDataCreateManySessionInput[]
+    skipDuplicates?: boolean
+  }
+
   export type SchoolUpsertWithoutSessionsInput = {
     update: XOR<SchoolUpdateWithoutSessionsInput, SchoolUncheckedUpdateWithoutSessionsInput>
     create: XOR<SchoolCreateWithoutSessionsInput, SchoolUncheckedCreateWithoutSessionsInput>
@@ -44943,6 +54279,11 @@ export namespace Prisma {
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutSessionsInput = {
@@ -44965,6 +54306,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type AcademicTermUpsertWithWhereUniqueWithoutSessionInput = {
@@ -45079,6 +54425,38 @@ export namespace Prisma {
     data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyWithoutSessionInput>
   }
 
+  export type ReportSheetSessionUpsertWithWhereUniqueWithoutSessionInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    update: XOR<ReportSheetSessionUpdateWithoutSessionInput, ReportSheetSessionUncheckedUpdateWithoutSessionInput>
+    create: XOR<ReportSheetSessionCreateWithoutSessionInput, ReportSheetSessionUncheckedCreateWithoutSessionInput>
+  }
+
+  export type ReportSheetSessionUpdateWithWhereUniqueWithoutSessionInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    data: XOR<ReportSheetSessionUpdateWithoutSessionInput, ReportSheetSessionUncheckedUpdateWithoutSessionInput>
+  }
+
+  export type ReportSheetSessionUpdateManyWithWhereWithoutSessionInput = {
+    where: ReportSheetSessionScalarWhereInput
+    data: XOR<ReportSheetSessionUpdateManyMutationInput, ReportSheetSessionUncheckedUpdateManyWithoutSessionInput>
+  }
+
+  export type StudentReportDataUpsertWithWhereUniqueWithoutSessionInput = {
+    where: StudentReportDataWhereUniqueInput
+    update: XOR<StudentReportDataUpdateWithoutSessionInput, StudentReportDataUncheckedUpdateWithoutSessionInput>
+    create: XOR<StudentReportDataCreateWithoutSessionInput, StudentReportDataUncheckedCreateWithoutSessionInput>
+  }
+
+  export type StudentReportDataUpdateWithWhereUniqueWithoutSessionInput = {
+    where: StudentReportDataWhereUniqueInput
+    data: XOR<StudentReportDataUpdateWithoutSessionInput, StudentReportDataUncheckedUpdateWithoutSessionInput>
+  }
+
+  export type StudentReportDataUpdateManyWithWhereWithoutSessionInput = {
+    where: StudentReportDataScalarWhereInput
+    data: XOR<StudentReportDataUpdateManyMutationInput, StudentReportDataUncheckedUpdateManyWithoutSessionInput>
+  }
+
   export type SchoolCreateWithoutTermsInput = {
     id?: string
     name: string
@@ -45099,6 +54477,11 @@ export namespace Prisma {
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutTermsInput = {
@@ -45121,6 +54504,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutTermsInput = {
@@ -45143,6 +54531,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
     mockExams?: MockExamCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutTermsInput = {
@@ -45160,6 +54550,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutTermsInput = {
@@ -45371,6 +54763,98 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type ReportSheetSessionCreateWithoutTermInput = {
+    id?: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    class: ClassCreateNestedOneWithoutReportSheetSessionsInput
+    classArm?: ClassArmCreateNestedOneWithoutReportSheetSessionsInput
+    session: AcademicSessionCreateNestedOneWithoutReportSheetSessionsInput
+    school: SchoolCreateNestedOneWithoutReportSheetSessionsInput
+  }
+
+  export type ReportSheetSessionUncheckedCreateWithoutTermInput = {
+    id?: string
+    classId: string
+    classArmId?: string | null
+    sessionId: string
+    schoolId: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportSheetSessionCreateOrConnectWithoutTermInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    create: XOR<ReportSheetSessionCreateWithoutTermInput, ReportSheetSessionUncheckedCreateWithoutTermInput>
+  }
+
+  export type ReportSheetSessionCreateManyTermInputEnvelope = {
+    data: ReportSheetSessionCreateManyTermInput | ReportSheetSessionCreateManyTermInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type StudentReportDataCreateWithoutTermInput = {
+    id?: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    student: StudentProfileCreateNestedOneWithoutStudentReportDataInput
+    session: AcademicSessionCreateNestedOneWithoutStudentReportDataInput
+    school: SchoolCreateNestedOneWithoutStudentReportDataInput
+  }
+
+  export type StudentReportDataUncheckedCreateWithoutTermInput = {
+    id?: string
+    studentId: string
+    sessionId: string
+    schoolId: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StudentReportDataCreateOrConnectWithoutTermInput = {
+    where: StudentReportDataWhereUniqueInput
+    create: XOR<StudentReportDataCreateWithoutTermInput, StudentReportDataUncheckedCreateWithoutTermInput>
+  }
+
+  export type StudentReportDataCreateManyTermInputEnvelope = {
+    data: StudentReportDataCreateManyTermInput | StudentReportDataCreateManyTermInput[]
+    skipDuplicates?: boolean
+  }
+
   export type SchoolUpsertWithoutTermsInput = {
     update: XOR<SchoolUpdateWithoutTermsInput, SchoolUncheckedUpdateWithoutTermsInput>
     create: XOR<SchoolCreateWithoutTermsInput, SchoolUncheckedCreateWithoutTermsInput>
@@ -45402,6 +54886,11 @@ export namespace Prisma {
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutTermsInput = {
@@ -45424,6 +54913,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type AcademicSessionUpsertWithoutTermsInput = {
@@ -45452,6 +54946,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutTermsInput = {
@@ -45469,6 +54965,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type ScoreUpsertWithWhereUniqueWithoutTermInput = {
@@ -45567,6 +55065,38 @@ export namespace Prisma {
     data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyWithoutTermInput>
   }
 
+  export type ReportSheetSessionUpsertWithWhereUniqueWithoutTermInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    update: XOR<ReportSheetSessionUpdateWithoutTermInput, ReportSheetSessionUncheckedUpdateWithoutTermInput>
+    create: XOR<ReportSheetSessionCreateWithoutTermInput, ReportSheetSessionUncheckedCreateWithoutTermInput>
+  }
+
+  export type ReportSheetSessionUpdateWithWhereUniqueWithoutTermInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    data: XOR<ReportSheetSessionUpdateWithoutTermInput, ReportSheetSessionUncheckedUpdateWithoutTermInput>
+  }
+
+  export type ReportSheetSessionUpdateManyWithWhereWithoutTermInput = {
+    where: ReportSheetSessionScalarWhereInput
+    data: XOR<ReportSheetSessionUpdateManyMutationInput, ReportSheetSessionUncheckedUpdateManyWithoutTermInput>
+  }
+
+  export type StudentReportDataUpsertWithWhereUniqueWithoutTermInput = {
+    where: StudentReportDataWhereUniqueInput
+    update: XOR<StudentReportDataUpdateWithoutTermInput, StudentReportDataUncheckedUpdateWithoutTermInput>
+    create: XOR<StudentReportDataCreateWithoutTermInput, StudentReportDataUncheckedCreateWithoutTermInput>
+  }
+
+  export type StudentReportDataUpdateWithWhereUniqueWithoutTermInput = {
+    where: StudentReportDataWhereUniqueInput
+    data: XOR<StudentReportDataUpdateWithoutTermInput, StudentReportDataUncheckedUpdateWithoutTermInput>
+  }
+
+  export type StudentReportDataUpdateManyWithWhereWithoutTermInput = {
+    where: StudentReportDataScalarWhereInput
+    data: XOR<StudentReportDataUpdateManyMutationInput, StudentReportDataUncheckedUpdateManyWithoutTermInput>
+  }
+
   export type SchoolCreateWithoutClassesInput = {
     id?: string
     name: string
@@ -45587,6 +55117,11 @@ export namespace Prisma {
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutClassesInput = {
@@ -45609,6 +55144,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutClassesInput = {
@@ -45641,6 +55181,7 @@ export namespace Prisma {
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutClassInput = {
@@ -45668,6 +55209,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutClassInput = {
@@ -45690,6 +55232,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutClassInput = {
@@ -45702,6 +55245,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutClassInput = {
@@ -45906,6 +55450,38 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type ReportSheetSessionCreateWithoutClassInput = {
+    id?: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    classArm?: ClassArmCreateNestedOneWithoutReportSheetSessionsInput
+    term: AcademicTermCreateNestedOneWithoutReportSheetSessionsInput
+    session: AcademicSessionCreateNestedOneWithoutReportSheetSessionsInput
+    school: SchoolCreateNestedOneWithoutReportSheetSessionsInput
+  }
+
+  export type ReportSheetSessionUncheckedCreateWithoutClassInput = {
+    id?: string
+    classArmId?: string | null
+    termId: string
+    sessionId: string
+    schoolId: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportSheetSessionCreateOrConnectWithoutClassInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    create: XOR<ReportSheetSessionCreateWithoutClassInput, ReportSheetSessionUncheckedCreateWithoutClassInput>
+  }
+
+  export type ReportSheetSessionCreateManyClassInputEnvelope = {
+    data: ReportSheetSessionCreateManyClassInput | ReportSheetSessionCreateManyClassInput[]
+    skipDuplicates?: boolean
+  }
+
   export type SchoolUpsertWithoutClassesInput = {
     update: XOR<SchoolUpdateWithoutClassesInput, SchoolUncheckedUpdateWithoutClassesInput>
     create: XOR<SchoolCreateWithoutClassesInput, SchoolUncheckedCreateWithoutClassesInput>
@@ -45937,6 +55513,11 @@ export namespace Prisma {
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutClassesInput = {
@@ -45959,6 +55540,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type StudentProfileUpsertWithWhereUniqueWithoutClassInput = {
@@ -46109,6 +55695,22 @@ export namespace Prisma {
     data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyWithoutClassInput>
   }
 
+  export type ReportSheetSessionUpsertWithWhereUniqueWithoutClassInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    update: XOR<ReportSheetSessionUpdateWithoutClassInput, ReportSheetSessionUncheckedUpdateWithoutClassInput>
+    create: XOR<ReportSheetSessionCreateWithoutClassInput, ReportSheetSessionUncheckedCreateWithoutClassInput>
+  }
+
+  export type ReportSheetSessionUpdateWithWhereUniqueWithoutClassInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    data: XOR<ReportSheetSessionUpdateWithoutClassInput, ReportSheetSessionUncheckedUpdateWithoutClassInput>
+  }
+
+  export type ReportSheetSessionUpdateManyWithWhereWithoutClassInput = {
+    where: ReportSheetSessionScalarWhereInput
+    data: XOR<ReportSheetSessionUpdateManyMutationInput, ReportSheetSessionUncheckedUpdateManyWithoutClassInput>
+  }
+
   export type ClassCreateWithoutArmsInput = {
     id?: string
     name: string
@@ -46121,6 +55723,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutArmsInput = {
@@ -46135,6 +55738,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutArmsInput = {
@@ -46167,6 +55771,7 @@ export namespace Prisma {
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutClassArmInput = {
@@ -46194,6 +55799,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutClassArmInput = {
@@ -46398,6 +56004,38 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type ReportSheetSessionCreateWithoutClassArmInput = {
+    id?: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    class: ClassCreateNestedOneWithoutReportSheetSessionsInput
+    term: AcademicTermCreateNestedOneWithoutReportSheetSessionsInput
+    session: AcademicSessionCreateNestedOneWithoutReportSheetSessionsInput
+    school: SchoolCreateNestedOneWithoutReportSheetSessionsInput
+  }
+
+  export type ReportSheetSessionUncheckedCreateWithoutClassArmInput = {
+    id?: string
+    classId: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportSheetSessionCreateOrConnectWithoutClassArmInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    create: XOR<ReportSheetSessionCreateWithoutClassArmInput, ReportSheetSessionUncheckedCreateWithoutClassArmInput>
+  }
+
+  export type ReportSheetSessionCreateManyClassArmInputEnvelope = {
+    data: ReportSheetSessionCreateManyClassArmInput | ReportSheetSessionCreateManyClassArmInput[]
+    skipDuplicates?: boolean
+  }
+
   export type ClassUpsertWithoutArmsInput = {
     update: XOR<ClassUpdateWithoutArmsInput, ClassUncheckedUpdateWithoutArmsInput>
     create: XOR<ClassCreateWithoutArmsInput, ClassUncheckedCreateWithoutArmsInput>
@@ -46421,6 +56059,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutArmsInput = {
@@ -46435,6 +56074,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type StudentProfileUpsertWithWhereUniqueWithoutClassArmInput = {
@@ -46547,6 +56187,22 @@ export namespace Prisma {
   export type MockSubmissionUpdateManyWithWhereWithoutClassArmInput = {
     where: MockSubmissionScalarWhereInput
     data: XOR<MockSubmissionUpdateManyMutationInput, MockSubmissionUncheckedUpdateManyWithoutClassArmInput>
+  }
+
+  export type ReportSheetSessionUpsertWithWhereUniqueWithoutClassArmInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    update: XOR<ReportSheetSessionUpdateWithoutClassArmInput, ReportSheetSessionUncheckedUpdateWithoutClassArmInput>
+    create: XOR<ReportSheetSessionCreateWithoutClassArmInput, ReportSheetSessionUncheckedCreateWithoutClassArmInput>
+  }
+
+  export type ReportSheetSessionUpdateWithWhereUniqueWithoutClassArmInput = {
+    where: ReportSheetSessionWhereUniqueInput
+    data: XOR<ReportSheetSessionUpdateWithoutClassArmInput, ReportSheetSessionUncheckedUpdateWithoutClassArmInput>
+  }
+
+  export type ReportSheetSessionUpdateManyWithWhereWithoutClassArmInput = {
+    where: ReportSheetSessionScalarWhereInput
+    data: XOR<ReportSheetSessionUpdateManyMutationInput, ReportSheetSessionUncheckedUpdateManyWithoutClassArmInput>
   }
 
   export type ScoreCreateWithoutSubjectInput = {
@@ -46725,6 +56381,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutSubjectsInput = {
@@ -46739,6 +56396,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutSubjectsInput = {
@@ -46756,6 +56414,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutSubjectsInput = {
@@ -46768,6 +56427,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutSubjectsInput = {
@@ -46900,6 +56560,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutSubjectsInput = {
@@ -46914,6 +56575,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassArmUpsertWithoutSubjectsInput = {
@@ -46937,6 +56599,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutSubjectsInput = {
@@ -46949,6 +56612,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type StudentSubjectExclusionUpsertWithWhereUniqueWithoutSubjectInput = {
@@ -46982,6 +56646,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
     mockExams?: MockExamCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutScoresInput = {
@@ -46999,6 +56665,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutScoresInput = {
@@ -47031,6 +56699,7 @@ export namespace Prisma {
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutScoresInput = {
@@ -47058,6 +56727,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutScoresInput = {
@@ -47111,6 +56781,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
     mockExams?: MockExamCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutScoresInput = {
@@ -47128,6 +56800,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutScoresInput = {
@@ -47161,6 +56835,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutScoresInput = {
@@ -47178,6 +56854,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type StudentProfileUpsertWithoutScoresInput = {
@@ -47216,6 +56894,7 @@ export namespace Prisma {
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutScoresInput = {
@@ -47243,6 +56922,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type SubjectUpsertWithoutScoresInput = {
@@ -47308,6 +56988,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutScoresInput = {
@@ -47325,6 +57007,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type StudentProfileCreateWithoutSubjectExclusionsInput = {
@@ -47352,6 +57036,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutStudentProfileInput
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutSubjectExclusionsInput = {
@@ -47379,6 +57064,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutSubjectExclusionsInput = {
@@ -47453,6 +57139,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutSubjectExclusionsInput = {
@@ -47480,6 +57167,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type SubjectUpsertWithoutStudentExclusionsInput = {
@@ -47562,6 +57250,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -47576,6 +57265,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -47598,6 +57288,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
     mockExams?: MockExamCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -47615,6 +57307,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -47637,6 +57331,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
     mockExams?: MockExamCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -47654,6 +57350,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -47712,6 +57410,11 @@ export namespace Prisma {
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -47734,6 +57437,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -47751,6 +57459,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutScoreSubmissionsInput = {
@@ -47763,6 +57472,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutScoreSubmissionsInput = {
@@ -47830,6 +57540,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -47844,6 +57555,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type AcademicTermUpsertWithoutScoreSubmissionsInput = {
@@ -47872,6 +57584,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -47889,6 +57603,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicSessionUpsertWithoutScoreSubmissionsInput = {
@@ -47917,6 +57633,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -47934,6 +57652,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type TeacherProfileUpsertWithoutScoreSubmissionsInput = {
@@ -48004,6 +57724,11 @@ export namespace Prisma {
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -48026,6 +57751,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type ClassArmUpsertWithoutScoreSubmissionsInput = {
@@ -48049,6 +57779,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutScoreSubmissionsInput = {
@@ -48061,6 +57792,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type GradeRuleCreateWithoutGradingSystemInput = {
@@ -48109,6 +57841,11 @@ export namespace Prisma {
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutGradingSystemsInput = {
@@ -48131,6 +57868,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutGradingSystemsInput = {
@@ -48271,6 +58013,11 @@ export namespace Prisma {
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutGradingSystemsInput = {
@@ -48293,6 +58040,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type ReportSettingsUpsertWithWhereUniqueWithoutGradingSystemInput = {
@@ -48452,6 +58204,11 @@ export namespace Prisma {
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutReportSettingsInput = {
@@ -48474,6 +58231,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutReportSettingsInput = {
@@ -48545,6 +58307,11 @@ export namespace Prisma {
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutReportSettingsInput = {
@@ -48567,6 +58334,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type ClassCreateWithoutTermlyReportSubmissionsInput = {
@@ -48581,6 +58353,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutTermlyReportSubmissionsInput = {
@@ -48595,6 +58368,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutTermlyReportSubmissionsInput = {
@@ -48612,6 +58386,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutTermlyReportSubmissionsInput = {
@@ -48624,6 +58399,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutTermlyReportSubmissionsInput = {
@@ -48646,6 +58422,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
     mockExams?: MockExamCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutTermlyReportSubmissionsInput = {
@@ -48663,6 +58441,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutTermlyReportSubmissionsInput = {
@@ -48685,6 +58465,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
     mockExams?: MockExamCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutTermlyReportSubmissionsInput = {
@@ -48702,6 +58484,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutTermlyReportSubmissionsInput = {
@@ -48729,6 +58513,11 @@ export namespace Prisma {
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutTermlyReportSubmissionsInput = {
@@ -48751,6 +58540,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutTermlyReportSubmissionsInput = {
@@ -48781,6 +58575,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutTermlyReportSubmissionsInput = {
@@ -48795,6 +58590,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassArmUpsertWithoutTermlyReportSubmissionsInput = {
@@ -48818,6 +58614,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutTermlyReportSubmissionsInput = {
@@ -48830,6 +58627,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type AcademicTermUpsertWithoutTermlyReportSubmissionsInput = {
@@ -48858,6 +58656,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutTermlyReportSubmissionsInput = {
@@ -48875,6 +58675,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicSessionUpsertWithoutTermlyReportSubmissionsInput = {
@@ -48903,6 +58705,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutTermlyReportSubmissionsInput = {
@@ -48920,6 +58724,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type SchoolUpsertWithoutTermlyReportSubmissionsInput = {
@@ -48953,6 +58759,11 @@ export namespace Prisma {
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutTermlyReportSubmissionsInput = {
@@ -48975,6 +58786,11 @@ export namespace Prisma {
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type StudentProfileCreateWithoutReportStatusesInput = {
@@ -49002,6 +58818,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutStudentProfileInput
     school: SchoolCreateNestedOneWithoutStudentsInput
     subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutReportStatusesInput = {
@@ -49029,6 +58846,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
     mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutReportStatusesInput = {
@@ -49051,6 +58869,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
     mockExams?: MockExamCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutStudentReportStatusesInput = {
@@ -49068,6 +58888,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutStudentReportStatusesInput = {
@@ -49090,6 +58912,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
     mockExams?: MockExamCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutStudentReportStatusesInput = {
@@ -49107,6 +58931,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutStudentReportStatusesInput = {
@@ -49150,6 +58976,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutReportStatusesInput = {
@@ -49177,6 +59004,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type AcademicTermUpsertWithoutStudentReportStatusesInput = {
@@ -49205,6 +59033,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutStudentReportStatusesInput = {
@@ -49222,6 +59052,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicSessionUpsertWithoutStudentReportStatusesInput = {
@@ -49250,6 +59082,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutStudentReportStatusesInput = {
@@ -49267,6 +59101,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicTermCreateWithoutMockExamsInput = {
@@ -49284,6 +59120,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutMockExamsInput = {
@@ -49301,6 +59139,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutMockExamsInput = {
@@ -49323,6 +59163,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutMockExamsInput = {
@@ -49340,6 +59182,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutMockExamsInput = {
@@ -49367,6 +59211,11 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutMockExamsInput = {
@@ -49389,6 +59238,11 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutMockExamsInput = {
@@ -49517,6 +59371,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutMockExamsInput = {
@@ -49534,6 +59390,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicSessionUpsertWithoutMockExamsInput = {
@@ -49562,6 +59420,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutMockExamsInput = {
@@ -49579,6 +59439,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type SchoolUpsertWithoutMockExamsInput = {
@@ -49612,6 +59474,11 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutMockExamsInput = {
@@ -49634,6 +59501,11 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type GradingSystemUpsertWithoutMockExamsInput = {
@@ -49726,6 +59598,7 @@ export namespace Prisma {
     school: SchoolCreateNestedOneWithoutStudentsInput
     reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileUncheckedCreateWithoutMockScoresInput = {
@@ -49753,6 +59626,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
     reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
     subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutStudentInput
   }
 
   export type StudentProfileCreateOrConnectWithoutMockScoresInput = {
@@ -49858,6 +59732,7 @@ export namespace Prisma {
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutMockScoresInput = {
@@ -49885,6 +59760,7 @@ export namespace Prisma {
     scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type SubjectUpsertWithoutMockScoresInput = {
@@ -50035,6 +59911,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassInput
   }
 
   export type ClassUncheckedCreateWithoutMockSubmissionsInput = {
@@ -50049,6 +59926,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassInput
   }
 
   export type ClassCreateOrConnectWithoutMockSubmissionsInput = {
@@ -50066,6 +59944,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmUncheckedCreateWithoutMockSubmissionsInput = {
@@ -50078,6 +59957,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassArmInput
     scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutClassArmInput
   }
 
   export type ClassArmCreateOrConnectWithoutMockSubmissionsInput = {
@@ -50131,6 +60011,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
     mockExams?: MockExamCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionUncheckedCreateWithoutMockSubmissionsInput = {
@@ -50148,6 +60030,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSessionInput
   }
 
   export type AcademicSessionCreateOrConnectWithoutMockSubmissionsInput = {
@@ -50170,6 +60054,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
     mockExams?: MockExamCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermUncheckedCreateWithoutMockSubmissionsInput = {
@@ -50187,6 +60073,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
     studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutTermInput
   }
 
   export type AcademicTermCreateOrConnectWithoutMockSubmissionsInput = {
@@ -50214,6 +60102,11 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutMockSubmissionsInput = {
@@ -50236,6 +60129,11 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutMockSubmissionsInput = {
@@ -50340,6 +60238,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutMockSubmissionsInput = {
@@ -50354,6 +60253,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassArmUpsertWithoutMockSubmissionsInput = {
@@ -50377,6 +60277,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutMockSubmissionsInput = {
@@ -50389,6 +60290,7 @@ export namespace Prisma {
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassArmNestedInput
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type TeacherProfileUpsertWithoutMockSubmissionsInput = {
@@ -50454,6 +60356,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutMockSubmissionsInput = {
@@ -50471,6 +60375,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicTermUpsertWithoutMockSubmissionsInput = {
@@ -50499,6 +60405,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutMockSubmissionsInput = {
@@ -50516,6 +60424,8 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type SchoolUpsertWithoutMockSubmissionsInput = {
@@ -50549,6 +60459,11 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutMockSubmissionsInput = {
@@ -50571,6 +60486,11 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolCreateWithoutCommentCategoriesInput = {
@@ -50593,6 +60513,11 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolUncheckedCreateWithoutCommentCategoriesInput = {
@@ -50615,6 +60540,11 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
     mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
     mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
   }
 
   export type SchoolCreateOrConnectWithoutCommentCategoriesInput = {
@@ -50679,6 +60609,11 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
   }
 
   export type SchoolUncheckedUpdateWithoutCommentCategoriesInput = {
@@ -50701,6 +60636,11 @@ export namespace Prisma {
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type CommentTemplateUpsertWithWhereUniqueWithoutCategoryInput = {
@@ -50789,6 +60729,1266 @@ export namespace Prisma {
     signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ClassCreateWithoutReportSheetSessionsInput = {
+    id?: string
+    name: string
+    status?: string
+    school: SchoolCreateNestedOneWithoutClassesInput
+    students?: StudentProfileCreateNestedManyWithoutClassInput
+    arms?: ClassArmCreateNestedManyWithoutClassInput
+    subjects?: SubjectCreateNestedManyWithoutClassInput
+    subjectAssignments?: TeacherSubjectCreateNestedManyWithoutClassInput
+    classTeachers?: ClassTeacherCreateNestedManyWithoutClassInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassInput
+  }
+
+  export type ClassUncheckedCreateWithoutReportSheetSessionsInput = {
+    id?: string
+    name: string
+    schoolId: string
+    status?: string
+    students?: StudentProfileUncheckedCreateNestedManyWithoutClassInput
+    arms?: ClassArmUncheckedCreateNestedManyWithoutClassInput
+    subjects?: SubjectUncheckedCreateNestedManyWithoutClassInput
+    subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutClassInput
+    classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassInput
+  }
+
+  export type ClassCreateOrConnectWithoutReportSheetSessionsInput = {
+    where: ClassWhereUniqueInput
+    create: XOR<ClassCreateWithoutReportSheetSessionsInput, ClassUncheckedCreateWithoutReportSheetSessionsInput>
+  }
+
+  export type ClassArmCreateWithoutReportSheetSessionsInput = {
+    id?: string
+    name: string
+    class: ClassCreateNestedOneWithoutArmsInput
+    students?: StudentProfileCreateNestedManyWithoutClassArmInput
+    subjects?: SubjectCreateNestedManyWithoutClassArmInput
+    subjectAssignments?: TeacherSubjectCreateNestedManyWithoutClassArmInput
+    classTeachers?: ClassTeacherCreateNestedManyWithoutClassArmInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutClassArmInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutClassArmInput
+  }
+
+  export type ClassArmUncheckedCreateWithoutReportSheetSessionsInput = {
+    id?: string
+    name: string
+    classId: string
+    students?: StudentProfileUncheckedCreateNestedManyWithoutClassArmInput
+    subjects?: SubjectUncheckedCreateNestedManyWithoutClassArmInput
+    subjectAssignments?: TeacherSubjectUncheckedCreateNestedManyWithoutClassArmInput
+    classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutClassArmInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutClassArmInput
+  }
+
+  export type ClassArmCreateOrConnectWithoutReportSheetSessionsInput = {
+    where: ClassArmWhereUniqueInput
+    create: XOR<ClassArmCreateWithoutReportSheetSessionsInput, ClassArmUncheckedCreateWithoutReportSheetSessionsInput>
+  }
+
+  export type AcademicTermCreateWithoutReportSheetSessionsInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    school: SchoolCreateNestedOneWithoutTermsInput
+    session: AcademicSessionCreateNestedOneWithoutTermsInput
+    scores?: ScoreCreateNestedManyWithoutTermInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTermInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
+    studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
+    mockExams?: MockExamCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutTermInput
+  }
+
+  export type AcademicTermUncheckedCreateWithoutReportSheetSessionsInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    schoolId: string
+    sessionId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: ScoreUncheckedCreateNestedManyWithoutTermInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTermInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
+    studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutTermInput
+  }
+
+  export type AcademicTermCreateOrConnectWithoutReportSheetSessionsInput = {
+    where: AcademicTermWhereUniqueInput
+    create: XOR<AcademicTermCreateWithoutReportSheetSessionsInput, AcademicTermUncheckedCreateWithoutReportSheetSessionsInput>
+  }
+
+  export type AcademicSessionCreateWithoutReportSheetSessionsInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    school: SchoolCreateNestedOneWithoutSessionsInput
+    terms?: AcademicTermCreateNestedManyWithoutSessionInput
+    scores?: ScoreCreateNestedManyWithoutSessionInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSessionInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
+    studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSessionInput
+  }
+
+  export type AcademicSessionUncheckedCreateWithoutReportSheetSessionsInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    schoolId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    terms?: AcademicTermUncheckedCreateNestedManyWithoutSessionInput
+    scores?: ScoreUncheckedCreateNestedManyWithoutSessionInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSessionInput
+  }
+
+  export type AcademicSessionCreateOrConnectWithoutReportSheetSessionsInput = {
+    where: AcademicSessionWhereUniqueInput
+    create: XOR<AcademicSessionCreateWithoutReportSheetSessionsInput, AcademicSessionUncheckedCreateWithoutReportSheetSessionsInput>
+  }
+
+  export type SchoolCreateWithoutReportSheetSessionsInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermCreateNestedManyWithoutSchoolInput
+    classes?: ClassCreateNestedManyWithoutSchoolInput
+    users?: UserCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolUncheckedCreateWithoutReportSheetSessionsInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermUncheckedCreateNestedManyWithoutSchoolInput
+    classes?: ClassUncheckedCreateNestedManyWithoutSchoolInput
+    users?: UserUncheckedCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileUncheckedCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolCreateOrConnectWithoutReportSheetSessionsInput = {
+    where: SchoolWhereUniqueInput
+    create: XOR<SchoolCreateWithoutReportSheetSessionsInput, SchoolUncheckedCreateWithoutReportSheetSessionsInput>
+  }
+
+  export type ClassUpsertWithoutReportSheetSessionsInput = {
+    update: XOR<ClassUpdateWithoutReportSheetSessionsInput, ClassUncheckedUpdateWithoutReportSheetSessionsInput>
+    create: XOR<ClassCreateWithoutReportSheetSessionsInput, ClassUncheckedCreateWithoutReportSheetSessionsInput>
+    where?: ClassWhereInput
+  }
+
+  export type ClassUpdateToOneWithWhereWithoutReportSheetSessionsInput = {
+    where?: ClassWhereInput
+    data: XOR<ClassUpdateWithoutReportSheetSessionsInput, ClassUncheckedUpdateWithoutReportSheetSessionsInput>
+  }
+
+  export type ClassUpdateWithoutReportSheetSessionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    school?: SchoolUpdateOneRequiredWithoutClassesNestedInput
+    students?: StudentProfileUpdateManyWithoutClassNestedInput
+    arms?: ClassArmUpdateManyWithoutClassNestedInput
+    subjects?: SubjectUpdateManyWithoutClassNestedInput
+    subjectAssignments?: TeacherSubjectUpdateManyWithoutClassNestedInput
+    classTeachers?: ClassTeacherUpdateManyWithoutClassNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
+  }
+
+  export type ClassUncheckedUpdateWithoutReportSheetSessionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    students?: StudentProfileUncheckedUpdateManyWithoutClassNestedInput
+    arms?: ClassArmUncheckedUpdateManyWithoutClassNestedInput
+    subjects?: SubjectUncheckedUpdateManyWithoutClassNestedInput
+    subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutClassNestedInput
+    classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
+  }
+
+  export type ClassArmUpsertWithoutReportSheetSessionsInput = {
+    update: XOR<ClassArmUpdateWithoutReportSheetSessionsInput, ClassArmUncheckedUpdateWithoutReportSheetSessionsInput>
+    create: XOR<ClassArmCreateWithoutReportSheetSessionsInput, ClassArmUncheckedCreateWithoutReportSheetSessionsInput>
+    where?: ClassArmWhereInput
+  }
+
+  export type ClassArmUpdateToOneWithWhereWithoutReportSheetSessionsInput = {
+    where?: ClassArmWhereInput
+    data: XOR<ClassArmUpdateWithoutReportSheetSessionsInput, ClassArmUncheckedUpdateWithoutReportSheetSessionsInput>
+  }
+
+  export type ClassArmUpdateWithoutReportSheetSessionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    class?: ClassUpdateOneRequiredWithoutArmsNestedInput
+    students?: StudentProfileUpdateManyWithoutClassArmNestedInput
+    subjects?: SubjectUpdateManyWithoutClassArmNestedInput
+    subjectAssignments?: TeacherSubjectUpdateManyWithoutClassArmNestedInput
+    classTeachers?: ClassTeacherUpdateManyWithoutClassArmNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
+  }
+
+  export type ClassArmUncheckedUpdateWithoutReportSheetSessionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    students?: StudentProfileUncheckedUpdateManyWithoutClassArmNestedInput
+    subjects?: SubjectUncheckedUpdateManyWithoutClassArmNestedInput
+    subjectAssignments?: TeacherSubjectUncheckedUpdateManyWithoutClassArmNestedInput
+    classTeachers?: ClassTeacherUncheckedUpdateManyWithoutClassArmNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+  }
+
+  export type AcademicTermUpsertWithoutReportSheetSessionsInput = {
+    update: XOR<AcademicTermUpdateWithoutReportSheetSessionsInput, AcademicTermUncheckedUpdateWithoutReportSheetSessionsInput>
+    create: XOR<AcademicTermCreateWithoutReportSheetSessionsInput, AcademicTermUncheckedCreateWithoutReportSheetSessionsInput>
+    where?: AcademicTermWhereInput
+  }
+
+  export type AcademicTermUpdateToOneWithWhereWithoutReportSheetSessionsInput = {
+    where?: AcademicTermWhereInput
+    data: XOR<AcademicTermUpdateWithoutReportSheetSessionsInput, AcademicTermUncheckedUpdateWithoutReportSheetSessionsInput>
+  }
+
+  export type AcademicTermUpdateWithoutReportSheetSessionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutTermsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutTermsNestedInput
+    scores?: ScoreUpdateManyWithoutTermNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTermNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
+    studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutTermNestedInput
+  }
+
+  export type AcademicTermUncheckedUpdateWithoutReportSheetSessionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    schoolId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: ScoreUncheckedUpdateManyWithoutTermNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutTermNestedInput
+  }
+
+  export type AcademicSessionUpsertWithoutReportSheetSessionsInput = {
+    update: XOR<AcademicSessionUpdateWithoutReportSheetSessionsInput, AcademicSessionUncheckedUpdateWithoutReportSheetSessionsInput>
+    create: XOR<AcademicSessionCreateWithoutReportSheetSessionsInput, AcademicSessionUncheckedCreateWithoutReportSheetSessionsInput>
+    where?: AcademicSessionWhereInput
+  }
+
+  export type AcademicSessionUpdateToOneWithWhereWithoutReportSheetSessionsInput = {
+    where?: AcademicSessionWhereInput
+    data: XOR<AcademicSessionUpdateWithoutReportSheetSessionsInput, AcademicSessionUncheckedUpdateWithoutReportSheetSessionsInput>
+  }
+
+  export type AcademicSessionUpdateWithoutReportSheetSessionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutSessionsNestedInput
+    terms?: AcademicTermUpdateManyWithoutSessionNestedInput
+    scores?: ScoreUpdateManyWithoutSessionNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSessionNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
+    studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSessionNestedInput
+  }
+
+  export type AcademicSessionUncheckedUpdateWithoutReportSheetSessionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    schoolId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    terms?: AcademicTermUncheckedUpdateManyWithoutSessionNestedInput
+    scores?: ScoreUncheckedUpdateManyWithoutSessionNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSessionNestedInput
+  }
+
+  export type SchoolUpsertWithoutReportSheetSessionsInput = {
+    update: XOR<SchoolUpdateWithoutReportSheetSessionsInput, SchoolUncheckedUpdateWithoutReportSheetSessionsInput>
+    create: XOR<SchoolCreateWithoutReportSheetSessionsInput, SchoolUncheckedCreateWithoutReportSheetSessionsInput>
+    where?: SchoolWhereInput
+  }
+
+  export type SchoolUpdateToOneWithWhereWithoutReportSheetSessionsInput = {
+    where?: SchoolWhereInput
+    data: XOR<SchoolUpdateWithoutReportSheetSessionsInput, SchoolUncheckedUpdateWithoutReportSheetSessionsInput>
+  }
+
+  export type SchoolUpdateWithoutReportSheetSessionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUpdateManyWithoutSchoolNestedInput
+    users?: UserUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type SchoolUncheckedUpdateWithoutReportSheetSessionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUncheckedUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUncheckedUpdateManyWithoutSchoolNestedInput
+    users?: UserUncheckedUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUncheckedUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type StudentProfileCreateWithoutStudentReportDataInput = {
+    id?: string
+    admissionNumber: string
+    status?: string
+    firstName: string
+    lastName: string
+    middleName?: string | null
+    gender: string
+    dateOfBirth?: Date | string | null
+    enrollmentDate?: Date | string
+    parentName: string
+    parentPhone: string
+    parentEmail?: string | null
+    parentAddress?: string | null
+    address?: string | null
+    passportPhoto?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: ScoreCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreCreateNestedManyWithoutStudentInput
+    class: ClassCreateNestedOneWithoutStudentsInput
+    classArm?: ClassArmCreateNestedOneWithoutStudentsInput
+    user: UserCreateNestedOneWithoutStudentProfileInput
+    school: SchoolCreateNestedOneWithoutStudentsInput
+    reportStatuses?: StudentReportStatusCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionCreateNestedManyWithoutStudentInput
+  }
+
+  export type StudentProfileUncheckedCreateWithoutStudentReportDataInput = {
+    id?: string
+    userId: string
+    admissionNumber: string
+    status?: string
+    classId: string
+    firstName: string
+    lastName: string
+    middleName?: string | null
+    gender: string
+    dateOfBirth?: Date | string | null
+    classArmId?: string | null
+    enrollmentDate?: Date | string
+    parentName: string
+    parentPhone: string
+    parentEmail?: string | null
+    parentAddress?: string | null
+    address?: string | null
+    passportPhoto?: string | null
+    schoolId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: ScoreUncheckedCreateNestedManyWithoutStudentInput
+    mockScores?: MockScoreUncheckedCreateNestedManyWithoutStudentInput
+    reportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutStudentInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedCreateNestedManyWithoutStudentInput
+  }
+
+  export type StudentProfileCreateOrConnectWithoutStudentReportDataInput = {
+    where: StudentProfileWhereUniqueInput
+    create: XOR<StudentProfileCreateWithoutStudentReportDataInput, StudentProfileUncheckedCreateWithoutStudentReportDataInput>
+  }
+
+  export type AcademicTermCreateWithoutStudentReportDataInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    school: SchoolCreateNestedOneWithoutTermsInput
+    session: AcademicSessionCreateNestedOneWithoutTermsInput
+    scores?: ScoreCreateNestedManyWithoutTermInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutTermInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutTermInput
+    studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutTermInput
+    mockExams?: MockExamCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutTermInput
+  }
+
+  export type AcademicTermUncheckedCreateWithoutStudentReportDataInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    schoolId: string
+    sessionId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scores?: ScoreUncheckedCreateNestedManyWithoutTermInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutTermInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutTermInput
+    studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutTermInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutTermInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutTermInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutTermInput
+  }
+
+  export type AcademicTermCreateOrConnectWithoutStudentReportDataInput = {
+    where: AcademicTermWhereUniqueInput
+    create: XOR<AcademicTermCreateWithoutStudentReportDataInput, AcademicTermUncheckedCreateWithoutStudentReportDataInput>
+  }
+
+  export type AcademicSessionCreateWithoutStudentReportDataInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    school: SchoolCreateNestedOneWithoutSessionsInput
+    terms?: AcademicTermCreateNestedManyWithoutSessionInput
+    scores?: ScoreCreateNestedManyWithoutSessionInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSessionInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSessionInput
+    studentReportStatuses?: StudentReportStatusCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSessionInput
+  }
+
+  export type AcademicSessionUncheckedCreateWithoutStudentReportDataInput = {
+    id?: string
+    name: string
+    startDate: Date | string
+    endDate: Date | string
+    isActive?: boolean
+    schoolId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    terms?: AcademicTermUncheckedCreateNestedManyWithoutSessionInput
+    scores?: ScoreUncheckedCreateNestedManyWithoutSessionInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    studentReportStatuses?: StudentReportStatusUncheckedCreateNestedManyWithoutSessionInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSessionInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSessionInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSessionInput
+  }
+
+  export type AcademicSessionCreateOrConnectWithoutStudentReportDataInput = {
+    where: AcademicSessionWhereUniqueInput
+    create: XOR<AcademicSessionCreateWithoutStudentReportDataInput, AcademicSessionUncheckedCreateWithoutStudentReportDataInput>
+  }
+
+  export type SchoolCreateWithoutStudentReportDataInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermCreateNestedManyWithoutSchoolInput
+    classes?: ClassCreateNestedManyWithoutSchoolInput
+    users?: UserCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolUncheckedCreateWithoutStudentReportDataInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermUncheckedCreateNestedManyWithoutSchoolInput
+    classes?: ClassUncheckedCreateNestedManyWithoutSchoolInput
+    users?: UserUncheckedCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileUncheckedCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolCreateOrConnectWithoutStudentReportDataInput = {
+    where: SchoolWhereUniqueInput
+    create: XOR<SchoolCreateWithoutStudentReportDataInput, SchoolUncheckedCreateWithoutStudentReportDataInput>
+  }
+
+  export type StudentProfileUpsertWithoutStudentReportDataInput = {
+    update: XOR<StudentProfileUpdateWithoutStudentReportDataInput, StudentProfileUncheckedUpdateWithoutStudentReportDataInput>
+    create: XOR<StudentProfileCreateWithoutStudentReportDataInput, StudentProfileUncheckedCreateWithoutStudentReportDataInput>
+    where?: StudentProfileWhereInput
+  }
+
+  export type StudentProfileUpdateToOneWithWhereWithoutStudentReportDataInput = {
+    where?: StudentProfileWhereInput
+    data: XOR<StudentProfileUpdateWithoutStudentReportDataInput, StudentProfileUncheckedUpdateWithoutStudentReportDataInput>
+  }
+
+  export type StudentProfileUpdateWithoutStudentReportDataInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    admissionNumber?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    gender?: StringFieldUpdateOperationsInput | string
+    dateOfBirth?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enrollmentDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    parentName?: StringFieldUpdateOperationsInput | string
+    parentPhone?: StringFieldUpdateOperationsInput | string
+    parentEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    parentAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    passportPhoto?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: ScoreUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUpdateManyWithoutStudentNestedInput
+    class?: ClassUpdateOneRequiredWithoutStudentsNestedInput
+    classArm?: ClassArmUpdateOneWithoutStudentsNestedInput
+    user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
+    school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
+    reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
+  }
+
+  export type StudentProfileUncheckedUpdateWithoutStudentReportDataInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    admissionNumber?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    gender?: StringFieldUpdateOperationsInput | string
+    dateOfBirth?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    enrollmentDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    parentName?: StringFieldUpdateOperationsInput | string
+    parentPhone?: StringFieldUpdateOperationsInput | string
+    parentEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    parentAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    passportPhoto?: NullableStringFieldUpdateOperationsInput | string | null
+    schoolId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: ScoreUncheckedUpdateManyWithoutStudentNestedInput
+    mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
+    reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
+    subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
+  }
+
+  export type AcademicTermUpsertWithoutStudentReportDataInput = {
+    update: XOR<AcademicTermUpdateWithoutStudentReportDataInput, AcademicTermUncheckedUpdateWithoutStudentReportDataInput>
+    create: XOR<AcademicTermCreateWithoutStudentReportDataInput, AcademicTermUncheckedCreateWithoutStudentReportDataInput>
+    where?: AcademicTermWhereInput
+  }
+
+  export type AcademicTermUpdateToOneWithWhereWithoutStudentReportDataInput = {
+    where?: AcademicTermWhereInput
+    data: XOR<AcademicTermUpdateWithoutStudentReportDataInput, AcademicTermUncheckedUpdateWithoutStudentReportDataInput>
+  }
+
+  export type AcademicTermUpdateWithoutStudentReportDataInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutTermsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutTermsNestedInput
+    scores?: ScoreUpdateManyWithoutTermNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutTermNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutTermNestedInput
+    studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutTermNestedInput
+  }
+
+  export type AcademicTermUncheckedUpdateWithoutStudentReportDataInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    schoolId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scores?: ScoreUncheckedUpdateManyWithoutTermNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutTermNestedInput
+  }
+
+  export type AcademicSessionUpsertWithoutStudentReportDataInput = {
+    update: XOR<AcademicSessionUpdateWithoutStudentReportDataInput, AcademicSessionUncheckedUpdateWithoutStudentReportDataInput>
+    create: XOR<AcademicSessionCreateWithoutStudentReportDataInput, AcademicSessionUncheckedCreateWithoutStudentReportDataInput>
+    where?: AcademicSessionWhereInput
+  }
+
+  export type AcademicSessionUpdateToOneWithWhereWithoutStudentReportDataInput = {
+    where?: AcademicSessionWhereInput
+    data: XOR<AcademicSessionUpdateWithoutStudentReportDataInput, AcademicSessionUncheckedUpdateWithoutStudentReportDataInput>
+  }
+
+  export type AcademicSessionUpdateWithoutStudentReportDataInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    school?: SchoolUpdateOneRequiredWithoutSessionsNestedInput
+    terms?: AcademicTermUpdateManyWithoutSessionNestedInput
+    scores?: ScoreUpdateManyWithoutSessionNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSessionNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSessionNestedInput
+    studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSessionNestedInput
+  }
+
+  export type AcademicSessionUncheckedUpdateWithoutStudentReportDataInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    schoolId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    terms?: AcademicTermUncheckedUpdateManyWithoutSessionNestedInput
+    scores?: ScoreUncheckedUpdateManyWithoutSessionNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSessionNestedInput
+  }
+
+  export type SchoolUpsertWithoutStudentReportDataInput = {
+    update: XOR<SchoolUpdateWithoutStudentReportDataInput, SchoolUncheckedUpdateWithoutStudentReportDataInput>
+    create: XOR<SchoolCreateWithoutStudentReportDataInput, SchoolUncheckedCreateWithoutStudentReportDataInput>
+    where?: SchoolWhereInput
+  }
+
+  export type SchoolUpdateToOneWithWhereWithoutStudentReportDataInput = {
+    where?: SchoolWhereInput
+    data: XOR<SchoolUpdateWithoutStudentReportDataInput, SchoolUncheckedUpdateWithoutStudentReportDataInput>
+  }
+
+  export type SchoolUpdateWithoutStudentReportDataInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUpdateManyWithoutSchoolNestedInput
+    users?: UserUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type SchoolUncheckedUpdateWithoutStudentReportDataInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUncheckedUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUncheckedUpdateManyWithoutSchoolNestedInput
+    users?: UserUncheckedUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUncheckedUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type SchoolCreateWithoutSchoolClubsInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermCreateNestedManyWithoutSchoolInput
+    classes?: ClassCreateNestedManyWithoutSchoolInput
+    users?: UserCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolUncheckedCreateWithoutSchoolClubsInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermUncheckedCreateNestedManyWithoutSchoolInput
+    classes?: ClassUncheckedCreateNestedManyWithoutSchoolInput
+    users?: UserUncheckedCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileUncheckedCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolCreateOrConnectWithoutSchoolClubsInput = {
+    where: SchoolWhereUniqueInput
+    create: XOR<SchoolCreateWithoutSchoolClubsInput, SchoolUncheckedCreateWithoutSchoolClubsInput>
+  }
+
+  export type SchoolUpsertWithoutSchoolClubsInput = {
+    update: XOR<SchoolUpdateWithoutSchoolClubsInput, SchoolUncheckedUpdateWithoutSchoolClubsInput>
+    create: XOR<SchoolCreateWithoutSchoolClubsInput, SchoolUncheckedCreateWithoutSchoolClubsInput>
+    where?: SchoolWhereInput
+  }
+
+  export type SchoolUpdateToOneWithWhereWithoutSchoolClubsInput = {
+    where?: SchoolWhereInput
+    data: XOR<SchoolUpdateWithoutSchoolClubsInput, SchoolUncheckedUpdateWithoutSchoolClubsInput>
+  }
+
+  export type SchoolUpdateWithoutSchoolClubsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUpdateManyWithoutSchoolNestedInput
+    users?: UserUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type SchoolUncheckedUpdateWithoutSchoolClubsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUncheckedUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUncheckedUpdateManyWithoutSchoolNestedInput
+    users?: UserUncheckedUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUncheckedUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type SchoolCreateWithoutPrefectPositionsInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermCreateNestedManyWithoutSchoolInput
+    classes?: ClassCreateNestedManyWithoutSchoolInput
+    users?: UserCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolUncheckedCreateWithoutPrefectPositionsInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermUncheckedCreateNestedManyWithoutSchoolInput
+    classes?: ClassUncheckedCreateNestedManyWithoutSchoolInput
+    users?: UserUncheckedCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileUncheckedCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    classPositionTitles?: ClassPositionTitleUncheckedCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolCreateOrConnectWithoutPrefectPositionsInput = {
+    where: SchoolWhereUniqueInput
+    create: XOR<SchoolCreateWithoutPrefectPositionsInput, SchoolUncheckedCreateWithoutPrefectPositionsInput>
+  }
+
+  export type SchoolUpsertWithoutPrefectPositionsInput = {
+    update: XOR<SchoolUpdateWithoutPrefectPositionsInput, SchoolUncheckedUpdateWithoutPrefectPositionsInput>
+    create: XOR<SchoolCreateWithoutPrefectPositionsInput, SchoolUncheckedCreateWithoutPrefectPositionsInput>
+    where?: SchoolWhereInput
+  }
+
+  export type SchoolUpdateToOneWithWhereWithoutPrefectPositionsInput = {
+    where?: SchoolWhereInput
+    data: XOR<SchoolUpdateWithoutPrefectPositionsInput, SchoolUncheckedUpdateWithoutPrefectPositionsInput>
+  }
+
+  export type SchoolUpdateWithoutPrefectPositionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUpdateManyWithoutSchoolNestedInput
+    users?: UserUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type SchoolUncheckedUpdateWithoutPrefectPositionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUncheckedUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUncheckedUpdateManyWithoutSchoolNestedInput
+    users?: UserUncheckedUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUncheckedUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    classPositionTitles?: ClassPositionTitleUncheckedUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type SchoolCreateWithoutClassPositionTitlesInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermCreateNestedManyWithoutSchoolInput
+    classes?: ClassCreateNestedManyWithoutSchoolInput
+    users?: UserCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolUncheckedCreateWithoutClassPositionTitlesInput = {
+    id?: string
+    name: string
+    subdomain: string
+    logoUrl?: string | null
+    themePrimary?: string | null
+    themeSecondary?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
+    terms?: AcademicTermUncheckedCreateNestedManyWithoutSchoolInput
+    classes?: ClassUncheckedCreateNestedManyWithoutSchoolInput
+    users?: UserUncheckedCreateNestedManyWithoutSchoolInput
+    students?: StudentProfileUncheckedCreateNestedManyWithoutSchoolInput
+    scoreSubmissions?: ScoreSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    gradingSystems?: GradingSystemUncheckedCreateNestedManyWithoutSchoolInput
+    reportSettings?: ReportSettingsUncheckedCreateNestedOneWithoutSchoolInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    mockExams?: MockExamUncheckedCreateNestedManyWithoutSchoolInput
+    mockSubmissions?: MockSubmissionUncheckedCreateNestedManyWithoutSchoolInput
+    commentCategories?: CommentCategoryUncheckedCreateNestedManyWithoutSchoolInput
+    reportSheetSessions?: ReportSheetSessionUncheckedCreateNestedManyWithoutSchoolInput
+    studentReportData?: StudentReportDataUncheckedCreateNestedManyWithoutSchoolInput
+    schoolClubs?: SchoolClubUncheckedCreateNestedManyWithoutSchoolInput
+    prefectPositions?: PrefectPositionUncheckedCreateNestedManyWithoutSchoolInput
+  }
+
+  export type SchoolCreateOrConnectWithoutClassPositionTitlesInput = {
+    where: SchoolWhereUniqueInput
+    create: XOR<SchoolCreateWithoutClassPositionTitlesInput, SchoolUncheckedCreateWithoutClassPositionTitlesInput>
+  }
+
+  export type SchoolUpsertWithoutClassPositionTitlesInput = {
+    update: XOR<SchoolUpdateWithoutClassPositionTitlesInput, SchoolUncheckedUpdateWithoutClassPositionTitlesInput>
+    create: XOR<SchoolCreateWithoutClassPositionTitlesInput, SchoolUncheckedCreateWithoutClassPositionTitlesInput>
+    where?: SchoolWhereInput
+  }
+
+  export type SchoolUpdateToOneWithWhereWithoutClassPositionTitlesInput = {
+    where?: SchoolWhereInput
+    data: XOR<SchoolUpdateWithoutClassPositionTitlesInput, SchoolUncheckedUpdateWithoutClassPositionTitlesInput>
+  }
+
+  export type SchoolUpdateWithoutClassPositionTitlesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUpdateManyWithoutSchoolNestedInput
+    users?: UserUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUpdateManyWithoutSchoolNestedInput
+  }
+
+  export type SchoolUncheckedUpdateWithoutClassPositionTitlesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
+    themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    terms?: AcademicTermUncheckedUpdateManyWithoutSchoolNestedInput
+    classes?: ClassUncheckedUpdateManyWithoutSchoolNestedInput
+    users?: UserUncheckedUpdateManyWithoutSchoolNestedInput
+    students?: StudentProfileUncheckedUpdateManyWithoutSchoolNestedInput
+    scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    gradingSystems?: GradingSystemUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSettings?: ReportSettingsUncheckedUpdateOneWithoutSchoolNestedInput
+    termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    mockExams?: MockExamUncheckedUpdateManyWithoutSchoolNestedInput
+    mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSchoolNestedInput
+    commentCategories?: CommentCategoryUncheckedUpdateManyWithoutSchoolNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSchoolNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSchoolNestedInput
+    schoolClubs?: SchoolClubUncheckedUpdateManyWithoutSchoolNestedInput
+    prefectPositions?: PrefectPositionUncheckedUpdateManyWithoutSchoolNestedInput
   }
 
   export type AcademicSessionCreateManySchoolInput = {
@@ -50919,6 +62119,63 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type ReportSheetSessionCreateManySchoolInput = {
+    id?: string
+    classId: string
+    classArmId?: string | null
+    termId: string
+    sessionId: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StudentReportDataCreateManySchoolInput = {
+    id?: string
+    studentId: string
+    termId: string
+    sessionId: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type SchoolClubCreateManySchoolInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type PrefectPositionCreateManySchoolInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
+  export type ClassPositionTitleCreateManySchoolInput = {
+    id?: string
+    name: string
+    isDefault?: boolean
+    createdAt?: Date | string
+  }
+
   export type AcademicSessionUpdateWithoutSchoolInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
@@ -50934,6 +62191,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateWithoutSchoolInput = {
@@ -50951,6 +62210,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutSessionNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutSessionNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutSessionNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutSessionNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutSessionNestedInput
   }
 
   export type AcademicSessionUncheckedUpdateManyWithoutSchoolInput = {
@@ -50978,6 +62239,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutSchoolInput = {
@@ -50995,6 +62258,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateManyWithoutSchoolInput = {
@@ -51020,6 +62285,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateWithoutSchoolInput = {
@@ -51034,6 +62300,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassNestedInput
   }
 
   export type ClassUncheckedUpdateManyWithoutSchoolInput = {
@@ -51104,6 +62371,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutStudentProfileNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutSchoolInput = {
@@ -51131,6 +62399,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateManyWithoutSchoolInput = {
@@ -51369,6 +62638,177 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type ReportSheetSessionUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    class?: ClassUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    classArm?: ClassArmUpdateOneWithoutReportSheetSessionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+  }
+
+  export type ReportSheetSessionUncheckedUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportSheetSessionUncheckedUpdateManyWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentReportDataUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    student?: StudentProfileUpdateOneRequiredWithoutStudentReportDataNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutStudentReportDataNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutStudentReportDataNestedInput
+  }
+
+  export type StudentReportDataUncheckedUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentReportDataUncheckedUpdateManyWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SchoolClubUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SchoolClubUncheckedUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SchoolClubUncheckedUpdateManyWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PrefectPositionUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PrefectPositionUncheckedUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PrefectPositionUncheckedUpdateManyWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ClassPositionTitleUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ClassPositionTitleUncheckedUpdateWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ClassPositionTitleUncheckedUpdateManyWithoutSchoolInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    isDefault?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type TeacherSubjectCreateManyTeacherInput = {
     id?: string
     subjectId: string
@@ -51574,6 +63014,31 @@ export namespace Prisma {
     createdAt?: Date | string
   }
 
+  export type StudentReportDataCreateManyStudentInput = {
+    id?: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type ScoreUpdateWithoutStudentInput = {
     id?: StringFieldUpdateOperationsInput | string
     caScore?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -51685,6 +63150,81 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type StudentReportDataUpdateWithoutStudentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    term?: AcademicTermUpdateOneRequiredWithoutStudentReportDataNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutStudentReportDataNestedInput
+    school?: SchoolUpdateOneRequiredWithoutStudentReportDataNestedInput
+  }
+
+  export type StudentReportDataUncheckedUpdateWithoutStudentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentReportDataUncheckedUpdateManyWithoutStudentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type AcademicTermCreateManySessionInput = {
     id?: string
     name: string
@@ -51766,6 +63306,42 @@ export namespace Prisma {
     termId: string
   }
 
+  export type ReportSheetSessionCreateManySessionInput = {
+    id?: string
+    classId: string
+    classArmId?: string | null
+    termId: string
+    schoolId: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StudentReportDataCreateManySessionInput = {
+    id?: string
+    studentId: string
+    termId: string
+    schoolId: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type AcademicTermUpdateWithoutSessionInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
@@ -51781,6 +63357,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateWithoutSessionInput = {
@@ -51798,6 +63376,8 @@ export namespace Prisma {
     studentReportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutTermNestedInput
     mockExams?: MockExamUncheckedUpdateManyWithoutTermNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutTermNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutTermNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutTermNestedInput
   }
 
   export type AcademicTermUncheckedUpdateManyWithoutSessionInput = {
@@ -52025,6 +63605,114 @@ export namespace Prisma {
     termId?: StringFieldUpdateOperationsInput | string
   }
 
+  export type ReportSheetSessionUpdateWithoutSessionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    class?: ClassUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    classArm?: ClassArmUpdateOneWithoutReportSheetSessionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+  }
+
+  export type ReportSheetSessionUncheckedUpdateWithoutSessionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    termId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportSheetSessionUncheckedUpdateManyWithoutSessionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    termId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentReportDataUpdateWithoutSessionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    student?: StudentProfileUpdateOneRequiredWithoutStudentReportDataNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutStudentReportDataNestedInput
+    school?: SchoolUpdateOneRequiredWithoutStudentReportDataNestedInput
+  }
+
+  export type StudentReportDataUncheckedUpdateWithoutSessionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentReportDataUncheckedUpdateManyWithoutSessionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type ScoreCreateManyTermInput = {
     id?: string
     studentId: string
@@ -52093,6 +63781,42 @@ export namespace Prisma {
     submittedAt?: Date | string
     updatedAt?: Date | string
     sessionId: string
+  }
+
+  export type ReportSheetSessionCreateManyTermInput = {
+    id?: string
+    classId: string
+    classArmId?: string | null
+    sessionId: string
+    schoolId: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StudentReportDataCreateManyTermInput = {
+    id?: string
+    studentId: string
+    sessionId: string
+    schoolId: string
+    daysPresent?: number | null
+    psyNeatness?: number | null
+    psyPoliteness?: number | null
+    psyPunctuality?: number | null
+    psyCreativity?: number | null
+    psySports?: number | null
+    psyHandwriting?: number | null
+    psyVerbalFluency?: number | null
+    affAttentiveness?: number | null
+    affHonesty?: number | null
+    affCooperation?: number | null
+    affPerseverance?: number | null
+    clubs?: StudentReportDataCreateclubsInput | string[]
+    prefectRoles?: StudentReportDataCreateprefectRolesInput | string[]
+    classPosition?: string | null
+    teacherComment?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type ScoreUpdateWithoutTermInput = {
@@ -52309,6 +64033,114 @@ export namespace Prisma {
     sessionId?: StringFieldUpdateOperationsInput | string
   }
 
+  export type ReportSheetSessionUpdateWithoutTermInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    class?: ClassUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    classArm?: ClassArmUpdateOneWithoutReportSheetSessionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+  }
+
+  export type ReportSheetSessionUncheckedUpdateWithoutTermInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportSheetSessionUncheckedUpdateManyWithoutTermInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentReportDataUpdateWithoutTermInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    student?: StudentProfileUpdateOneRequiredWithoutStudentReportDataNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutStudentReportDataNestedInput
+    school?: SchoolUpdateOneRequiredWithoutStudentReportDataNestedInput
+  }
+
+  export type StudentReportDataUncheckedUpdateWithoutTermInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StudentReportDataUncheckedUpdateManyWithoutTermInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    studentId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysPresent?: NullableIntFieldUpdateOperationsInput | number | null
+    psyNeatness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPoliteness?: NullableIntFieldUpdateOperationsInput | number | null
+    psyPunctuality?: NullableIntFieldUpdateOperationsInput | number | null
+    psyCreativity?: NullableIntFieldUpdateOperationsInput | number | null
+    psySports?: NullableIntFieldUpdateOperationsInput | number | null
+    psyHandwriting?: NullableIntFieldUpdateOperationsInput | number | null
+    psyVerbalFluency?: NullableIntFieldUpdateOperationsInput | number | null
+    affAttentiveness?: NullableIntFieldUpdateOperationsInput | number | null
+    affHonesty?: NullableIntFieldUpdateOperationsInput | number | null
+    affCooperation?: NullableIntFieldUpdateOperationsInput | number | null
+    affPerseverance?: NullableIntFieldUpdateOperationsInput | number | null
+    clubs?: StudentReportDataUpdateclubsInput | string[]
+    prefectRoles?: StudentReportDataUpdateprefectRolesInput | string[]
+    classPosition?: NullableStringFieldUpdateOperationsInput | string | null
+    teacherComment?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type StudentProfileCreateManyClassInput = {
     id?: string
     userId: string
@@ -52397,6 +64229,17 @@ export namespace Prisma {
     termId: string
   }
 
+  export type ReportSheetSessionCreateManyClassInput = {
+    id?: string
+    classArmId?: string | null
+    termId: string
+    sessionId: string
+    schoolId: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type StudentProfileUpdateWithoutClassInput = {
     id?: StringFieldUpdateOperationsInput | string
     admissionNumber?: StringFieldUpdateOperationsInput | string
@@ -52422,6 +64265,7 @@ export namespace Prisma {
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutClassInput = {
@@ -52449,6 +64293,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateManyWithoutClassInput = {
@@ -52484,6 +64329,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateWithoutClassInput = {
@@ -52496,6 +64342,7 @@ export namespace Prisma {
     scoreSubmissions?: ScoreSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     termlyReportSubmissions?: TermlyReportSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
     mockSubmissions?: MockSubmissionUncheckedUpdateManyWithoutClassArmNestedInput
+    reportSheetSessions?: ReportSheetSessionUncheckedUpdateManyWithoutClassArmNestedInput
   }
 
   export type ClassArmUncheckedUpdateManyWithoutClassInput = {
@@ -52695,6 +64542,39 @@ export namespace Prisma {
     termId?: StringFieldUpdateOperationsInput | string
   }
 
+  export type ReportSheetSessionUpdateWithoutClassInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    classArm?: ClassArmUpdateOneWithoutReportSheetSessionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+  }
+
+  export type ReportSheetSessionUncheckedUpdateWithoutClassInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportSheetSessionUncheckedUpdateManyWithoutClassInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    classArmId?: NullableStringFieldUpdateOperationsInput | string | null
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type StudentProfileCreateManyClassArmInput = {
     id?: string
     userId: string
@@ -52778,6 +64658,17 @@ export namespace Prisma {
     termId: string
   }
 
+  export type ReportSheetSessionCreateManyClassArmInput = {
+    id?: string
+    classId: string
+    termId: string
+    sessionId: string
+    schoolId: string
+    daysOpened?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type StudentProfileUpdateWithoutClassArmInput = {
     id?: StringFieldUpdateOperationsInput | string
     admissionNumber?: StringFieldUpdateOperationsInput | string
@@ -52803,6 +64694,7 @@ export namespace Prisma {
     school?: SchoolUpdateOneRequiredWithoutStudentsNestedInput
     reportStatuses?: StudentReportStatusUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateWithoutClassArmInput = {
@@ -52830,6 +64722,7 @@ export namespace Prisma {
     mockScores?: MockScoreUncheckedUpdateManyWithoutStudentNestedInput
     reportStatuses?: StudentReportStatusUncheckedUpdateManyWithoutStudentNestedInput
     subjectExclusions?: StudentSubjectExclusionUncheckedUpdateManyWithoutStudentNestedInput
+    studentReportData?: StudentReportDataUncheckedUpdateManyWithoutStudentNestedInput
   }
 
   export type StudentProfileUncheckedUpdateManyWithoutClassArmInput = {
@@ -53045,6 +64938,39 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessionId?: StringFieldUpdateOperationsInput | string
     termId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type ReportSheetSessionUpdateWithoutClassArmInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    class?: ClassUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    term?: AcademicTermUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    session?: AcademicSessionUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+    school?: SchoolUpdateOneRequiredWithoutReportSheetSessionsNestedInput
+  }
+
+  export type ReportSheetSessionUncheckedUpdateWithoutClassArmInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportSheetSessionUncheckedUpdateManyWithoutClassArmInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    classId?: StringFieldUpdateOperationsInput | string
+    termId?: StringFieldUpdateOperationsInput | string
+    sessionId?: StringFieldUpdateOperationsInput | string
+    schoolId?: StringFieldUpdateOperationsInput | string
+    daysOpened?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ScoreCreateManySubjectInput = {

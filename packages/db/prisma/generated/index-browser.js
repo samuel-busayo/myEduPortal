@@ -386,6 +386,68 @@ exports.Prisma.CommentTemplateScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.ReportSheetSessionScalarFieldEnum = {
+  id: 'id',
+  classId: 'classId',
+  classArmId: 'classArmId',
+  termId: 'termId',
+  sessionId: 'sessionId',
+  schoolId: 'schoolId',
+  daysOpened: 'daysOpened',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.StudentReportDataScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  termId: 'termId',
+  sessionId: 'sessionId',
+  schoolId: 'schoolId',
+  daysPresent: 'daysPresent',
+  psyNeatness: 'psyNeatness',
+  psyPoliteness: 'psyPoliteness',
+  psyPunctuality: 'psyPunctuality',
+  psyCreativity: 'psyCreativity',
+  psySports: 'psySports',
+  psyHandwriting: 'psyHandwriting',
+  psyVerbalFluency: 'psyVerbalFluency',
+  affAttentiveness: 'affAttentiveness',
+  affHonesty: 'affHonesty',
+  affCooperation: 'affCooperation',
+  affPerseverance: 'affPerseverance',
+  clubs: 'clubs',
+  prefectRoles: 'prefectRoles',
+  classPosition: 'classPosition',
+  teacherComment: 'teacherComment',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.SchoolClubScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  schoolId: 'schoolId',
+  isDefault: 'isDefault',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.PrefectPositionScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  schoolId: 'schoolId',
+  isDefault: 'isDefault',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.ClassPositionTitleScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  schoolId: 'schoolId',
+  isDefault: 'isDefault',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -438,7 +500,12 @@ exports.Prisma.ModelName = {
   MockScore: 'MockScore',
   MockSubmission: 'MockSubmission',
   CommentCategory: 'CommentCategory',
-  CommentTemplate: 'CommentTemplate'
+  CommentTemplate: 'CommentTemplate',
+  ReportSheetSession: 'ReportSheetSession',
+  StudentReportData: 'StudentReportData',
+  SchoolClub: 'SchoolClub',
+  PrefectPosition: 'PrefectPosition',
+  ClassPositionTitle: 'ClassPositionTitle'
 };
 
 /**
