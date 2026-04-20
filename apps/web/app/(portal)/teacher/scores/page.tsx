@@ -109,8 +109,8 @@ export default async function TeacherScoresSelectionPage() {
                                             <div className="h-1 w-1 rounded-full bg-slate-200" />
                                             <div className="flex items-center gap-2">
                                                 {status === "PENDING" && (
-                                                    <span className="flex items-center gap-1 text-[9px] font-black uppercase text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md animate-pulse border border-amber-100">
-                                                        <Loader2 className="h-2.5 w-2.5 animate-spin" /> Pending
+                                                    <span className="flex items-center gap-1 text-[9px] font-black uppercase text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-100">
+                                                        Pending
                                                     </span>
                                                 )}
                                                 {status === "APPROVED" && (

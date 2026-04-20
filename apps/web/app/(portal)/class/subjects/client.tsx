@@ -250,7 +250,7 @@ export function ClassSubjectClient({ students, subjects, exclusions, className, 
                             {selectedStudent?.lastName}, {selectedStudent?.firstName}
                         </h2>
                         <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-0.5">
-                            {className} — {classArmName}
+                            {className} {classArmName}
                         </p>
 
                         {selectedStudent && (() => {

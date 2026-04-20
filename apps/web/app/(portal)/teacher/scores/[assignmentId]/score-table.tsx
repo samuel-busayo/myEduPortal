@@ -1,17 +1,18 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { saveStudentScore, submitScoresForReview } from "@/app/actions/scores";
-import { saveMockScore, submitMockScores } from "@/app/actions/mock-scores";
+import { useState, useTransition, useRef } from "react";
+import { saveStudentScore, submitScoresForReview, bulkSaveStudentScores } from "@/app/actions/scores";
+import { saveMockScore, submitMockScores, bulkSaveMockScores } from "@/app/actions/mock-scores";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, CheckCircle2, AlertCircle, Save, Send, Clock, ShieldCheck, FlaskConical, Calendar } from "lucide-react";
+import { Loader2, CheckCircle2, AlertCircle, Save, Send, Clock, ShieldCheck, FlaskConical, Calendar, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 interface StudentWithScores {
     id: string;
+    admissionNumber: string;
     firstName: string;
     lastName: string;
     scores: any[];
@@ -66,7 +67,11 @@ export function ScoreEntryTable({
     const [savingId, setSavingId] = useState<string | null>(null);
     const [lastSaved, setLastSaved] = useState<string | null>(null);
 
-    const isReadOnly = status === "PENDING" || status === "APPROVED";
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [isBulkSaving, setIsBulkSaving] = useState(false);
+
+    // Teachers can always edit scores now.
+    const isReadOnly = false;
 
     const handleScoreChange = (studentId: string, field: 'ca' | 'exam', value: string) => {
         if (isReadOnly) return;
@@ -131,6 +136,10 @@ export function ScoreEntryTable({
                 if (result.success) {
                     setLastSaved(student.id);
                     setTimeout(() => setLastSaved(null), 2000);
+                    // Automatically revert to PENDING if they edit an already approved score
+                    if (status === "APPROVED") {
+                        handleSubmitForReview();
+                    }
                 } else {
                     toast.error(`Failed to save score for ${student.firstName}`);
                 }
@@ -147,6 +156,10 @@ export function ScoreEntryTable({
                 if (result.success) {
                     setLastSaved(student.id);
                     setTimeout(() => setLastSaved(null), 2000);
+                    // Automatically revert to PENDING if they edit an already approved score
+                    if (status === "APPROVED") {
+                        handleSubmitForReview();
+                    }
                 } else {
                     toast.error(`Failed to save mock score for ${student.firstName}`);
                 }
@@ -156,8 +169,6 @@ export function ScoreEntryTable({
     };
 
     const handleSubmitForReview = async () => {
-        if (isReadOnly) return;
-        
         startSubmitTransition(async () => {
             if (activeTab === "term") {
                 const result = await submitScoresForReview({
@@ -183,6 +194,150 @@ export function ScoreEntryTable({
                 }
             }
         });
+    };
+
+    const handleDownloadTemplate = () => {
+        if (isReadOnly) return;
+        
+        let csvContent = "";
+        
+        if (activeTab === "term") {
+            csvContent += "Admission Number,Last Name,First Name,CA Score (40),Exam Score (60)\n";
+            students.forEach(s => {
+                const score = s.scores[0] || {};
+                const ca = score.caScore != null ? score.caScore : "";
+                const exam = score.examScore != null ? score.examScore : "";
+                csvContent += `"${s.admissionNumber}","${s.lastName}","${s.firstName}",${ca},${exam}\n`;
+            });
+        } else {
+            csvContent += "Admission Number,Last Name,First Name,Exam Score (100)\n";
+            students.forEach(s => {
+                const score = s.mockScores.find(m => m.mockId === activeTab) || {};
+                const exam = score.examScore != null ? score.examScore : "";
+                csvContent += `"${s.admissionNumber}","${s.lastName}","${s.firstName}",${exam}\n`;
+            });
+        }
+
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", `scores_template_${activeTab}_${new Date().getTime()}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (isReadOnly) return;
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async (event) => {
+            const text = event.target?.result as string;
+            if (!text) return;
+            
+            const lines = text.split(/\r?\n/).filter(line => line.trim() !== "");
+            if (lines.length < 2) {
+                toast.error("CSV empty or missing data rows.");
+                return;
+            }
+
+            const newScoresPayload: any[] = [];
+            const updatedStudents = [...students];
+
+            for (let i = 1; i < lines.length; i++) {
+                const currentLine = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                if (currentLine.length < 4) continue;
+                
+                const admNumber = currentLine[0].replace(/"/g, "").trim();
+                const studentIndex = updatedStudents.findIndex(s => s.admissionNumber === admNumber);
+                
+                if (studentIndex === -1) continue;
+                
+                const studentId = updatedStudents[studentIndex].id;
+                
+                if (activeTab === "term") {
+                    const caStr = currentLine[3]?.replace(/"/g, "").trim();
+                    const examStr = currentLine[4]?.replace(/"/g, "").trim();
+                    
+                    const ca = caStr ? parseFloat(caStr) : null;
+                    const exam = examStr ? parseFloat(examStr) : null;
+                    
+                    const validCa = ca !== null && !isNaN(ca) && ca >= 0 && ca <= 40 ? ca : null;
+                    const validExam = exam !== null && !isNaN(exam) && exam >= 0 && exam <= 60 ? exam : null;
+
+                    const existingScore = updatedStudents[studentIndex]?.scores?.[0] || {};
+                    updatedStudents[studentIndex].scores = [{
+                        ...existingScore,
+                        caScore: validCa,
+                        examScore: validExam,
+                        totalScore: (validCa || 0) + (validExam || 0)
+                    }];
+
+                    newScoresPayload.push({
+                        studentId,
+                        caScore: validCa,
+                        examScore: validExam
+                    });
+                } else {
+                    const examStr = currentLine[3]?.replace(/"/g, "").trim();
+                    const exam = examStr ? parseFloat(examStr) : null;
+                    const validExam = exam !== null && !isNaN(exam) && exam >= 0 && exam <= 100 ? exam : null;
+
+                    const existingMockScores = [...(updatedStudents[studentIndex]?.mockScores || [])];
+                    const mockIndex = existingMockScores.findIndex(m => m.mockId === activeTab);
+                    
+                    if (mockIndex >= 0) {
+                        existingMockScores[mockIndex] = { ...existingMockScores[mockIndex], examScore: validExam, totalScore: validExam };
+                    } else {
+                        existingMockScores.push({ mockId: activeTab, examScore: validExam, totalScore: validExam });
+                    }
+                    updatedStudents[studentIndex].mockScores = existingMockScores;
+
+                    newScoresPayload.push({
+                        studentId,
+                        examScore: validExam
+                    });
+                }
+            }
+
+            setStudents(updatedStudents);
+            
+            if (newScoresPayload.length > 0) {
+                setIsBulkSaving(true);
+                toast.loading("Saving bulk scores...", { id: "bulk-save" });
+                try {
+                    if (activeTab === "term") {
+                        const res = await bulkSaveStudentScores({ subjectId, sessionId, termId, scores: newScoresPayload });
+                        if (res.success) {
+                            toast.success("Offline scores synchronized!", { id: "bulk-save" });
+                            if (status === "APPROVED") handleSubmitForReview();
+                        } else {
+                            toast.error(res.error, { id: "bulk-save" });
+                        }
+                    } else {
+                        const res = await bulkSaveMockScores({ subjectId, mockId: activeTab, scores: newScoresPayload });
+                        if (res.success) {
+                            toast.success("Offline mock scores synchronized!", { id: "bulk-save" });
+                            if (status === "APPROVED") handleSubmitForReview();
+                        } else {
+                            toast.error(res.error, { id: "bulk-save" });
+                        }
+                    }
+                } catch {
+                    toast.error("Error bulk saving scores.", { id: "bulk-save" });
+                } finally {
+                    setIsBulkSaving(false);
+                }
+            } else {
+                toast.info("No valid score rows found.");
+            }
+        };
+
+        reader.readAsText(file);
+        if (fileInputRef.current) fileInputRef.current.value = '';
     };
 
     return (
@@ -222,7 +377,7 @@ export function ScoreEntryTable({
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3 border border-slate-100 rounded-xl shadow-sm">
                 <div className="flex items-center gap-3">
                     <div className={cn(
-                        "flex items-center gap-2 px-3 py-1.5 rounded-lg font-bold text-[10px] uppercase tracking-wider",
+                        "hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg font-bold text-[10px] uppercase tracking-wider",
                         status === "APPROVED" ? "bg-emerald-50 text-emerald-600" :
                         status === "PENDING" ? "bg-amber-50 text-amber-600" :
                         "bg-slate-50 text-slate-500"
@@ -232,13 +387,43 @@ export function ScoreEntryTable({
                          <Save className="h-3.5 w-3.5" />}
                         {status === "APPROVED" ? "Approved by Admin" : 
                          status === "PENDING" ? "Awaiting Review" : 
-                         "Draft - Draft Mode"}
+                         "Draft Mode"}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={handleDownloadTemplate} 
+                            disabled={isReadOnly}
+                            className="h-9 px-3 border-dashed hover:bg-slate-50"
+                        >
+                            <Download className="h-3.5 w-3.5 lg:mr-2" /> 
+                            <span className="hidden lg:inline text-[10px] tracking-widest font-black uppercase">Template CSV</span>
+                        </Button>
+                        <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => fileInputRef.current?.click()} 
+                            disabled={isReadOnly || isBulkSaving}
+                            className="h-9 px-3 border-dashed hover:bg-slate-50"
+                        >
+                            {isBulkSaving ? <Loader2 className="h-3.5 w-3.5 lg:mr-2 animate-spin" /> : <Upload className="h-3.5 w-3.5 lg:mr-2" />}
+                            <span className="hidden lg:inline text-[10px] tracking-widest font-black uppercase">Upload CSV</span>
+                        </Button>
+                        <input 
+                            type="file" 
+                            accept=".csv" 
+                            className="hidden" 
+                            ref={fileInputRef} 
+                            onChange={handleFileUpload} 
+                        />
                     </div>
                 </div>
 
                 <Button 
                     onClick={handleSubmitForReview}
-                    disabled={isReadOnly || isSubmitting}
+                    disabled={isReadOnly || isSubmitting || isBulkSaving}
                     className="bg-primary hover:bg-primary/90 text-white rounded-lg h-9 px-6 font-bold uppercase tracking-widest text-[9px] w-full sm:w-auto shadow-md transition-all active:scale-95"
                 >
                     {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <Send className="h-3.5 w-3.5 mr-2" />}
@@ -249,15 +434,15 @@ export function ScoreEntryTable({
             <Card className="shadow-lg border-slate-100 overflow-hidden rounded-xl bg-white">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
-                        <thead className="bg-slate-900 text-white">
+                        <thead className="bg-primary text-white">
                             <tr>
-                                <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-widest text-slate-400">Student Name</th>
+                                <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-widest text-white/70">Student Name</th>
                                 {activeTab === "term" && (
-                                    <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-widest text-slate-400 text-center">CA (40)</th>
+                                    <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-widest text-white/70 text-center">CA (40)</th>
                                 )}
-                                <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-widest text-slate-400 text-center">Exam ({activeTab === "term" ? "60" : "100"})</th>
-                                <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-widest text-indigo-400 text-center">Total (100)</th>
-                                <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-widest text-slate-400 text-right">Status</th>
+                                <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-widest text-white/70 text-center">Exam ({activeTab === "term" ? "60" : "100"})</th>
+                                <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-widest text-white text-center">Total (100)</th>
+                                <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-widest text-white/70 text-right">Status</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">

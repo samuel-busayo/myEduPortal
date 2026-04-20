@@ -57,6 +57,60 @@ export async function saveStudentScore(data: {
 }
 
 /**
+ * Bulk saves array of student scores.
+ */
+export async function bulkSaveStudentScores(data: {
+    subjectId: string;
+    sessionId: string;
+    termId: string;
+    scores: {
+        studentId: string;
+        caScore: number | null;
+        examScore: number | null;
+    }[];
+}) {
+    try {
+        const { subjectId, sessionId, termId, scores } = data;
+
+        await (prisma as any).$transaction(
+            scores.map((scoreObj) => {
+                const totalScore = (scoreObj.caScore || 0) + (scoreObj.examScore || 0);
+
+                return (prisma as any).score.upsert({
+                    where: {
+                        studentId_subjectId_termId_sessionId: {
+                            studentId: scoreObj.studentId,
+                            subjectId,
+                            termId,
+                            sessionId
+                        }
+                    },
+                    update: {
+                        caScore: scoreObj.caScore,
+                        examScore: scoreObj.examScore,
+                        totalScore
+                    },
+                    create: {
+                        studentId: scoreObj.studentId,
+                        subjectId,
+                        sessionId,
+                        termId,
+                        caScore: scoreObj.caScore || 0,
+                        examScore: scoreObj.examScore || 0,
+                        totalScore
+                    }
+                });
+            })
+        );
+
+        return { success: true };
+    } catch (error) {
+        console.error("Bulk Save Score Error:", error);
+        return { error: "Failed to persist bulk scores to database." };
+    }
+}
+
+/**
  * Transitions a subject assignment's scores to PENDING review status.
  */
 export async function submitScoresForReview(data: {

@@ -96,7 +96,7 @@ export default async function ClassManagementPage() {
                     </div>
                     <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
                         {assignedClass.name}{" "}
-                        <span className="text-slate-400 font-medium">— {classArm?.name ?? "All Arms"}</span>
+                                <span className="text-slate-900 font-black">{classArm?.name ?? "All Arms"}</span>
                     </h1>
                 </div>
             </div>

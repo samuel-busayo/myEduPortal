@@ -3,7 +3,9 @@ import { authOptions } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ScoreEntryTable } from "./score-table";
-import { BookOpen } from "lucide-react";
+import { BookOpen, ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default async function ScoreEntryPage({ 
     params 
@@ -126,8 +128,13 @@ export default async function ScoreEntryPage({
                     <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
                         <BookOpen className="h-3.5 w-3.5" /> {assignment.class.name} {assignment.classArm ? ` / ${assignment.classArm.name}` : ""}
                     </div>
-                    <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
-                        {assignment.subject.name} <span className="text-slate-400 font-medium">— Results</span>
+                    <h1 className="flex items-center gap-3 text-2xl font-black tracking-tight text-slate-900 uppercase mt-0.5">
+                        <Button asChild variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-900 shrink-0 -ml-2">
+                            <Link href="/teacher/scores">
+                                <ArrowLeft className="h-5 w-5" />
+                            </Link>
+                        </Button>
+                        {assignment.subject.name} <span className="text-slate-900 font-black">RESULTS</span>
                     </h1>
                 </div>
                 <div className="flex items-center gap-3 bg-white p-2.5 rounded-xl shadow-sm border border-slate-100">

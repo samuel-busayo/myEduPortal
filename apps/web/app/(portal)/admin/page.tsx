@@ -26,7 +26,7 @@ export default async function AdminDashboardPage() {
     const schoolId = user.schoolId;
 
     // Fetch real stats
-    const [studentCount, teacherCount, classCount, latestStudents, activeSessionData] = await Promise.all([
+    const [studentCount, teacherCount, classCount, latestStudents, activeSessionData, pendingReportsCount] = await Promise.all([
         db.studentProfile.count({ where: { user: { schoolId } } }),
         db.teacherProfile.count({ where: { user: { schoolId } } }),
         db.class.count({ where: { schoolId } }),
@@ -42,6 +42,12 @@ export default async function AdminDashboardPage() {
         (db as any).academicSession.findFirst({
             where: { schoolId, isActive: true },
             include: { terms: { where: { isActive: true } } }
+        }),
+        db.scoreSubmission.count({
+            where: {
+                schoolId,
+                status: "PENDING"
+            }
         })
     ]);
 
@@ -136,12 +142,12 @@ export default async function AdminDashboardPage() {
                 <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
                     <CardContent className="p-5">
                         <div className="flex items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Reports Ready</CardTitle>
+                            <CardTitle className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Score Approvals</CardTitle>
                             <div className="p-2 bg-amber-50 group-hover:bg-amber-100 transition-colors text-amber-600 rounded-lg">
                                 <FileText className="h-4 w-4" />
                             </div>
                         </div>
-                        <div className="text-3xl font-bold text-slate-900 tracking-tight">0</div>
+                        <div className="text-3xl font-bold text-slate-900 tracking-tight">{pendingReportsCount}</div>
                         <div className="flex items-center mt-3 text-sm font-medium text-amber-600">
                             Pending approval
                         </div>

@@ -170,7 +170,7 @@ export default async function SubjectScoresPage({ params }: { params: { subjectI
                     </Badge>
                 </div>
                 <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">
-                    {assignedClass.name} — {classArm?.name ?? "All Arms"} &bull; {activeSession?.name ?? "—"} &bull; {activeTerm?.name ?? "—"}
+                    {assignedClass.name} {classArm?.name ?? "All Arms"} &bull; {activeSession?.name ?? "—"} &bull; {activeTerm?.name ?? "—"}
                 </p>
             </div>
 

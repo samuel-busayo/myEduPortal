@@ -32,7 +32,7 @@ export default async function ClassSubjectManagementPage() {
     // Subjects for this class — includes class-wide subjects (classArmId = null)
     // PLUS any arm-specific subjects if the teacher is assigned to an arm.
     // This ensures students get all subjects in their class "category" by default.
-    const subjects = await (prisma as any).subject.findMany({
+    const rawSubjects = await (prisma as any).subject.findMany({
         where: {
             classId,
             status: "ACTIVE",
@@ -42,6 +42,17 @@ export default async function ClassSubjectManagementPage() {
         },
         orderBy: { name: "asc" },
     });
+
+    // Deduplicate subjects by name (case-insensitive) to prevent duplicates like 'CCA'
+    // Prioritize arm-specific subjects over class-wide ones if duplicates exist
+    const uniqueSubjectsMap = new Map();
+    for (const sub of rawSubjects) {
+        const key = sub.name.trim().toLowerCase();
+        if (!uniqueSubjectsMap.has(key) || sub.classArmId) {
+            uniqueSubjectsMap.set(key, sub);
+        }
+    }
+    const subjects = Array.from(uniqueSubjectsMap.values());
 
     // Active students
     const students = await (prisma as any).studentProfile.findMany({
@@ -70,8 +81,7 @@ export default async function ClassSubjectManagementPage() {
                     <BarChart3 className="h-3.5 w-3.5" /> Class Subject Management
                 </div>
                 <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
-                    {assignedClass.name}{" "}
-                    <span className="text-slate-400 font-medium">— {classArm?.name ?? "All Arms"}</span>
+                    {assignedClass.name} <span className="text-slate-900 font-black">{classArm?.name ?? "All Arms"}</span>
                 </h1>
                 <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">
                     {activeSession?.name ?? "No Active Session"} &bull; {activeTerm?.name ?? "No Active Term"}

@@ -55,7 +55,7 @@ export default async function StudentEditPage({ params }: { params: Promise<{ id
                     {student.middleName ? ` ${student.middleName}` : ""}
                 </h1>
                 <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">
-                    Admission No: {student.admissionNumber} &bull; {classTeacherRole.class.name} — {classTeacherRole.classArm?.name ?? "All Arms"}
+                    Admission No: {student.admissionNumber} &bull; {classTeacherRole.class.name} {classTeacherRole.classArm?.name ?? "All Arms"}
                 </p>
             </div>
 

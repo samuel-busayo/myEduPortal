@@ -32,6 +32,51 @@ export async function saveMockScore(data: {
 }
 
 /**
+ * Bulk saves array of mock scores.
+ */
+export async function bulkSaveMockScores(data: {
+    subjectId: string;
+    mockId: string;
+    scores: {
+        studentId: string;
+        examScore: number | null;
+    }[];
+}) {
+    try {
+        const { subjectId, mockId, scores } = data;
+
+        await (prisma as any).$transaction(
+            scores.map((scoreObj) => {
+                const total = scoreObj.examScore ?? 0;
+
+                return (prisma as any).mockScore.upsert({
+                    where: {
+                        studentId_subjectId_mockId: { 
+                            studentId: scoreObj.studentId, 
+                            subjectId, 
+                            mockId 
+                        }
+                    },
+                    update: { examScore: total, totalScore: total },
+                    create: { 
+                        studentId: scoreObj.studentId, 
+                        subjectId, 
+                        mockId, 
+                        examScore: total, 
+                        totalScore: total 
+                    }
+                });
+            })
+        );
+
+        return { success: true };
+    } catch (error) {
+        console.error("Bulk Save Mock Score Error:", error);
+        return { error: "Failed to save bulk mock scores." };
+    }
+}
+
+/**
  * Submits mock scores for admin review (creates/updates a MockSubmission).
  */
 export async function submitMockScores(data: {

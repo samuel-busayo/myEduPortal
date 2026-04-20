@@ -224,7 +224,10 @@ export function ProfileForm({ initialData }: { initialData: { name: string; emai
                 <Button 
                     type="button"
                     variant="ghost"
-                    onClick={() => signOut({ callbackUrl: "/login" })}
+                    onClick={async () => {
+                        await signOut({ redirect: false });
+                        window.location.href = '/login';
+                    }}
                     className="w-full sm:w-auto h-12 px-6 rounded-2xl font-bold text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-all text-xs uppercase tracking-widest"
                 >
                     Sign Out Account

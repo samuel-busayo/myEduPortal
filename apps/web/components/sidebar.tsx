@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import {
     LayoutDashboard,
@@ -17,6 +18,8 @@ import {
     Menu,
     BookOpen,
     BarChart3,
+    ClipboardList,
+    TableProperties,
 } from "lucide-react";
 
 export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest", schoolLogoUrl?: string | null }) {
@@ -29,7 +32,8 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "Academics", href: "/admin/academics", icon: BookOpen },
             { name: "Students", href: "/admin/students", icon: GraduationCap },
             { name: "Teachers", href: "/admin/teachers", icon: Users },
-            { name: "Submissions", href: "/admin/submissions", icon: UploadCloud },
+            { name: "Score Submission", href: "/admin/submissions", icon: UploadCloud },
+            { name: "Broadsheet", href: "/admin/broadsheet", icon: TableProperties },
             { name: "Report Sheet Management", href: "/admin/reports", icon: FileText },
             { name: "Settings", href: "/admin/settings", icon: Settings },
         ],
@@ -42,6 +46,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "Dashboard", href: "/class", icon: LayoutDashboard },
             { name: "Class Management", href: "/class/students", icon: GraduationCap },
             { name: "Class Subject Management", href: "/class/subjects", icon: BarChart3 },
+            { name: "Class Scores Management", href: "/class/scores", icon: ClipboardList },
             { name: "My Subjects", href: "/teacher/classes", icon: BookOpen },
             { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
         ],
@@ -123,10 +128,17 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             </div>
 
             <div className="p-3 border-t border-white/10 mb-2">
-                <Link href="/" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white" title={isCollapsed ? "Log out" : undefined}>
+                <button 
+                    onClick={async () => {
+                        await signOut({ redirect: false });
+                        window.location.href = '/login';
+                    }}
+                    className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white" 
+                    title={isCollapsed ? "Log out" : undefined}
+                >
                     <LogOut className="h-5 w-5 min-w-[20px]" />
                     {!isCollapsed && <span>Log out</span>}
-                </Link>
+                </button>
             </div>
         </div>
     );

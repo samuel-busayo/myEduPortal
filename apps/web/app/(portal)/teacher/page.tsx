@@ -3,7 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { Card } from "@/components/ui/card";
-import { BookOpen, Users, ArrowRight, GraduationCap, ShieldAlert, CheckCircle2, Loader2 } from "lucide-react";
+import { BookOpen, Users, ArrowRight, GraduationCap, ShieldAlert, CheckCircle2, Clock } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
@@ -88,10 +88,6 @@ export default async function TeacherDashboardPage() {
         })
     ]);
 
-    const subjectsFormula = `[${uniqueSubjects.join(", ")}]`;
-    const classesFormula = `[${uniqueClassArmPairs.map((p: any) => p.name).join(", ")}]`;
-    const studentsFormula = `[${classCountBreakdowns.join(", ")}]`;
-
     // Fetch submission statuses
     const submissions = await prisma.scoreSubmission.findMany({
         where: { 
@@ -115,7 +111,7 @@ export default async function TeacherDashboardPage() {
                         <h1 className="text-2xl font-black tracking-tight text-slate-900 leading-tight">
                             Welcome, {user.name}
                         </h1>
-                        <p className="text-slate-400 font-medium max-w-xl italic text-[13px]">
+                        <p className="text-slate-600 font-medium max-w-xl text-[13px]">
                             Academic overview for <span className="text-slate-900 font-bold">{activeTerm?.name || "current"}</span> term.
                         </p>
                     </div>
@@ -138,11 +134,12 @@ export default async function TeacherDashboardPage() {
                             </div>
                         </div>
                         <div className="text-2xl font-black text-slate-900 tracking-tight">{assignments.length}</div>
-                        <div className="mt-2 flex flex-col gap-0.5">
-                            <div className="text-[9px] font-bold text-slate-400 uppercase">Formula:</div>
-                            <div className="text-[10px] font-medium text-slate-500 truncate bg-slate-50 p-1 px-1.5 rounded-md border border-slate-100" title={subjectsFormula}>
-                                {subjectsFormula}
-                            </div>
+                        <div className="mt-3 flex flex-wrap gap-1.5 pb-1">
+                            {uniqueSubjects.map((sub: string, i: number) => (
+                                <span key={i} className="inline-flex shrink-0 items-center px-2.5 py-1 rounded-md text-[9px] font-bold bg-slate-100 text-slate-600 uppercase tracking-tight">
+                                    {sub}
+                                </span>
+                            ))}
                         </div>
                     </div>
                 </Card>
@@ -156,11 +153,12 @@ export default async function TeacherDashboardPage() {
                             </div>
                         </div>
                         <div className="text-2xl font-black text-slate-900 tracking-tight">{uniqueClassArmPairs.length}</div>
-                        <div className="mt-2 flex flex-col gap-0.5">
-                            <div className="text-[9px] font-bold text-slate-400 uppercase">Class & Arm =</div>
-                            <div className="text-[10px] font-medium text-slate-500 truncate bg-slate-50 p-1 px-1.5 rounded-md border border-slate-100" title={classesFormula}>
-                                {classesFormula}
-                            </div>
+                        <div className="mt-3 flex flex-wrap gap-1.5 pb-1">
+                            {uniqueClassArmPairs.map((p: any, i: number) => (
+                                <span key={i} className="inline-flex shrink-0 items-center px-2.5 py-1 rounded-md text-[9px] font-bold bg-slate-100 text-slate-600 uppercase tracking-tight">
+                                    {p.name}
+                                </span>
+                            ))}
                         </div>
                     </div>
                 </Card>
@@ -174,11 +172,12 @@ export default async function TeacherDashboardPage() {
                             </div>
                         </div>
                         <div className="text-2xl font-black text-slate-900 tracking-tight">{studentCountAcrossBoard}</div>
-                        <div className="mt-2 flex flex-col gap-0.5">
-                            <div className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Calculation =</div>
-                            <div className="text-[10px] font-medium text-slate-500 truncate bg-slate-50 p-1 px-1.5 rounded-md border border-slate-100" title={studentsFormula}>
-                                {studentsFormula}
-                            </div>
+                        <div className="mt-3 flex flex-wrap gap-1.5 pb-1">
+                            {classCountBreakdowns.map((bk: string, i: number) => (
+                                <span key={i} className="inline-flex shrink-0 items-center px-2.5 py-1 rounded-md text-[9px] font-bold bg-slate-100 text-slate-600 tracking-tight">
+                                    {bk}
+                                </span>
+                            ))}
                         </div>
                     </div>
                 </Card>
@@ -192,7 +191,7 @@ export default async function TeacherDashboardPage() {
                         <h4 className="text-xl font-black text-amber-900">{pendingCount} <span className="text-sm font-medium">Submissions</span></h4>
                     </div>
                     <div className="h-10 w-10 bg-amber-100 rounded-lg flex items-center justify-center text-amber-600">
-                        <Loader2 className="h-5 w-5 animate-spin" />
+                        <Clock className="h-5 w-5" />
                     </div>
                 </div>
                 <div className="p-4 bg-emerald-50/50 border border-emerald-100 rounded-xl flex items-center justify-between">
