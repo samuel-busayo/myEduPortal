@@ -340,6 +340,7 @@ model ReportSettings {
   autoPublish        Boolean        @default(false)
   principalComments  Boolean        @default(true)
   gradingSystemId    String?
+  promotionThreshold Float          @default(40) // Minimum average % for promotion (3rd term)
 
   // Extended Report Print Properties
   reportSchoolName   String?

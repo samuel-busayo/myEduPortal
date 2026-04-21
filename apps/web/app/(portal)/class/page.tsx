@@ -109,49 +109,49 @@ export default async function ClassTeacherDashboardPage() {
             </div>
 
             {/* Class Stats Summary - Refined Density */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden">
-                    <div className="p-4">
-                        <div className="flex items-center justify-between space-y-0 pb-2">
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Enrollment</p>
-                            <div className="p-1.5 bg-blue-50 text-blue-600 rounded-md">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden flex flex-col">
+                    <div className="p-4 sm:p-5 flex-1">
+                        <div className="flex items-center justify-between space-y-0 pb-2 gap-2">
+                            <p className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-widest leading-none truncate min-w-0">Enrollment</p>
+                            <div className="p-1.5 bg-blue-50 text-blue-600 rounded-md shrink-0">
                                 <Users className="h-3.5 w-3.5" />
                             </div>
                         </div>
-                        <div className="text-2xl font-black text-slate-900 tracking-tight">{students.length}</div>
-                        <div className="flex items-center mt-2 text-[10px] font-bold text-emerald-500 uppercase">
+                        <div className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">{students.length}</div>
+                        <div className="flex items-center mt-2 text-[10px] font-bold text-emerald-500 uppercase truncate min-w-0">
                             Active Students
                         </div>
                     </div>
                 </Card>
 
-                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden">
-                    <div className="p-4">
-                        <div className="flex items-center justify-between space-y-0 pb-2">
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Curriculum</p>
-                            <div className="p-1.5 bg-primary/10 text-primary rounded-md">
+                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden flex flex-col">
+                    <div className="p-4 sm:p-5 flex-1">
+                        <div className="flex items-center justify-between space-y-0 pb-2 gap-2">
+                            <p className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-widest leading-none truncate min-w-0">Curriculum</p>
+                            <div className="p-1.5 bg-primary/10 text-primary rounded-md shrink-0">
                                 <FileText className="h-3.5 w-3.5" />
                             </div>
                         </div>
-                        <div className="text-2xl font-black text-slate-900 tracking-tight">{totalSubjects}</div>
-                        <div className="flex items-center mt-2 text-[10px] font-bold text-primary/70 uppercase tracking-tight">
+                        <div className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">{totalSubjects}</div>
+                        <div className="flex items-center mt-2 text-[10px] font-bold text-primary/70 uppercase tracking-tight truncate min-w-0">
                             Global Subjects
                         </div>
                     </div>
                 </Card>
 
-                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden">
-                    <div className="p-4">
-                        <div className="flex items-center justify-between space-y-0 pb-2">
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Result Progress</p>
-                            <div className="p-1.5 bg-emerald-50 text-emerald-600 rounded-md">
+                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden flex flex-col">
+                    <div className="p-4 sm:p-5 flex-1">
+                        <div className="flex items-center justify-between space-y-0 pb-2 gap-2">
+                            <p className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-widest leading-none truncate min-w-0">Result Progress</p>
+                            <div className="p-1.5 bg-emerald-50 text-emerald-600 rounded-md shrink-0">
                                 <CheckCircle2 className="h-3.5 w-3.5" />
                             </div>
                         </div>
-                        <div className="text-2xl font-black text-slate-900 tracking-tight">
+                        <div className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">
                             {Math.round((students.reduce((acc: number, s: any) => acc + s.scores.length, 0) / (students.length * (totalSubjects || 1))) * 100) || 0}%
                         </div>
-                        <div className="flex items-center mt-2 text-[10px] font-bold text-slate-400 uppercase">
+                        <div className="flex items-center mt-2 text-[10px] font-bold text-slate-400 uppercase truncate min-w-0">
                             Overall Completion
                         </div>
                     </div>

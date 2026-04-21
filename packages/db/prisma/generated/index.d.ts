@@ -24143,8 +24143,18 @@ export namespace Prisma {
 
   export type AggregateReportSettings = {
     _count: ReportSettingsCountAggregateOutputType | null
+    _avg: ReportSettingsAvgAggregateOutputType | null
+    _sum: ReportSettingsSumAggregateOutputType | null
     _min: ReportSettingsMinAggregateOutputType | null
     _max: ReportSettingsMaxAggregateOutputType | null
+  }
+
+  export type ReportSettingsAvgAggregateOutputType = {
+    promotionThreshold: number | null
+  }
+
+  export type ReportSettingsSumAggregateOutputType = {
+    promotionThreshold: number | null
   }
 
   export type ReportSettingsMinAggregateOutputType = {
@@ -24154,6 +24164,7 @@ export namespace Prisma {
     autoPublish: boolean | null
     principalComments: boolean | null
     gradingSystemId: string | null
+    promotionThreshold: number | null
     reportSchoolName: string | null
     address: string | null
     telephone: string | null
@@ -24169,6 +24180,7 @@ export namespace Prisma {
     autoPublish: boolean | null
     principalComments: boolean | null
     gradingSystemId: string | null
+    promotionThreshold: number | null
     reportSchoolName: string | null
     address: string | null
     telephone: string | null
@@ -24184,6 +24196,7 @@ export namespace Prisma {
     autoPublish: number
     principalComments: number
     gradingSystemId: number
+    promotionThreshold: number
     reportSchoolName: number
     address: number
     telephone: number
@@ -24194,6 +24207,14 @@ export namespace Prisma {
   }
 
 
+  export type ReportSettingsAvgAggregateInputType = {
+    promotionThreshold?: true
+  }
+
+  export type ReportSettingsSumAggregateInputType = {
+    promotionThreshold?: true
+  }
+
   export type ReportSettingsMinAggregateInputType = {
     id?: true
     schoolId?: true
@@ -24201,6 +24222,7 @@ export namespace Prisma {
     autoPublish?: true
     principalComments?: true
     gradingSystemId?: true
+    promotionThreshold?: true
     reportSchoolName?: true
     address?: true
     telephone?: true
@@ -24216,6 +24238,7 @@ export namespace Prisma {
     autoPublish?: true
     principalComments?: true
     gradingSystemId?: true
+    promotionThreshold?: true
     reportSchoolName?: true
     address?: true
     telephone?: true
@@ -24231,6 +24254,7 @@ export namespace Prisma {
     autoPublish?: true
     principalComments?: true
     gradingSystemId?: true
+    promotionThreshold?: true
     reportSchoolName?: true
     address?: true
     telephone?: true
@@ -24278,6 +24302,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: ReportSettingsAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ReportSettingsSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: ReportSettingsMinAggregateInputType
@@ -24308,6 +24344,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: ReportSettingsCountAggregateInputType | true
+    _avg?: ReportSettingsAvgAggregateInputType
+    _sum?: ReportSettingsSumAggregateInputType
     _min?: ReportSettingsMinAggregateInputType
     _max?: ReportSettingsMaxAggregateInputType
   }
@@ -24319,6 +24357,7 @@ export namespace Prisma {
     autoPublish: boolean
     principalComments: boolean
     gradingSystemId: string | null
+    promotionThreshold: number
     reportSchoolName: string | null
     address: string | null
     telephone: string | null
@@ -24326,6 +24365,8 @@ export namespace Prisma {
     slogan: string | null
     nextTermDate: string | null
     _count: ReportSettingsCountAggregateOutputType | null
+    _avg: ReportSettingsAvgAggregateOutputType | null
+    _sum: ReportSettingsSumAggregateOutputType | null
     _min: ReportSettingsMinAggregateOutputType | null
     _max: ReportSettingsMaxAggregateOutputType | null
   }
@@ -24351,6 +24392,7 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: boolean
+    promotionThreshold?: boolean
     reportSchoolName?: boolean
     address?: boolean
     telephone?: boolean
@@ -24368,6 +24410,7 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: boolean
+    promotionThreshold?: boolean
     reportSchoolName?: boolean
     address?: boolean
     telephone?: boolean
@@ -24385,6 +24428,7 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: boolean
+    promotionThreshold?: boolean
     reportSchoolName?: boolean
     address?: boolean
     telephone?: boolean
@@ -24402,6 +24446,7 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: boolean
+    promotionThreshold?: boolean
     reportSchoolName?: boolean
     address?: boolean
     telephone?: boolean
@@ -24410,7 +24455,7 @@ export namespace Prisma {
     nextTermDate?: boolean
   }
 
-  export type ReportSettingsOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "schoolId" | "showRanking" | "autoPublish" | "principalComments" | "gradingSystemId" | "reportSchoolName" | "address" | "telephone" | "email" | "slogan" | "nextTermDate", ExtArgs["result"]["reportSettings"]>
+  export type ReportSettingsOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "schoolId" | "showRanking" | "autoPublish" | "principalComments" | "gradingSystemId" | "promotionThreshold" | "reportSchoolName" | "address" | "telephone" | "email" | "slogan" | "nextTermDate", ExtArgs["result"]["reportSettings"]>
   export type ReportSettingsInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     gradingSystem?: boolean | ReportSettings$gradingSystemArgs<ExtArgs>
     school?: boolean | SchoolDefaultArgs<ExtArgs>
@@ -24437,6 +24482,7 @@ export namespace Prisma {
       autoPublish: boolean
       principalComments: boolean
       gradingSystemId: string | null
+      promotionThreshold: number
       reportSchoolName: string | null
       address: string | null
       telephone: string | null
@@ -24874,6 +24920,7 @@ export namespace Prisma {
     readonly autoPublish: FieldRef<"ReportSettings", 'Boolean'>
     readonly principalComments: FieldRef<"ReportSettings", 'Boolean'>
     readonly gradingSystemId: FieldRef<"ReportSettings", 'String'>
+    readonly promotionThreshold: FieldRef<"ReportSettings", 'Float'>
     readonly reportSchoolName: FieldRef<"ReportSettings", 'String'>
     readonly address: FieldRef<"ReportSettings", 'String'>
     readonly telephone: FieldRef<"ReportSettings", 'String'>
@@ -39352,6 +39399,7 @@ export namespace Prisma {
     autoPublish: 'autoPublish',
     principalComments: 'principalComments',
     gradingSystemId: 'gradingSystemId',
+    promotionThreshold: 'promotionThreshold',
     reportSchoolName: 'reportSchoolName',
     address: 'address',
     telephone: 'telephone',
@@ -41048,6 +41096,7 @@ export namespace Prisma {
     autoPublish?: BoolFilter<"ReportSettings"> | boolean
     principalComments?: BoolFilter<"ReportSettings"> | boolean
     gradingSystemId?: StringNullableFilter<"ReportSettings"> | string | null
+    promotionThreshold?: FloatFilter<"ReportSettings"> | number
     reportSchoolName?: StringNullableFilter<"ReportSettings"> | string | null
     address?: StringNullableFilter<"ReportSettings"> | string | null
     telephone?: StringNullableFilter<"ReportSettings"> | string | null
@@ -41065,6 +41114,7 @@ export namespace Prisma {
     autoPublish?: SortOrder
     principalComments?: SortOrder
     gradingSystemId?: SortOrderInput | SortOrder
+    promotionThreshold?: SortOrder
     reportSchoolName?: SortOrderInput | SortOrder
     address?: SortOrderInput | SortOrder
     telephone?: SortOrderInput | SortOrder
@@ -41085,6 +41135,7 @@ export namespace Prisma {
     autoPublish?: BoolFilter<"ReportSettings"> | boolean
     principalComments?: BoolFilter<"ReportSettings"> | boolean
     gradingSystemId?: StringNullableFilter<"ReportSettings"> | string | null
+    promotionThreshold?: FloatFilter<"ReportSettings"> | number
     reportSchoolName?: StringNullableFilter<"ReportSettings"> | string | null
     address?: StringNullableFilter<"ReportSettings"> | string | null
     telephone?: StringNullableFilter<"ReportSettings"> | string | null
@@ -41102,6 +41153,7 @@ export namespace Prisma {
     autoPublish?: SortOrder
     principalComments?: SortOrder
     gradingSystemId?: SortOrderInput | SortOrder
+    promotionThreshold?: SortOrder
     reportSchoolName?: SortOrderInput | SortOrder
     address?: SortOrderInput | SortOrder
     telephone?: SortOrderInput | SortOrder
@@ -41109,8 +41161,10 @@ export namespace Prisma {
     slogan?: SortOrderInput | SortOrder
     nextTermDate?: SortOrderInput | SortOrder
     _count?: ReportSettingsCountOrderByAggregateInput
+    _avg?: ReportSettingsAvgOrderByAggregateInput
     _max?: ReportSettingsMaxOrderByAggregateInput
     _min?: ReportSettingsMinOrderByAggregateInput
+    _sum?: ReportSettingsSumOrderByAggregateInput
   }
 
   export type ReportSettingsScalarWhereWithAggregatesInput = {
@@ -41123,6 +41177,7 @@ export namespace Prisma {
     autoPublish?: BoolWithAggregatesFilter<"ReportSettings"> | boolean
     principalComments?: BoolWithAggregatesFilter<"ReportSettings"> | boolean
     gradingSystemId?: StringNullableWithAggregatesFilter<"ReportSettings"> | string | null
+    promotionThreshold?: FloatWithAggregatesFilter<"ReportSettings"> | number
     reportSchoolName?: StringNullableWithAggregatesFilter<"ReportSettings"> | string | null
     address?: StringNullableWithAggregatesFilter<"ReportSettings"> | string | null
     telephone?: StringNullableWithAggregatesFilter<"ReportSettings"> | string | null
@@ -43566,6 +43621,7 @@ export namespace Prisma {
     showRanking?: boolean
     autoPublish?: boolean
     principalComments?: boolean
+    promotionThreshold?: number
     reportSchoolName?: string | null
     address?: string | null
     telephone?: string | null
@@ -43583,6 +43639,7 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: string | null
+    promotionThreshold?: number
     reportSchoolName?: string | null
     address?: string | null
     telephone?: string | null
@@ -43596,6 +43653,7 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+    promotionThreshold?: FloatFieldUpdateOperationsInput | number
     reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     telephone?: NullableStringFieldUpdateOperationsInput | string | null
@@ -43613,6 +43671,7 @@ export namespace Prisma {
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
     gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    promotionThreshold?: FloatFieldUpdateOperationsInput | number
     reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     telephone?: NullableStringFieldUpdateOperationsInput | string | null
@@ -43628,6 +43687,7 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: string | null
+    promotionThreshold?: number
     reportSchoolName?: string | null
     address?: string | null
     telephone?: string | null
@@ -43641,6 +43701,7 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+    promotionThreshold?: FloatFieldUpdateOperationsInput | number
     reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     telephone?: NullableStringFieldUpdateOperationsInput | string | null
@@ -43656,6 +43717,7 @@ export namespace Prisma {
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
     gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    promotionThreshold?: FloatFieldUpdateOperationsInput | number
     reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     telephone?: NullableStringFieldUpdateOperationsInput | string | null
@@ -45770,12 +45832,17 @@ export namespace Prisma {
     autoPublish?: SortOrder
     principalComments?: SortOrder
     gradingSystemId?: SortOrder
+    promotionThreshold?: SortOrder
     reportSchoolName?: SortOrder
     address?: SortOrder
     telephone?: SortOrder
     email?: SortOrder
     slogan?: SortOrder
     nextTermDate?: SortOrder
+  }
+
+  export type ReportSettingsAvgOrderByAggregateInput = {
+    promotionThreshold?: SortOrder
   }
 
   export type ReportSettingsMaxOrderByAggregateInput = {
@@ -45785,6 +45852,7 @@ export namespace Prisma {
     autoPublish?: SortOrder
     principalComments?: SortOrder
     gradingSystemId?: SortOrder
+    promotionThreshold?: SortOrder
     reportSchoolName?: SortOrder
     address?: SortOrder
     telephone?: SortOrder
@@ -45800,12 +45868,17 @@ export namespace Prisma {
     autoPublish?: SortOrder
     principalComments?: SortOrder
     gradingSystemId?: SortOrder
+    promotionThreshold?: SortOrder
     reportSchoolName?: SortOrder
     address?: SortOrder
     telephone?: SortOrder
     email?: SortOrder
     slogan?: SortOrder
     nextTermDate?: SortOrder
+  }
+
+  export type ReportSettingsSumOrderByAggregateInput = {
+    promotionThreshold?: SortOrder
   }
 
   export type EnumReportStatusFilter<$PrismaModel = never> = {
@@ -51237,6 +51310,7 @@ export namespace Prisma {
     showRanking?: boolean
     autoPublish?: boolean
     principalComments?: boolean
+    promotionThreshold?: number
     reportSchoolName?: string | null
     address?: string | null
     telephone?: string | null
@@ -51252,6 +51326,7 @@ export namespace Prisma {
     autoPublish?: boolean
     principalComments?: boolean
     gradingSystemId?: string | null
+    promotionThreshold?: number
     reportSchoolName?: string | null
     address?: string | null
     telephone?: string | null
@@ -51805,6 +51880,7 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+    promotionThreshold?: FloatFieldUpdateOperationsInput | number
     reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     telephone?: NullableStringFieldUpdateOperationsInput | string | null
@@ -51820,6 +51896,7 @@ export namespace Prisma {
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
     gradingSystemId?: NullableStringFieldUpdateOperationsInput | string | null
+    promotionThreshold?: FloatFieldUpdateOperationsInput | number
     reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     telephone?: NullableStringFieldUpdateOperationsInput | string | null
@@ -57885,6 +57962,7 @@ export namespace Prisma {
     showRanking?: boolean
     autoPublish?: boolean
     principalComments?: boolean
+    promotionThreshold?: number
     reportSchoolName?: string | null
     address?: string | null
     telephone?: string | null
@@ -57900,6 +57978,7 @@ export namespace Prisma {
     showRanking?: boolean
     autoPublish?: boolean
     principalComments?: boolean
+    promotionThreshold?: number
     reportSchoolName?: string | null
     address?: string | null
     telephone?: string | null
@@ -58073,6 +58152,7 @@ export namespace Prisma {
     autoPublish?: BoolFilter<"ReportSettings"> | boolean
     principalComments?: BoolFilter<"ReportSettings"> | boolean
     gradingSystemId?: StringNullableFilter<"ReportSettings"> | string | null
+    promotionThreshold?: FloatFilter<"ReportSettings"> | number
     reportSchoolName?: StringNullableFilter<"ReportSettings"> | string | null
     address?: StringNullableFilter<"ReportSettings"> | string | null
     telephone?: StringNullableFilter<"ReportSettings"> | string | null
@@ -65239,6 +65319,7 @@ export namespace Prisma {
     showRanking?: boolean
     autoPublish?: boolean
     principalComments?: boolean
+    promotionThreshold?: number
     reportSchoolName?: string | null
     address?: string | null
     telephone?: string | null
@@ -65287,6 +65368,7 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+    promotionThreshold?: FloatFieldUpdateOperationsInput | number
     reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     telephone?: NullableStringFieldUpdateOperationsInput | string | null
@@ -65302,6 +65384,7 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+    promotionThreshold?: FloatFieldUpdateOperationsInput | number
     reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     telephone?: NullableStringFieldUpdateOperationsInput | string | null
@@ -65316,6 +65399,7 @@ export namespace Prisma {
     showRanking?: BoolFieldUpdateOperationsInput | boolean
     autoPublish?: BoolFieldUpdateOperationsInput | boolean
     principalComments?: BoolFieldUpdateOperationsInput | boolean
+    promotionThreshold?: FloatFieldUpdateOperationsInput | number
     reportSchoolName?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     telephone?: NullableStringFieldUpdateOperationsInput | string | null

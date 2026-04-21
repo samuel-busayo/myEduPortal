@@ -67,16 +67,16 @@ export default async function AdminDashboardPage() {
                             Here is what's happening in your school today.
                         </p>
                         <div className="flex flex-wrap items-center gap-2 mt-4">
-                            <div className="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest border border-primary/20 flex items-center shadow-sm">
+                            <div className="px-2.5 py-1 md:px-3 rounded-full bg-primary/10 text-primary text-[10px] md:text-xs font-bold uppercase tracking-widest border border-primary/20 flex items-center shadow-sm truncate max-w-[200px]">
                                 Session: {activeSession}
                             </div>
-                            <div className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-widest border border-emerald-200 flex items-center shadow-sm">
+                            <div className="px-2.5 py-1 md:px-3 rounded-full bg-emerald-50 text-emerald-700 text-[10px] md:text-xs font-bold uppercase tracking-widest border border-emerald-200 flex items-center shadow-sm truncate max-w-[200px]">
                                 Term: {activeTerm}
                             </div>
-                            <div className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-widest border border-blue-200 flex items-center shadow-sm">
+                            <div className="px-2.5 py-1 md:px-3 rounded-full bg-blue-50 text-blue-700 text-[10px] md:text-xs font-bold uppercase tracking-widest border border-blue-200 flex items-center shadow-sm shrink-0">
                                 Students: {studentCount}
                             </div>
-                            <div className="px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-bold uppercase tracking-widest border border-purple-200 flex items-center shadow-sm">
+                            <div className="px-2.5 py-1 md:px-3 rounded-full bg-purple-50 text-purple-700 text-[10px] md:text-xs font-bold uppercase tracking-widest border border-purple-200 flex items-center shadow-sm shrink-0">
                                 Classes: {classCount}
                             </div>
                         </div>
@@ -93,62 +93,62 @@ export default async function AdminDashboardPage() {
             </div>
 
             {/* Stats Overview */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
                 <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
-                    <CardContent className="p-5">
-                        <div className="flex items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Total Students</CardTitle>
-                            <div className="p-2 bg-blue-50 group-hover:bg-blue-100 transition-colors text-blue-600 rounded-lg">
+                    <CardContent className="p-4 sm:p-5">
+                        <div className="flex items-center justify-between space-y-0 pb-3 gap-2">
+                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider truncate min-w-0">Total Students</CardTitle>
+                            <div className="p-2 bg-blue-50 group-hover:bg-blue-100 transition-colors text-blue-600 rounded-lg shrink-0">
                                 <GraduationCap className="h-4 w-4" />
                             </div>
                         </div>
-                        <div className="text-3xl font-bold text-slate-900 tracking-tight">{studentCount.toLocaleString()}</div>
-                        <div className="flex items-center mt-3 text-sm font-medium text-slate-500">
+                        <div className="text-2xl md:text-3xl lg:text-2xl xl:text-3xl font-bold text-slate-900 tracking-tight truncate min-w-0">{studentCount.toLocaleString()}</div>
+                        <div className="flex items-center mt-2 sm:mt-3 text-[11px] sm:text-xs md:text-sm font-medium text-slate-500 truncate min-w-0">
                             Active enrollments
                         </div>
                     </CardContent>
                 </Card>
                 
                 <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
-                    <CardContent className="p-5">
-                        <div className="flex items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Total Teachers</CardTitle>
-                            <div className="p-2 bg-emerald-50 group-hover:bg-emerald-100 transition-colors text-emerald-600 rounded-lg">
+                    <CardContent className="p-4 sm:p-5">
+                        <div className="flex items-center justify-between space-y-0 pb-3 gap-2">
+                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider truncate min-w-0">Total Teachers</CardTitle>
+                            <div className="p-2 bg-emerald-50 group-hover:bg-emerald-100 transition-colors text-emerald-600 rounded-lg shrink-0">
                                 <Users className="h-4 w-4" />
                             </div>
                         </div>
-                        <div className="text-3xl font-bold text-slate-900 tracking-tight">{teacherCount.toLocaleString()}</div>
-                        <div className="flex items-center mt-3 text-sm font-medium text-slate-500">
+                        <div className="text-2xl md:text-3xl lg:text-2xl xl:text-3xl font-bold text-slate-900 tracking-tight truncate min-w-0">{teacherCount.toLocaleString()}</div>
+                        <div className="flex items-center mt-2 sm:mt-3 text-[11px] sm:text-xs md:text-sm font-medium text-slate-500 truncate min-w-0">
                             Academic faculty
                         </div>
                     </CardContent>
                 </Card>
 
                 <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
-                    <CardContent className="p-5">
-                        <div className="flex items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Total Classes</CardTitle>
-                            <div className="p-2 bg-purple-50 group-hover:bg-purple-100 transition-colors text-purple-600 rounded-lg">
+                    <CardContent className="p-4 sm:p-5">
+                        <div className="flex items-center justify-between space-y-0 pb-3 gap-2">
+                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider truncate min-w-0">Total Classes</CardTitle>
+                            <div className="p-2 bg-purple-50 group-hover:bg-purple-100 transition-colors text-purple-600 rounded-lg shrink-0">
                                 <BookOpen className="h-4 w-4" />
                             </div>
                         </div>
-                        <div className="text-3xl font-bold text-slate-900 tracking-tight">{classCount.toLocaleString()}</div>
-                        <div className="flex items-center mt-3 text-sm font-medium text-slate-500">
+                        <div className="text-2xl md:text-3xl lg:text-2xl xl:text-3xl font-bold text-slate-900 tracking-tight truncate min-w-0">{classCount.toLocaleString()}</div>
+                        <div className="flex items-center mt-2 sm:mt-3 text-[11px] sm:text-xs md:text-sm font-medium text-slate-500 truncate min-w-0">
                             Active class groups
                         </div>
                     </CardContent>
                 </Card>
 
                 <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
-                    <CardContent className="p-5">
-                        <div className="flex items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Score Approvals</CardTitle>
-                            <div className="p-2 bg-amber-50 group-hover:bg-amber-100 transition-colors text-amber-600 rounded-lg">
+                    <CardContent className="p-4 sm:p-5">
+                        <div className="flex items-center justify-between space-y-0 pb-3 gap-2">
+                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider truncate min-w-0">Score Approvals</CardTitle>
+                            <div className="p-2 bg-amber-50 group-hover:bg-amber-100 transition-colors text-amber-600 rounded-lg shrink-0">
                                 <FileText className="h-4 w-4" />
                             </div>
                         </div>
-                        <div className="text-3xl font-bold text-slate-900 tracking-tight">{pendingReportsCount}</div>
-                        <div className="flex items-center mt-3 text-sm font-medium text-amber-600">
+                        <div className="text-2xl md:text-3xl lg:text-2xl xl:text-3xl font-bold text-slate-900 tracking-tight truncate min-w-0">{pendingReportsCount}</div>
+                        <div className="flex items-center mt-2 sm:mt-3 text-[11px] sm:text-xs md:text-sm font-medium text-amber-600 truncate min-w-0">
                             Pending approval
                         </div>
                     </CardContent>

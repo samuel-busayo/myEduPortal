@@ -1,0 +1,369 @@
+import { prisma } from "@/lib/db";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import { NextResponse } from "next/server";
+
+/**
+ * GET /api/admin/report-sheets/students
+ * Query: classId, classArmId (optional), termId, sessionId
+ *
+ * Returns all students with full compiled report data for the report sheet view.
+ */
+export async function GET(request: Request) {
+    try {
+        const session = await getServerSession(authOptions);
+        if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        const user = session.user as any;
+        if (!["ADMIN", "SUPERADMIN"].includes(user.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+        const { searchParams } = new URL(request.url);
+        const classId = searchParams.get("classId");
+        const classArmId = searchParams.get("classArmId") || null;
+        const termId = searchParams.get("termId");
+        const sessionId = searchParams.get("sessionId");
+
+        if (!classId || !termId || !sessionId) {
+            return NextResponse.json({ error: "classId, termId, and sessionId are required" }, { status: 400 });
+        }
+
+        const schoolId = user.schoolId;
+
+        // ── Fetch all supporting data in parallel ────────────────────────────
+        const [
+            students,
+            subjects,
+            allScores,
+            reportDataList,
+            sharedAttendance,
+            reportSettings,
+            defaultGradingSystem,
+            school,
+            activeTerm,
+            activeSession,
+            allTerms,
+            activeCommentCategory,
+            subjectExclusions,
+        ] = await Promise.all([
+            // 1. Students
+            (prisma as any).studentProfile.findMany({
+                where: {
+                    classId,
+                    ...(classArmId ? { classArmId } : {}),
+                    status: "ACTIVE",
+                    schoolId,
+                },
+                orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+            }),
+
+            // 2. Subjects for this class/arm
+            (prisma as any).subject.findMany({
+                where: {
+                    classId,
+                    status: "ACTIVE",
+                    OR: classArmId
+                        ? [{ classArmId: null }, { classArmId }]
+                        : [{ classArmId: null }],
+                },
+                orderBy: { name: "asc" },
+            }),
+
+            // 3. All scores for this class/term/session
+            (prisma as any).score.findMany({
+                where: {
+                    termId,
+                    sessionId,
+                    student: {
+                        classId,
+                        ...(classArmId ? { classArmId } : {}),
+                        schoolId,
+                    },
+                },
+            }),
+
+            // 4. Student report data (attendance, psychomotor, etc.)
+            (prisma as any).studentReportData.findMany({
+                where: { termId, sessionId, schoolId },
+            }),
+
+            // 5. Shared attendance (days opened)
+            (prisma as any).reportSheetSession.findFirst({
+                where: {
+                    classId,
+                    classArmId: classArmId ?? null,
+                    termId,
+                    sessionId,
+                    schoolId,
+                },
+            }),
+
+            // 6. Report settings (grading system + promotion threshold)
+            (prisma as any).reportSettings.findUnique({
+                where: { schoolId },
+                include: { gradingSystem: { include: { rules: { orderBy: { minScore: "desc" } } } } },
+            }),
+
+            // 6b. All grading systems for this school (for robust fallback)
+            (prisma as any).gradingSystem.findMany({
+                where: { schoolId },
+                include: { rules: { orderBy: { minScore: "desc" } } },
+                orderBy: { createdAt: "asc" },
+            }),
+
+            // 7. School info
+            (prisma as any).school.findUnique({
+                where: { id: schoolId },
+                select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true },
+            }),
+
+            // 8. Active term details (for dates)
+            (prisma as any).academicTerm.findUnique({ where: { id: termId } }),
+
+            // 9. Active session details
+            (prisma as any).academicSession.findUnique({ where: { id: sessionId } }),
+
+            // 10. All terms in session (to know if it's 3rd term)
+            (prisma as any).academicTerm.findMany({
+                where: { sessionId },
+                orderBy: { startDate: "asc" },
+            }),
+
+            // 11. Active management comment category
+            (prisma as any).commentCategory.findFirst({
+                where: { schoolId, isActive: true },
+                include: {
+                    templates: { where: { isActive: true }, take: 1 },
+                },
+            }),
+
+            // 12. Subject exclusions — opt-out records per student
+            (prisma as any).studentSubjectExclusion.findMany({
+                where: {
+                    student: {
+                        classId,
+                        ...(classArmId ? { classArmId } : {}),
+                        schoolId,
+                    },
+                },
+                select: { studentId: true, subjectId: true },
+            }),
+        ]);
+
+        // ── Determine if this is the 3rd term ──────────────────────────────
+        const termIndex = allTerms.findIndex((t: any) => t.id === termId);
+        const isThirdTerm = termIndex === 2; // 3rd in order
+
+        // ── Build grading lookup ───────────────────────────────────────────
+        // Priority: reportSettings.gradingSystem → isDefault grading system → first available
+        const allSchoolGradingSystems: any[] = defaultGradingSystem; // now it's the array
+        const defaultGs =
+            allSchoolGradingSystems.find((g: any) => g.isDefault) ??
+            allSchoolGradingSystems[0] ??
+            null;
+
+        const gradingRules: any[] =
+            reportSettings?.gradingSystem?.rules?.length
+                ? reportSettings.gradingSystem.rules
+                : defaultGs?.rules?.length
+                    ? defaultGs.rules
+                    : [];
+
+        // Sort highest first for reliable lookups
+        gradingRules.sort((a: any, b: any) => b.minScore - a.minScore);
+
+        function getGradeAndRemark(score: number | null): { grade: string; remark: string } {
+            if (score === null || score === undefined) return { grade: "—", remark: "—" };
+            if (gradingRules.length === 0) return { grade: "—", remark: "—" };
+            for (const rule of gradingRules) {
+                if (score >= rule.minScore && score <= rule.maxScore) {
+                    return { grade: rule.grade, remark: rule.remark };
+                }
+            }
+            // Below the lowest defined range
+            const lowestRule = gradingRules[gradingRules.length - 1];
+            return { grade: lowestRule?.grade ?? "F", remark: lowestRule?.remark ?? "FAIL" };
+        }
+
+        // ── Index scores and report data by student ────────────────────────
+        const scoresByStudent = new Map<string, Map<string, any>>();
+        for (const score of allScores) {
+            if (!scoresByStudent.has(score.studentId)) {
+                scoresByStudent.set(score.studentId, new Map());
+            }
+            scoresByStudent.get(score.studentId)!.set(score.subjectId, score);
+        }
+
+        const reportDataByStudent = new Map<string, any>();
+        for (const rd of reportDataList) {
+            reportDataByStudent.set(rd.studentId, rd);
+        }
+
+        // ── Compute class averages per subject ─────────────────────────────
+        const subjectTotals = new Map<string, { sum: number; count: number }>();
+        for (const score of allScores) {
+            if (score.totalScore !== null) {
+                const entry = subjectTotals.get(score.subjectId) ?? { sum: 0, count: 0 };
+                entry.sum += score.totalScore;
+                entry.count++;
+                subjectTotals.set(score.subjectId, entry);
+            }
+        }
+
+        // ── Build per-student exclusion sets ──────────────────────────────
+        const exclusionsByStudent = new Map<string, Set<string>>();
+        for (const ex of subjectExclusions) {
+            if (!exclusionsByStudent.has(ex.studentId)) {
+                exclusionsByStudent.set(ex.studentId, new Set());
+            }
+            exclusionsByStudent.get(ex.studentId)!.add(ex.subjectId);
+        }
+
+        // ── Compute overall totals per student for ranking ─────────────────
+        // Uses only the subjects NOT excluded for each student
+        const studentTotals = students.map((st: any) => {
+            const studentScores = scoresByStudent.get(st.id);
+            const excluded = exclusionsByStudent.get(st.id) ?? new Set<string>();
+            let total = 0;
+            let count = 0;
+            for (const subject of subjects) {
+                if (excluded.has(subject.id)) continue; // skip excluded
+                const sc = studentScores?.get(subject.id);
+                if (sc?.totalScore !== null && sc?.totalScore !== undefined) {
+                    total += sc.totalScore;
+                    count++;
+                }
+            }
+            const avg = count > 0 ? total / count : 0;
+            return { id: st.id, total, count, avg };
+        });
+
+        // ── Ranked by average descending ───────────────────────────────────
+        const ranked = [...studentTotals].sort((a, b) => b.avg - a.avg);
+        const rankMap = new Map(ranked.map((r, i) => [r.id, i + 1]));
+
+        // ── Compile full report per student ────────────────────────────────
+        const promotionThreshold = reportSettings?.promotionThreshold ?? 40;
+
+        const compiled = students.map((student: any) => {
+            const studentScoresMap = scoresByStudent.get(student.id) ?? new Map();
+            const rd = reportDataByStudent.get(student.id);
+
+            const excluded = exclusionsByStudent.get(student.id) ?? new Set<string>();
+
+            // Only include subjects NOT excluded for this student
+            const studentSubjects = subjects.filter((sub: any) => !excluded.has(sub.id));
+
+            const subjectScores = studentSubjects.map((subject: any) => {
+                const score = studentScoresMap.get(subject.id);
+                const total = score?.totalScore ?? null;
+                const ca = score?.caScore ?? null;
+                const exam = score?.examScore ?? null;
+                const { grade, remark } = getGradeAndRemark(total);
+                const classAvg = subjectTotals.has(subject.id)
+                    ? Math.round((subjectTotals.get(subject.id)!.sum / subjectTotals.get(subject.id)!.count) * 10) / 10
+                    : null;
+                return {
+                    subjectId: subject.id,
+                    subjectName: subject.name,
+                    ca: ca !== null ? Math.round(ca * 10) / 10 : null,
+                    exam: exam !== null ? Math.round(exam * 10) / 10 : null,
+                    total: total !== null ? Math.round(total * 10) / 10 : null,
+                    grade,
+                    remark,
+                    classAvg,
+                };
+            });
+
+            const totEntry = studentTotals.find((t: any) => t.id === student.id);
+            const totalObtained = totEntry?.total ?? 0;
+            const totalObtainable = (totEntry?.count ?? 0) * 100;
+            const percentage = totalObtainable > 0 ? Math.round((totalObtained / totalObtainable) * 1000) / 10 : 0;
+            const { grade: overallGrade } = getGradeAndRemark(percentage);
+            const classPosition = rankMap.get(student.id) ?? null;
+            const isPromoted = isThirdTerm && percentage >= promotionThreshold;
+
+            return {
+                student: {
+                    id: student.id,
+                    firstName: student.firstName,
+                    lastName: student.lastName,
+                    middleName: student.middleName,
+                    admissionNumber: student.admissionNumber,
+                    gender: student.gender,
+                    dateOfBirth: student.dateOfBirth,
+                    passportPhoto: student.passportPhoto,
+                },
+                subjectScores,
+                attendance: {
+                    daysOpened: sharedAttendance?.daysOpened ?? 0,
+                    daysPresent: rd?.daysPresent ?? null,
+                    daysAbsent: sharedAttendance?.daysOpened && rd?.daysPresent !== null
+                        ? Math.max(0, (sharedAttendance?.daysOpened ?? 0) - (rd?.daysPresent ?? 0))
+                        : null,
+                },
+                psychomotor: {
+                    psyNeatness: rd?.psyNeatness ?? null,
+                    psyPoliteness: rd?.psyPoliteness ?? null,
+                    psyPunctuality: rd?.psyPunctuality ?? null,
+                    psyCreativity: rd?.psyCreativity ?? null,
+                    psySports: rd?.psySports ?? null,
+                    psyHandwriting: rd?.psyHandwriting ?? null,
+                    psyVerbalFluency: rd?.psyVerbalFluency ?? null,
+                },
+                affective: {
+                    affAttentiveness: rd?.affAttentiveness ?? null,
+                    affHonesty: rd?.affHonesty ?? null,
+                    affCooperation: rd?.affCooperation ?? null,
+                    affPerseverance: rd?.affPerseverance ?? null,
+                },
+                clubs: rd?.clubs ?? [],
+                prefectRoles: rd?.prefectRoles ?? [],
+                classPosition: rd?.classPosition ?? null,
+                teacherComment: rd?.teacherComment ?? null,
+                principalComment: activeCommentCategory?.templates?.[0]?.content ?? null,
+                principalName: activeCommentCategory?.commenterName ?? null,
+                principalCategoryName: activeCommentCategory?.name ?? null,
+                summary: {
+                    totalObtainable,
+                    totalObtained: Math.round(totalObtained * 10) / 10,
+                    percentage,
+                    grade: overallGrade,
+                    classPosition,
+                    classSize: students.length,
+                    isThirdTerm,
+                    isPromoted,
+                },
+            };
+        });
+
+        return NextResponse.json({
+            students: compiled,
+            school: {
+                name: reportSettings?.reportSchoolName || school?.name || "",
+                logoUrl: school?.logoUrl || null,
+                address: reportSettings?.address || "",
+                telephone: reportSettings?.telephone || "",
+                email: reportSettings?.email || "",
+                slogan: reportSettings?.slogan || "",
+                nextTermDate: reportSettings?.nextTermDate || "",
+                themePrimary: school?.themePrimary || "#1e3a5f",
+                themeSecondary: school?.themeSecondary || "#c8a84b",
+            },
+            term: {
+                id: activeTerm?.id,
+                name: activeTerm?.name || "",
+                startDate: activeTerm?.startDate,
+                endDate: activeTerm?.endDate,
+                isThirdTerm,
+            },
+            session: {
+                id: activeSession?.id,
+                name: activeSession?.name || "",
+            },
+            gradingRules,
+            promotionThreshold,
+        });
+    } catch (e: any) {
+        console.error("[REPORT_SHEETS_API]", e);
+        return NextResponse.json({ error: e.message || "Failed to compile report data" }, { status: 500 });
+    }
+}

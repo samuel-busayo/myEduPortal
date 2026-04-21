@@ -298,6 +298,7 @@ exports.Prisma.ReportSettingsScalarFieldEnum = {
   autoPublish: 'autoPublish',
   principalComments: 'principalComments',
   gradingSystemId: 'gradingSystemId',
+  promotionThreshold: 'promotionThreshold',
   reportSchoolName: 'reportSchoolName',
   address: 'address',
   telephone: 'telephone',

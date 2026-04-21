@@ -124,19 +124,19 @@ export default async function TeacherDashboardPage() {
             </div>
 
             {/* Triple Stats Overview - Refined Density */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden">
-                    <div className="p-4">
-                        <div className="flex items-center justify-between space-y-0 pb-2">
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Subjects</p>
-                            <div className="p-1.5 bg-blue-50 text-blue-600 rounded-md">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden flex flex-col">
+                    <div className="p-4 sm:p-5 flex-1">
+                        <div className="flex items-center justify-between space-y-0 pb-2 gap-2">
+                            <p className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-widest leading-none truncate min-w-0">Subjects</p>
+                            <div className="p-1.5 bg-blue-50 text-blue-600 rounded-md shrink-0">
                                 <BookOpen className="h-3.5 w-3.5" />
                             </div>
                         </div>
-                        <div className="text-2xl font-black text-slate-900 tracking-tight">{assignments.length}</div>
+                        <div className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">{assignments.length}</div>
                         <div className="mt-3 flex flex-wrap gap-1.5 pb-1">
                             {uniqueSubjects.map((sub: string, i: number) => (
-                                <span key={i} className="inline-flex shrink-0 items-center px-2.5 py-1 rounded-md text-[9px] font-bold bg-slate-100 text-slate-600 uppercase tracking-tight">
+                                <span key={i} className="inline-flex shrink-0 items-center px-2 py-1 rounded-md text-[9px] font-bold bg-slate-100 text-slate-600 uppercase tracking-tight truncate max-w-full">
                                     {sub}
                                 </span>
                             ))}
@@ -144,18 +144,18 @@ export default async function TeacherDashboardPage() {
                     </div>
                 </Card>
 
-                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden">
-                    <div className="p-4">
-                        <div className="flex items-center justify-between space-y-0 pb-2">
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Class groups</p>
-                            <div className="p-1.5 bg-purple-50 text-purple-600 rounded-md">
+                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden flex flex-col">
+                    <div className="p-4 sm:p-5 flex-1">
+                        <div className="flex items-center justify-between space-y-0 pb-2 gap-2">
+                            <p className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-widest leading-none truncate min-w-0">Class groups</p>
+                            <div className="p-1.5 bg-purple-50 text-purple-600 rounded-md shrink-0">
                                 <GraduationCap className="h-3.5 w-3.5" />
                             </div>
                         </div>
-                        <div className="text-2xl font-black text-slate-900 tracking-tight">{uniqueClassArmPairs.length}</div>
+                        <div className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">{uniqueClassArmPairs.length}</div>
                         <div className="mt-3 flex flex-wrap gap-1.5 pb-1">
                             {uniqueClassArmPairs.map((p: any, i: number) => (
-                                <span key={i} className="inline-flex shrink-0 items-center px-2.5 py-1 rounded-md text-[9px] font-bold bg-slate-100 text-slate-600 uppercase tracking-tight">
+                                <span key={i} className="inline-flex shrink-0 items-center px-2 py-1 rounded-md text-[9px] font-bold bg-slate-100 text-slate-600 uppercase tracking-tight truncate max-w-full">
                                     {p.name}
                                 </span>
                             ))}
@@ -163,18 +163,18 @@ export default async function TeacherDashboardPage() {
                     </div>
                 </Card>
 
-                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden">
-                    <div className="p-4">
-                        <div className="flex items-center justify-between space-y-0 pb-2">
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Total Students</p>
-                            <div className="p-1.5 bg-emerald-50 text-emerald-600 rounded-md">
+                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 group bg-white rounded-xl overflow-hidden flex flex-col">
+                    <div className="p-4 sm:p-5 flex-1">
+                        <div className="flex items-center justify-between space-y-0 pb-2 gap-2">
+                            <p className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-widest leading-none truncate min-w-0">Total Students</p>
+                            <div className="p-1.5 bg-emerald-50 text-emerald-600 rounded-md shrink-0">
                                 <Users className="h-3.5 w-3.5" />
                             </div>
                         </div>
-                        <div className="text-2xl font-black text-slate-900 tracking-tight">{studentCountAcrossBoard}</div>
+                        <div className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">{studentCountAcrossBoard}</div>
                         <div className="mt-3 flex flex-wrap gap-1.5 pb-1">
                             {classCountBreakdowns.map((bk: string, i: number) => (
-                                <span key={i} className="inline-flex shrink-0 items-center px-2.5 py-1 rounded-md text-[9px] font-bold bg-slate-100 text-slate-600 tracking-tight">
+                                <span key={i} className="inline-flex shrink-0 items-center px-2 py-1 rounded-md text-[9px] font-bold bg-slate-100 text-slate-600 tracking-tight truncate max-w-full">
                                     {bk}
                                 </span>
                             ))}
