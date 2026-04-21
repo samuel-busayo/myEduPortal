@@ -117,16 +117,26 @@ export default async function AdminBroadsheetPage({
             ? rawSubjects 
             : rawSubjects.filter(su => !su.classArmId || su.classArmId === arm.id);
         
-        // Deduplicate subjects 
+        // Deduplicate subjects — build alias map so score lookups work for BOTH subject IDs
         const uniqueSubjectsMap = new Map();
+        // aliasMap: { discardedSubjectId -> canonicalSubjectId }
+        const subjectAliasMap = new Map<string, string>();
         armFetchedSubjects.forEach((sub: any) => {
             const normalizedName = sub.name.trim().toLowerCase();
             if (uniqueSubjectsMap.has(normalizedName)) {
-                if (sub.classArmId && !uniqueSubjectsMap.get(normalizedName).classArmId) {
+                const existing = uniqueSubjectsMap.get(normalizedName);
+                if (sub.classArmId && !existing.classArmId) {
+                    // prefer arm-specific over global — old becomes alias
+                    subjectAliasMap.set(existing.id, sub.id);
+                    subjectAliasMap.set(sub.id, sub.id);
                     uniqueSubjectsMap.set(normalizedName, sub);
+                } else {
+                    // new one is discarded; alias it to existing canonical
+                    subjectAliasMap.set(sub.id, existing.id);
                 }
             } else {
                 uniqueSubjectsMap.set(normalizedName, sub);
+                subjectAliasMap.set(sub.id, sub.id);
             }
         });
         const armSubjects = Array.from(uniqueSubjectsMap.values()).sort((a: any, b: any) => a.name.localeCompare(b.name));
@@ -135,18 +145,29 @@ export default async function AdminBroadsheetPage({
             ? rawSubmissions
             : rawSubmissions.filter(sub => !sub.classArmId || sub.classArmId === arm.id);
         
-        const approvedSubjectIds = armSubmissions.map((sub: any) => sub.subjectId);
+        // Resolve approval IDs through the alias map so both CCA ids count as approved
+        const approvedSubjectIds = armSubmissions.map((sub: any) => subjectAliasMap.get(sub.subjectId) ?? sub.subjectId);
 
         const scoreMap: Record<string, Record<string, number | null>> = {};
         armStudents.forEach((s: any) => {
             scoreMap[s.id] = {};
             armSubjects.forEach((sub: any) => {
-                const isExcluded = s.subjectExclusions.some((e: any) => e.subjectId === sub.id);
+                // Check exclusion against canonical id AND all aliases
+                const isExcluded = s.subjectExclusions.some((e: any) => 
+                    (subjectAliasMap.get(e.subjectId) ?? e.subjectId) === sub.id
+                );
                 if (isExcluded) {
                     if (scoreMap[s.id]) scoreMap[s.id]![sub.id] = null;
                 } else {
                     if (approvedSubjectIds.includes(sub.id)) {
-                        const record = rawScores.find((sc: any) => sc.studentId === s.id && sc.subjectId === sub.id);
+                        // Find score using BOTH the canonical id AND any aliased ids
+                        const aliasIds = [...subjectAliasMap.entries()]
+                            .filter(([, canonical]) => canonical === sub.id)
+                            .map(([aliasId]) => aliasId);
+                        const record = rawScores.find((sc: any) => 
+                            sc.studentId === s.id && 
+                            (sc.subjectId === sub.id || aliasIds.includes(sc.subjectId))
+                        );
                         if (scoreMap[s.id]) scoreMap[s.id]![sub.id] = record?.totalScore ?? null;
                     } else {
                         if (scoreMap[s.id]) scoreMap[s.id]![sub.id] = null;

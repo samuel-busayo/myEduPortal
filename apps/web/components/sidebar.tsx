@@ -73,7 +73,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
     return (
         <div className={cn(
             "flex h-full flex-col bg-primary text-slate-50 transition-all duration-300 relative shadow-xl z-20",
-            isCollapsed ? "w-[60px]" : "w-[210px]"
+            isCollapsed ? "w-[70px]" : "w-[250px]"
         )}>
             {/* Collapse Toggle */}
             <button 
@@ -83,7 +83,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
                 {isCollapsed ? <ChevronLeft className="h-3.5 w-3.5 rotate-180" /> : <ChevronLeft className="h-3.5 w-3.5" />}
             </button>
 
-            <div className="flex h-12 items-center border-b border-white/10 px-3">
+            <div className="flex h-14 items-center border-b border-white/10 px-4">
                 <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-white hover:text-secondary transition-colors w-full overflow-hidden">
                     {role === "super" ? (
                         <>
@@ -107,8 +107,8 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
                 </Link>
             </div>
 
-            <div className="flex-1 overflow-x-hidden overflow-y-auto py-2">
-                <nav className="grid gap-0.5 px-2">
+            <div className="flex-1 overflow-x-hidden overflow-y-auto py-3">
+                <nav className="grid gap-1 px-3">
                     {currentNav.map((item, index) => {
                         const Icon = item.icon;
                         const isActive = item.href === `/${role}` || item.href === "/class" || item.href === "/teacher" || item.href === "/admin" || item.href === "/student" || item.href === "/super"
@@ -119,12 +119,12 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
                                 key={index}
                                 href={item.href}
                                 className={cn(
-                                    "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-white/10",
-                                    isActive ? "bg-secondary text-secondary-foreground shadow hover:bg-secondary/90" : "text-slate-200"
+                                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition-colors hover:bg-white/10",
+                                    isActive ? "bg-secondary text-secondary-foreground shadow hover:bg-secondary/90 font-semibold" : "text-slate-200"
                                 )}
                                 title={isCollapsed ? item.name : undefined}
                             >
-                                <Icon className={cn("h-4 w-4 min-w-[16px]", isActive ? "text-secondary-foreground" : "text-slate-300")} />
+                                <Icon className={cn("h-[18px] w-[18px] min-w-[18px]", isActive ? "text-secondary-foreground" : "text-slate-300")} />
                                 {!isCollapsed && <span className="truncate">{item.name}</span>}
                             </Link>
                         );
@@ -132,16 +132,16 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
                 </nav>
             </div>
 
-            <div className="p-2 border-t border-white/10 mb-1">
+            <div className="p-3 border-t border-white/10 mb-1">
                 <button 
                     onClick={async () => {
                         await signOut({ redirect: false });
                         window.location.href = '/login';
                     }}
-                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white" 
+                    className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white" 
                     title={isCollapsed ? "Log out" : undefined}
                 >
-                    <LogOut className="h-4 w-4 min-w-[16px]" />
+                    <LogOut className="h-[18px] w-[18px] min-w-[18px]" />
                     {!isCollapsed && <span>Log out</span>}
                 </button>
             </div>

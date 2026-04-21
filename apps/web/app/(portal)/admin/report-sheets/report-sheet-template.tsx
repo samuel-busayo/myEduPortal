@@ -287,7 +287,8 @@ export function ReportSheetTemplate({
                     <tbody><tr style={{ verticalAlign: "top" }}>
 
                         {/* Cognitive Domain */}
-                        <td style={{ width: "63%", paddingRight: 4 }}>
+                        <td style={{ width: "63%", paddingRight: 4, height: "100%" }}>
+                            <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
                             <div style={{ backgroundColor: primary, color: "#fff", fontWeight: 900, textAlign: "center", fontSize: 8, border: `1.5px solid ${primary}`, borderBottom: "none", padding: "2px 0" }}>COGNITIVE DOMAIN</div>
                             <table style={{ width: "100%", borderCollapse: "collapse", border: `1.5px solid ${primary}` }}>
                                 <thead>
@@ -317,10 +318,68 @@ export function ReportSheetTemplate({
                                     ))}
                                 </tbody>
                             </table>
+
+                            {/* SVG Bar Chart - Subject Performance Analysis */}
+                            {(() => {
+                                const chartH = 34;
+                                const topPad = 7;
+                                const barW = 7;
+                                const gap = 3;
+                                const labelH = 13;
+                                const totalW = subjectScores.length * (barW + gap) + gap;
+                                const svgH = topPad + chartH + labelH;
+                                return (
+                                    <div style={{ marginTop: 6, border: `1.5px solid ${primary}`, padding: "4px 6px 3px", flex: 1, display: "flex", flexDirection: "column" }}>
+                                        <div style={{ backgroundColor: primaryLight, color: primary, fontWeight: 900, textAlign: "center", fontSize: 7, padding: "2px 0", marginBottom: 3, textTransform: "uppercase" }}>
+                                            Subject Performance Analysis
+                                        </div>
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            width="100%"
+                                            style={{ flex: 1, display: "block" }}
+                                            viewBox={`0 0 ${totalW} ${svgH}`}
+                                            preserveAspectRatio="none"
+                                        >
+                                            {/* Baseline */}
+                                            <line x1={0} y1={topPad + chartH} x2={totalW} y2={topPad + chartH} stroke="#ccc" strokeWidth={0.5} />
+                                            {/* Reference lines at 75, 50, 25 */}
+                                            {[75, 50, 25].map(pct => {
+                                                const ly = topPad + chartH - Math.round((pct / 100) * chartH);
+                                                return (
+                                                    <g key={pct}>
+                                                        <line x1={0} y1={ly} x2={totalW} y2={ly} stroke="#eee" strokeWidth={0.5} strokeDasharray="2,2" />
+                                                        <text x={totalW - 1} y={ly - 1} textAnchor="end" fontSize={3.5} fontFamily="Arial" fill="#ccc">{pct}</text>
+                                                    </g>
+                                                );
+                                            })}
+                                            {/* Bars */}
+                                            {subjectScores.map((s, i) => {
+                                                const val = Math.min(s.total ?? 0, 100);
+                                                const barH = Math.round((val / 100) * chartH);
+                                                const x = gap + i * (barW + gap);
+                                                const y = topPad + chartH - barH;
+                                                const labelX = x + barW / 2;
+                                                const abbr = s.subjectName.substring(0, 3).toUpperCase();
+                                                return (
+                                                    <g key={s.subjectId}>
+                                                        <rect x={x} y={y} width={barW} height={barH} fill={primary} opacity={0.85} rx={1} />
+                                                        {val > 0 && (
+                                                            <text x={labelX} y={y - 1} textAnchor="middle" fontSize={4} fontFamily="Arial" fontWeight="bold" fill={primary}>{val}</text>
+                                                        )}
+                                                        <text x={labelX} y={topPad + chartH + labelH - 2} textAnchor="middle" fontSize={4} fontFamily="Arial" fill="#666">{abbr}</text>
+                                                    </g>
+                                                );
+                                            })}
+                                        </svg>
+                                    </div>
+                                );
+                            })()}
+                            </div>{/* /flex column */}
                         </td>
 
                         {/* Right Column: Affective, Psychomotor, Grade Scale, Rating Indices */}
-                        <td style={{ width: "37%", paddingLeft: 4, verticalAlign: "top" }}>
+                        <td style={{ width: "37%", paddingLeft: 4, verticalAlign: "top", height: "100%" }}>
+                            <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
 
                             {/* Affective Domain */}
                             <div style={{ backgroundColor: primary, color: "#fff", fontWeight: 900, textAlign: "center", fontSize: 8, border: `1.5px solid ${primary}`, borderBottom: "none", padding: "2px 0" }}>AFFECTIVE DOMAIN</div>
@@ -345,19 +404,19 @@ export function ReportSheetTemplate({
                             </table>
 
                             {/* Grade Scale (Active) */}
-                            <div style={{ backgroundColor: secondary, color: "#fff", fontWeight: 900, textAlign: "center", fontSize: 8, border: `1.5px solid ${secondary}`, borderBottom: "none", padding: "2px 0" }}>GRADE SCALE (ACTIVE)</div>
-                            <table style={{ width: "100%", borderCollapse: "collapse", border: `1.5px solid ${secondary}`, marginBottom: 4 }}>
+                            <div style={{ backgroundColor: primary, color: "#fff", fontWeight: 900, textAlign: "center", fontSize: 8, border: `1.5px solid ${primary}`, borderBottom: "none", padding: "2px 0" }}>GRADE SCALE (ACTIVE)</div>
+                            <table style={{ width: "100%", borderCollapse: "collapse", border: `1.5px solid ${primary}`, marginBottom: 4 }}>
                                 <thead>
-                                    <tr style={{ backgroundColor: secondaryLight }}>
-                                        <th style={{ border: "1px solid #ccc", padding: "1px 2px", width: 22, color: secondary, fontSize: 7.5 }}>GRD</th>
-                                        <th style={{ border: "1px solid #ccc", padding: "1px 2px", color: secondary, fontSize: 7.5 }}>RANGE</th>
-                                        <th style={{ border: "1px solid #ccc", padding: "1px 2px", color: secondary, fontSize: 7.5 }}>REMARK</th>
+                                    <tr style={{ backgroundColor: primaryLight }}>
+                                        <th style={{ border: "1px solid #ccc", padding: "1px 2px", width: 22, color: primary, fontSize: 7.5 }}>GRD</th>
+                                        <th style={{ border: "1px solid #ccc", padding: "1px 2px", color: primary, fontSize: 7.5 }}>RANGE</th>
+                                        <th style={{ border: "1px solid #ccc", padding: "1px 2px", color: primary, fontSize: 7.5 }}>REMARK</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {sortedRules.map((r, i) => (
-                                        <tr key={i} style={{ backgroundColor: i % 2 === 0 ? "#fff" : secondaryLight }}>
-                                            <td style={{ border: "1px solid #ccc", padding: "1px 3px", fontWeight: 900, textAlign: "center", color: secondary, fontSize: 8 }}>{r.grade}</td>
+                                        <tr key={i} style={{ backgroundColor: i % 2 === 0 ? "#fff" : primaryLight }}>
+                                            <td style={{ border: "1px solid #ccc", padding: "1px 3px", fontWeight: 900, textAlign: "center", color: primary, fontSize: 8 }}>{r.grade}</td>
                                             <td style={{ border: "1px solid #ccc", padding: "1px 3px", fontSize: 7.5 }}>{r.minScore}–{r.maxScore}%</td>
                                             <td style={{ border: "1px solid #ccc", padding: "1px 3px", fontWeight: 600, fontSize: 7.5 }}>{r.remark}</td>
                                         </tr>
@@ -369,14 +428,15 @@ export function ReportSheetTemplate({
                             </table>
 
                             {/* Rating Indices */}
-                            <div style={{ background: primaryLight, border: `1px solid ${primary}33`, padding: "3px 5px" }}>
-                                <div style={{ fontWeight: 900, color: primary, fontSize: 7.5, marginBottom: 2 }}>Rating Indices</div>
+                            <div style={{ background: primaryLight, border: `1px solid ${primary}33`, padding: "8px 5px", flex: 1 }}>
+                                <div style={{ fontWeight: 900, color: primary, fontSize: 7.5, marginBottom: 4 }}>Rating Indices</div>
                                 {ratingIndices.map(r => (
-                                    <div key={r.n} style={{ fontSize: 7, color: "#444", lineHeight: 1.6 }}>
+                                    <div key={r.n} style={{ fontSize: 7, color: "#444", lineHeight: 2.2 }}>
                                         <span style={{ fontWeight: 900, color: primary }}>{r.n}</span> — {r.text}
                                     </div>
                                 ))}
                             </div>
+                            </div>{/* /flex column */}
                         </td>
                     </tr></tbody>
                 </table>

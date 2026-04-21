@@ -60,32 +60,61 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
         }
     }, [selectedClassId, selectedArmId, selectedTermId, selectedSessionId]);
 
-    // ── Print using a hidden iframe ────────────────────────────────────────────
-    function printHtml(html: string) {
-        const iframe = document.createElement("iframe");
-        iframe.style.display = "none";
-        document.body.appendChild(iframe);
-        const doc = iframe.contentDocument!;
-        doc.open();
-        doc.write(`<!DOCTYPE html><html><head>
-            <meta charset="utf-8"/>
-            <title>Report Sheet — ${reportData?.school?.name || ""}</title>
-            <style>
-                * { box-sizing: border-box; margin: 0; padding: 0; }
-                html, body { background: white; font-family: Arial, sans-serif; }
-                @media print {
-                    @page { size: A4 portrait; margin: 1in; }
-                    html, body { margin: 0 !important; padding: 0 !important; }
-                }
-                table { border-collapse: collapse; }
-            </style>
-        </head><body>${html}</body></html>`);
-        doc.close();
-        setTimeout(() => {
-            iframe.contentWindow?.focus();
-            iframe.contentWindow?.print();
-            setTimeout(() => document.body.removeChild(iframe), 3000);
-        }, 600);
+    // ── Export to PDF using html2pdf.js ───────────────────────────────────────────
+    async function exportPdf(html: string, filename: string, exportIdSource: string) {
+        setExportingId(exportIdSource);
+        try {
+            const html2pdf = (await import("html2pdf.js")).default;
+
+            // IMPORTANT: html2canvas REQUIRES the element to actually be painted.
+            // Using zIndex:-9999 or left:-9999px causes blank PDFs because the
+            // browser skips painting invisible/off-screen elements.
+            // Solution: render visibly but imperceptibly (opacity ~0, pointer-events:none)
+            const container = document.createElement("div");
+            container.style.cssText = [
+                "position: fixed",
+                "top: 0",
+                "left: 0",
+                "width: 794px",
+                "background: #ffffff",
+                "opacity: 0.001",          // near-invisible but browser WILL paint it
+                "pointer-events: none",    // can't be clicked
+                "z-index: 99999",          // on top so browser renders it in full
+                "font-family: Arial, sans-serif",
+                "font-size: 9px",
+                "color: #111",
+            ].join(";");
+            container.innerHTML = html;
+            document.body.appendChild(container);
+
+            // Give the browser time to fully paint before html2canvas captures
+            await new Promise(r => setTimeout(r, 400));
+
+            const opt = {
+                margin:       [0.75, 0.75, 0.75, 0.75] as [number, number, number, number],
+                filename:     filename,
+                image:        { type: 'jpeg' as const, quality: 0.95 },
+                html2canvas:  {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: true,
+                    logging: false,
+                    width: 794,
+                    windowWidth: 794,
+                    scrollY: -window.scrollY,  // correct for any page scroll offset
+                },
+                jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' as const },
+                pagebreak:    { mode: ['css', 'legacy'], before: '.report-page-break' }
+            };
+
+            await html2pdf().set(opt).from(container).save();
+            document.body.removeChild(container);
+        } catch (error: any) {
+            console.error("PDF export failed:", error);
+            toast.error("Failed to generate PDF. Please try again.");
+        } finally {
+            setExportingId(null);
+        }
     }
 
     // ── Build themed HTML string for printing ─────────────────────────────────
@@ -134,7 +163,7 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
         ];
 
         return `
-<div style="position:relative;width:100%;box-sizing:border-box;font-family:Arial,sans-serif;font-size:9px;background:#fff;color:#111;page-break-after:always">
+<div class="report-page-break" style="position:relative;width:100%;box-sizing:border-box;font-family:Arial,sans-serif;font-size:9px;background:#fff;color:#111;page-break-after:always;line-height:1.2;">
   ${school.logoUrl ? `<div style="position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0;overflow:hidden"><img src="${school.logoUrl}" style="width:50%;height:auto;max-height:50%;object-fit:contain;opacity:0.07" alt=""/></div>` : ""}
   <div style="position:relative;z-index:1">
 
@@ -192,7 +221,8 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
   </tr></tbody></table>
 
   <table style="width:100%;border-collapse:collapse;margin-bottom:4px"><tbody><tr style="vertical-align:top">
-    <td style="width:64%;padding-right:4px">
+    <td style="width:64%;padding-right:4px;height:100%">
+      <div style="display:flex;flex-direction:column;height:100%">
       <div style="background:${primary};color:#fff;font-weight:900;text-align:center;font-size:8.5px;border:1.5px solid ${primary};border-bottom:none;padding:2px 0">COGNITIVE DOMAIN</div>
       <table style="width:100%;border-collapse:collapse;border:1.5px solid ${primary};font-size:8.5px">
         <thead><tr style="background:${primary}">
@@ -219,24 +249,63 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
           </tr>`).join("")}
         </tbody>
       </table>
+      
+      <!-- SVG Bar Chart Overview -->
+      <div style="margin-top:6px; border:1.5px solid ${primary}; padding:4px 6px 2px; flex:1; display:flex; flex-direction:column;">
+        <div style="background:${primaryLight}; color:${primary}; font-weight:900; text-align:center; font-size:7px; padding:2px 0; margin-bottom:3px; text-transform:uppercase;">Subject Performance Analysis</div>
+        ${(() => {
+          const scores = d.subjectScores;
+          const chartH = 34;
+          const topPad = 7;
+          const barW = 7;
+          const gap = 3;
+          const labelH = 13;
+          const totalW = scores.length * (barW + gap) + gap;
+          const svgH = topPad + chartH + labelH;
+          const bars = scores.map((s: any, i: number) => {
+            const val = Math.min(s.total ?? 0, 100);
+            const barH = Math.round((val / 100) * chartH);
+            const x = gap + i * (barW + gap);
+            const y = topPad + chartH - barH;
+            const labelX = x + barW / 2;
+            const abbr = s.subjectName.substring(0, 3).toUpperCase();
+            return [
+              `<rect x="${x}" y="${y}" width="${barW}" height="${barH}" fill="${primary}" opacity="0.85" rx="1"/>`,
+              val > 0 ? `<text x="${labelX}" y="${y - 1}" text-anchor="middle" font-size="4" font-family="Arial" font-weight="bold" fill="${primary}">${val}</text>` : '',
+              `<text x="${labelX}" y="${topPad + chartH + labelH - 2}" text-anchor="middle" font-size="4" font-family="Arial" fill="#666">${abbr}</text>`
+            ].join('');
+          }).join('');
+          return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${totalW} ${svgH}" preserveAspectRatio="none" style="display:block;flex:1;">
+            <line x1="0" y1="${topPad + chartH}" x2="${totalW}" y2="${topPad + chartH}" stroke="#ccc" stroke-width="0.5"/>
+            ${[75, 50, 25].map(pct => {
+              const ly = topPad + chartH - Math.round((pct / 100) * chartH);
+              return `<line x1="0" y1="${ly}" x2="${totalW}" y2="${ly}" stroke="#eee" stroke-width="0.5" stroke-dasharray="2,2"/><text x="${totalW - 1}" y="${ly - 1}" text-anchor="end" font-size="3.5" font-family="Arial" fill="#ccc">${pct}</text>`;
+            }).join('')}
+            ${bars}
+          </svg>`;
+        })()}
+      </div>
+      </div>
     </td>
-    <td style="width:36%;padding-left:4px;vertical-align:top">
+    <td style="width:36%;padding-left:4px;vertical-align:top;height:100%">
+      <div style="display:flex;flex-direction:column;height:100%">
       <div style="background:${primary};color:#fff;font-weight:900;text-align:center;font-size:8px;border:1.5px solid ${primary};border-bottom:none;padding:2px 0">AFFECTIVE DOMAIN</div>
       <table style="width:100%;border-collapse:collapse;border:1.5px solid ${primary};margin-bottom:4px;font-size:8px">${traitHeader}<tbody>${affRows.map(t => traitRow(t.label, d.affective[t.key] ?? null)).join("")}</tbody></table>
       <div style="background:${primary};color:#fff;font-weight:900;text-align:center;font-size:8px;border:1.5px solid ${primary};border-bottom:none;padding:2px 0">PSYCHOMOTOR SKILLS</div>
       <table style="width:100%;border-collapse:collapse;border:1.5px solid ${primary};margin-bottom:4px;font-size:8px">${traitHeader}<tbody>${psyRows.map(t => traitRow(t.label, d.psychomotor[t.key] ?? null)).join("")}</tbody></table>
-      <div style="background:${secondary};color:#fff;font-weight:900;text-align:center;font-size:8px;border:1.5px solid ${secondary};border-bottom:none;padding:2px 0">GRADE SCALE (ACTIVE)</div>
-      <table style="width:100%;border-collapse:collapse;border:1.5px solid ${secondary};margin-bottom:4px;font-size:7.5px">
-        <thead><tr style="background:${secondaryLight}">
-          <th style="border:1px solid #ccc;padding:1px 3px;width:24px;color:${secondary}">GRD</th>
-          <th style="border:1px solid #ccc;padding:1px 3px;color:${secondary}">RANGE</th>
-          <th style="border:1px solid #ccc;padding:1px 3px;color:${secondary}">REMARK</th>
+      <div style="background:${primary};color:#fff;font-weight:900;text-align:center;font-size:8px;border:1.5px solid ${primary};border-bottom:none;padding:2px 0">GRADE SCALE (ACTIVE)</div>
+      <table style="width:100%;border-collapse:collapse;border:1.5px solid ${primary};margin-bottom:4px;font-size:7.5px">
+        <thead><tr style="background:${primaryLight}">
+          <th style="border:1px solid #ccc;padding:1px 3px;width:24px;color:${primary}">GRD</th>
+          <th style="border:1px solid #ccc;padding:1px 3px;color:${primary}">RANGE</th>
+          <th style="border:1px solid #ccc;padding:1px 3px;color:${primary}">REMARK</th>
         </tr></thead>
-        <tbody>${grades.map((r: any, i: number) => `<tr style="background:${i % 2 === 0 ? "#fff" : secondaryLight}"><td style="border:1px solid #ccc;padding:1px 3px;font-weight:900;text-align:center;color:${secondary}">${r.grade}</td><td style="border:1px solid #ccc;padding:1px 3px">${r.minScore}–${r.maxScore}%</td><td style="border:1px solid #ccc;padding:1px 3px;font-weight:600">${r.remark}</td></tr>`).join("")}${grades.length === 0 ? `<tr><td colspan="3" style="text-align:center;color:#aaa;padding:4px">No rules defined</td></tr>` : ""}</tbody>
+        <tbody>${grades.map((r: any, i: number) => `<tr style="background:${i % 2 === 0 ? "#fff" : primaryLight}"><td style="border:1px solid #ccc;padding:1px 3px;font-weight:900;text-align:center;color:${primary}">${r.grade}</td><td style="border:1px solid #ccc;padding:1px 3px">${r.minScore}–${r.maxScore}%</td><td style="border:1px solid #ccc;padding:1px 3px;font-weight:600">${r.remark}</td></tr>`).join("")}${grades.length === 0 ? `<tr><td colspan="3" style="text-align:center;color:#aaa;padding:4px">No rules defined</td></tr>` : ""}</tbody>
       </table>
-      <div style="background:${primaryLight};border:1px solid ${primary}33;padding:3px 4px;font-size:7px">
-        <div style="font-weight:900;color:${primary};margin-bottom:2px;font-size:7.5px">Rating Indices</div>
-        ${ratingIndices.map(([n, t]) => `<div style="line-height:1.6;color:#444"><span style="font-weight:900;color:${primary}">${n}</span> — ${t}</div>`).join("")}
+      <div style="background:${primaryLight};border:1px solid ${primary}33;padding:8px 5px;font-size:7px;flex:1">
+        <div style="font-weight:900;color:${primary};margin-bottom:4px;font-size:7.5px">Rating Indices</div>
+        ${ratingIndices.map(([n, t]) => `<div style="line-height:2.2;color:#444"><span style="font-weight:900;color:${primary}">${n}</span> — ${t}</div>`).join("")}
+      </div>
       </div>
     </td>
   </tr></tbody></table>
@@ -266,17 +335,19 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
 </div>`;
     }
 
-    const handlePrintOne = (studentReport: any) => {
-        setExportingId(studentReport.student.id);
-        printHtml(getReportHtmlForStudent(studentReport));
-        setTimeout(() => setExportingId(null), 2500);
+    const handleExportOne = (studentReport: any) => {
+        const studentName = `${studentReport.student.lastName}_${studentReport.student.firstName}`;
+        const filename = `${studentName}_Report_Sheet.pdf`;
+        exportPdf(getReportHtmlForStudent(studentReport), filename, studentReport.student.id);
     };
 
-    const handlePrintAll = () => {
+    const handleExportAll = () => {
         if (!reportData?.students?.length) return;
-        const allHtml = reportData.students.map((s: any) => getReportHtmlForStudent(s)).join("\n");
-        printHtml(allHtml);
-        toast.success(`Printing ${reportData.students.length} report sheets`);
+        toast.info("Generating multi-page PDF... Please wait.");
+        const allHtml = reportData.students.map((sr: any) => getReportHtmlForStudent(sr)).join("\n");
+        const termName = reportData.term?.name?.replace(/\s+/g, '_') || 'Term';
+        const filename = `${reportData.school.name.replace(/\s+/g, '_')}_${termName}_Reports.pdf`;
+        exportPdf(allHtml, filename, "ALL");
     };
 
     return (
@@ -342,9 +413,13 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
                         {loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Loading…</> : <><Users className="h-4 w-4 mr-2" /> Load Students</>}
                     </Button>
                     {reportData && (
-                        <Button variant="outline" onClick={handlePrintAll}
+                        <Button variant="outline" disabled={exportingId === "ALL"} onClick={handleExportAll}
                             className="rounded-xl h-10 font-black text-xs uppercase tracking-widest px-6 border-slate-200 hover:bg-slate-100">
-                            <Printer className="h-4 w-4 mr-2" /> Print All ({reportData.students.length})
+                            {exportingId === "ALL" ? (
+                                <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Compiling...</>
+                            ) : (
+                                <><Download className="h-4 w-4 mr-2" /> Export All PDF ({reportData.students.length})</>
+                            )}
                         </Button>
                     )}
                 </div>
@@ -402,9 +477,9 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
                                             className="h-9 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-slate-900">
                                             <Eye className="h-3.5 w-3.5 mr-1.5" /> Preview
                                         </Button>
-                                        <Button size="sm" disabled={isExporting} onClick={() => handlePrintOne(sr)}
+                                        <Button size="sm" disabled={exportingId === sr.student.id} onClick={() => handleExportOne(sr)}
                                             className="h-9 rounded-xl text-[10px] font-black uppercase tracking-widest px-4">
-                                            {isExporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Download className="h-3.5 w-3.5 mr-1.5" /> Export PDF</>}
+                                            {exportingId === sr.student.id ? <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> PDF...</> : <><Download className="h-3.5 w-3.5 mr-1.5" /> Export PDF</>}
                                         </Button>
                                     </div>
                                 </div>
@@ -429,9 +504,9 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
                                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{previewStudent.student.admissionNumber} · Report Sheet Preview</p>
                             </div>
                             <div className="flex gap-2">
-                                <Button size="sm" onClick={() => handlePrintOne(previewStudent)}
-                                    className="rounded-xl h-9 text-[10px] font-black uppercase tracking-widest">
-                                    <Printer className="h-3.5 w-3.5 mr-1.5" /> Print / Export PDF
+                                <Button size="sm" disabled={exportingId === previewStudent.student.id} onClick={() => handleExportOne(previewStudent)}
+                                    className="rounded-xl h-9 text-[10px] font-black uppercase tracking-widest px-4">
+                                    {exportingId === previewStudent.student.id ? <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Compiling PDF...</> : <><Download className="h-3.5 w-3.5 mr-1.5" /> Export PDF</>}
                                 </Button>
                                 <Button variant="outline" size="sm" onClick={() => setPreviewStudent(null)}
                                     className="rounded-xl h-9 text-[10px] font-black uppercase tracking-widest">

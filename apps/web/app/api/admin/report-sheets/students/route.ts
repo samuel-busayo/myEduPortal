@@ -31,7 +31,7 @@ export async function GET(request: Request) {
         // ── Fetch all supporting data in parallel ────────────────────────────
         const [
             students,
-            subjects,
+            rawSubjects,
             allScores,
             reportDataList,
             sharedAttendance,
@@ -148,6 +148,24 @@ export async function GET(request: Request) {
             }),
         ]);
 
+        // ── Deduplicate Subjects by Name ───────────────────────────────────
+        // Schools often accidentally create two subjects with the same name (e.g., 'CCA').
+        // We alias them down into a single canonical subject to prevent rendering duplicates.
+        const subjects: any[] = [];
+        const subjectAliasMap = new Map<string, string>();
+        const seenSubjectNames = new Map<string, string>();
+
+        for (const sub of rawSubjects) {
+            const normName = sub.name.trim().toLowerCase();
+            if (!seenSubjectNames.has(normName)) {
+                seenSubjectNames.set(normName, sub.id);
+                subjects.push(sub);
+                subjectAliasMap.set(sub.id, sub.id);
+            } else {
+                subjectAliasMap.set(sub.id, seenSubjectNames.get(normName)!);
+            }
+        }
+
         // ── Determine if this is the 3rd term ──────────────────────────────
         const termIndex = allTerms.findIndex((t: any) => t.id === termId);
         const isThirdTerm = termIndex === 2; // 3rd in order
@@ -189,7 +207,17 @@ export async function GET(request: Request) {
             if (!scoresByStudent.has(score.studentId)) {
                 scoresByStudent.set(score.studentId, new Map());
             }
-            scoresByStudent.get(score.studentId)!.set(score.subjectId, score);
+            const canonicalSubId = subjectAliasMap.get(score.subjectId) ?? score.subjectId;
+            const existingEntry = scoresByStudent.get(score.studentId)!.get(canonicalSubId);
+            
+            if (existingEntry) {
+                // If multiple scores exist for the same canonical subject, prefer the one with the higher score natively
+                if ((existingEntry.totalScore || 0) < (score.totalScore || 0)) {
+                    scoresByStudent.get(score.studentId)!.set(canonicalSubId, score);
+                }
+            } else {
+                scoresByStudent.get(score.studentId)!.set(canonicalSubId, score);
+            }
         }
 
         const reportDataByStudent = new Map<string, any>();
@@ -201,10 +229,11 @@ export async function GET(request: Request) {
         const subjectTotals = new Map<string, { sum: number; count: number }>();
         for (const score of allScores) {
             if (score.totalScore !== null) {
-                const entry = subjectTotals.get(score.subjectId) ?? { sum: 0, count: 0 };
+                const canonicalSubId = subjectAliasMap.get(score.subjectId) ?? score.subjectId;
+                const entry = subjectTotals.get(canonicalSubId) ?? { sum: 0, count: 0 };
                 entry.sum += score.totalScore;
                 entry.count++;
-                subjectTotals.set(score.subjectId, entry);
+                subjectTotals.set(canonicalSubId, entry);
             }
         }
 
@@ -214,7 +243,8 @@ export async function GET(request: Request) {
             if (!exclusionsByStudent.has(ex.studentId)) {
                 exclusionsByStudent.set(ex.studentId, new Set());
             }
-            exclusionsByStudent.get(ex.studentId)!.add(ex.subjectId);
+            const canonicalSubId = subjectAliasMap.get(ex.subjectId) ?? ex.subjectId;
+            exclusionsByStudent.get(ex.studentId)!.add(canonicalSubId);
         }
 
         // ── Compute overall totals per student for ranking ─────────────────
