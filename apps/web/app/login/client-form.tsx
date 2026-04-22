@@ -32,7 +32,7 @@ export function LoginClientForm() {
             });
 
             if (res?.error) {
-                setError("Invalid email or password");
+                setError("Invalid credentials");
                 setIsLoading(false);
             } else {
                 // Redirect to the unified success bridge
@@ -54,8 +54,8 @@ export function LoginClientForm() {
             )}
             <div className="space-y-5">
                 <div className="space-y-2">
-                    <Label htmlFor="email" className="text-slate-700">Email Address</Label>
-                    <Input id="email" name="email" type="email" required placeholder="admin@school.myeduportal.app" className="h-12 bg-slate-50 border-slate-200" disabled={isLoading} />
+                    <Label htmlFor="email" className="text-slate-700">Email or Admission Number</Label>
+                    <Input id="email" name="email" type="text" required placeholder="admin@myeduportal.app or BAM/2026/001" className="h-12 bg-slate-50 border-slate-200" disabled={isLoading} />
                 </div>
                 <div className="space-y-2">
                     <div className="flex items-center justify-between">

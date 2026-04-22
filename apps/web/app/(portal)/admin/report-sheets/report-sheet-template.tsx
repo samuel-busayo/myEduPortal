@@ -29,9 +29,12 @@ interface ReportSheetProps {
     prefectRoles: string[];
     classPosition: string | null;
     teacherComment: string | null;
-    principalComment: string | null;
-    principalName: string | null;
-    principalCategoryName: string | null;
+    managementComments?: {
+        name: string;
+        content: string | null;
+        signatureUrl: string | null;
+        commenterName: string | null;
+    }[];
     summary: {
         totalObtainable: number;
         totalObtained: number;
@@ -107,7 +110,7 @@ function ordinal(n: number): string {
 export function ReportSheetTemplate({
     student, subjectScores, attendance, psychomotor, affective,
     clubs, prefectRoles, classPosition, teacherComment,
-    principalComment, principalName, principalCategoryName,
+    managementComments = [],
     summary, school, term, session, gradingRules,
 }: ReportSheetProps) {
     const primary = school.themePrimary || "#1e3a5f";
@@ -116,7 +119,6 @@ export function ReportSheetTemplate({
     const secondaryLight = secondary + "22";
 
     const fullName = `${student.lastName.toUpperCase()}, ${student.firstName.toUpperCase()}${student.middleName ? " " + student.middleName.toUpperCase() : ""}`;
-    const clubSociety = [...clubs, ...prefectRoles, ...(classPosition ? [classPosition] : [])].join(", ") || "—";
     const sortedRules = [...gradingRules].sort((a, b) => b.minScore - a.minScore);
 
     const ratingIndices = [
@@ -144,8 +146,8 @@ export function ReportSheetTemplate({
         </thead>
     );
 
-    // 1 inch = 25.4mm — used as preview padding to match the @page print margin
-    const inchPx = "25.4mm";
+    // 0.75 inch = 19.05mm — used as preview padding to match the @page print margin
+    const pageMargin = "19.05mm";
 
     return (
         <div
@@ -153,7 +155,7 @@ export function ReportSheetTemplate({
             style={{
                 width: "210mm",
                 minHeight: "297mm",
-                padding: inchPx,
+                padding: pageMargin,
                 boxSizing: "border-box",
                 fontFamily: "Arial, sans-serif",
                 fontSize: 9,
@@ -170,7 +172,7 @@ export function ReportSheetTemplate({
                     alignItems: "center", justifyContent: "center",
                     pointerEvents: "none", zIndex: 0, overflow: "hidden",
                 }}>
-                    <div style={{ position: "relative", width: "55%", height: "55%", opacity: 0.07 }}>
+                    <div style={{ position: "relative", width: "55%", height: "55%", opacity: 0.15 }}>
                         <Image src={school.logoUrl} alt="watermark" fill style={{ objectFit: "contain" }} />
                     </div>
                 </div>
@@ -192,11 +194,11 @@ export function ReportSheetTemplate({
                             )}
                         </td>
                         <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                            <div style={{ fontSize: 15, fontWeight: 900, textTransform: "uppercase", color: primary, letterSpacing: 1 }}>{school.name}</div>
-                            {school.slogan && <div style={{ fontSize: 9, fontWeight: 700, color: secondary }}>Motto: <em>{school.slogan}</em></div>}
-                            {school.address && <div style={{ fontSize: 8, color: "#444" }}>{school.address}</div>}
+                            <div style={{ fontSize: 18, fontWeight: 900, textTransform: "uppercase", color: primary, letterSpacing: 1 }}>{school.name}</div>
+                            {school.slogan && <div style={{ fontSize: 11, fontWeight: 700, color: secondary }}>Motto: <em>{school.slogan}</em></div>}
+                            {school.address && <div style={{ fontSize: 10, fontWeight: 700, color: "#444" }}>{school.address}</div>}
                             {(school.telephone || school.email) && (
-                                <div style={{ fontSize: 8, color: "#555" }}>
+                                <div style={{ fontSize: 10, fontWeight: 700, color: "#555" }}>
                                     {school.telephone && `Tel: ${school.telephone}`}
                                     {school.telephone && school.email && "  |  "}
                                     {school.email && `Email: ${school.email}`}
@@ -215,7 +217,7 @@ export function ReportSheetTemplate({
 
                 {/* Banner */}
                 <div style={{ backgroundColor: primary, color: "#fff", textAlign: "center", fontWeight: 900, fontSize: 10, padding: "3px 0", marginBottom: 4 }}>
-                    {session.name} &mdash; {term.name.toUpperCase()} PUPIL&apos;S PERFORMANCE REPORT
+                    {session.name} &mdash; {term.name.toUpperCase()}{" "}STUDENT&apos;S PERFORMANCE REPORT
                 </div>
 
                 {/* Personal + Attendance + Summary */}
@@ -225,11 +227,13 @@ export function ReportSheetTemplate({
                             <div style={{ backgroundColor: primary, color: "#fff", fontWeight: 900, textAlign: "center", fontSize: 8, padding: "2px 0" }}>PERSONAL DATA</div>
                             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 8.5 }}>
                                 <tbody>
-                                    <tr><td style={{ padding: "1px 4px", fontWeight: 700, width: 78 }}>NAME:</td><td style={{ padding: "1px 4px", fontWeight: 900, textTransform: "uppercase", color: primary }}>{fullName}</td></tr>
-                                    <tr><td style={{ padding: "1px 4px", fontWeight: 700 }}>ADMN NO:</td><td style={{ padding: "1px 4px", fontWeight: 700 }}>{student.admissionNumber}</td></tr>
-                                    <tr><td style={{ padding: "1px 4px", fontWeight: 700 }}>GENDER:</td><td style={{ padding: "1px 4px" }}>{student.gender || "—"}</td></tr>
-                                    <tr><td style={{ padding: "1px 4px", fontWeight: 700 }}>D.O.B.:</td><td style={{ padding: "1px 4px" }}>{fmt(student.dateOfBirth)}</td></tr>
-                                    <tr><td style={{ padding: "1px 4px", fontWeight: 700, verticalAlign: "top" }}>CLUB/SOCIETY:</td><td style={{ padding: "1px 4px" }}>{clubSociety}</td></tr>
+                                    <tr><td style={{ padding: "1px 4px", fontWeight: 900, width: 78 }}>NAME:</td><td style={{ padding: "1px 4px", fontWeight: 900, textTransform: "uppercase", color: primary }}>{fullName}</td></tr>
+                                    <tr><td style={{ padding: "1px 4px", fontWeight: 900 }}>ADMN NO:</td><td style={{ padding: "1px 4px", fontWeight: 900 }}>{student.admissionNumber}</td></tr>
+                                    <tr><td style={{ padding: "1px 4px", fontWeight: 900 }}>GENDER:</td><td style={{ padding: "1px 4px", fontWeight: 900 }}>{student.gender || "—"}</td></tr>
+                                    <tr><td style={{ padding: "1px 4px", fontWeight: 900 }}>D.O.B.:</td><td style={{ padding: "1px 4px", fontWeight: 900 }}>{fmt(student.dateOfBirth)}</td></tr>
+                                    <tr><td style={{ padding: "1px 4px", fontWeight: 900 }}>CLUB:</td><td style={{ padding: "1px 4px", fontWeight: 900 }}>{clubs.join(", ") || "—"}</td></tr>
+                                    <tr><td style={{ padding: "1px 4px", fontWeight: 900 }}>PREFECTSHIP:</td><td style={{ padding: "1px 4px", fontWeight: 900 }}>{prefectRoles.join(", ") || "—"}</td></tr>
+                                    <tr><td style={{ padding: "1px 4px", fontWeight: 900 }}>CLASS POST:</td><td style={{ padding: "1px 4px", fontWeight: 900 }}>{classPosition || "—"}</td></tr>
                                 </tbody>
                             </table>
                         </td>
@@ -238,7 +242,7 @@ export function ReportSheetTemplate({
                             <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "center", fontSize: 8 }}>
                                 <thead><tr>
                                     {["No of Times School Opened", "No of Times Present", "No of Times Absent"].map(h => (
-                                        <th key={h} style={{ padding: "2px", fontWeight: 700, fontSize: 7, borderBottom: `1px solid ${primary}33` }}>{h}</th>
+                                        <th key={h} style={{ padding: "2px", fontWeight: 900, fontSize: 7, borderBottom: `1px solid ${primary}33` }}>{h}</th>
                                     ))}
                                 </tr></thead>
                                 <tbody><tr>
@@ -248,14 +252,14 @@ export function ReportSheetTemplate({
                                 </tr></tbody>
                             </table>
                             <div style={{ backgroundColor: secondary + "33", fontWeight: 900, textAlign: "center", fontSize: 7.5, padding: "1px 0", borderTop: `1px solid ${secondary}55`, borderBottom: `1px solid ${secondary}55` }}>TERMINAL DURATION</div>
-                            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "center", fontSize: 8 }}>
+                            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "center", fontSize: 8, marginTop: 2 }}>
                                 <thead><tr>
-                                    <th style={{ padding: "1px", fontWeight: 700, fontSize: 7 }}>Term Beginning</th>
-                                    <th style={{ padding: "1px", fontWeight: 700, fontSize: 7 }}>Term Ending</th>
+                                    <th style={{ padding: "1px", fontWeight: 900, fontSize: 7 }}>Term Beginning</th>
+                                    <th style={{ padding: "1px", fontWeight: 900, fontSize: 7 }}>Term Ending</th>
                                 </tr></thead>
                                 <tbody><tr>
-                                    <td style={{ padding: "2px", fontWeight: 700 }}>{fmt(term.startDate)}</td>
-                                    <td style={{ padding: "2px", fontWeight: 700 }}>{fmt(term.endDate)}</td>
+                                    <td style={{ padding: "2px", fontWeight: 900 }}>{fmt(term.startDate)}</td>
+                                    <td style={{ padding: "2px", fontWeight: 900 }}>{fmt(term.endDate)}</td>
                                 </tr></tbody>
                             </table>
                         </td>
@@ -267,13 +271,12 @@ export function ReportSheetTemplate({
                                         ["Total Score Obtainable:", `${summary.totalObtainable}.00`],
                                         ["Total Score Obtained:", summary.totalObtained.toFixed(2)],
                                         ["%TAGE", `${summary.percentage.toFixed(1)}%`],
-                                        ["GRADE", summary.grade],
-                                        ["POSITION", summary.classPosition ? ordinal(summary.classPosition) : "—"],
+                                        ["Class Rank", summary.classPosition ? ordinal(summary.classPosition) : "—"],
                                         ["CLASS SIZE", String(summary.classSize)],
                                     ].map(([label, val]) => (
                                         <tr key={label}>
-                                            <td style={{ padding: "1px 4px", fontWeight: 700 }}>{label}</td>
-                                            <td style={{ padding: "1px 4px", fontWeight: 900, textAlign: "right", color: label === "GRADE" ? secondary : primary }}>{val}</td>
+                                            <td style={{ padding: "1px 4px", fontWeight: 900 }}>{label}</td>
+                                            <td style={{ padding: "1px 4px", fontWeight: 900, textAlign: "right", color: primary }}>{val}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -325,7 +328,7 @@ export function ReportSheetTemplate({
                                 const topPad = 7;
                                 const barW = 7;
                                 const gap = 3;
-                                const labelH = 13;
+                                const labelH = 20;
                                 const totalW = subjectScores.length * (barW + gap) + gap;
                                 const svgH = topPad + chartH + labelH;
                                 return (
@@ -359,14 +362,14 @@ export function ReportSheetTemplate({
                                                 const x = gap + i * (barW + gap);
                                                 const y = topPad + chartH - barH;
                                                 const labelX = x + barW / 2;
-                                                const abbr = s.subjectName.substring(0, 3).toUpperCase();
+                                                const abbr = s.subjectName.substring(0, 5).toUpperCase();
                                                 return (
                                                     <g key={s.subjectId}>
                                                         <rect x={x} y={y} width={barW} height={barH} fill={primary} opacity={0.85} rx={1} />
                                                         {val > 0 && (
                                                             <text x={labelX} y={y - 1} textAnchor="middle" fontSize={4} fontFamily="Arial" fontWeight="bold" fill={primary}>{val}</text>
                                                         )}
-                                                        <text x={labelX} y={topPad + chartH + labelH - 2} textAnchor="middle" fontSize={4} fontFamily="Arial" fill="#666">{abbr}</text>
+                                                        <text transform={`translate(${labelX + 2}, ${topPad + chartH + 3}) rotate(-45)`} textAnchor="end" fontSize={4} fontFamily="Arial" fill="#666">{abbr}</text>
                                                     </g>
                                                 );
                                             })}
@@ -403,22 +406,22 @@ export function ReportSheetTemplate({
                                 </tbody>
                             </table>
 
-                            {/* Grade Scale (Active) */}
-                            <div style={{ backgroundColor: primary, color: "#fff", fontWeight: 900, textAlign: "center", fontSize: 8, border: `1.5px solid ${primary}`, borderBottom: "none", padding: "2px 0" }}>GRADE SCALE (ACTIVE)</div>
+                            {/* Academic Logic Setting (formerly Grade Scale) */}
+                            <div style={{ backgroundColor: primary, color: "#fff", fontWeight: 900, textAlign: "center", fontSize: 8, border: `1.5px solid ${primary}`, borderBottom: "none", padding: "2px 0" }}>ACADEMIC LOGIC SETTING</div>
                             <table style={{ width: "100%", borderCollapse: "collapse", border: `1.5px solid ${primary}`, marginBottom: 4 }}>
                                 <thead>
                                     <tr style={{ backgroundColor: primaryLight }}>
-                                        <th style={{ border: "1px solid #ccc", padding: "1px 2px", width: 22, color: primary, fontSize: 7.5 }}>GRD</th>
-                                        <th style={{ border: "1px solid #ccc", padding: "1px 2px", color: primary, fontSize: 7.5 }}>RANGE</th>
-                                        <th style={{ border: "1px solid #ccc", padding: "1px 2px", color: primary, fontSize: 7.5 }}>REMARK</th>
+                                        <th style={{ border: "1px solid #ccc", padding: "1px 2px", width: 22, color: primary, fontSize: 7.5, fontWeight: 900 }}>GRD</th>
+                                        <th style={{ border: "1px solid #ccc", padding: "1px 2px", color: primary, fontSize: 7.5, fontWeight: 900 }}>RANGE</th>
+                                        <th style={{ border: "1px solid #ccc", padding: "1px 2px", color: primary, fontSize: 7.5, fontWeight: 900 }}>REMARK</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {sortedRules.map((r, i) => (
                                         <tr key={i} style={{ backgroundColor: i % 2 === 0 ? "#fff" : primaryLight }}>
                                             <td style={{ border: "1px solid #ccc", padding: "1px 3px", fontWeight: 900, textAlign: "center", color: primary, fontSize: 8 }}>{r.grade}</td>
-                                            <td style={{ border: "1px solid #ccc", padding: "1px 3px", fontSize: 7.5 }}>{r.minScore}–{r.maxScore}%</td>
-                                            <td style={{ border: "1px solid #ccc", padding: "1px 3px", fontWeight: 600, fontSize: 7.5 }}>{r.remark}</td>
+                                            <td style={{ border: "1px solid #ccc", padding: "1px 3px", fontSize: 7.5, fontWeight: 700 }}>{r.minScore}–{r.maxScore}%</td>
+                                            <td style={{ border: "1px solid #ccc", padding: "1px 3px", fontWeight: 800, fontSize: 7.5 }}>{r.remark}</td>
                                         </tr>
                                     ))}
                                     {sortedRules.length === 0 && (
@@ -429,9 +432,9 @@ export function ReportSheetTemplate({
 
                             {/* Rating Indices */}
                             <div style={{ background: primaryLight, border: `1px solid ${primary}33`, padding: "8px 5px", flex: 1 }}>
-                                <div style={{ fontWeight: 900, color: primary, fontSize: 7.5, marginBottom: 4 }}>Rating Indices</div>
+                                <div style={{ fontWeight: 900, color: primary, fontSize: 7.5, marginBottom: 2 }}>Rating Indices</div>
                                 {ratingIndices.map(r => (
-                                    <div key={r.n} style={{ fontSize: 7, color: "#444", lineHeight: 2.2 }}>
+                                    <div key={r.n} style={{ fontSize: 7, color: "#444", lineHeight: 2.1 }}>
                                         <span style={{ fontWeight: 900, color: primary }}>{r.n}</span> — {r.text}
                                     </div>
                                 ))}
@@ -441,37 +444,100 @@ export function ReportSheetTemplate({
                     </tr></tbody>
                 </table>
 
-                {/* Comments */}
-                <table style={{ width: "100%", borderCollapse: "collapse", border: `1.5px solid ${primary}`, marginBottom: 4 }}>
-                    <tbody><tr>
-                        <td style={{ border: "1px solid #bbb", padding: "4px 6px", width: "50%", verticalAlign: "top" }}>
-                            <div style={{ fontWeight: 900, color: primary, fontSize: 8, marginBottom: 2 }}>Class Teacher&apos;s Remark</div>
-                            <div style={{ fontStyle: "italic", color: "#333" }}>{teacherComment || "—"}</div>
-                        </td>
-                        <td style={{ border: "1px solid #bbb", padding: "4px 6px", width: "50%", verticalAlign: "top" }}>
-                            <div style={{ fontWeight: 900, color: primary, fontSize: 8, marginBottom: 2 }}>{principalCategoryName || "Head Teacher's Remark"}</div>
-                            <div style={{ fontStyle: "italic", color: "#333" }}>{principalComment || "—"}</div>
-                            {principalName && <div style={{ fontWeight: 700, fontSize: 7.5, marginTop: 2, color: "#555" }}>— {principalName}</div>}
-                        </td>
-                    </tr></tbody>
-                </table>
+                {/* Comments & Remarks */}
+                {(() => {
+                    const comments = [
+                        { name: "Class Teacher's Remark", content: teacherComment, signatureUrl: null, commenterName: null, isTeacher: true },
+                        ...managementComments
+                    ];
+
+                    const teacherRow = [comments[0]];
+                    const managementCommentsList = comments.slice(1);
+                    const rows = [];
+                    for (let i = 0; i < managementCommentsList.length; i += 2) {
+                        rows.push(managementCommentsList.slice(i, i + 2));
+                    }
+
+                    return (
+                        <table style={{ width: "100%", borderCollapse: "collapse", border: `1.5px solid ${primary}`, marginBottom: 4 }}>
+                            <tbody>
+                                {/* Teacher Row */}
+                                <tr>
+                                    <td style={{ border: "1px solid #bbb", padding: "4px 6px", width: "100%", verticalAlign: "top" }} colSpan={2}>
+                                        <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                                            <div style={{ flex: 1 }}>
+                                                <div style={{ fontWeight: 900, color: primary, fontSize: 8, marginBottom: 0 }}>
+                                                    {teacherRow[0]?.name || "Remark"}
+                                                </div>
+                                                <div style={{ fontStyle: "italic", color: "#333", fontSize: 8.5, marginTop: 0 }}>
+                                                    {teacherRow[0]?.content || "—"}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {/* Management Rows */}
+                                {rows.map((row, rowIdx) => (
+                                    <tr key={rowIdx}>
+                                        {row.map((c: any, cIdx: number) => (
+                                            <td key={cIdx} style={{ border: "1px solid #bbb", padding: "4px 6px", width: "50%", verticalAlign: "top" }}>
+                                                <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                                                    {/* Left: Title + Comment stack */}
+                                                    <div style={{ flex: 1 }}>
+                                                        <div style={{ fontWeight: 900, color: primary, fontSize: 8, marginBottom: 0 }}>
+                                                            {c.name || "Remark"}
+                                                        </div>
+                                                        {(c.content || c.isTeacher) && (
+                                                            <div style={{ fontStyle: "italic", color: "#333", fontSize: 8.5, marginTop: 0 }}>
+                                                                {c.content || "—"}
+                                                            </div>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Right: Signature/Name block */}
+                                                    {(c.commenterName || c.signatureUrl) && (
+                                                        <div style={{ minWidth: 45, display: "flex", flexDirection: "column", alignItems: "flex-end", flexShrink: 0 }}>
+                                                            {c.signatureUrl && (
+                                                                // eslint-disable-next-line @next/next/no-img-element
+                                                                <img src={c.signatureUrl} alt="Signature"
+                                                                    style={{ height: 22.5, maxWidth: 45, objectFit: "contain", display: "block" }} />
+                                                            )}
+                                                            {c.commenterName && (
+                                                                <div style={{ fontWeight: 700, fontSize: 7.5, marginTop: 3, color: "#555", borderTop: c.signatureUrl ? "1px solid #ccc" : "none", paddingTop: c.signatureUrl ? 2 : 0, textAlign: "right" }}>
+                                                                    {c.commenterName}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        ))}
+                                        {row.length === 1 && (
+                                            <td style={{ border: "1px solid #bbb", width: "50%", padding: "4px 6px" }}></td>
+                                        )}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    );
+                })()}
 
                 {/* Footer */}
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", border: `1.5px solid ${primary}`, padding: "4px 8px", backgroundColor: primaryLight, fontSize: 8.5 }}>
                     <div>
-                        <span style={{ fontWeight: 900, color: primary }}>Status: </span>
+                        <span style={{ fontWeight: 900, color: primary }}>Promotion Status: </span>
                         <span style={{ fontWeight: 700, color: summary.isThirdTerm ? (summary.isPromoted ? "#15803d" : "#b91c1c") : "#92400e" }}>
                             {summary.isThirdTerm
-                                ? (summary.isPromoted ? "✅  Promoted to Next Class" : "⚠  Not Promoted — Repeated")
-                                : "Pending Next Term"}
+                                ? (summary.isPromoted ? "Promoted to Next Class" : "Repeat the class")
+                                : "Pending"}
                         </span>
                         {school.nextTermDate && (
                             <span style={{ marginLeft: 12 }}>
-                                <span style={{ fontWeight: 900, color: primary }}>Next Term Begins: </span>{school.nextTermDate}
+                                <span style={{ fontWeight: 900, color: primary }}>Next Term Begins: </span><span style={{ fontWeight: 700 }}>{school.nextTermDate}</span>
                             </span>
                         )}
                     </div>
-                    <div style={{ fontSize: 7.5, color: "#888" }}>{new Date().toLocaleDateString("en-GB")}</div>
+                    <div style={{ fontSize: 7.5, color: "#888" }}>Print Date: {new Date().toLocaleDateString("en-GB")}</div>
                 </div>
 
             </div>{/* /content */}

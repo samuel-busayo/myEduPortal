@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
-import { Printer, Download, ChevronDown, Users, Search, Eye, Loader2, BookMarked } from "lucide-react";
+import { Printer, Download, ChevronDown, Users, Search, Eye, Loader2, BookMarked, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ReportSheetTemplate } from "./report-sheet-template";
@@ -60,58 +60,41 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
         }
     }, [selectedClassId, selectedArmId, selectedTermId, selectedSessionId]);
 
-    // ── Export to PDF using html2pdf.js ───────────────────────────────────────────
+    // ── Export to PDF via server-side Puppeteer ───────────────────────────────
     async function exportPdf(html: string, filename: string, exportIdSource: string) {
         setExportingId(exportIdSource);
         try {
-            const html2pdf = (await import("html2pdf.js")).default;
+            // Send the HTML string to the Next.js API route which renders it
+            // inside a real headless Chrome browser (Puppeteer) and returns
+            // a proper PDF — no html2canvas, no CORS issues, no blank pages.
+            const response = await fetch("/api/export/report-pdf", {
+                method:  "POST",
+                headers: { "Content-Type": "application/json" },
+                body:    JSON.stringify({
+                    html,
+                    filename,
+                    origin: window.location.origin,   // needed for relative image URLs
+                }),
+            });
 
-            // IMPORTANT: html2canvas REQUIRES the element to actually be painted.
-            // Using zIndex:-9999 or left:-9999px causes blank PDFs because the
-            // browser skips painting invisible/off-screen elements.
-            // Solution: render visibly but imperceptibly (opacity ~0, pointer-events:none)
-            const container = document.createElement("div");
-            container.style.cssText = [
-                "position: fixed",
-                "top: 0",
-                "left: 0",
-                "width: 794px",
-                "background: #ffffff",
-                "opacity: 0.001",          // near-invisible but browser WILL paint it
-                "pointer-events: none",    // can't be clicked
-                "z-index: 99999",          // on top so browser renders it in full
-                "font-family: Arial, sans-serif",
-                "font-size: 9px",
-                "color: #111",
-            ].join(";");
-            container.innerHTML = html;
-            document.body.appendChild(container);
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({}));
+                throw new Error(err?.detail ?? `Server returned ${response.status}`);
+            }
 
-            // Give the browser time to fully paint before html2canvas captures
-            await new Promise(r => setTimeout(r, 400));
-
-            const opt = {
-                margin:       [0.75, 0.75, 0.75, 0.75] as [number, number, number, number],
-                filename:     filename,
-                image:        { type: 'jpeg' as const, quality: 0.95 },
-                html2canvas:  {
-                    scale: 2,
-                    useCORS: true,
-                    allowTaint: true,
-                    logging: false,
-                    width: 794,
-                    windowWidth: 794,
-                    scrollY: -window.scrollY,  // correct for any page scroll offset
-                },
-                jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' as const },
-                pagebreak:    { mode: ['css', 'legacy'], before: '.report-page-break' }
-            };
-
-            await html2pdf().set(opt).from(container).save();
-            document.body.removeChild(container);
+            // Trigger browser download from the returned PDF blob
+            const blob   = await response.blob();
+            const url    = URL.createObjectURL(blob);
+            const anchor = document.createElement("a");
+            anchor.href     = url;
+            anchor.download = filename;
+            document.body.appendChild(anchor);
+            anchor.click();
+            document.body.removeChild(anchor);
+            URL.revokeObjectURL(url);
         } catch (error: any) {
             console.error("PDF export failed:", error);
-            toast.error("Failed to generate PDF. Please try again.");
+            toast.error(`Failed to generate PDF: ${error?.message ?? "Unknown error"}`);
         } finally {
             setExportingId(null);
         }
@@ -134,7 +117,6 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
         const secondaryLight = secondary + "28";
 
         const fullName = `${sd.lastName.toUpperCase()}, ${sd.firstName.toUpperCase()}${sd.middleName ? " " + sd.middleName.toUpperCase() : ""}`;
-        const clubSociety = [...(d.clubs || []), ...(d.prefectRoles || []), ...(d.classPosition ? [d.classPosition] : [])].join(", ") || "—";
         const fmtDate = (date: any) => { try { return date ? new Date(date).toLocaleDateString("en-GB") : "—"; } catch { return "—"; } };
         const ord = (n: number) => { const v = n % 100; return n + ((v >= 11 && v <= 13) ? "th" : ([, "st", "nd", "rd"][n % 10] ?? "th")); };
 
@@ -164,58 +146,59 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
 
         return `
 <div class="report-page-break" style="position:relative;width:100%;box-sizing:border-box;font-family:Arial,sans-serif;font-size:9px;background:#fff;color:#111;page-break-after:always;line-height:1.2;">
-  ${school.logoUrl ? `<div style="position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0;overflow:hidden"><img src="${school.logoUrl}" style="width:50%;height:auto;max-height:50%;object-fit:contain;opacity:0.07" alt=""/></div>` : ""}
+  ${school.logoUrl ? `<div style="position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0;overflow:hidden"><img src="${school.logoUrl}" style="width:50%;height:auto;max-height:50%;object-fit:contain;opacity:0.15" alt=""/></div>` : ""}
   <div style="position:relative;z-index:1">
 
   <table style="width:100%;border-collapse:collapse;margin-bottom:4px"><tbody><tr>
     <td style="width:90px;vertical-align:middle">${school.logoUrl ? `<img src="${school.logoUrl}" width="78" height="78" style="object-fit:contain"/>` : `<div style="width:78px;height:78px;background:${primaryLight};border:1px solid ${primary}33;font-size:7px;color:${primary};display:flex;align-items:center;justify-content:center">LOGO</div>`}</td>
     <td style="text-align:center;vertical-align:middle">
-      <div style="font-size:16px;font-weight:900;text-transform:uppercase;color:${primary};letter-spacing:1px">${school.name}</div>
-      ${school.slogan ? `<div style="font-size:9px;font-weight:700;color:${secondary}">Motto: <em>${school.slogan}</em></div>` : ""}
-      ${school.address ? `<div style="font-size:8px;color:#444">${school.address}</div>` : ""}
-      ${school.telephone || school.email ? `<div style="font-size:8px;color:#555">${school.telephone ? `Tel: ${school.telephone}` : ""}${school.telephone && school.email ? " | " : ""}${school.email ? `Email: ${school.email}` : ""}</div>` : ""}
+      <div style="font-size:20px;font-weight:900;text-transform:uppercase;color:${primary};letter-spacing:1px">${school.name}</div>
+      ${school.slogan ? `<div style="font-size:11px;font-weight:700;color:${secondary}">Motto: <em>${school.slogan}</em></div>` : ""}
+      ${school.address ? `<div style="font-size:10px;font-weight:700;color:#444">${school.address}</div>` : ""}
+      ${school.telephone || school.email ? `<div style="font-size:10px;font-weight:700;color:#555">${school.telephone ? `Tel: ${school.telephone}` : ""}${school.telephone && school.email ? " | " : ""}${school.email ? `Email: ${school.email}` : ""}</div>` : ""}
     </td>
     <td style="width:100px;text-align:right;vertical-align:middle">${sd.passportPhoto ? `<img src="${sd.passportPhoto}" width="84" height="105" style="object-fit:cover;border:2px solid ${secondary}"/>` : `<div style="width:84px;height:105px;background:#f5f5f5;border:2px solid ${secondary};display:inline-flex;align-items:center;justify-content:center;font-size:7px;color:#aaa">PHOTO</div>`}</td>
   </tr></tbody></table>
 
-  <div style="background:${primary};color:#fff;text-align:center;font-weight:900;font-size:10.5px;padding:3px 0;margin-bottom:4px;letter-spacing:0.5px">${session.name} &mdash; ${term.name.toUpperCase()} PUPIL'S PERFORMANCE REPORT</div>
+  <div style="background:${primary};color:#fff;text-align:center;font-weight:900;font-size:10.5px;padding:3px 0;margin-bottom:4px;letter-spacing:0.5px">${session.name} &mdash; ${term.name.toUpperCase().trim()}${" "}STUDENT'S PERFORMANCE REPORT</div>
 
   <table style="width:100%;border-collapse:collapse;margin-bottom:4px"><tbody><tr style="vertical-align:top">
     <td style="width:40%;border:1.5px solid ${primary}">
       <div style="background:${primary};color:#fff;font-weight:900;text-align:center;font-size:8.5px;padding:2px 0">PERSONAL DATA</div>
       <table style="width:100%;border-collapse:collapse;font-size:8.5px"><tbody>
-        <tr><td style="padding:1px 4px;font-weight:700;width:80px">NAME:</td><td style="padding:1px 4px;font-weight:900;text-transform:uppercase;color:${primary}">${fullName}</td></tr>
-        <tr><td style="padding:1px 4px;font-weight:700">ADMN NO:</td><td style="padding:1px 4px;font-weight:700">${sd.admissionNumber}</td></tr>
-        <tr><td style="padding:1px 4px;font-weight:700">GENDER:</td><td style="padding:1px 4px">${sd.gender || "—"}</td></tr>
-        <tr><td style="padding:1px 4px;font-weight:700">D.O.B.:</td><td style="padding:1px 4px">${fmtDate(sd.dateOfBirth)}</td></tr>
-        <tr><td style="padding:1px 4px;font-weight:700;vertical-align:top">CLUB/SOCIETY:</td><td style="padding:1px 4px">${clubSociety}</td></tr>
+        <tr><td style="padding:1px 4px;font-weight:900;width:80px">NAME:</td><td style="padding:1px 4px;font-weight:900;text-transform:uppercase;color:${primary}">${fullName}</td></tr>
+        <tr><td style="padding:1px 4px;font-weight:900">ADMN NO:</td><td style="padding:1px 4px;font-weight:900">${sd.admissionNumber}</td></tr>
+        <tr><td style="padding:1px 4px;font-weight:900">GENDER:</td><td style="padding:1px 4px;font-weight:900">${sd.gender || "—"}</td></tr>
+        <tr><td style="padding:1px 4px;font-weight:900">D.O.B.:</td><td style="padding:1px 4px;font-weight:900">${fmtDate(sd.dateOfBirth)}</td></tr>
+        <tr><td style="padding:1px 4px;font-weight:900">CLUB:</td><td style="padding:1px 4px;font-weight:900">${(d.clubs || []).join(", ") || "—"}</td></tr>
+        <tr><td style="padding:1px 4px;font-weight:900">PREFECTSHIP:</td><td style="padding:1px 4px;font-weight:900">${(d.prefectRoles || []).join(", ") || "—"}</td></tr>
+        <tr><td style="padding:1px 4px;font-weight:900">CLASS POST:</td><td style="padding:1px 4px;font-weight:900">${sd.classPosition || "—"}</td></tr>
       </tbody></table>
     </td>
     <td style="width:30%;border:1.5px solid ${primary};border-left:none">
       <div style="background:${primary};color:#fff;font-weight:900;text-align:center;font-size:8.5px;padding:2px 0">ATTENDANCE</div>
       <table style="width:100%;border-collapse:collapse;text-align:center;font-size:8px"><thead><tr>
-        ${["No of Times School Opened", "No of Times Present", "No of Times Absent"].map(h => `<th style="padding:2px;font-weight:700;font-size:7.5px;border-bottom:1px solid ${primary}33">${h}</th>`).join("")}
+        ${["No of Times School Opened", "No of Times Present", "No of Times Absent"].map(h => `<th style="padding:2px;font-weight:900;font-size:7.5px;border-bottom:1px solid ${primary}33">${h}</th>`).join("")}
       </tr></thead><tbody><tr>
         ${[att.daysOpened || "—", att.daysPresent ?? "—", att.daysAbsent ?? "—"].map(v => `<td style="padding:4px 2px;font-weight:900;font-size:14px;color:${primary}">${v}</td>`).join("")}
       </tr></tbody></table>
       <div style="background:${secondary}33;font-weight:900;text-align:center;font-size:8px;padding:1px 0;border-top:1px solid ${secondary}55;border-bottom:1px solid ${secondary}55">TERMINAL DURATION</div>
-      <table style="width:100%;border-collapse:collapse;text-align:center;font-size:8px"><thead><tr>
-        <th style="padding:1px;font-weight:700;font-size:7.5px">Term Beginning</th>
-        <th style="padding:1px;font-weight:700;font-size:7.5px">Term Ending</th>
+      <table style="width:100%;border-collapse:collapse;text-align:center;font-size:8px;margin-top:2px"><thead><tr>
+        <th style="padding:1px;font-weight:900;font-size:7.5px">Term Beginning</th>
+        <th style="padding:1px;font-weight:900;font-size:7.5px">Term Ending</th>
       </tr></thead><tbody><tr>
-        <td style="padding:2px;font-weight:700">${fmtDate(term.startDate)}</td>
-        <td style="padding:2px;font-weight:700">${fmtDate(term.endDate)}</td>
+        <td style="padding:2px;font-weight:900">${fmtDate(term.startDate)}</td>
+        <td style="padding:2px;font-weight:900">${fmtDate(term.endDate)}</td>
       </tr></tbody></table>
     </td>
     <td style="width:30%;border:1.5px solid ${primary};border-left:none">
       <div style="background:${primary};color:#fff;font-weight:900;text-align:center;font-size:8.5px;padding:2px 0">PERFORMANCE SUMMARY</div>
       <table style="width:100%;border-collapse:collapse;font-size:8.5px"><tbody>
-        <tr><td style="padding:1px 4px;font-weight:700">Total Score Obtainable:</td><td style="padding:1px 4px;font-weight:900;text-align:right;color:${primary}">${sum.totalObtainable}.00</td></tr>
-        <tr><td style="padding:1px 4px;font-weight:700">Total Score Obtained:</td><td style="padding:1px 4px;font-weight:900;text-align:right;color:${primary}">${sum.totalObtained.toFixed(2)}</td></tr>
-        <tr><td style="padding:1px 4px;font-weight:700">%TAGE</td><td style="padding:1px 4px;font-weight:900;text-align:right;color:${primary}">${sum.percentage.toFixed(1)}%</td></tr>
-        <tr><td style="padding:1px 4px;font-weight:700">GRADE</td><td style="padding:1px 4px;font-weight:900;text-align:right;color:${secondary}">${sum.grade}</td></tr>
-        <tr><td style="padding:1px 4px;font-weight:700">POSITION</td><td style="padding:1px 4px;font-weight:900;text-align:right;color:${primary}">${sum.classPosition ? ord(sum.classPosition) : "—"}</td></tr>
-        <tr><td style="padding:1px 4px;font-weight:700">CLASS SIZE</td><td style="padding:1px 4px;font-weight:900;text-align:right">${sum.classSize}</td></tr>
+        <tr><td style="padding:1px 4px;font-weight:900">Total Score Obtainable:</td><td style="padding:1px 4px;font-weight:900;text-align:right;color:${primary}">${sum.totalObtainable}.00</td></tr>
+        <tr><td style="padding:1px 4px;font-weight:900">Total Score Obtained:</td><td style="padding:1px 4px;font-weight:900;text-align:right;color:${primary}">${sum.totalObtained.toFixed(2)}</td></tr>
+        <tr><td style="padding:1px 4px;font-weight:900">%TAGE</td><td style="padding:1px 4px;font-weight:900;text-align:right;color:${primary}">${sum.percentage.toFixed(1)}%</td></tr>
+        <tr><td style="padding:1px 4px;font-weight:900">Class Rank</td><td style="padding:1px 4px;font-weight:900;text-align:right;color:${primary}">${sum.classPosition ? ord(sum.classPosition) : "—"}</td></tr>
+        <tr><td style="padding:1px 4px;font-weight:900">CLASS SIZE</td><td style="padding:1px 4px;font-weight:900;text-align:right">${sum.classSize}</td></tr>
       </tbody></table>
     </td>
   </tr></tbody></table>
@@ -259,7 +242,7 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
           const topPad = 7;
           const barW = 7;
           const gap = 3;
-          const labelH = 13;
+          const labelH = 20;
           const totalW = scores.length * (barW + gap) + gap;
           const svgH = topPad + chartH + labelH;
           const bars = scores.map((s: any, i: number) => {
@@ -268,11 +251,11 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
             const x = gap + i * (barW + gap);
             const y = topPad + chartH - barH;
             const labelX = x + barW / 2;
-            const abbr = s.subjectName.substring(0, 3).toUpperCase();
+            const abbr = s.subjectName.substring(0, 5).toUpperCase();
             return [
               `<rect x="${x}" y="${y}" width="${barW}" height="${barH}" fill="${primary}" opacity="0.85" rx="1"/>`,
               val > 0 ? `<text x="${labelX}" y="${y - 1}" text-anchor="middle" font-size="4" font-family="Arial" font-weight="bold" fill="${primary}">${val}</text>` : '',
-              `<text x="${labelX}" y="${topPad + chartH + labelH - 2}" text-anchor="middle" font-size="4" font-family="Arial" fill="#666">${abbr}</text>`
+              `<text transform="translate(${labelX + 2}, ${topPad + chartH + 3}) rotate(-45)" text-anchor="end" font-size="4" font-family="Arial" fill="#666">${abbr}</text>`
             ].join('');
           }).join('');
           return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${totalW} ${svgH}" preserveAspectRatio="none" style="display:block;flex:1;">
@@ -293,42 +276,63 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
       <table style="width:100%;border-collapse:collapse;border:1.5px solid ${primary};margin-bottom:4px;font-size:8px">${traitHeader}<tbody>${affRows.map(t => traitRow(t.label, d.affective[t.key] ?? null)).join("")}</tbody></table>
       <div style="background:${primary};color:#fff;font-weight:900;text-align:center;font-size:8px;border:1.5px solid ${primary};border-bottom:none;padding:2px 0">PSYCHOMOTOR SKILLS</div>
       <table style="width:100%;border-collapse:collapse;border:1.5px solid ${primary};margin-bottom:4px;font-size:8px">${traitHeader}<tbody>${psyRows.map(t => traitRow(t.label, d.psychomotor[t.key] ?? null)).join("")}</tbody></table>
-      <div style="background:${primary};color:#fff;font-weight:900;text-align:center;font-size:8px;border:1.5px solid ${primary};border-bottom:none;padding:2px 0">GRADE SCALE (ACTIVE)</div>
+      <div style="background:${primary};color:#fff;font-weight:900;text-align:center;font-size:8px;border:1.5px solid ${primary};border-bottom:none;padding:2px 0">ACADEMIC LOGIC SETTING</div>
       <table style="width:100%;border-collapse:collapse;border:1.5px solid ${primary};margin-bottom:4px;font-size:7.5px">
         <thead><tr style="background:${primaryLight}">
-          <th style="border:1px solid #ccc;padding:1px 3px;width:24px;color:${primary}">GRD</th>
-          <th style="border:1px solid #ccc;padding:1px 3px;color:${primary}">RANGE</th>
-          <th style="border:1px solid #ccc;padding:1px 3px;color:${primary}">REMARK</th>
+          <th style="border:1px solid #ccc;padding:1px 3px;width:24px;color:${primary};font-weight:900">GRD</th>
+          <th style="border:1px solid #ccc;padding:1px 3px;color:${primary};font-weight:900">RANGE</th>
+          <th style="border:1px solid #ccc;padding:1px 3px;color:${primary};font-weight:900">REMARK</th>
         </tr></thead>
-        <tbody>${grades.map((r: any, i: number) => `<tr style="background:${i % 2 === 0 ? "#fff" : primaryLight}"><td style="border:1px solid #ccc;padding:1px 3px;font-weight:900;text-align:center;color:${primary}">${r.grade}</td><td style="border:1px solid #ccc;padding:1px 3px">${r.minScore}–${r.maxScore}%</td><td style="border:1px solid #ccc;padding:1px 3px;font-weight:600">${r.remark}</td></tr>`).join("")}${grades.length === 0 ? `<tr><td colspan="3" style="text-align:center;color:#aaa;padding:4px">No rules defined</td></tr>` : ""}</tbody>
+        <tbody>${grades.map((r: any, i: number) => `<tr style="background:${i % 2 === 0 ? "#fff" : primaryLight}"><td style="border:1px solid #ccc;padding:1px 3px;font-weight:900;text-align:center;color:${primary}">${r.grade}</td><td style="border:1px solid #ccc;padding:1px 3px;font-weight:700">${r.minScore}–${r.maxScore}%</td><td style="border:1px solid #ccc;padding:1px 3px;font-weight:800">${r.remark}</td></tr>`).join("")}${grades.length === 0 ? `<tr><td colspan="3" style="text-align:center;color:#aaa;padding:4px">No rules defined</td></tr>` : ""}</tbody>
       </table>
       <div style="background:${primaryLight};border:1px solid ${primary}33;padding:8px 5px;font-size:7px;flex:1">
-        <div style="font-weight:900;color:${primary};margin-bottom:4px;font-size:7.5px">Rating Indices</div>
-        ${ratingIndices.map(([n, t]) => `<div style="line-height:2.2;color:#444"><span style="font-weight:900;color:${primary}">${n}</span> — ${t}</div>`).join("")}
+        <div style="font-weight:900;color:${primary};margin-bottom:2px;font-size:7.5px">Rating Indices</div>
+        ${ratingIndices.map(([n, t]) => `<div style="line-height:2.1;color:#444"><span style="font-weight:900;color:${primary}">${n}</span> — ${t}</div>`).join("")}
       </div>
       </div>
     </td>
   </tr></tbody></table>
 
-  <table style="width:100%;border-collapse:collapse;border:1.5px solid ${primary};margin-bottom:4px;font-size:8.5px"><tbody><tr>
-    <td style="border:1px solid #bbb;padding:4px 6px;width:50%;vertical-align:top">
-      <div style="font-weight:900;color:${primary};font-size:8px;margin-bottom:2px">Class Teacher's Remark</div>
-      <div style="font-style:italic;color:#333">${d.teacherComment || "—"}</div>
-    </td>
-    <td style="border:1px solid #bbb;padding:4px 6px;width:50%;vertical-align:top">
-      <div style="font-weight:900;color:${primary};font-size:8px;margin-bottom:2px">${d.principalCategoryName || "Head Teacher's Remark"}</div>
-      <div style="font-style:italic;color:#333">${d.principalComment || "—"}</div>
-      ${d.principalName ? `<div style="font-weight:700;font-size:7.5px;margin-top:2px;color:#555">— ${d.principalName}</div>` : ""}
-    </td>
-  </tr></tbody></table>
+  ${(() => {
+     const teacher = { name: "Class Teacher's Remark", content: d.teacherComment || "—", isTeacher: true };
+     const mComments = d.managementComments || [];
+     
+     const renderComment = (c: any, width: string = "50%", colSpan: string = "1") => `
+       <td style="border:1px solid #bbb;padding:4px 6px;width:${width};vertical-align:top" ${colSpan !== "1" ? `colspan="${colSpan}"` : ""}>
+         <div style="display:flex;gap:8px;align-items:flex-start">
+           <div style="flex:1">
+             <div style="font-weight:900;color:${primary};font-size:8px;margin-bottom:0">${c.name || "Remark"}</div>
+             ${c.content || c.isTeacher ? `<div style="font-style:italic;color:#333;font-size:8.5px;margin-top:0">${c.content || "—"}</div>` : ''}
+           </div>
+           ${c.commenterName || c.signatureUrl ? `
+             <div style="min-width:45px;display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0">
+               ${c.signatureUrl ? `<img src="${c.signatureUrl}" style="height:22.5px;max-width:45px;object-fit:contain;display:block" alt="Signature"/>` : ""}
+               ${c.commenterName ? `<div style="font-weight:700;font-size:7.5px;margin-top:3px;color:#555;${c.signatureUrl ? 'border-top:1px solid #ccc;padding-top:2px;' : ''}text-align:right">${c.commenterName}</div>` : ""}
+             </div>` : ""}
+         </div>
+       </td>`;
+
+     let trs = `<tr>${renderComment(teacher, "100%", "2")}</tr>`;
+
+     for (let i = 0; i < mComments.length; i += 2) {
+       const c1 = mComments[i];
+       const c2 = mComments[i+1];
+       trs += `<tr>
+         ${renderComment(c1)}
+         ${c2 ? renderComment(c2) : `<td style="border:1px solid #bbb;padding:4px 6px;width:50%"></td>`}
+       </tr>`;
+     }
+     
+     return `<table style="width:100%;border-collapse:collapse;border:1.5px solid ${primary};margin-bottom:4px;font-size:8.5px"><tbody>${trs}</tbody></table>`;
+  })()}
 
   <div style="display:flex;align-items:center;justify-content:space-between;border:1.5px solid ${primary};padding:4px 8px;background:${primaryLight};font-size:8.5px">
     <div>
-      <span style="font-weight:900;color:${primary}">Status: </span>
-      <span style="font-weight:700;color:${sum.isThirdTerm ? (sum.isPromoted ? "#15803d" : "#b91c1c") : "#92400e"}">${sum.isThirdTerm ? (sum.isPromoted ? "&#10003; Promoted to Next Class" : "&#9888; Not Promoted &mdash; Repeated") : "Pending Next Term"}</span>
-      ${school.nextTermDate ? `&nbsp;&nbsp;<span style="font-weight:900;color:${primary}">Next Term Begins:</span> ${school.nextTermDate}` : ""}
+      <span style="font-weight:900;color:${primary}">Promotion Status: </span>
+      <span style="font-weight:700;color:${sum.isThirdTerm ? (sum.isPromoted ? "#15803d" : "#b91c1c") : "#92400e"}">${sum.isThirdTerm ? (sum.isPromoted ? "Promoted to Next Class" : "Repeat the class") : "Pending"}</span>
+      ${school.nextTermDate ? `&nbsp;&nbsp;<span style="font-weight:900;color:${primary}">Next Term Begins:</span> <span style="font-weight:700">${school.nextTermDate}</span>` : ""}
     </div>
-    <div style="font-size:7.5px;color:#888">${new Date().toLocaleDateString("en-GB")}</div>
+    <div style="font-size:7.5px;color:#888">Print Date: ${new Date().toLocaleDateString("en-GB")}</div>
   </div>
 
   </div>
@@ -496,24 +500,47 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
             {previewStudent && reportData && (
                 <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center overflow-y-auto py-8">
                     <div className="relative bg-white rounded-2xl shadow-2xl max-w-5xl w-full mx-4">
-                        <div className="sticky top-0 z-10 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between rounded-t-2xl">
-                            <div>
-                                <p className="font-black text-slate-900 uppercase">
-                                    {previewStudent.student.lastName}, {previewStudent.student.firstName}
-                                </p>
-                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{previewStudent.student.admissionNumber} · Report Sheet Preview</p>
-                            </div>
-                            <div className="flex gap-2">
-                                <Button size="sm" disabled={exportingId === previewStudent.student.id} onClick={() => handleExportOne(previewStudent)}
-                                    className="rounded-xl h-9 text-[10px] font-black uppercase tracking-widest px-4">
-                                    {exportingId === previewStudent.student.id ? <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Compiling PDF...</> : <><Download className="h-3.5 w-3.5 mr-1.5" /> Export PDF</>}
-                                </Button>
-                                <Button variant="outline" size="sm" onClick={() => setPreviewStudent(null)}
-                                    className="rounded-xl h-9 text-[10px] font-black uppercase tracking-widest">
-                                    Close
-                                </Button>
-                            </div>
-                        </div>
+                        {(() => {
+                            const currentIndex = filteredStudents.findIndex((s: any) => s.student.id === previewStudent.student.id);
+                            const hasPrev = currentIndex > 0;
+                            const hasNext = currentIndex < filteredStudents.length - 1;
+                            const goToPrev = () => hasPrev && setPreviewStudent(filteredStudents[currentIndex - 1]);
+                            const goToNext = () => hasNext && setPreviewStudent(filteredStudents[currentIndex + 1]);
+
+                            return (
+                                <div className="sticky top-0 z-10 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between rounded-t-2xl">
+                                    <div className="flex items-center gap-4">
+                                        <div className="flex items-center gap-1 mr-2 border-r border-slate-100 pr-4">
+                                            <Button variant="ghost" size="icon" disabled={!hasPrev} onClick={goToPrev} className="h-8 w-8 rounded-lg hover:bg-slate-100 disabled:opacity-30">
+                                                <ChevronLeft className="h-5 w-5 text-slate-600" />
+                                            </Button>
+                                            <span className="text-[10px] font-black text-slate-400 tabular-nums w-12 text-center uppercase tracking-tighter">
+                                                {currentIndex + 1} / {filteredStudents.length}
+                                            </span>
+                                            <Button variant="ghost" size="icon" disabled={!hasNext} onClick={goToNext} className="h-8 w-8 rounded-lg hover:bg-slate-100 disabled:opacity-30">
+                                                <ChevronRight className="h-5 w-5 text-slate-600" />
+                                            </Button>
+                                        </div>
+                                        <div>
+                                            <p className="font-black text-slate-900 uppercase leading-none">
+                                                {previewStudent.student.lastName}, {previewStudent.student.firstName}
+                                            </p>
+                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{previewStudent.student.admissionNumber} · Previewing</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <Button size="sm" disabled={exportingId === previewStudent.student.id} onClick={() => handleExportOne(previewStudent)}
+                                            className="rounded-xl h-9 text-[10px] font-black uppercase tracking-widest px-4">
+                                            {exportingId === previewStudent.student.id ? <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Compiling PDF...</> : <><Download className="h-3.5 w-3.5 mr-1.5" /> Export PDF</>}
+                                        </Button>
+                                        <Button variant="outline" size="sm" onClick={() => setPreviewStudent(null)}
+                                            className="rounded-xl h-9 text-[10px] font-black uppercase tracking-widest px-4 border-slate-200 hover:bg-slate-50">
+                                            Close
+                                        </Button>
+                                    </div>
+                                </div>
+                            );
+                        })()}
                         {/* Scaled A4 preview */}
                         <div className="p-4 overflow-auto bg-slate-200" style={{ minHeight: 400 }}>
                             <div style={{ display: "flex", justifyContent: "center" }}>
@@ -533,9 +560,7 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
                                         prefectRoles={previewStudent.prefectRoles}
                                         classPosition={previewStudent.classPosition}
                                         teacherComment={previewStudent.teacherComment}
-                                        principalComment={previewStudent.principalComment}
-                                        principalName={previewStudent.principalName}
-                                        principalCategoryName={previewStudent.principalCategoryName}
+                                        managementComments={previewStudent.managementComments || []}
                                         summary={previewStudent.summary}
                                         school={reportData.school}
                                         term={reportData.term}

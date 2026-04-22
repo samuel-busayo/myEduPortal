@@ -172,15 +172,15 @@ export function ManagementCommentsSection() {
             <div className="flex items-center justify-between mb-4">
                 <div>
                     <h2 className="text-2xl font-black tracking-tighter flex items-center gap-3 text-slate-900">
-                        <div className="p-2 bg-pink-500/10 rounded-xl">
-                            <MessageSquareQuote className="h-6 w-6 text-pink-600" />
+                        <div className="p-2 bg-primary/10 rounded-xl">
+                            <MessageSquareQuote className="h-6 w-6 text-primary" />
                         </div>
                         Management Comments
                     </h2>
                     <p className="text-slate-500 font-semibold text-sm mt-1 ml-14">Configure standardized remarks and automated signatures.</p>
                 </div>
                 <Button 
-                    className="font-black uppercase tracking-widest text-xs h-10 px-6 rounded-xl shadow-lg bg-slate-900 hover:bg-slate-800"
+                    className="font-black uppercase tracking-widest text-xs h-10 px-6 rounded-xl shadow-lg bg-primary hover:opacity-90 transition-all font-black text-white"
                     onClick={() => setIsAddCatOpen(true)}
                 >
                     <Plus className="h-4 w-4 mr-2" /> Add Category
@@ -199,7 +199,7 @@ export function ManagementCommentsSection() {
             ) : (
                 <div className="grid md:grid-cols-2 gap-6">
                     {categories.map(cat => (
-                        <Card key={cat.id} className={`border-2 rounded-3xl overflow-hidden shadow-sm transition-all ${cat.isActive ? "border-pink-200 bg-pink-50/10" : "border-slate-100 bg-white"}`}>
+                        <Card key={cat.id} className={`border-2 rounded-3xl overflow-hidden shadow-sm transition-all ${cat.isActive ? "border-primary/20 bg-primary/5" : "border-slate-100 bg-white"}`}>
                             <CardHeader className="p-5 border-b bg-slate-50/50 flex flex-row items-center justify-between pb-4">
                                 <div>
                                     <div className="flex flex-col gap-1 mb-1">
@@ -215,10 +215,10 @@ export function ManagementCommentsSection() {
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <Button variant={cat.isActive ? "default" : "outline"} size="sm" onClick={() => handleToggleCategory(cat.id, cat.isActive)} className={`h-8 font-black uppercase tracking-widest text-[10px] ${cat.isActive ? "bg-slate-900" : ""}`}>
+                                    <Button variant={cat.isActive ? "default" : "outline"} size="sm" onClick={() => handleToggleCategory(cat.id, cat.isActive)} className={`h-8 font-black uppercase tracking-widest text-[10px] ${cat.isActive ? "bg-primary hover:opacity-90" : ""}`}>
                                         {cat.isActive ? "Turn Off" : "Enable"}
                                     </Button>
-                                    <Button variant="ghost" size="icon" onClick={() => setDeleteAction({ type: 'CATEGORY', id: cat.id })} className="h-8 w-8 text-red-500 hover:bg-red-50 hover:text-red-600">
+                                    <Button variant="ghost" size="icon" onClick={() => setDeleteAction({ type: 'CATEGORY', id: cat.id })} className="h-8 w-8 text-red-500 hover:bg-red-50 hover:text-red-600 transition-colors">
                                         <Trash2 className="h-4 w-4" />
                                     </Button>
                                 </div>
@@ -259,7 +259,7 @@ export function ManagementCommentsSection() {
                                         <Button 
                                             variant="ghost" 
                                             size="sm" 
-                                            className="h-6 text-[10px] uppercase tracking-widest font-black text-pink-600 hover:text-pink-700 hover:bg-pink-50 px-2"
+                                            className="h-6 text-[10px] uppercase tracking-widest font-black text-primary hover:opacity-80 hover:bg-primary/5 px-2"
                                             onClick={() => { setSelectedCatIdForTemp(cat.id); setIsAddTempOpen(true); }}
                                         >
                                             <Plus className="h-3 w-3 mr-1" /> Add
@@ -273,13 +273,14 @@ export function ManagementCommentsSection() {
                                             </div>
                                         ) : (
                                             cat.templates.map((temp: any) => (
-                                                <div key={temp.id} className={`flex items-start gap-3 p-3 rounded-xl border ${temp.isActive ? "border-pink-200 bg-pink-50/30" : "border-slate-100 bg-slate-50"} transition-colors`}>
+                                                <div key={temp.id} className={`flex items-start gap-3 p-3 rounded-xl border ${temp.isActive ? "border-primary/20 bg-primary/5" : "border-slate-100 bg-slate-50"} transition-colors`}>
                                                     <div className="pt-0.5">
                                                         <input 
                                                             type="radio" 
                                                             checked={temp.isActive} 
                                                             onChange={() => handleToggleTemplate(temp.id, cat.id, temp.isActive)}
-                                                            className="w-4 h-4 accent-pink-600 cursor-pointer"
+                                                            className="w-4 h-4 cursor-pointer"
+                                                            style={{ accentColor: 'var(--primary)' }}
                                                         />
                                                     </div>
                                                     <p className={`flex-1 text-sm font-medium ${temp.isActive ? "text-slate-900" : "text-slate-500"}`}>
@@ -325,7 +326,7 @@ export function ManagementCommentsSection() {
                                 Note: This exact name will be printed on the Student's Report Sheet.
                             </p>
                         </div>
-                        <Button className="w-full mt-2" onClick={handleCreateCategory}>Create Category</Button>
+                        <Button className="w-full mt-2 bg-primary hover:opacity-90 font-black rounded-xl" onClick={handleCreateCategory}>Create Category</Button>
                     </div>
                 </DialogContent>
             </Dialog>
@@ -347,7 +348,7 @@ export function ManagementCommentsSection() {
                             <span>Words remaining:</span>
                             <span className={wordsRemaining === 0 ? "text-red-500" : "text-emerald-500"}>{wordsRemaining}</span>
                         </div>
-                        <Button className="w-full" onClick={handleCreateTemplate} disabled={wordsRemaining < 0}>Add Template</Button>
+                        <Button className="w-full bg-primary hover:opacity-90 font-black rounded-xl" onClick={handleCreateTemplate} disabled={wordsRemaining < 0}>Add Template</Button>
                     </div>
                 </DialogContent>
             </Dialog>

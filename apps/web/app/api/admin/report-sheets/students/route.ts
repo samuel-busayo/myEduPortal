@@ -41,14 +41,13 @@ export async function GET(request: Request) {
             activeTerm,
             activeSession,
             allTerms,
-            activeCommentCategory,
+            activeCommentCategories,
             subjectExclusions,
         ] = await Promise.all([
-            // 1. Students
+            // 1. Students (Fetch ALL in the level for overall ranking)
             (prisma as any).studentProfile.findMany({
                 where: {
                     classId,
-                    ...(classArmId ? { classArmId } : {}),
                     status: "ACTIVE",
                     schoolId,
                 },
@@ -67,14 +66,13 @@ export async function GET(request: Request) {
                 orderBy: { name: "asc" },
             }),
 
-            // 3. All scores for this class/term/session
+            // 3. All scores for this class/term/session (Level-wide)
             (prisma as any).score.findMany({
                 where: {
                     termId,
                     sessionId,
                     student: {
                         classId,
-                        ...(classArmId ? { classArmId } : {}),
                         schoolId,
                     },
                 },
@@ -127,14 +125,15 @@ export async function GET(request: Request) {
                 orderBy: { startDate: "asc" },
             }),
 
-            // 11. Active management comment category
-            (prisma as any).commentCategory.findFirst({
+            // 11. Active management comment categories (up to 2)
+            (prisma as any).commentCategory.findMany({
                 where: { schoolId, isActive: true },
+                orderBy: { updatedAt: "desc" },
+                take: 2,
                 include: {
                     templates: { where: { isActive: true }, take: 1 },
                 },
             }),
-
             // 12. Subject exclusions — opt-out records per student
             (prisma as any).studentSubjectExclusion.findMany({
                 where: {
@@ -266,14 +265,28 @@ export async function GET(request: Request) {
             return { id: st.id, total, count, avg };
         });
 
-        // ── Ranked by average descending ───────────────────────────────────
-        const ranked = [...studentTotals].sort((a, b) => b.avg - a.avg);
-        const rankMap = new Map(ranked.map((r, i) => [r.id, i + 1]));
+        // ── Compute Rankings ──────────────────────────────────────────────
+        // 1. Overall Rank (Across all students in the level)
+        const overallRanked = [...studentTotals].sort((a, b) => b.avg - a.avg);
+        const overallRankMap = new Map(overallRanked.map((r, i) => [r.id, i + 1]));
+
+        // 2. Class Rank (Within requested arm, if applicable)
+        const armStudents = classArmId 
+            ? students.filter((s: any) => (s as any).classArmId === classArmId)
+            : students;
+        
+        const armStudentIds = new Set(armStudents.map((s: any) => s.id));
+        const armTotals = studentTotals.filter((t: any) => armStudentIds.has(t.id));
+        const armRanked = [...armTotals].sort((a, b) => b.avg - a.avg);
+        const armRankMap = new Map(armRanked.map((r, i) => [r.id, i + 1]));
 
         // ── Compile full report per student ────────────────────────────────
         const promotionThreshold = reportSettings?.promotionThreshold ?? 40;
 
-        const compiled = students.map((student: any) => {
+        // Filter: We only return the specific students requested (arm-specific or all level)
+        const targetStudents = classArmId ? armStudents : students;
+
+        const compiled = targetStudents.map((student: any) => {
             const studentScoresMap = scoresByStudent.get(student.id) ?? new Map();
             const rd = reportDataByStudent.get(student.id);
 
@@ -308,7 +321,6 @@ export async function GET(request: Request) {
             const totalObtainable = (totEntry?.count ?? 0) * 100;
             const percentage = totalObtainable > 0 ? Math.round((totalObtained / totalObtainable) * 1000) / 10 : 0;
             const { grade: overallGrade } = getGradeAndRemark(percentage);
-            const classPosition = rankMap.get(student.id) ?? null;
             const isPromoted = isThirdTerm && percentage >= promotionThreshold;
 
             return {
@@ -349,16 +361,19 @@ export async function GET(request: Request) {
                 prefectRoles: rd?.prefectRoles ?? [],
                 classPosition: rd?.classPosition ?? null,
                 teacherComment: rd?.teacherComment ?? null,
-                principalComment: activeCommentCategory?.templates?.[0]?.content ?? null,
-                principalName: activeCommentCategory?.commenterName ?? null,
-                principalCategoryName: activeCommentCategory?.name ?? null,
+                managementComments: activeCommentCategories.map((c: any) => ({
+                    name: c.name,
+                    commenterName: c.commenterName,
+                    signatureUrl: c.signatureUrl,
+                    content: c.templates?.[0]?.content ?? null,
+                })),
                 summary: {
                     totalObtainable,
                     totalObtained: Math.round(totalObtained * 10) / 10,
                     percentage,
                     grade: overallGrade,
-                    classPosition,
-                    classSize: students.length,
+                    classPosition: armRankMap.get(student.id) ?? null,
+                    classSize: targetStudents.length,
                     isThirdTerm,
                     isPromoted,
                 },

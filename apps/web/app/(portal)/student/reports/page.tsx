@@ -1,0 +1,75 @@
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { prisma as db } from "@/lib/db";
+import { GraduationCap } from "lucide-react";
+import dynamic from "next/dynamic";
+
+const ReportsDashboardClient = dynamic(
+    () => import("./reports-dashboard-client").then(mod => mod.ReportsDashboardClient)
+);
+
+export default async function StudentReportsPage() {
+    const session = await getServerSession(authOptions);
+    if (!session || !session.user) {
+        redirect("/login");
+    }
+    const userSnapshot = session.user as any;
+    
+    if (userSnapshot.role !== "STUDENT") {
+        redirect("/login");
+    }
+
+    // Fetch Student Profile
+    const studentProfile = await db.studentProfile.findUnique({
+        where: { userId: userSnapshot.id },
+        include: {
+            user: { select: { name: true, email: true } },
+            class: { select: { id: true, name: true } },
+            classArm: { select: { name: true } },
+            school: { select: { name: true, logoUrl: true } }
+        }
+    });
+
+    if (!studentProfile) {
+        return (
+            <div className="flex flex-col items-center justify-center min-vh-[60vh] py-20 px-4 space-y-4">
+                <div className="p-6 bg-rose-50 text-rose-600 rounded-[2rem] border border-rose-100 flex items-center justify-center gap-4 shadow-sm">
+                    <GraduationCap className="h-10 w-10" />
+                    <span className="font-black text-2xl tracking-tight">Access Restricted</span>
+                </div>
+            </div>
+        );
+    }
+
+    // Fetch All Published Reports
+    const reports = await db.studentReportStatus.findMany({
+        where: { 
+            studentId: studentProfile.id,
+        },
+        include: {
+            term: { select: { name: true } },
+            session: { select: { name: true } }
+        },
+        orderBy: {
+            session: { startDate: 'desc' }
+        }
+    });
+
+    // Fetch academic configuration for school (to show active term/session if needed)
+    const activeSession = await db.academicSession.findFirst({
+        where: { schoolId: userSnapshot.schoolId, isActive: true },
+        include: { terms: { where: { isActive: true }, take: 1 } }
+    });
+
+    return (
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-1000">
+            <ReportsDashboardClient 
+                student={studentProfile}
+                reports={reports}
+                activeSession={activeSession}
+                activeTerm={activeSession?.terms[0]}
+            />
+        </div>
+    );
+}

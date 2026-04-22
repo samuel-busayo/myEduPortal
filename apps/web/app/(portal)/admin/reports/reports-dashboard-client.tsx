@@ -70,6 +70,7 @@ import {
     DialogDescription 
 } from "@/components/ui/dialog";
 import { Loader2, Download } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface GradingRule {
@@ -181,7 +182,7 @@ function GradingSystemModal({
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col rounded-[2rem] border-none shadow-2xl p-0 overflow-hidden my-6">
                 {/* Header */}
-                <div className="bg-slate-900 text-white px-8 pt-8 pb-6">
+                <div className="bg-primary text-white px-8 pt-8 pb-6">
                     <DialogHeader>
                         <DialogTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
                             <div className="p-2 bg-amber-500 rounded-xl shadow-lg">
@@ -286,7 +287,7 @@ function GradingSystemModal({
                     <Button
                         onClick={handleSave}
                         disabled={saving}
-                        className="h-11 px-8 rounded-xl font-black bg-slate-900 hover:bg-slate-800 text-white shadow-lg"
+                        className="h-11 px-8 rounded-xl font-black bg-primary hover:opacity-90 text-white shadow-lg"
                     >
                         {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                         {isEdit ? "Save Changes" : "Create System"}
@@ -594,7 +595,7 @@ export function ReportsDashboardClient({
         setIsLoading(true);
         setSelectedBatch(batch);
         try {
-            const res = await fetch(`/api/admin/reports/publishing/students?classId=${batch.classId}&classArmId=${batch.classArmId || ""}`);
+            const res = await fetch(`/api/admin/reports/publishing/students?classId=${batch.classId}&classArmId=${batch.classArmId || ""}&termId=${batch.termId}&sessionId=${batch.sessionId}`);
             const students = await res.json();
             setBatchStudents(students);
             setIsPreviewModalOpen(true);
@@ -602,6 +603,32 @@ export function ReportsDashboardClient({
             toast.error("Failed to fetch students");
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    const handleToggleStudentPublish = async (studentId: string, isPublished: boolean) => {
+        if (!selectedBatch) return;
+        
+        // Optimistic update
+        setBatchStudents(prev => prev.map(s => s.id === studentId ? { ...s, isPublished } : s));
+
+        try {
+            const res = await fetch("/api/admin/reports/publishing/student-toggle", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    studentId,
+                    termId: selectedBatch.termId,
+                    sessionId: selectedBatch.sessionId,
+                    isPublished
+                })
+            });
+            if (!res.ok) throw new Error();
+            toast.success(isPublished ? "Result published" : "Result unpublished");
+        } catch {
+            toast.error("Failed to update status");
+            // Rollback
+            setBatchStudents(prev => prev.map(s => s.id === studentId ? { ...s, isPublished: !isPublished } : s));
         }
     };
 
@@ -695,15 +722,13 @@ export function ReportsDashboardClient({
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
                     <div className="bg-white/60 backdrop-blur-xl border rounded-2xl p-1.5 shadow-sm inline-flex">
                         <TabsList className="bg-transparent border-none p-0 h-auto gap-1 whitespace-nowrap overflow-x-auto">
-                            {["grading", "settings", "report_info", "publishing", "management_comments"].map(tab => (
+                            {["grading", "report_info", "management_comments"].map(tab => (
                                 <TabsTrigger
                                     key={tab}
                                     value={tab}
-                                    className="px-8 py-2.5 rounded-xl data-[state=active]:bg-slate-900 data-[state=active]:text-white transition-all font-bold text-slate-500 capitalize"
+                                    className="px-8 py-2.5 rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white transition-all font-bold text-slate-500 capitalize"
                                 >
                                     {tab === "grading" ? "Grading Logic" : 
-                                     tab === "publishing" ? "Publishing" : 
-                                     tab === "settings" ? "System Rules" : 
                                      tab === "report_info" ? "Report Sheet Info" :
                                      tab === "management_comments" ? "Management Comments" : 
                                      ""}
@@ -728,7 +753,7 @@ export function ReportsDashboardClient({
                             </div>
                             <Button
                                 onClick={openAdd}
-                                className="bg-slate-900 hover:bg-slate-800 text-white font-black shadow-lg rounded-xl h-11 px-6 uppercase text-xs tracking-widest transition-all hover:scale-[1.02]"
+                                className="bg-primary hover:opacity-90 text-white font-black shadow-lg rounded-xl h-11 px-6 uppercase text-xs tracking-widest transition-all hover:scale-[1.02]"
                             >
                                 <Plus className="mr-2 h-4 w-4" /> Add Custom
                             </Button>
@@ -785,65 +810,7 @@ export function ReportsDashboardClient({
                         })()}
                     </TabsContent>
 
-                    {/* ═══ SETTINGS TAB ═══ */}
-                    <TabsContent value="settings" className="outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
-                        <Card className="shadow-smooth border-slate-200 rounded-3xl overflow-hidden bg-white/50 backdrop-blur-sm">
-                            <CardHeader className="border-b bg-white/80 p-8">
-                                <div className="flex items-center gap-4">
-                                    <div className="p-3 bg-primary/10 rounded-2xl">
-                                        <Settings2 className="h-8 w-8 text-primary" />
-                                    </div>
-                                    <div>
-                                        <CardTitle className="text-2xl font-black tracking-tighter uppercase italic">
-                                            System Rules & Behaviors
-                                        </CardTitle>
-                                        <CardDescription className="text-slate-500 font-bold">Enforce institutional policies for report sheet computation.</CardDescription>
-                                    </div>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="p-8 space-y-12">
-                                <div className="grid md:grid-cols-2 gap-16">
-                                    <div className="space-y-8">
-                                        <div className="flex items-start justify-between gap-6 group">
-                                            <div className="flex-1 space-y-1">
-                                                <h5 className="font-black text-slate-900 uppercase tracking-tight text-base group-hover:text-primary transition-colors">Student Ranking Mode</h5>
-                                                <p className="text-xs text-slate-500 font-bold leading-relaxed">Calculate class positions automatically.</p>
-                                            </div>
-                                            <div className="flex h-8 items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-                                                <Button variant={settings?.showRanking ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${settings?.showRanking ? "bg-slate-900 shadow-md" : "text-slate-400"}`} onClick={() => handleSettingToggle('showRanking', true)}>Active</Button>
-                                                <Button variant={!settings?.showRanking ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${!settings?.showRanking ? "bg-slate-900 shadow-md text-white" : "text-slate-400"}`} onClick={() => handleSettingToggle('showRanking', false)}>Off</Button>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-start justify-between gap-6 group">
-                                            <div className="flex-1 space-y-1">
-                                                <h5 className="font-black text-slate-900 uppercase tracking-tight text-base group-hover:text-primary transition-colors">Auto-Publish Cycle</h5>
-                                                <p className="text-xs text-slate-500 font-bold leading-relaxed">Enable zero-touch publishing after teacher finalization.</p>
-                                            </div>
-                                            <div className="flex h-8 items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-                                                <Button variant={settings?.autoPublish ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${settings?.autoPublish ? "bg-emerald-600 shadow-md" : "text-slate-400"}`} onClick={() => handleSettingToggle('autoPublish', true)}>Dynamic</Button>
-                                                <Button variant={!settings?.autoPublish ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${!settings?.autoPublish ? "bg-slate-900 shadow-md text-white" : "text-slate-400"}`} onClick={() => handleSettingToggle('autoPublish', false)}>Manual</Button>
-                                            </div>
-                                        </div>
-                                    </div>
 
-                                    <div className="space-y-8">
-                                        <div className="flex items-start justify-between gap-6 group">
-                                            <div className="flex-1 space-y-1">
-                                                <h5 className="font-black text-slate-900 uppercase tracking-tight text-base group-hover:text-primary transition-colors">Principal Endorsement</h5>
-                                                <p className="text-xs text-slate-500 font-bold leading-relaxed">Require principal remark for every broadsheet.</p>
-                                            </div>
-                                            <div className="flex h-8 items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-                                                <Button variant={settings?.principalComments ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${settings?.principalComments ? "bg-slate-900 shadow-md" : "text-slate-400"}`} onClick={() => handleSettingToggle('principalComments', true)}>On</Button>
-                                                <Button variant={!settings?.principalComments ? "default" : "ghost"} size="sm" className={`h-6 text-[10px] font-black uppercase tracking-[0.1em] px-3 rounded-lg ${!settings?.principalComments ? "bg-slate-400 shadow-md text-white" : "text-slate-400"}`} onClick={() => handleSettingToggle('principalComments', false)}>Skip</Button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
 
                     {/* ═══ REPORT SHEET INFO TAB ═══ */}
                     <TabsContent value="report_info" className="outline-none animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-5xl">
@@ -854,84 +821,7 @@ export function ReportsDashboardClient({
                         <ReportSheetInfoSection settings={settings} school={school} />
                     </TabsContent>
 
-                    {/* ═══ PUBLISHING TAB ═══ */}
-                    <TabsContent value="publishing" className="space-y-6 outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
-                        <div className="flex items-center justify-between mb-2">
-                            <div>
-                                <h2 className="text-2xl font-black tracking-tighter flex items-center gap-3 text-slate-900">
-                                    <div className="p-2 bg-primary/100/10 rounded-xl">
-                                        <UploadCloud className="h-6 w-6 text-primary" />
-                                    </div>
-                                    Report Publishing Queue
-                                </h2>
-                                <p className="text-slate-500 font-semibold text-sm mt-1 ml-14">Review and release termly reports to students and parents.</p>
-                            </div>
-                        </div>
 
-                        <Card className="border-2 border-slate-100 shadow-xl rounded-3xl overflow-hidden bg-white">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-slate-50/80 hover:bg-slate-50/80 border-b">
-                                        <TableHead className="px-6 py-4 font-black text-[10px] uppercase tracking-widest w-[250px]">Class / Arm</TableHead>
-                                        <TableHead className="font-black text-[10px] uppercase tracking-widest text-center">Current Status</TableHead>
-                                        <TableHead className="font-black text-[10px] uppercase tracking-widest text-center">Term / Session</TableHead>
-                                        <TableHead className="font-black text-[10px] uppercase tracking-widest text-right px-6">Actions</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {submissions.length === 0 ? (
-                                        <TableRow>
-                                            <TableCell colSpan={4} className="h-32 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">
-                                                No report submissions in the queue
-                                            </TableCell>
-                                        </TableRow>
-                                    ) : (
-                                        submissions.map((sub: any) => (
-                                            <TableRow key={sub.id} className="hover:bg-slate-50/50 transition-colors border-b last:border-none">
-                                                <TableCell className="px-6 py-6">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black">
-                                                            {sub.class.name.substring(0, 2).toUpperCase()}
-                                                        </div>
-                                                        <div>
-                                                            <h4 className="font-black text-slate-900 tracking-tight">{sub.class.name} {sub.classArm?.name || ""}</h4>
-                                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter italic">Class Report Batch</p>
-                                                        </div>
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell className="text-center">
-                                                    <Badge className={`rounded-lg px-3 py-1 font-black text-[10px] uppercase tracking-widest ${
-                                                        sub.status === "PUBLISHED" ? "bg-emerald-100 text-emerald-700" :
-                                                        sub.status === "APPROVED" ? "bg-primary/20 text-indigo-700" :
-                                                        sub.status === "SUBMITTED" ? "bg-amber-100 text-amber-700" :
-                                                        "bg-slate-100 text-slate-400"
-                                                    }`}>
-                                                        {sub.status}
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell className="text-center font-bold text-slate-500 text-sm">
-                                                    {sub.term.name} • {sub.session.name}
-                                                </TableCell>
-                                                <TableCell className="px-6 text-right">
-                                                    <div className="flex items-center justify-end gap-2">
-                                                        {sub.status === "SUBMITTED" && (
-                                                            <Button variant="outline" size="sm" className="font-black uppercase text-[10px] tracking-widest rounded-lg border-2" onClick={() => handleUpdateStatus(sub.id, "APPROVED")} disabled={isLoading}>Approve</Button>
-                                                        )}
-                                                        {sub.status === "APPROVED" && (
-                                                            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase text-[10px] tracking-widest rounded-lg" onClick={() => handleUpdateStatus(sub.id, "PUBLISHED")} disabled={isLoading}>Publish</Button>
-                                                        )}
-                                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary transition-colors" onClick={() => handleViewBatchDetails(sub)}>
-                                                            <Eye size={16} />
-                                                        </Button>
-                                                    </div>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </Card>
-                    </TabsContent>
 
                     {/* ═══ MANAGEMENT COMMENTS TAB ═══ */}
                     <TabsContent value="management_comments" className="space-y-6 outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -941,52 +831,97 @@ export function ReportsDashboardClient({
 
                 {/* Batch Preview Dialog */}
                 <Dialog open={isPreviewModalOpen} onOpenChange={setIsPreviewModalOpen}>
-                    <DialogContent className="max-w-3xl rounded-[2rem] border-none shadow-2xl p-0 overflow-hidden">
-                        <div className="p-8 bg-slate-900 text-white">
-                            <DialogHeader>
-                                <DialogTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
-                                    <Search className="h-6 w-6 text-indigo-400" />
-                                    Review Reports: {selectedBatch?.class.name} {selectedBatch?.classArm?.name || ""}
-                                </DialogTitle>
-                                <DialogDescription className="text-slate-400 font-bold tracking-widest uppercase text-[10px] pt-1">
-                                    {selectedBatch?.term.name} • {selectedBatch?.session.name}
-                                </DialogDescription>
-                            </DialogHeader>
+                    <DialogContent className="max-w-4xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+                        <div className="p-8 bg-white border-b border-slate-100">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                                <div className="space-y-1">
+                                    <h2 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                                        {selectedBatch?.session.name} <span className="text-slate-200">/</span> {selectedBatch?.term.name} <span className="text-slate-200">/</span> {batchStudents.length} Students
+                                    </h2>
+                                    <div className="flex items-center gap-4 mt-2">
+                                        <div className="h-10 w-10 bg-slate-900 rounded-xl flex items-center justify-center">
+                                            <Search className="h-5 w-5 text-indigo-400" />
+                                        </div>
+                                        <h3 className="text-2xl font-black text-slate-900 tracking-tight italic">
+                                            {selectedBatch?.class.name} {selectedBatch?.classArm?.name || ""}
+                                        </h3>
+                                    </div>
+                                </div>
+                                <div className="relative group min-w-[240px]">
+                                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                                    <input 
+                                        className="w-full pl-11 pr-4 py-3 bg-slate-50 border-none rounded-2xl text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                                        placeholder="Search students..."
+                                    />
+                                </div>
+                            </div>
                         </div>
 
-                        <div className="p-8 max-h-[60vh] overflow-y-auto bg-white">
-                            <div className="space-y-4">
+                        <div className="p-4 max-h-[60vh] overflow-y-auto bg-white">
+                            <div className="space-y-2">
                                 {batchStudents.map((student) => (
-                                    <div key={student.id} className="flex items-center justify-between p-4 rounded-2xl border-2 border-slate-50 hover:border-slate-100 transition-all group">
-                                        <div className="flex items-center gap-4">
-                                            <div className="h-10 w-10 rounded-xl bg-slate-50 border flex items-center justify-center font-black text-slate-400 text-xs">
+                                    <div key={student.id} className="flex items-center justify-between p-4 rounded-[1.5rem] hover:bg-slate-50 transition-all duration-300 group">
+                                        <div className="flex items-center gap-5">
+                                            <div className="h-14 w-14 rounded-2xl bg-slate-50 border-2 border-slate-100 flex items-center justify-center font-black text-slate-400 text-sm group-hover:scale-105 transition-all">
                                                 {student.user.name.substring(0, 2).toUpperCase()}
                                             </div>
-                                            <div>
-                                                <h4 className="font-black text-slate-900 group-hover:text-primary transition-colors">{student.user.name}</h4>
-                                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{student.admissionNumber}</p>
+                                            <div className="space-y-1">
+                                                <h4 className="font-black text-slate-900 text-lg leading-none uppercase tracking-tight">{student.user.name}</h4>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{student.admissionNumber}</span>
+                                                    <span className="text-slate-200">•</span>
+                                                    <span className="text-[10px] font-black text-primary/60 uppercase tracking-widest">Active Report</span>
+                                                </div>
                                             </div>
                                         </div>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            className="rounded-xl font-bold border-slate-200 hover:bg-slate-900 hover:text-white transition-all px-4"
-                                            onClick={() => handleDownloadStudentReport(student)}
-                                            disabled={isExporting === student.id}
-                                        >
-                                            {isExporting === student.id
-                                                ? <Loader2 className="h-4 w-4 animate-spin" />
-                                                : <><Download className="h-4 w-4 mr-2" />Download PDF</>
-                                            }
-                                        </Button>
+                                        
+                                        <div className="flex items-center gap-3">
+                                            <div className="flex items-center gap-3 mr-4 pr-6 border-r border-slate-100">
+                                                <Label htmlFor={`publish-${student.id}`} className="text-[10px] font-black uppercase text-slate-400 tracking-widest cursor-pointer">
+                                                    {student.isPublished ? "PUBLISHED" : "UNPUBLISHED"}
+                                                </Label>
+                                                <Switch 
+                                                    id={`publish-${student.id}`}
+                                                    checked={student.isPublished}
+                                                    onCheckedChange={(val: boolean) => handleToggleStudentPublish(student.id, val)}
+                                                    className="data-[state=checked]:bg-green-500"
+                                                />
+                                            </div>
+
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="rounded-xl font-black uppercase tracking-widest text-[10px] text-slate-600 hover:text-primary hover:bg-primary/5 px-4 h-10 transition-all"
+                                                onClick={() => handleDownloadStudentReport(student)}
+                                            >
+                                                <Eye className="h-4 w-4 mr-2" /> PREVIEW
+                                            </Button>
+
+                                            <Button
+                                                size="sm"
+                                                className="rounded-xl font-black uppercase tracking-widest text-[10px] bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 px-6 h-10 transition-all active:scale-95"
+                                                onClick={() => handleDownloadStudentReport(student)}
+                                                disabled={isExporting === student.id}
+                                            >
+                                                {isExporting === student.id
+                                                    ? <Loader2 className="h-4 w-4 animate-spin" />
+                                                    : <><Download className="h-4 w-4 mr-2" />EXPORT PDF</>
+                                                }
+                                            </Button>
+                                        </div>
                                     </div>
                                 ))}
+                                {batchStudents.length === 0 && (
+                                    <div className="text-center py-12">
+                                        <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">No students found in this batch</p>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
                         <div className="p-6 bg-slate-50 border-t flex justify-end">
-                            <Button variant="ghost" className="rounded-xl font-bold" onClick={() => setIsPreviewModalOpen(false)}>
-                                Close Review
+                            <Button variant="ghost" className="rounded-xl font-black uppercase tracking-widest text-[10px] px-8 h-12" onClick={() => setIsPreviewModalOpen(false)}>
+                                Done
                             </Button>
                         </div>
                     </DialogContent>

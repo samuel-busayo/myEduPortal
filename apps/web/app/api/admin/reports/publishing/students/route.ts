@@ -12,6 +12,8 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const classId = searchParams.get("classId");
     const classArmId = searchParams.get("classArmId");
+    const termId = searchParams.get("termId");
+    const sessionId = searchParams.get("sessionId");
     const schoolId = (session.user as any).schoolId;
 
     if (!classId) return new NextResponse("Missing classId", { status: 400 });
@@ -20,12 +22,19 @@ export async function GET(req: Request) {
         const students = await db.studentProfile.findMany({
             where: {
                 classId,
-                classArmId: classArmId || null,
+                classArmId: classArmId === "null" || !classArmId ? null : classArmId,
                 schoolId
             },
             include: {
                 user: {
                     select: { name: true }
+                },
+                reportStatuses: {
+                    where: {
+                        termId: termId || undefined,
+                        sessionId: sessionId || undefined
+                    },
+                    select: { isPublished: true }
                 }
             },
             orderBy: {
@@ -33,7 +42,13 @@ export async function GET(req: Request) {
             }
         });
 
-        return NextResponse.json(students);
+        // Flatten for easy use in UI
+        const flattened = students.map(s => ({
+            ...s,
+            isPublished: s.reportStatuses[0]?.isPublished ?? false
+        }));
+
+        return NextResponse.json(flattened);
     } catch (error) {
         console.error("[BATCH_STUDENTS_GET]", error);
         return new NextResponse("Internal Error", { status: 500 });

@@ -61,7 +61,6 @@ export default async function StudentDashboardPage() {
     const publishedReports = await db.studentReportStatus.findMany({
         where: { 
             studentId: studentProfile.id,
-            isPublished: true 
         },
         include: {
             term: { select: { name: true } },
