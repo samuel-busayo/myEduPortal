@@ -27,7 +27,7 @@ export default async function StudentReportsPage() {
             user: { select: { name: true, email: true } },
             class: { select: { id: true, name: true } },
             classArm: { select: { name: true } },
-            school: { select: { name: true, logoUrl: true } }
+            school: { select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true } }
         }
     });
 
@@ -48,8 +48,8 @@ export default async function StudentReportsPage() {
             studentId: studentProfile.id,
         },
         include: {
-            term: { select: { name: true } },
-            session: { select: { name: true } }
+            term: { select: { name: true, endDate: true } },
+            session: { select: { name: true, startDate: true } }
         },
         orderBy: {
             session: { startDate: 'desc' }

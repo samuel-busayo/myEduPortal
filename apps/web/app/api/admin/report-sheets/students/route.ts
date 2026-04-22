@@ -43,6 +43,7 @@ export async function GET(request: Request) {
             allTerms,
             activeCommentCategories,
             subjectExclusions,
+            publishStatuses,
         ] = await Promise.all([
             // 1. Students (Fetch ALL in the level for overall ranking)
             (prisma as any).studentProfile.findMany({
@@ -145,6 +146,11 @@ export async function GET(request: Request) {
                 },
                 select: { studentId: true, subjectId: true },
             }),
+            // 13. Publish statuses for these students/term/session
+            (prisma as any).studentReportStatus.findMany({
+                where: { termId, sessionId },
+                select: { studentId: true, isPublished: true },
+            }),
         ]);
 
         // ── Deduplicate Subjects by Name ───────────────────────────────────
@@ -246,6 +252,12 @@ export async function GET(request: Request) {
             exclusionsByStudent.get(ex.studentId)!.add(canonicalSubId);
         }
 
+        // ── Build publish status lookup ────────────────────────────────────
+        const publishStatusMap = new Map<string, boolean>();
+        for (const ps of publishStatuses) {
+            publishStatusMap.set(ps.studentId, ps.isPublished);
+        }
+
         // ── Compute overall totals per student for ranking ─────────────────
         // Uses only the subjects NOT excluded for each student
         const studentTotals = students.map((st: any) => {
@@ -334,6 +346,7 @@ export async function GET(request: Request) {
                     dateOfBirth: student.dateOfBirth,
                     passportPhoto: student.passportPhoto,
                 },
+                isPublished: publishStatusMap.get(student.id) ?? false,
                 subjectScores,
                 attendance: {
                     daysOpened: sharedAttendance?.daysOpened ?? 0,

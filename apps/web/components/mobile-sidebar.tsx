@@ -14,8 +14,10 @@ export function MobileSidebar({ role, schoolLogoUrl }: { role: "admin" | "teache
                     <span className="sr-only">Toggle navigation menu</span>
                 </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="p-0 w-64 bg-slate-900 border-r-0">
-                <Sidebar role={role} schoolLogoUrl={schoolLogoUrl} />
+            <SheetContent side="left" className="p-0 w-64 bg-primary border-r-0">
+                <div className="h-full [&>div]:w-full [&>div>button]:hidden">
+                    <Sidebar role={role} schoolLogoUrl={schoolLogoUrl} />
+                </div>
             </SheetContent>
         </Sheet>
     );

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { toast } from "sonner";
-import { Printer, Download, ChevronDown, Users, Search, Eye, Loader2, BookMarked, ChevronLeft, ChevronRight } from "lucide-react";
+import { Printer, Download, ChevronDown, Users, Search, Eye, Loader2, BookMarked, ChevronLeft, ChevronRight, Globe, GlobeLock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ReportSheetTemplate } from "./report-sheet-template";
@@ -25,6 +25,8 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
     const [reportData, setReportData] = useState<any>(null);
     const [previewStudent, setPreviewStudent] = useState<any>(null);
     const [exportingId, setExportingId] = useState<string | null>(null);
+    const [publishMap, setPublishMap] = useState<Record<string, boolean>>({});
+    const [togglingId, setTogglingId] = useState<string | null>(null);
 
     const selectedClass = classes.find((c) => c.id === selectedClassId);
     const selectedSession = sessions.find((s) => s.id === selectedSessionId);
@@ -59,6 +61,78 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
             setLoading(false);
         }
     }, [selectedClassId, selectedArmId, selectedTermId, selectedSessionId]);
+
+    // Sync publishMap whenever reportData changes
+    useEffect(() => {
+        if (reportData?.students) {
+            const map: Record<string, boolean> = {};
+            reportData.students.forEach((sr: any) => { map[sr.student.id] = sr.isPublished ?? false; });
+            setPublishMap(map);
+        }
+    }, [reportData]);
+
+    const handleTogglePublish = async (sr: any) => {
+        const studentId = sr.student.id;
+        const newVal = !publishMap[studentId];
+        setTogglingId(studentId);
+        setPublishMap(prev => ({ ...prev, [studentId]: newVal }));
+        try {
+            const res = await fetch("/api/admin/reports/publishing/student-toggle", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    studentId,
+                    termId: selectedTermId,
+                    sessionId: selectedSessionId,
+                    isPublished: newVal,
+                }),
+            });
+            if (!res.ok) throw new Error("Toggle failed");
+            toast.success(newVal ? "Result published for student" : "Result unpublished");
+        } catch {
+            setPublishMap(prev => ({ ...prev, [studentId]: !newVal }));
+            toast.error("Failed to update publish status");
+        } finally {
+            setTogglingId(null);
+        }
+    };
+
+    const handlePublishAll = async () => {
+        if (!reportData?.students?.length) return;
+        
+        // Determine current overall state: if ALL are published, clicking this should UNPUBLISH ALL.
+        // Otherwise, it PUBLISHES ALL.
+        const allPublished = reportData.students.every((sr: any) => publishMap[sr.student.id]);
+        const targetState = !allPublished;
+
+        setTogglingId("ALL");
+        // Optimistic update
+        const next = { ...publishMap };
+        reportData.students.forEach((sr: any) => { next[sr.student.id] = targetState; });
+        setPublishMap(next);
+        
+        try {
+            await Promise.all(reportData.students.map((sr: any) =>
+                fetch("/api/admin/reports/publishing/student-toggle", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        studentId: sr.student.id,
+                        termId: selectedTermId,
+                        sessionId: selectedSessionId,
+                        isPublished: targetState,
+                    }),
+                })
+            ));
+            toast.success(`${targetState ? "Published" : "Unpublished"} results for ${reportData.students.length} student${reportData.students.length > 1 ? "s" : ""}`);
+        } catch {
+            // Revert on error
+            setPublishMap(publishMap);
+            toast.error(`Bulk ${targetState ? "publish" : "unpublish"} failed`);
+        } finally {
+            setTogglingId(null);
+        }
+    };
 
     // ── Export to PDF via server-side Puppeteer ───────────────────────────────
     async function exportPdf(html: string, filename: string, exportIdSource: string) {
@@ -432,7 +506,7 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
             {/* Student List */}
             {reportData && (
                 <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-                    <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <div className="p-5 border-b border-slate-100 flex items-center justify-between gap-3">
                         <div>
                             <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
                                 {reportData.session.name} · {reportData.term.name} · {reportData.students.length} Students
@@ -443,11 +517,32 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
                                 </span>
                             )}
                         </div>
-                        <div className="relative w-64">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                            <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search students…"
-                                className="w-full h-9 rounded-xl border border-slate-200 pl-9 pr-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/30 bg-slate-50" />
+                        <div className="flex items-center gap-3">
+                            <Button
+                                size="sm"
+                                onClick={handlePublishAll}
+                                disabled={togglingId === "ALL"}
+                                className={cn(
+                                    "h-9 rounded-xl text-[10px] font-black uppercase tracking-widest px-4 transition-all",
+                                    reportData.students.every((sr: any) => publishMap[sr.student.id])
+                                        ? "bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 shadow-sm"
+                                        : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+                                )}
+                            >
+                                {togglingId === "ALL" ? (
+                                    <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Processing...</>
+                                ) : reportData.students.every((sr: any) => publishMap[sr.student.id]) ? (
+                                    <><GlobeLock className="h-3.5 w-3.5 mr-1.5" /> Unpublish All</>
+                                ) : (
+                                    <><Globe className="h-3.5 w-3.5 mr-1.5" /> Publish All</>
+                                )}
+                            </Button>
+                            <div className="relative w-64">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                                <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="Search students…"
+                                    className="w-full h-9 rounded-xl border border-slate-200 pl-9 pr-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/30 bg-slate-50" />
+                            </div>
                         </div>
                     </div>
                     <div className="divide-y divide-slate-100">
@@ -480,6 +575,27 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
                                         <Button variant="ghost" size="sm" onClick={() => setPreviewStudent(sr)}
                                             className="h-9 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-slate-900">
                                             <Eye className="h-3.5 w-3.5 mr-1.5" /> Preview
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={togglingId === sr.student.id}
+                                            onClick={() => handleTogglePublish(sr)}
+                                            className={cn(
+                                                "h-9 rounded-xl text-[10px] font-black uppercase tracking-widest px-4 border transition-all",
+                                                publishMap[sr.student.id]
+                                                    ? "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                                                    : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
+                                            )}
+                                        >
+                                            {togglingId === sr.student.id ? (
+                                                <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                                            ) : publishMap[sr.student.id] ? (
+                                                <Globe className="h-3.5 w-3.5 mr-1.5" />
+                                            ) : (
+                                                <GlobeLock className="h-3.5 w-3.5 mr-1.5" />
+                                            )}
+                                            {publishMap[sr.student.id] ? "Published" : "Publish Result"}
                                         </Button>
                                         <Button size="sm" disabled={exportingId === sr.student.id} onClick={() => handleExportOne(sr)}
                                             className="h-9 rounded-xl text-[10px] font-black uppercase tracking-widest px-4">

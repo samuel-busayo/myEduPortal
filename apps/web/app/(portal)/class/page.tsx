@@ -93,10 +93,10 @@ export default async function ClassTeacherDashboardPage() {
                         <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none mb-1">
                             <GraduationCap className="h-3.5 w-3.5" /> Class Teacher Hub
                         </div>
-                        <h1 className="text-2xl font-black tracking-tight text-slate-900 leading-tight uppercase">
+                        <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 leading-tight uppercase">
                             {assignedClass.name} <span className="text-slate-900 font-black whitespace-nowrap">{classArm?.name || "Global"}</span>
                         </h1>
-                        <p className="text-slate-400 font-medium italic text-[13px]">
+                        <p className="text-slate-400 font-medium italic text-[12px] sm:text-[13px]">
                             Academic overview for <span className="text-slate-900 font-bold">{students.length} active students</span>.
                         </p>
                     </div>
@@ -118,7 +118,7 @@ export default async function ClassTeacherDashboardPage() {
                                 <Users className="h-3.5 w-3.5" />
                             </div>
                         </div>
-                        <div className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">{students.length}</div>
+                        <div className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">{students.length}</div>
                         <div className="flex items-center mt-2 text-[10px] font-bold text-emerald-500 uppercase truncate min-w-0">
                             Active Students
                         </div>
@@ -133,7 +133,7 @@ export default async function ClassTeacherDashboardPage() {
                                 <FileText className="h-3.5 w-3.5" />
                             </div>
                         </div>
-                        <div className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">{totalSubjects}</div>
+                        <div className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">{totalSubjects}</div>
                         <div className="flex items-center mt-2 text-[10px] font-bold text-primary/70 uppercase tracking-tight truncate min-w-0">
                             Global Subjects
                         </div>
@@ -148,7 +148,7 @@ export default async function ClassTeacherDashboardPage() {
                                 <CheckCircle2 className="h-3.5 w-3.5" />
                             </div>
                         </div>
-                        <div className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">
+                        <div className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">
                             {Math.round((students.reduce((acc: number, s: any) => acc + s.scores.length, 0) / (students.length * (totalSubjects || 1))) * 100) || 0}%
                         </div>
                         <div className="flex items-center mt-2 text-[10px] font-bold text-slate-400 uppercase truncate min-w-0">

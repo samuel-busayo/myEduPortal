@@ -108,10 +108,10 @@ export default async function TeacherDashboardPage() {
                         <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none mb-1">
                             <GraduationCap className="h-3 w-3" /> Faculty Hub
                         </div>
-                        <h1 className="text-2xl font-black tracking-tight text-slate-900 leading-tight">
+                        <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 leading-tight">
                             Welcome, {user.name}
                         </h1>
-                        <p className="text-slate-600 font-medium max-w-xl text-[13px]">
+                        <p className="text-slate-600 font-medium max-w-xl text-[12px] sm:text-[13px]">
                             Academic overview for <span className="text-slate-900 font-bold">{activeTerm?.name || "current"}</span> term.
                         </p>
                     </div>
@@ -133,10 +133,10 @@ export default async function TeacherDashboardPage() {
                                 <BookOpen className="h-3.5 w-3.5" />
                             </div>
                         </div>
-                        <div className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">{assignments.length}</div>
-                        <div className="mt-3 flex flex-wrap gap-1.5 pb-1">
+                        <div className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight truncate min-w-0">{assignments.length}</div>
+                        <div className="mt-3 flex flex-wrap gap-1 pb-1">
                             {uniqueSubjects.map((sub: string, i: number) => (
-                                <span key={i} className="inline-flex shrink-0 items-center px-2 py-1 rounded-md text-[9px] font-bold bg-slate-100 text-slate-600 uppercase tracking-tight truncate max-w-full">
+                                <span key={i} className="inline-flex shrink-0 items-center px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-bold bg-slate-100 text-slate-600 uppercase tracking-tight truncate max-w-full">
                                     {sub}
                                 </span>
                             ))}
