@@ -46,29 +46,30 @@ export function LoginClientForm() {
     };
 
     return (
-        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+        <form onSubmit={handleSubmit} className="mt-4 sm:mt-6 space-y-4 sm:space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300 fill-mode-both">
             {error && (
-                <div className="p-3 text-sm bg-red-50 text-red-600 rounded-md border border-red-100 animate-in fade-in slide-in-from-top-1">
+                <div className="p-2 sm:p-3 text-[11px] sm:text-[12px] font-semibold bg-rose-50 text-rose-600 rounded-xl border border-rose-100 flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse" />
                     {error}
                 </div>
             )}
-            <div className="space-y-5">
-                <div className="space-y-2">
-                    <Label htmlFor="email" className="text-slate-700">Email or Admission Number</Label>
-                    <Input id="email" name="email" type="text" required placeholder="admin@myeduportal.app or BAM/2026/001" className="h-12 bg-slate-50 border-slate-200" disabled={isLoading} />
+            <div className="space-y-3 sm:space-y-4">
+                <div className="space-y-1.5 sm:space-y-2">
+                    <Label htmlFor="email" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Email or Admission Number</Label>
+                    <Input id="email" name="email" type="text" required placeholder="name@school.com" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2">
                     <div className="flex items-center justify-between">
-                        <Label htmlFor="password" className="text-slate-700">Password</Label>
+                        <Label htmlFor="password" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Password</Label>
                     </div>
-                    <PasswordInput id="password" name="password" required className="h-12 bg-slate-50 border-slate-200" disabled={isLoading} />
-                    <div className="flex justify-end pt-1">
-                        <Link href="#" className="text-sm font-medium text-primary hover:underline">Forgot Password?</Link>
+                    <PasswordInput id="password" name="password" required className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
+                    <div className="flex justify-end pt-0.5">
+                        <Link href="#" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary hover:text-secondary transition-colors">Forgot Password?</Link>
                     </div>
                 </div>
             </div>
-            <Button type="submit" disabled={isLoading} className="w-full h-12 flex items-center justify-center text-base font-semibold bg-primary hover:bg-primary/90 text-white shadow-md hover:shadow-lg transition-all">
-                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
+            <Button type="submit" disabled={isLoading} className="w-full h-10 sm:h-11 flex items-center justify-center text-[11px] sm:text-[12px] font-bold uppercase tracking-widest bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Sign In"}
             </Button>
         </form>
     );

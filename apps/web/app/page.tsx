@@ -66,9 +66,6 @@ export default function MarketingPage() {
               <p className="max-w-[600px] text-slate-300 md:text-xl leading-relaxed mx-auto lg:mx-0">
                 Manage students, teachers, and report sheets from your own dedicated school portal.
               </p>
-              <p className="font-semibold text-secondary text-lg">
-                Free for Phase 1 — No payment required
-              </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start pt-4">
                 <Button size="lg" className="h-12 px-6 py-3 rounded-lg text-base shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all bg-secondary text-secondary-foreground hover:bg-secondary/90 border border-secondary" asChild>
                   <Link href="/register">Create Your Free School Portal <ArrowRight className="ml-2 h-4 w-4" /></Link>
@@ -129,9 +126,11 @@ export default function MarketingPage() {
                Trusted by schools getting started with digital management
                <span className="hidden sm:block w-12 h-px bg-slate-300"></span>
             </h3>
-            <div className="flex flex-wrap justify-center items-center gap-6 md:gap-16 text-slate-600 font-medium">
+            <div className="flex flex-wrap justify-center items-center gap-6 md:gap-12 text-slate-600 font-medium text-[13px] sm:text-sm">
                <span className="flex items-center gap-2">⚡ Portals created in seconds</span>
                <span className="flex items-center gap-2">⚡ Teachers uploading scores in minutes</span>
+               <span className="flex items-center gap-2">⚡ Official reports generated instantly</span>
+               <span className="flex items-center gap-2">⚡ Secure access for parents and students</span>
             </div>
           </div>
         </section>

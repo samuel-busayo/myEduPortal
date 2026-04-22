@@ -19,14 +19,24 @@ async function main() {
 
   console.log(`School created: ${school.name} (${school.id})`);
 
+  // 2. Clear Existing Demo Users (excluding our target 4) to ensure a clean tenant state
+  await prisma.user.deleteMany({
+    where: { 
+      schoolId: school.id,
+      email: {
+        notIn: ["admin@demo.com", "teacher@demo.com", "classteacher@demo.com", "student@demo.com"]
+      }
+    }
+  });
+
   // 2. Create Admin User
-  const hashedPassword = await bcrypt.hash("admin123", 10);
+  const hashedPassword = await bcrypt.hash("password123", 10);
   const admin = await prisma.user.upsert({
-    where: { email: "admin@myportal.com" },
+    where: { email: "admin@demo.com" },
     update: {},
     create: {
       name: "School Administrator",
-      email: "admin@myportal.com",
+      email: "admin@demo.com",
       hashedPassword,
       role: Role.ADMIN,
       schoolId: school.id,
@@ -72,11 +82,10 @@ async function main() {
   }
 
   console.log(`Classes created.`);
+  const firstClass = await prisma.class.findFirst({ where: { schoolId: school.id, name: "JSS 1" } });
 
   // 4a. Create Subjects
   const subjects = ["Mathematics", "English Language", "Basic Science", "Social Studies", "Economics"];
-  const firstClass = await prisma.class.findFirst({ where: { schoolId: school.id } });
-  
   if (firstClass) {
     for (const name of subjects) {
       await prisma.subject.upsert({
@@ -93,14 +102,14 @@ async function main() {
   }
   console.log(`Subjects created.`);
 
-  // 4b. Create a Teacher
+  // 4b. Create Subject Teacher
   const teacherUser = await prisma.user.upsert({
-    where: { email: "teacher@myportal.com" },
+    where: { email: "teacher@demo.com" },
     update: {},
     create: {
-      name: "John Doe",
-      email: "teacher@myportal.com",
-      hashedPassword: await bcrypt.hash("teacher123", 10),
+      name: "Subject Teacher",
+      email: "teacher@demo.com",
+      hashedPassword: await bcrypt.hash("password123", 10),
       role: Role.TEACHER,
       schoolId: school.id,
     },
@@ -110,22 +119,72 @@ async function main() {
     update: {},
     create: {
       userId: teacherUser.id,
-      firstName: "John",
-      lastName: "Doe",
-      phone: "08012345678",
-      gender: "MALE",
+      firstName: "Subject",
+      lastName: "Teacher",
     },
   });
-  console.log(`Teacher created.`);
 
-  // 4c. Create a Student
+  // Assign subjects to teacher (Math)
+  if (firstClass) {
+    const mathSubj = await prisma.subject.findFirst({ where: { name: "Mathematics", classId: firstClass.id } });
+    if (mathSubj) {
+      // Clean existing assignments for this specific link to avoid unique constraint issues
+      await prisma.teacherSubject.deleteMany({
+          where: { teacherId: teacherProfile.id, subjectId: mathSubj.id, classId: firstClass.id }
+      });
+      
+      await prisma.teacherSubject.create({
+        data: {
+          teacherId: teacherProfile.id,
+          subjectId: mathSubj.id,
+          classId: firstClass.id
+        }
+      });
+    }
+  }
+
+  // 4c. Create Class Teacher
+  const classTeacherUser = await prisma.user.upsert({
+    where: { email: "classteacher@demo.com" },
+    update: {},
+    create: {
+      name: "Class Teacher",
+      email: "classteacher@demo.com",
+      hashedPassword: await bcrypt.hash("password123", 10),
+      role: Role.TEACHER,
+      schoolId: school.id,
+    },
+  });
+  const classTeacherProfile = await prisma.teacherProfile.upsert({
+    where: { userId: classTeacherUser.id },
+    update: {},
+    create: {
+      userId: classTeacherUser.id,
+      firstName: "Class",
+      lastName: "Teacher",
+    },
+  });
+
+  // Link as Class Teacher for first class
+  if (firstClass) {
+    await prisma.classTeacher.create({
+        data: {
+            teacherId: classTeacherProfile.id,
+            classId: firstClass.id
+        }
+    }).catch(() => {/* already exists or ignored */});
+  }
+
+  console.log(`Teachers created.`);
+
+  // 4d. Create a Student
   const studentUser = await prisma.user.upsert({
-    where: { email: "student@myportal.com" },
+    where: { email: "student@demo.com" },
     update: {},
     create: {
       name: "Jane Smith",
-      email: "student@myportal.com",
-      hashedPassword: await bcrypt.hash("student123", 10),
+      email: "student@demo.com",
+      hashedPassword: await bcrypt.hash("password123", 10),
       role: Role.STUDENT,
       schoolId: school.id,
     },
