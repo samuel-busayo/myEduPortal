@@ -6,6 +6,9 @@
     ".": "./index.ts"
   },
   "scripts": {
+    "generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
     "db:backup": "tsx scripts/db-export.ts",
     "db:restore-tenants": "tsx scripts/restore-tenants.ts"
   },

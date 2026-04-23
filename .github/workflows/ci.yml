@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    name: Build and Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Generate Prisma Client
+        run: npx prisma generate --schema=packages/db/prisma/schema.prisma
+
+      - name: Lint and Type Check
+        run: npm run lint && npm run check-types
+
+      - name: Build
+        run: npm run build
+        env:
+          # Build-time envs if needed (Prisma needs DATABASE_URL for client gen sometimes)
+          DATABASE_URL: "postgresql://johndoe:mypassword@localhost:5432/mydb?schema=public"
+          NEXTAUTH_SECRET: "ci-test-secret"

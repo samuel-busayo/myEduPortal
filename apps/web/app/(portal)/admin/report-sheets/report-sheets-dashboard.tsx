@@ -138,16 +138,17 @@ export function ReportSheetsDashboard({ classes, sessions, activeSessionId, acti
     async function exportPdf(html: string, filename: string, exportIdSource: string) {
         setExportingId(exportIdSource);
         try {
-            // Send the HTML string to the Next.js API route which renders it
-            // inside a real headless Chrome browser (Puppeteer) and returns
-            // a proper PDF — no html2canvas, no CORS issues, no blank pages.
-            const response = await fetch("/api/export/report-pdf", {
+            // Call the standalone Render backend for heavy PDF generation
+            const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001";
+            
+            const response = await fetch(`${backendUrl}/api/export/pdf`, {
                 method:  "POST",
                 headers: { "Content-Type": "application/json" },
                 body:    JSON.stringify({
                     html,
                     filename,
-                    origin: window.location.origin,   // needed for relative image URLs
+                    origin: window.location.origin,
+                    secret: "genalpha-internal-shared-secret-auth", // In production, move to env
                 }),
             });
 

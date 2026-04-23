@@ -1,159 +1,84 @@
-# Turborepo starter
+# myEduPortal — Next-Gen School Management OS
 
-This Turborepo starter is maintained by the Turborepo core team.
+![GenAlpha EdTech Solution](https://img.shields.io/badge/Product%20of-GenAlpha%20EdTech%20Solution-blue?style=for-the-badge)
+![Next.js](https://img.shields.io/badge/Next.js-15-black?style=for-the-badge&logo=next.js)
+![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?style=for-the-badge&logo=prisma)
+![TailwindCSS](https://img.shields.io/badge/Tailwind-CSS-38B2AC?style=for-the-badge&logo=tailwind-css)
 
-## Using this example
+**myEduPortal** is a premium, multi-tenant SaaS platform designed for modern academic institutions. It provides a comprehensive suite for student management, report sheet automation, and administrative control, featuring a split architecture for high-performance processing.
 
-Run the following command:
+---
 
-```sh
-npx create-turbo@latest
+## 🚀 Key Features
+
+- **Multi-Tenant Architecture**: Dynamic subdomains for every school (e.g., `oxford.myeduportal.app`).
+- **Automated Report Sheets**: Dynamic PDF generation with academic logic, grading rules, and graphical performance analysis.
+- **SaaS Control Room**: Global dashboard for GenAlpha admins to manage school registrations, subscriptions, and system-wide analytics.
+- **Institutional Branding**: Support for custom school logos, physical emails, and institutional contact data.
+- **Secure Authentication**: NextAuth integration with role-based access (SuperAdmin, Admin, Teacher, Student).
+
+---
+
+## 🏗️ Architecture
+
+The system uses a modern **Monorepo** structure powered by **Turborepo**:
+
+- **`apps/web`**: The main Next.js frontend and dashboard (Deployed on **Vercel**).
+- **`apps/api`**: Specialized Node/Express backend for Puppeteer-based heavy PDF processing (Deployed on **Render**).
+- **`packages/db`**: Shared Prisma schema and database client used across the workspace.
+- **`packages/ui`**: Shared design system components.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Framework**: Next.js 15 (App Router)
+- **Database**: PostgreSQL (via Prisma ORM) — Recommended: **Neon.tech**
+- **Styling**: Tailwind CSS + Shadcn UI
+- **Processing**: Puppeteer (Headless Chrome for Reports)
+- **Deployment**: Vercel (Frontend) + Render (PDF Engine)
+
+---
+
+## 🚦 Getting Started
+
+### 1. Prerequisites
+- Docker (optional but recommended for API)
+- Node.js 18+
+- A PostgreSQL database instance
+
+### 2. Installation
+```bash
+# Install dependencies
+npm install
+
+# Setup environment variables
+cp .env.example .env
 ```
 
-## What's inside?
-
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+### 3. Database Setup
+```bash
+# Synchronize schema and generate client
+npm run db:migrate
+npm run db:generate
 ```
 
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
+### 4. Running Locally
+```bash
+# Start both frontend and backend
+npm run dev
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+The frontend will be at `http://localhost:3000` and the API at `http://localhost:3001`.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+---
 
-```sh
-turbo build --filter=docs
-```
+## 🛡️ Security
+- All passwords are hashed using `bcryptjs`.
+- Internal service-to-service communication is protected via a shared `INTERNAL_API_SECRET` handshake.
+- Database is protected by Prisma's strict type safety and migration history.
 
-Without global `turbo`:
+---
 
-```sh
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
-
-### Develop
-
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+## 📄 License
+This product is property of **GenAlpha EdTech Solution**. All rights reserved.
