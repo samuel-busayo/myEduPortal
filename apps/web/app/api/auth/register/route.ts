@@ -57,10 +57,10 @@ export async function POST(req: NextRequest) {
     });
 
     // Determine the dedicated portal URL
-    // In production, this would be determined dynamically or fallback to env vars.
+    const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "myeduportal.app";
     const portalUrl = process.env.NODE_ENV === "development" 
         ? `http://${subdomain}.localhost:3000/login`
-        : `https://${subdomain}.myeduportal.app/login`;
+        : `https://${subdomain}.${rootDomain}/login`;
 
     return NextResponse.json({
         message: "School Portal successfully provisioned!",

@@ -269,7 +269,7 @@ export default function RegisterPage() {
                                         <div className="flex items-center">
                                             <Input id="subdomain" name="subdomain" required placeholder="springfield" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-l-xl rounded-r-none border-r-0 focus:bg-white transition-all text-sm font-medium focus-visible:z-10" disabled={isLoading} />
                                             <span className="inline-flex h-10 sm:h-11 items-center rounded-r-xl border border-l-0 border-slate-200 bg-slate-100 px-3 text-[10px] font-bold text-slate-400 whitespace-nowrap">
-                                                .myeduportal.app
+                                                .{process.env.NEXT_PUBLIC_ROOT_DOMAIN || "myeduportal.app"}
                                             </span>
                                         </div>
                                     </div>
