@@ -47,17 +47,34 @@ app.post("/api/export/pdf", async (req: Request, res: Response) => {
 </html>`;
 
         const isRender = process.env.RENDER === "true" || !!process.env.PUPPETEER_CACHE_DIR;
+        let executablePath: string | undefined = undefined;
+
+        if (isRender) {
+            const fs = await import("fs");
+            const paths = [
+                "/usr/bin/google-chrome",
+                "/usr/bin/google-chrome-stable",
+                "/opt/render/.cache/puppeteer/chrome/linux-147.0.7727.57/chrome-linux64/chrome",
+                "/opt/render/.cache/puppeteer/chrome/linux-130.0.6723.116/chrome-linux64/chrome"
+            ];
+            for (const path of paths) {
+                if (fs.existsSync(path)) {
+                    executablePath = path;
+                    break;
+                }
+            }
+        }
+
         const browser = await puppeteer.launch({
-            executablePath: isRender ? undefined : undefined, // Handled automatically if cache dir is set, but lets be sure
+            executablePath: executablePath,
             headless: true,
             args: [
                 "--no-sandbox",
                 "--disable-setuid-sandbox",
                 "--disable-dev-shm-usage",
                 "--disable-gpu",
+                "--single-process",
             ],
-            // Force puppeteer to use the installed chrome if we set the cache dir env
-            channel: isRender ? 'chrome' : undefined
         });
 
         try {
