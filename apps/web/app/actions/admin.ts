@@ -607,9 +607,11 @@ export async function uploadSchoolLogo(file: File) {
             const fileExt = file.name.split('.').pop();
             const fileName = `${schoolId}-${Date.now()}.${fileExt}`;
             
+            const fileBuffer = await file.arrayBuffer();
             const { data, error } = await supabase.storage
                 .from('institutional-assets')
-                .upload(fileName, file, {
+                .upload(fileName, fileBuffer, {
+                    contentType: file.type,
                     cacheControl: '3600',
                     upsert: true
                 });
