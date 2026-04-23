@@ -1,11 +1,18 @@
 import { getToken } from "next-auth/jwt";
 import { NextRequest, NextResponse } from "next/server";
 
-// Defining the master domains your application supports
-const ROOT_DOMAINS = ["localhost:3000", "myeduportal.app", "myeduportal.org"];
+// Dynamic master domains supported by the application
+const ROOT_DOMAINS = [
+  "localhost:3000", 
+  "myeduportal.app", 
+  "myeduportal.org", 
+  "myeduportal.vercel.app",
+  process.env.NEXT_PUBLIC_ROOT_DOMAIN
+].filter(Boolean) as string[];
 
 export async function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
+  const path = url.pathname;
 
   // 1. Hostname parsing for Multi-Tenant Vanity routing
   let hostname = req.headers.get("host") || "";
@@ -24,29 +31,31 @@ export async function proxy(req: NextRequest) {
   if (subdomain) {
     requestHeaders.set("x-subdomain", subdomain);
 
-    // Auto-redirect subdomain root "/" → "/login" so schools don't see the marketing page
-    const path = url.pathname;
+    // Auto-redirect subdomain root "/" → "/login"
     if (path === "/" || path === "") {
-      const loginUrl = new URL("/login", req.url);
-      return NextResponse.redirect(loginUrl);
+      return NextResponse.redirect(new URL("/login", req.url));
     }
   }
 
-  // We create a base response object with our injected headers
-  const response = NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
+  // 2. Routing Logic for Root Domains (Control Room, etc.)
+  const isRootDomain = ROOT_DOMAINS.some(d => hostname === d || hostname === `www.${d}`);
+  
+  // If we are on the root domain and hitting /control-room or /register, allow it
+  if (isRootDomain) {
+    if (path.startsWith("/control-room") || path.startsWith("/register") || path === "/") {
+      return NextResponse.next({
+        request: { headers: requestHeaders }
+      });
+    }
+  }
 
-  // 2. NextAuth Route Protection Logic
-  const path = url.pathname;
-
+  // 3. NextAuth Route Protection Logic
   // Protected paths that mandate authentication
   const isProtectedPath =
     path.startsWith("/admin") ||
     path.startsWith("/teacher") ||
-    path.startsWith("/student");
+    path.startsWith("/student") ||
+    path.startsWith("/control-room");
 
   if (isProtectedPath) {
     const token = await getToken({
@@ -56,10 +65,17 @@ export async function proxy(req: NextRequest) {
 
     // Redirect to login if absolutely no session
     if (!token) {
+      // If it's control-room, use control-login
+      if (path.startsWith("/control-room")) {
+         return NextResponse.redirect(new URL("/control-login", req.url));
+      }
       return NextResponse.redirect(new URL("/login", req.url));
     }
 
     // Role-based routing enforcements
+    if (path.startsWith("/control-room") && token.role !== "SUPERADMIN") {
+      return NextResponse.redirect(new URL("/", req.url));
+    }
     if (path.startsWith("/admin") && token.role !== "ADMIN" && token.role !== "SUPERADMIN") {
       return NextResponse.redirect(new URL("/login", req.url));
     }
@@ -71,7 +87,11 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  return response;
+  return NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
 }
 
 export const config = {
