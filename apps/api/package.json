@@ -19,6 +19,7 @@
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/node": "^22.15.3",
+    "prisma": "6.19.3",
     "tsx": "^4.21.0",
     "typescript": "5.9.2"
   }
