@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
+    "render-build": "./render-build.sh",
     "start": "node dist/server.js"
   },
   "dependencies": {
