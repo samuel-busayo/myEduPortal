@@ -29,9 +29,10 @@ export default async function ControlRoomDashboard() {
     });
 
     // 3. Map to standard flat object for the client
-    const schools = dbSchools.map((s) => {
-        const studentCount = s.users?.filter((u) => u.role === Role.STUDENT).length || 0;
-        const teacherCount = s.users?.filter((u) => u.role === Role.TEACHER).length || 0;
+    const schools = dbSchools.map((s: any) => {
+        const users = s.users || [];
+        const studentCount = users.filter((u: any) => u.role === Role.STUDENT).length;
+        const teacherCount = users.filter((u: any) => u.role === Role.TEACHER).length;
 
         return {
             id: s.id,
@@ -46,3 +47,4 @@ export default async function ControlRoomDashboard() {
 
     return <DashboardClient schools={schools} metrics={metrics} />;
 }
+
