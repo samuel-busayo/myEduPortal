@@ -192,6 +192,15 @@ export const ReportStatus: {
 
 export type ReportStatus = (typeof ReportStatus)[keyof typeof ReportStatus]
 
+
+export const SchoolStatus: {
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+  DELETED: 'DELETED'
+};
+
+export type SchoolStatus = (typeof SchoolStatus)[keyof typeof SchoolStatus]
+
 }
 
 export type Role = $Enums.Role
@@ -205,6 +214,10 @@ export const Term: typeof $Enums.Term
 export type ReportStatus = $Enums.ReportStatus
 
 export const ReportStatus: typeof $Enums.ReportStatus
+
+export type SchoolStatus = $Enums.SchoolStatus
+
+export const SchoolStatus: typeof $Enums.SchoolStatus
 
 /**
  * ##  Prisma Client ʲˢ
@@ -4353,6 +4366,9 @@ export namespace Prisma {
     logoUrl: string | null
     themePrimary: string | null
     themeSecondary: string | null
+    status: $Enums.SchoolStatus | null
+    suspensionReason: string | null
+    deletedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -4364,6 +4380,9 @@ export namespace Prisma {
     logoUrl: string | null
     themePrimary: string | null
     themeSecondary: string | null
+    status: $Enums.SchoolStatus | null
+    suspensionReason: string | null
+    deletedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -4375,6 +4394,9 @@ export namespace Prisma {
     logoUrl: number
     themePrimary: number
     themeSecondary: number
+    status: number
+    suspensionReason: number
+    deletedAt: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -4388,6 +4410,9 @@ export namespace Prisma {
     logoUrl?: true
     themePrimary?: true
     themeSecondary?: true
+    status?: true
+    suspensionReason?: true
+    deletedAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -4399,6 +4424,9 @@ export namespace Prisma {
     logoUrl?: true
     themePrimary?: true
     themeSecondary?: true
+    status?: true
+    suspensionReason?: true
+    deletedAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -4410,6 +4438,9 @@ export namespace Prisma {
     logoUrl?: true
     themePrimary?: true
     themeSecondary?: true
+    status?: true
+    suspensionReason?: true
+    deletedAt?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -4494,6 +4525,9 @@ export namespace Prisma {
     logoUrl: string | null
     themePrimary: string | null
     themeSecondary: string | null
+    status: $Enums.SchoolStatus
+    suspensionReason: string | null
+    deletedAt: Date | null
     createdAt: Date
     updatedAt: Date
     _count: SchoolCountAggregateOutputType | null
@@ -4522,6 +4556,9 @@ export namespace Prisma {
     logoUrl?: boolean
     themePrimary?: boolean
     themeSecondary?: boolean
+    status?: boolean
+    suspensionReason?: boolean
+    deletedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     sessions?: boolean | School$sessionsArgs<ExtArgs>
@@ -4551,6 +4588,9 @@ export namespace Prisma {
     logoUrl?: boolean
     themePrimary?: boolean
     themeSecondary?: boolean
+    status?: boolean
+    suspensionReason?: boolean
+    deletedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["school"]>
@@ -4562,6 +4602,9 @@ export namespace Prisma {
     logoUrl?: boolean
     themePrimary?: boolean
     themeSecondary?: boolean
+    status?: boolean
+    suspensionReason?: boolean
+    deletedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["school"]>
@@ -4573,11 +4616,14 @@ export namespace Prisma {
     logoUrl?: boolean
     themePrimary?: boolean
     themeSecondary?: boolean
+    status?: boolean
+    suspensionReason?: boolean
+    deletedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type SchoolOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "subdomain" | "logoUrl" | "themePrimary" | "themeSecondary" | "createdAt" | "updatedAt", ExtArgs["result"]["school"]>
+  export type SchoolOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "subdomain" | "logoUrl" | "themePrimary" | "themeSecondary" | "status" | "suspensionReason" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["school"]>
   export type SchoolInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sessions?: boolean | School$sessionsArgs<ExtArgs>
     terms?: boolean | School$termsArgs<ExtArgs>
@@ -4629,6 +4675,9 @@ export namespace Prisma {
       logoUrl: string | null
       themePrimary: string | null
       themeSecondary: string | null
+      status: $Enums.SchoolStatus
+      suspensionReason: string | null
+      deletedAt: Date | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["school"]>
@@ -5077,6 +5126,9 @@ export namespace Prisma {
     readonly logoUrl: FieldRef<"School", 'String'>
     readonly themePrimary: FieldRef<"School", 'String'>
     readonly themeSecondary: FieldRef<"School", 'String'>
+    readonly status: FieldRef<"School", 'SchoolStatus'>
+    readonly suspensionReason: FieldRef<"School", 'String'>
+    readonly deletedAt: FieldRef<"School", 'DateTime'>
     readonly createdAt: FieldRef<"School", 'DateTime'>
     readonly updatedAt: FieldRef<"School", 'DateTime'>
   }
@@ -39181,6 +39233,9 @@ export namespace Prisma {
     logoUrl: 'logoUrl',
     themePrimary: 'themePrimary',
     themeSecondary: 'themeSecondary',
+    status: 'status',
+    suspensionReason: 'suspensionReason',
+    deletedAt: 'deletedAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -39633,6 +39688,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'SchoolStatus'
+   */
+  export type EnumSchoolStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SchoolStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'SchoolStatus[]'
+   */
+  export type ListEnumSchoolStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SchoolStatus[]'>
+    
+
+
+  /**
    * Reference to a field of type 'DateTime'
    */
   export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
@@ -39722,6 +39791,9 @@ export namespace Prisma {
     logoUrl?: StringNullableFilter<"School"> | string | null
     themePrimary?: StringNullableFilter<"School"> | string | null
     themeSecondary?: StringNullableFilter<"School"> | string | null
+    status?: EnumSchoolStatusFilter<"School"> | $Enums.SchoolStatus
+    suspensionReason?: StringNullableFilter<"School"> | string | null
+    deletedAt?: DateTimeNullableFilter<"School"> | Date | string | null
     createdAt?: DateTimeFilter<"School"> | Date | string
     updatedAt?: DateTimeFilter<"School"> | Date | string
     sessions?: AcademicSessionListRelationFilter
@@ -39750,6 +39822,9 @@ export namespace Prisma {
     logoUrl?: SortOrderInput | SortOrder
     themePrimary?: SortOrderInput | SortOrder
     themeSecondary?: SortOrderInput | SortOrder
+    status?: SortOrder
+    suspensionReason?: SortOrderInput | SortOrder
+    deletedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     sessions?: AcademicSessionOrderByRelationAggregateInput
@@ -39781,6 +39856,9 @@ export namespace Prisma {
     logoUrl?: StringNullableFilter<"School"> | string | null
     themePrimary?: StringNullableFilter<"School"> | string | null
     themeSecondary?: StringNullableFilter<"School"> | string | null
+    status?: EnumSchoolStatusFilter<"School"> | $Enums.SchoolStatus
+    suspensionReason?: StringNullableFilter<"School"> | string | null
+    deletedAt?: DateTimeNullableFilter<"School"> | Date | string | null
     createdAt?: DateTimeFilter<"School"> | Date | string
     updatedAt?: DateTimeFilter<"School"> | Date | string
     sessions?: AcademicSessionListRelationFilter
@@ -39809,6 +39887,9 @@ export namespace Prisma {
     logoUrl?: SortOrderInput | SortOrder
     themePrimary?: SortOrderInput | SortOrder
     themeSecondary?: SortOrderInput | SortOrder
+    status?: SortOrder
+    suspensionReason?: SortOrderInput | SortOrder
+    deletedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: SchoolCountOrderByAggregateInput
@@ -39826,6 +39907,9 @@ export namespace Prisma {
     logoUrl?: StringNullableWithAggregatesFilter<"School"> | string | null
     themePrimary?: StringNullableWithAggregatesFilter<"School"> | string | null
     themeSecondary?: StringNullableWithAggregatesFilter<"School"> | string | null
+    status?: EnumSchoolStatusWithAggregatesFilter<"School"> | $Enums.SchoolStatus
+    suspensionReason?: StringNullableWithAggregatesFilter<"School"> | string | null
+    deletedAt?: DateTimeNullableWithAggregatesFilter<"School"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"School"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"School"> | Date | string
   }
@@ -42184,6 +42268,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -42212,6 +42299,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -42240,6 +42330,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -42268,6 +42361,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -42296,6 +42392,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -42307,6 +42406,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -42318,6 +42420,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -44725,6 +44830,24 @@ export namespace Prisma {
     not?: NestedStringNullableFilter<$PrismaModel> | string | null
   }
 
+  export type EnumSchoolStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.SchoolStatus | EnumSchoolStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.SchoolStatus[] | ListEnumSchoolStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SchoolStatus[] | ListEnumSchoolStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumSchoolStatusFilter<$PrismaModel> | $Enums.SchoolStatus
+  }
+
+  export type DateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
+  }
+
   export type DateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -44913,6 +45036,9 @@ export namespace Prisma {
     logoUrl?: SortOrder
     themePrimary?: SortOrder
     themeSecondary?: SortOrder
+    status?: SortOrder
+    suspensionReason?: SortOrder
+    deletedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -44924,6 +45050,9 @@ export namespace Prisma {
     logoUrl?: SortOrder
     themePrimary?: SortOrder
     themeSecondary?: SortOrder
+    status?: SortOrder
+    suspensionReason?: SortOrder
+    deletedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -44935,6 +45064,9 @@ export namespace Prisma {
     logoUrl?: SortOrder
     themePrimary?: SortOrder
     themeSecondary?: SortOrder
+    status?: SortOrder
+    suspensionReason?: SortOrder
+    deletedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -44973,6 +45105,30 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedStringNullableFilter<$PrismaModel>
     _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type EnumSchoolStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.SchoolStatus | EnumSchoolStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.SchoolStatus[] | ListEnumSchoolStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SchoolStatus[] | ListEnumSchoolStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumSchoolStatusWithAggregatesFilter<$PrismaModel> | $Enums.SchoolStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumSchoolStatusFilter<$PrismaModel>
+    _max?: NestedEnumSchoolStatusFilter<$PrismaModel>
+  }
+
+  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedDateTimeNullableFilter<$PrismaModel>
+    _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
   export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
@@ -45203,17 +45359,6 @@ export namespace Prisma {
     createdAt?: SortOrder
   }
 
-  export type DateTimeNullableFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
-  }
-
   export type ScoreListRelationFilter = {
     every?: ScoreWhereInput
     some?: ScoreWhereInput
@@ -45334,20 +45479,6 @@ export namespace Prisma {
     schoolId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
-  }
-
-  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedDateTimeNullableFilter<$PrismaModel>
-    _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
   export type AcademicSessionNameSchoolIdCompoundUniqueInput = {
@@ -46762,6 +46893,14 @@ export namespace Prisma {
     set?: string | null
   }
 
+  export type EnumSchoolStatusFieldUpdateOperationsInput = {
+    set?: $Enums.SchoolStatus
+  }
+
+  export type NullableDateTimeFieldUpdateOperationsInput = {
+    set?: Date | string | null
+  }
+
   export type DateTimeFieldUpdateOperationsInput = {
     set?: Date | string
   }
@@ -47698,10 +47837,6 @@ export namespace Prisma {
     connectOrCreate?: StudentReportDataCreateOrConnectWithoutStudentInput | StudentReportDataCreateOrConnectWithoutStudentInput[]
     createMany?: StudentReportDataCreateManyStudentInputEnvelope
     connect?: StudentReportDataWhereUniqueInput | StudentReportDataWhereUniqueInput[]
-  }
-
-  export type NullableDateTimeFieldUpdateOperationsInput = {
-    set?: Date | string | null
   }
 
   export type ScoreUpdateManyWithoutStudentNestedInput = {
@@ -50760,6 +50895,24 @@ export namespace Prisma {
     not?: NestedStringNullableFilter<$PrismaModel> | string | null
   }
 
+  export type NestedEnumSchoolStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.SchoolStatus | EnumSchoolStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.SchoolStatus[] | ListEnumSchoolStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SchoolStatus[] | ListEnumSchoolStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumSchoolStatusFilter<$PrismaModel> | $Enums.SchoolStatus
+  }
+
+  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
+  }
+
   export type NestedDateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -50827,6 +50980,30 @@ export namespace Prisma {
     not?: NestedIntNullableFilter<$PrismaModel> | number | null
   }
 
+  export type NestedEnumSchoolStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.SchoolStatus | EnumSchoolStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.SchoolStatus[] | ListEnumSchoolStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SchoolStatus[] | ListEnumSchoolStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumSchoolStatusWithAggregatesFilter<$PrismaModel> | $Enums.SchoolStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumSchoolStatusFilter<$PrismaModel>
+    _max?: NestedEnumSchoolStatusFilter<$PrismaModel>
+  }
+
+  export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedDateTimeNullableFilter<$PrismaModel>
+    _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
   export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -50869,31 +51046,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedBoolFilter<$PrismaModel>
     _max?: NestedBoolFilter<$PrismaModel>
-  }
-
-  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
-  }
-
-  export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedDateTimeNullableFilter<$PrismaModel>
-    _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
   export type NestedFloatNullableFilter<$PrismaModel = never> = {
@@ -52287,6 +52439,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -52314,6 +52469,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -52461,6 +52619,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -52488,6 +52649,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -53447,6 +53611,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -53474,6 +53641,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -53804,6 +53974,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -53831,6 +54004,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -53929,6 +54105,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     terms?: AcademicTermCreateNestedManyWithoutSchoolInput
@@ -53956,6 +54135,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     terms?: AcademicTermUncheckedCreateNestedManyWithoutSchoolInput
@@ -54343,6 +54525,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     terms?: AcademicTermUpdateManyWithoutSchoolNestedInput
@@ -54370,6 +54555,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     terms?: AcademicTermUncheckedUpdateManyWithoutSchoolNestedInput
@@ -54541,6 +54729,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -54568,6 +54759,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -54950,6 +55144,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -54977,6 +55174,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -55181,6 +55381,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -55208,6 +55411,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -55577,6 +55783,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -55604,6 +55813,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -57474,6 +57686,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -57501,6 +57716,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -57788,6 +58006,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -57815,6 +58036,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -57905,6 +58129,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -57932,6 +58159,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -58079,6 +58309,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -58106,6 +58339,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -58271,6 +58507,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -58298,6 +58537,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -58374,6 +58616,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -58401,6 +58646,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -58580,6 +58828,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -58607,6 +58858,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -58826,6 +59080,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -58853,6 +59110,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -59278,6 +59538,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -59305,6 +59568,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -59541,6 +59807,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -59568,6 +59837,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -60169,6 +60441,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -60196,6 +60471,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -60526,6 +60804,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -60553,6 +60834,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -60580,6 +60864,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -60607,6 +60894,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -60676,6 +60966,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -60703,6 +60996,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -60970,6 +61266,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -60997,6 +61296,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -61216,6 +61518,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -61243,6 +61548,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -61417,6 +61725,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -61444,6 +61755,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -61652,6 +61966,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -61679,6 +61996,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -61706,6 +62026,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -61733,6 +62056,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -61776,6 +62102,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -61803,6 +62132,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -61830,6 +62162,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -61857,6 +62192,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -61900,6 +62238,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -61927,6 +62268,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput
@@ -61954,6 +62298,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionCreateNestedManyWithoutSchoolInput
@@ -61981,6 +62328,9 @@ export namespace Prisma {
     logoUrl?: string | null
     themePrimary?: string | null
     themeSecondary?: string | null
+    status?: $Enums.SchoolStatus
+    suspensionReason?: string | null
+    deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: AcademicSessionUncheckedCreateNestedManyWithoutSchoolInput
@@ -62024,6 +62374,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUpdateManyWithoutSchoolNestedInput
@@ -62051,6 +62404,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     themePrimary?: NullableStringFieldUpdateOperationsInput | string | null
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
+    suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: AcademicSessionUncheckedUpdateManyWithoutSchoolNestedInput

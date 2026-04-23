@@ -16,6 +16,9 @@ model School {
   logoUrl                 String?
   themePrimary            String?
   themeSecondary          String?
+  status                  SchoolStatus             @default(ACTIVE)
+  suspensionReason        String?
+  deletedAt               DateTime?
   createdAt               DateTime                 @default(now())
   updatedAt               DateTime                 @updatedAt
   sessions                AcademicSession[]
@@ -334,12 +337,13 @@ model GradeRule {
 }
 
 model ReportSettings {
-  id                String  @id @default(cuid())
-  schoolId          String  @unique
-  showRanking       Boolean @default(true)
-  autoPublish       Boolean @default(false)
-  principalComments Boolean @default(true)
-  gradingSystemId   String?
+  id                 String  @id @default(cuid())
+  schoolId           String  @unique
+  showRanking        Boolean @default(true)
+  autoPublish        Boolean @default(false)
+  principalComments  Boolean @default(true)
+  gradingSystemId    String?
+  promotionThreshold Float   @default(40) // Minimum average % for promotion (3rd term)
 
   // Extended Report Print Properties
   reportSchoolName String?
@@ -585,4 +589,10 @@ model ClassPositionTitle {
   school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@unique([name, schoolId])
+}
+
+enum SchoolStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
 }

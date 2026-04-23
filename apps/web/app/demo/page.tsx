@@ -30,7 +30,7 @@ export default function DemoPage() {
                     </Button>
                 </div>
                 
-                <div className="absolute bottom-10 left-0 right-0 mt-4">
+                <div className="absolute bottom-4 left-0 right-0 mt-4">
                     <Link href="/" className="text-sm font-medium text-primary hover:underline">
                         &larr; Back to Home
                     </Link>

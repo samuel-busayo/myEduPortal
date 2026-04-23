@@ -43,9 +43,9 @@ export async function GET(req: Request) {
         });
 
         // Flatten for easy use in UI
-        const flattened = students.map(s => ({
+        const flattened = students.map((s: any) => ({
             ...s,
-            isPublished: s.reportStatuses[0]?.isPublished ?? false
+            isPublished: s.reportStatuses?.[0]?.isPublished ?? false
         }));
 
         return NextResponse.json(flattened);

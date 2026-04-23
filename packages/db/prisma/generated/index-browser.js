@@ -128,6 +128,9 @@ exports.Prisma.SchoolScalarFieldEnum = {
   logoUrl: 'logoUrl',
   themePrimary: 'themePrimary',
   themeSecondary: 'themeSecondary',
+  status: 'status',
+  suspensionReason: 'suspensionReason',
+  deletedAt: 'deletedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -463,6 +466,12 @@ exports.Prisma.NullsOrder = {
   first: 'first',
   last: 'last'
 };
+exports.SchoolStatus = exports.$Enums.SchoolStatus = {
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+  DELETED: 'DELETED'
+};
+
 exports.Role = exports.$Enums.Role = {
   SUPERADMIN: 'SUPERADMIN',
   ADMIN: 'ADMIN',

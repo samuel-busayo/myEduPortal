@@ -45,7 +45,7 @@ export async function getUserDashboardRedirect(userId: string, baseRole: string)
     const role = await getPortalRole(userId, baseRole);
     
     const paths: Record<string, string> = {
-        "super": "/super",
+        "super": "/control-room/dashboard",
         "admin": "/admin",
         "class-teacher": "/class",
         "teacher": "/teacher",

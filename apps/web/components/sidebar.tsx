@@ -60,8 +60,8 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "My Reports", href: "/student/reports", icon: FileText },
         ],
         super: [
-            { name: "Overview", href: "/super", icon: LayoutDashboard },
-            { name: "Schools", href: "/super/schools", icon: GraduationCap },
+            { name: "Dashboard", href: "/control-room/dashboard", icon: LayoutDashboard },
+            { name: "Client Analytics", href: "/control-room/analytics", icon: BarChart3 },
         ],
         guest: [
             { name: "Profile", href: "/profile", icon: Settings },
@@ -111,7 +111,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
                 <nav className="grid gap-1 px-3">
                     {currentNav.map((item, index) => {
                         const Icon = item.icon;
-                        const isActive = item.href === `/${role}` || item.href === "/class" || item.href === "/teacher" || item.href === "/admin" || item.href === "/student" || item.href === "/super"
+                        const isActive = item.href === `/${role}` || item.href === "/class" || item.href === "/teacher" || item.href === "/admin" || item.href === "/student" || item.href === "/control-room/dashboard"
                             ? pathname === item.href 
                             : pathname === item.href || pathname?.startsWith(`${item.href}/`);
                         return (

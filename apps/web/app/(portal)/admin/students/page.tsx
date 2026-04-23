@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Users, Plus, Search, Filter, X } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { StudentRowActions } from "./student-actions";
 import { BulkUploadButton } from "./bulk-upload";
 import { StudentDirectoryFilters } from "./directory-filters";
@@ -136,9 +137,15 @@ export default async function StudentsDirectoryPage({
                                     <TableRow key={student.id} className="hover:bg-slate-50 transition-colors border-b border-slate-50 group">
                                         <TableCell className="px-8 py-5">
                                             <div className="flex items-center gap-4">
-                                                <div className="h-10 w-10 bg-primary/10 text-primary rounded-full flex items-center justify-center font-black text-xs border border-primary/20 uppercase">
-                                                    {student.firstName[0]}
-                                                </div>
+                                                {student.passportPhoto ? (
+                                                    <div className="relative h-10 w-10 overflow-hidden rounded-full border border-primary/20 shrink-0 bg-slate-100">
+                                                        <Image src={student.passportPhoto} alt={`${student.firstName} ${student.lastName}`} fill className="object-cover" />
+                                                    </div>
+                                                ) : (
+                                                    <div className="h-10 w-10 bg-primary/10 text-primary rounded-full flex items-center justify-center font-black text-xs border border-primary/20 uppercase shrink-0">
+                                                        {student.firstName[0]}
+                                                    </div>
+                                                )}
                                                 <div className="flex flex-col">
                                                     <span className="text-sm font-black text-slate-900">{student.firstName} {student.lastName}</span>
                                                     <span className="text-[10px] font-mono font-bold text-primary/70 tracking-wider uppercase">Student/Portal ID: {student.admissionNumber}</span>

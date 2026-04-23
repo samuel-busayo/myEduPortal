@@ -248,13 +248,16 @@ export function ScoreEntryTable({
             const updatedStudents = [...students];
 
             for (let i = 1; i < lines.length; i++) {
-                const currentLine = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                const line = lines[i];
+                if (!line) continue;
+                
+                const currentLine = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
                 if (currentLine.length < 4) continue;
                 
-                const admNumber = currentLine[0].replace(/"/g, "").trim();
+                const admNumber = currentLine[0]?.replace(/"/g, "").trim();
                 const studentIndex = updatedStudents.findIndex(s => s.admissionNumber === admNumber);
                 
-                if (studentIndex === -1) continue;
+                if (studentIndex === -1 || !updatedStudents[studentIndex]) continue;
                 
                 const studentId = updatedStudents[studentIndex].id;
                 
@@ -268,8 +271,11 @@ export function ScoreEntryTable({
                     const validCa = ca !== null && !isNaN(ca) && ca >= 0 && ca <= 40 ? ca : null;
                     const validExam = exam !== null && !isNaN(exam) && exam >= 0 && exam <= 60 ? exam : null;
 
-                    const existingScore = updatedStudents[studentIndex]?.scores?.[0] || {};
-                    updatedStudents[studentIndex].scores = [{
+                    const student = updatedStudents[studentIndex];
+                    if (!student) continue;
+
+                    const existingScore = student.scores?.[0] || {};
+                    student.scores = [{
                         ...existingScore,
                         caScore: validCa,
                         examScore: validExam,
@@ -286,7 +292,10 @@ export function ScoreEntryTable({
                     const exam = examStr ? parseFloat(examStr) : null;
                     const validExam = exam !== null && !isNaN(exam) && exam >= 0 && exam <= 100 ? exam : null;
 
-                    const existingMockScores = [...(updatedStudents[studentIndex]?.mockScores || [])];
+                    const student = updatedStudents[studentIndex];
+                    if (!student) continue;
+
+                    const existingMockScores = [...(student.mockScores || [])];
                     const mockIndex = existingMockScores.findIndex(m => m.mockId === activeTab);
                     
                     if (mockIndex >= 0) {
@@ -294,7 +303,7 @@ export function ScoreEntryTable({
                     } else {
                         existingMockScores.push({ mockId: activeTab, examScore: validExam, totalScore: validExam });
                     }
-                    updatedStudents[studentIndex].mockScores = existingMockScores;
+                    student.mockScores = existingMockScores;
 
                     newScoresPayload.push({
                         studentId,

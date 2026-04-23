@@ -2,8 +2,10 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ShieldCheck, Zap, ArrowRight, UserPlus, FileText, Menu, UploadCloud, Download, Lock } from 'lucide-react';
+import { ShieldCheck, Zap, ArrowRight, UserPlus, FileText, Menu, UploadCloud, Download, Lock, Monitor } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { BrowserVideo } from "@/components/browser-video";
+import { AdminDashboardSlider } from "@/components/admin-dashboard-slider";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 export default function MarketingPage() {
@@ -81,36 +83,22 @@ export default function MarketingPage() {
               <div className="group rounded-xl border border-white/10 bg-slate-900/80 backdrop-blur-md shadow-2xl overflow-hidden transform perspective-1000 rotate-y-[-5deg] rotate-x-[2deg] transition-all duration-700 ease-out hover:rotate-y-0 hover:rotate-x-0 hover:scale-[1.02]">
                 {/* Mockup Header */}
                 <div className="h-10 border-b border-white/10 flex items-center px-4 gap-2 bg-slate-800/50">
-                  <div className="w-3 h-3 rounded-full bg-rose-500"></div>
-                  <div className="w-3 h-3 rounded-full bg-amber-500"></div>
-                  <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
-                  <div className="ml-4 h-4 w-32 bg-white/10 rounded"></div>
+                  <div className="w-3 h-3 rounded-full bg-rose-500 shadow-sm transition-transform group-hover:scale-110"></div>
+                  <div className="w-3 h-3 rounded-full bg-amber-500 shadow-sm transition-transform group-hover:scale-110 delay-75"></div>
+                  <div className="w-3 h-3 rounded-full bg-emerald-500 shadow-sm transition-transform group-hover:scale-110 delay-150"></div>
+                  <div className="ml-4 h-4 w-32 bg-white/10 rounded-full hidden sm:block"></div>
                 </div>
                 {/* Mockup Content */}
-                <div className="p-4 grid gap-4 pointer-events-none">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-4 rounded-lg bg-white/5 border border-white/5 space-y-2 relative overflow-hidden">
-                       <div className="h-4 w-16 bg-blue-400/20 rounded"></div>
-                       <div className="h-8 w-24 bg-white/90 rounded mt-2"></div>
-                       <div className="absolute right-[-10px] bottom-[-10px] opacity-10"><Zap className="w-16 h-16 text-blue-400" /></div>
-                    </div>
-                    <div className="p-4 rounded-lg bg-white/5 border border-white/5 space-y-2 relative overflow-hidden">
-                       <div className="h-4 w-20 bg-emerald-400/20 rounded"></div>
-                       <div className="h-8 w-16 bg-white/90 rounded mt-2"></div>
-                       <div className="absolute right-[-10px] bottom-[-10px] opacity-10"><UserPlus className="w-16 h-16 text-emerald-400" /></div>
-                    </div>
-                  </div>
-                  <div className="h-40 rounded-lg bg-white/5 border border-white/5 p-4 flex flex-col justify-between">
-                    <div className="flex justify-between items-center mb-4">
-                       <div className="h-4 w-32 bg-white/20 rounded"></div>
-                       <div className="h-6 w-16 bg-secondary/20 rounded-full"></div>
-                    </div>
-                    <div className="space-y-3">
-                        <div className="h-8 w-full bg-slate-800 rounded flex items-center px-3"><div className="h-2 w-1/3 bg-white/20 rounded"></div></div>
-                        <div className="h-8 w-full bg-slate-800 rounded flex items-center px-3"><div className="h-2 w-1/2 bg-white/20 rounded"></div></div>
-                        <div className="h-8 w-full bg-slate-800 rounded flex items-center px-3"><div className="h-2 w-1/4 bg-white/20 rounded"></div></div>
-                    </div>
-                  </div>
+                <div className="relative aspect-[16/10] bg-slate-900 border-t border-white/10 overflow-hidden">
+                    <video
+                        src="/videos/heroSection_video.mp4"
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        className="w-full h-full object-contain p-1 lg:p-2"
+                        style={{ display: 'block' }}
+                    />
                 </div>
               </div>
               <div className="absolute -inset-1.5 bg-gradient-to-tr from-secondary/30 to-transparent rounded-xl blur-lg -z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
@@ -142,27 +130,35 @@ export default function MarketingPage() {
               <h2 className="text-3xl font-bold tracking-tight sm:text-4xl text-slate-900">Everything you need to run your school</h2>
               <p className="mt-4 text-lg text-slate-500">Simple, fast, and built for real school workflows.</p>
             </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8 max-w-5xl mx-auto">
-              <div className="flex flex-col items-start space-y-4 p-6 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md hover:-translate-y-1 transition-all">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+              <div className="flex flex-col items-start space-y-4 p-6 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md hover:-translate-y-1 transition-all relative">
                 <div className="p-3 bg-primary/10 rounded-lg text-primary">
                   <Zap className="h-6 w-6" />
                 </div>
                 <h3 className="text-xl font-bold text-slate-900">Get Your School Portal Instantly</h3>
                 <p className="text-slate-600 leading-relaxed text-left">Register your school and your portal is ready immediately; no technical setup required.</p>
               </div>
-              <div className="flex flex-col items-start space-y-4 p-6 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md hover:-translate-y-1 transition-all">
+              <div className="flex flex-col items-start space-y-4 p-6 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md hover:-translate-y-1 transition-all relative">
                 <div className="p-3 bg-primary/10 rounded-lg text-primary">
                   <UserPlus className="h-6 w-6" />
                 </div>
                 <h3 className="text-xl font-bold text-slate-900">Manage Students & Teachers Easily</h3>
                 <p className="text-slate-600 leading-relaxed text-left">Add teachers, students, and classes in minutes from a simple admin dashboard.</p>
               </div>
-              <div className="flex flex-col items-start space-y-4 p-6 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md hover:-translate-y-1 transition-all">
+              <div className="flex flex-col items-start space-y-4 p-6 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md hover:-translate-y-1 transition-all relative">
                 <div className="p-3 bg-primary/10 rounded-lg text-primary">
                   <FileText className="h-6 w-6" />
                 </div>
                 <h3 className="text-xl font-bold text-slate-900">Upload Scores & Generate Reports</h3>
                 <p className="text-slate-600 leading-relaxed text-left">Teachers upload CA and exam scores, and report sheets are generated instantly.</p>
+              </div>
+              <div className="flex flex-col items-start space-y-4 p-6 rounded-xl border border-slate-200 bg-slate-50 shadow-sm opacity-80 relative overflow-hidden group">
+                <div className="absolute top-0 right-0 max-w-[100px] overflow-hidden whitespace-nowrap bg-amber-100 text-amber-800 text-[10px] font-bold uppercase py-1 px-8 translate-x-[25px] translate-y-[15px] rotate-45 border-y border-amber-200 z-10">Coming Soon</div>
+                <div className="p-3 bg-slate-200 text-slate-500 rounded-lg">
+                  <Monitor className="h-6 w-6" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900">Powerful CBT Exam Engine</h3>
+                <p className="text-slate-600 leading-relaxed text-left">Conduct secure, timed, and automated computer-based tests for all subjects.</p>
               </div>
             </div>
           </div>
@@ -209,37 +205,14 @@ export default function MarketingPage() {
                      <p className="text-slate-600 text-lg leading-relaxed">Oversee total students, teachers, and active classes at a glance. Add new staff securely without technical hurdles.</p>
                   </div>
                   <div className="order-1 lg:order-2">
-                     <div className="rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden transform hover:-translate-y-1 transition-transform">
-                        <div className="h-10 bg-slate-100 border-b border-slate-200 flex items-center px-4"><div className="h-3 w-3 rounded-full bg-rose-400"></div><div className="ml-2 h-3 w-3 rounded-full bg-amber-400"></div><div className="ml-2 h-3 w-3 rounded-full bg-emerald-400"></div></div>
-                        <div className="p-6 grid gap-4 bg-slate-50">
-                           <div className="grid grid-cols-3 gap-4">
-                              <div className="bg-white p-4 rounded-lg border shadow-sm"><div className="h-3 w-12 bg-slate-200 rounded mb-3"></div><div className="h-8 w-12 bg-slate-800 rounded"></div></div>
-                              <div className="bg-white p-4 rounded-lg border shadow-sm"><div className="h-3 w-16 bg-slate-200 rounded mb-3"></div><div className="h-8 w-10 bg-slate-800 rounded"></div></div>
-                              <div className="bg-white p-4 rounded-lg border shadow-sm"><div className="h-3 w-10 bg-slate-200 rounded mb-3"></div><div className="h-8 w-8 bg-slate-800 rounded"></div></div>
-                           </div>
-                           <div className="bg-white p-6 rounded-lg border shadow-sm h-40 flex flex-col justify-center gap-4">
-                              <div className="flex items-center justify-between border-b pb-3"><div className="h-3 w-24 bg-slate-200 rounded"></div><div className="h-4 w-12 bg-primary/20 rounded"></div></div>
-                              <div className="flex items-center justify-between border-b pb-3"><div className="h-3 w-32 bg-slate-200 rounded"></div><div className="h-4 w-16 bg-primary/20 rounded"></div></div>
-                           </div>
-                        </div>
-                     </div>
+                     <AdminDashboardSlider />
                   </div>
                </div>
 
                {/* Preview 2: Teacher Upload */}
                <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
                   <div className="order-1 lg:order-1 relative">
-                     <div className="rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden transform translate-x-4 lg:translate-x-8 hover:-translate-y-1 transition-transform z-10 relative">
-                        <div className="h-10 bg-slate-100 border-b border-slate-200 flex items-center px-4"><div className="h-3 w-3 rounded-full bg-rose-400"></div><div className="ml-2 h-3 w-3 rounded-full bg-amber-400"></div><div className="ml-2 h-3 w-3 rounded-full bg-emerald-400"></div></div>
-                        <div className="p-8 bg-slate-50">
-                           <div className="bg-white p-8 rounded-lg border shadow-sm text-center border-dashed border-2 border-slate-300">
-                              <div className="mx-auto w-14 h-14 bg-slate-100 rounded-full flex items-center justify-center mb-4"><UploadCloud className="h-7 w-7 text-primary" /></div>
-                              <div className="h-5 w-40 bg-slate-800 rounded mx-auto mb-3"></div>
-                              <div className="h-3 w-56 bg-slate-400 rounded mx-auto"></div>
-                              <div className="mt-6 inline-block px-6 py-2.5 bg-primary text-white text-sm font-medium rounded-md shadow-sm">Browse Files</div>
-                           </div>
-                        </div>
-                     </div>
+                     <BrowserVideo src="/videos/scoreUpload.mp4" />
                      <div className="absolute top-8 -left-4 lg:-left-8 w-full h-full border-2 border-dashed border-primary/20 rounded-xl -z-10"></div>
                   </div>
                   <div className="order-2 lg:order-2 space-y-6">
@@ -252,28 +225,41 @@ export default function MarketingPage() {
                {/* Preview 3: Student Report */}
                <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
                   <div className="order-2 lg:order-1 space-y-6">
-                     <div className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold bg-blue-50 text-blue-700 border-blue-200">Student & Parent View</div>
-                     <h3 className="text-2xl sm:text-3xl font-bold text-slate-900">Instant Report Sheets</h3>
-                     <p className="text-slate-600 text-lg leading-relaxed">As soon as scores are finalized, professional and branded report sheets are automatically generated for student download.</p>
+                     <div className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold bg-blue-50 text-blue-700 border-blue-200">Student Digital Report Sheet View</div>
+                     <h3 className="text-2xl sm:text-3xl font-bold text-slate-900">Automated Digital Report Generation</h3>
+                     <p className="text-slate-600 text-lg leading-relaxed">Experience the speed of automated academic processing. Securely generate and export professional, branded digital report sheets to PDF for students and parents instantly.</p>
                   </div>
-                  <div className="order-1 lg:order-2 relative">
-                     <div className="rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden max-w-sm mx-auto transform hover:-translate-y-1 transition-transform">
-                        <div className="p-8 bg-slate-50 text-center border-b border-slate-200 relative overflow-hidden">
-                           <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full blur-xl transform translate-x-1/2 -translate-y-1/2"></div>
-                           <div className="h-12 w-12 bg-primary/10 rounded-full mx-auto mb-4 border border-primary/20"></div>
-                           <div className="h-5 w-32 bg-slate-800 rounded mx-auto mb-2"></div>
-                           <div className="h-3 w-20 bg-slate-400 rounded mx-auto"></div>
+                  <div className="order-1 lg:order-2 relative group">
+                     <div className="rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden transform hover:-translate-y-1 transition-all duration-500 hover:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15),0_0_30px_-5px_rgba(var(--primary-rgb,59,130,246),0.2)]">
+                        <div className="h-10 bg-slate-100 border-b border-slate-200 flex items-center px-4 justify-between">
+                           <div className="flex gap-2">
+                               <div className="h-3 w-3 rounded-full bg-rose-400 shadow-sm transition-transform group-hover:scale-110"></div>
+                               <div className="h-3 w-3 rounded-full bg-amber-400 shadow-sm transition-transform group-hover:scale-110 delay-75"></div>
+                               <div className="h-3 w-3 rounded-full bg-emerald-400 shadow-sm transition-transform group-hover:scale-110 delay-150"></div>
+                           </div>
+                           <div className="h-4 w-32 bg-slate-200/50 rounded-full hidden sm:block"></div>
+                           <div className="w-10"></div>
                         </div>
-                        <div className="p-6 space-y-4 bg-white">
-                           <div className="flex justify-between items-center bg-slate-50 p-4 rounded-lg border border-slate-100 shadow-sm">
-                              <div className="h-3 w-20 bg-slate-600 rounded"></div><div className="h-4 w-10 bg-emerald-500 rounded"></div>
-                           </div>
-                           <div className="flex justify-between items-center bg-slate-50 p-4 rounded-lg border border-slate-100 shadow-sm">
-                              <div className="h-3 w-20 bg-slate-600 rounded"></div><div className="h-4 w-10 bg-primary/100 rounded"></div>
-                           </div>
-                           <div className="mt-6 w-full h-12 bg-secondary rounded flex items-center justify-center gap-2 hover:bg-secondary/90 cursor-pointer shadow-md transition-colors"><Download className="h-5 w-5 text-slate-900" /><span className="font-semibold text-slate-900 text-sm">Download PDF</span></div>
+                        <div className="relative aspect-[16/10] bg-white border-b border-slate-100 overflow-hidden">
+                           <Image 
+                               src="/report_sheetView/demo_reportSheet.webp" 
+                               alt="Student Report Sheet Preview" 
+                               fill 
+                               className="object-contain p-2"
+                           />
+                        </div>
+                        <div className="p-4 bg-slate-50 flex justify-center">
+                           <a 
+                               href="/report_sheetView/demo_reportSheet.pdf" 
+                               download 
+                               className="w-full h-12 bg-primary rounded-xl flex items-center justify-center gap-2 hover:bg-primary/90 transition-all font-bold text-white shadow-lg shadow-primary/20 active:scale-[0.98]"
+                           >
+                               <Download className="h-5 w-5" />
+                               <span>Download Sample PDF</span>
+                           </a>
                         </div>
                      </div>
+                     <div className="absolute top-8 -right-4 lg:-right-8 w-full h-full border-2 border-dashed border-primary/20 rounded-xl -z-10"></div>
                   </div>
                </div>
              </div>

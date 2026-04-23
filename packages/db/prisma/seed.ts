@@ -6,6 +6,22 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("Starting master seed...");
 
+  // 0. Create SUPERADMIN (SaaS Control Room Admin) — no schoolId, global scope
+  const superAdminPassword = await bcrypt.hash("controladmin123", 10);
+  await prisma.user.upsert({
+    where: { email: "samuelbusayo86@gmail.com" },
+    update: {},
+    create: {
+      name: "Samuel Busayo",
+      email: "samuelbusayo86@gmail.com",
+      hashedPassword: superAdminPassword,
+      role: Role.SUPERADMIN,
+      mustChangePassword: true,
+      schoolId: null,
+    },
+  });
+  console.log("SuperAdmin created: samuelbusayo86@gmail.com");
+
   // 1. Create Default School
   const school = await prisma.school.upsert({
     where: { subdomain: "demo" },

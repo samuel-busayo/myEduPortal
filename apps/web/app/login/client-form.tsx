@@ -10,7 +10,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 
-export function LoginClientForm() {
+export function LoginClientForm({ isControlRoom = false }: { isControlRoom?: boolean }) {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const router = useRouter();
@@ -55,12 +55,14 @@ export function LoginClientForm() {
             )}
             <div className="space-y-3 sm:space-y-4">
                 <div className="space-y-1.5 sm:space-y-2">
-                    <Label htmlFor="email" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Email or Admission Number</Label>
-                    <Input id="email" name="email" type="text" required placeholder="name@school.com" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
+                    <Label htmlFor="email" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary">
+                        {isControlRoom ? "Email" : "Email or Admission Number"}
+                    </Label>
+                    <Input id="email" name="email" type="text" required placeholder={isControlRoom ? "admin@myeduportal.com" : "name@school.com"} className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                 </div>
                 <div className="space-y-1.5 sm:space-y-2">
                     <div className="flex items-center justify-between">
-                        <Label htmlFor="password" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Password</Label>
+                        <Label htmlFor="password" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary">Password</Label>
                     </div>
                     <PasswordInput id="password" name="password" required className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                     <div className="flex justify-end pt-0.5">

@@ -27,6 +27,8 @@ export default async function PortalLayout({
     let schoolLogoUrl: string | null = null;
     let mustChangePassword = false;
 
+    let isSuspended = false;
+    let suspensionReason: string | null = null;
     let themePrimary: string | null = null;
     let themeSecondary: string | null = null;
 
@@ -35,7 +37,7 @@ export default async function PortalLayout({
             where: { id: user.id },
             select: { 
                 mustChangePassword: true,
-                school: { select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true } }
+                school: { select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true, status: true, suspensionReason: true } }
             }
         });
         if (dbUser) {
@@ -45,6 +47,8 @@ export default async function PortalLayout({
                 schoolLogoUrl = dbUser.school.logoUrl;
                 themePrimary = dbUser.school.themePrimary;
                 themeSecondary = dbUser.school.themeSecondary;
+                isSuspended = dbUser.school.status === "SUSPENDED";
+                suspensionReason = dbUser.school.suspensionReason;
             }
         }
     }
@@ -71,6 +75,41 @@ export default async function PortalLayout({
         );
     };
 
+    if (isSuspended) {
+        return (
+            <div className="flex h-screen w-full items-center justify-center bg-slate-50 p-4">
+                <div className="max-w-md w-full bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-200 p-8 text-center space-y-4 animate-in fade-in zoom-in-95 duration-500">
+                    <div className="h-20 w-20 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner ring-1 ring-rose-100">
+                        <ShieldAlert className="h-10 w-10 relative z-10" />
+                    </div>
+                    <h1 className="text-2xl font-black text-slate-900 tracking-tight">Access Suspended</h1>
+                    <p className="text-sm text-slate-500 font-medium">
+                        Your portal instance has been temporarily disabled by the global system administrators.
+                    </p>
+                    
+                    {userRole === "admin" && suspensionReason && (
+                        <div className="mt-8 p-4 bg-rose-50 border border-rose-100 rounded-xl text-left">
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-rose-600 block mb-1">Administrator Notice</span>
+                            <p className="text-sm font-semibold text-rose-900">{suspensionReason}</p>
+                        </div>
+                    )}
+                    
+                    {(userRole !== "admin" || !suspensionReason) && (
+                        <div className="mt-8 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                            <p className="text-[13px] font-bold text-slate-600">Please contact your School Administrator for further instructions.</p>
+                        </div>
+                    )}
+
+                    <div className="pt-6">
+                        <Button asChild variant="outline" className="w-full font-bold h-11 rounded-xl">
+                            <Link href="/login">Return to Login</Link>
+                        </Button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="flex h-screen overflow-hidden bg-slate-50">
             {getThemeStyles()}
@@ -82,7 +121,7 @@ export default async function PortalLayout({
                     <div className="flex items-center gap-4">
                         <MobileSidebar role={userRole} schoolLogoUrl={schoolLogoUrl} />
                         <div className="flex items-center gap-2 hidden sm:flex">
-                            <span className="font-black text-secondary text-xl tracking-tight">{schoolName}</span>
+                            <span className="font-black text-primary text-xl tracking-tight">{schoolName}</span>
                         </div>
                     </div>
 
