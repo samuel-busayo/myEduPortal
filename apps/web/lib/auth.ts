@@ -26,11 +26,14 @@ export const authOptions: NextAuthOptions = {
           include: { school: true }
         });
 
+        console.log(`[auth] Lookup for ${credentials.email}: ${user ? "Found" : "Not Found"}`);
+
         if (!user || !user.hashedPassword) {
           throw new Error("Invalid credentials");
         }
 
         const isValid = await bcrypt.compare(credentials.password, user.hashedPassword);
+        console.log(`[auth] Password match for ${credentials.email}: ${isValid}`);
 
         if (!isValid) {
           throw new Error("Invalid credentials");
