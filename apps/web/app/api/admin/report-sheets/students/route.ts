@@ -28,130 +28,91 @@ export async function GET(request: Request) {
 
         const schoolId = user.schoolId;
 
-        // ── Fetch all supporting data in parallel ────────────────────────────
-        const [
-            students,
-            rawSubjects,
-            allScores,
-            reportDataList,
-            sharedAttendance,
-            reportSettings,
-            defaultGradingSystem,
-            school,
-            activeTerm,
-            activeSession,
-            allTerms,
-            activeCommentCategories,
-            subjectExclusions,
-            publishStatuses,
-        ] = await Promise.all([
-            // 1. Students (Fetch ALL in the level for overall ranking)
-            (prisma as any).studentProfile.findMany({
-                where: {
-                    classId,
-                    status: "ACTIVE",
-                    schoolId,
-                },
-                orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-            }),
+        // 1. Students (Fetch ALL in the level for overall ranking)
+        const students = await (prisma as any).studentProfile.findMany({
+            where: { classId, status: "ACTIVE", schoolId },
+            orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+        });
 
-            // 2. Subjects for this class/arm
-            (prisma as any).subject.findMany({
-                where: {
-                    classId,
-                    status: "ACTIVE",
-                    OR: classArmId
-                        ? [{ classArmId: null }, { classArmId }]
-                        : [{ classArmId: null }],
-                },
-                orderBy: { name: "asc" },
-            }),
+        // 2. Subjects for this class/arm
+        const rawSubjects = await (prisma as any).subject.findMany({
+            where: {
+                classId,
+                status: "ACTIVE",
+                OR: classArmId ? [{ classArmId: null }, { classArmId }] : [{ classArmId: null }],
+            },
+            orderBy: { name: "asc" },
+        });
 
-            // 3. All scores for this class/term/session (Level-wide)
-            (prisma as any).score.findMany({
-                where: {
-                    termId,
-                    sessionId,
-                    student: {
-                        classId,
-                        schoolId,
-                    },
-                },
-            }),
+        // 3. All scores for this class/term/session (Level-wide)
+        const allScores = await (prisma as any).score.findMany({
+            where: {
+                termId,
+                sessionId,
+                student: { classId, schoolId },
+            },
+        });
 
-            // 4. Student report data (attendance, psychomotor, etc.)
-            (prisma as any).studentReportData.findMany({
-                where: { termId, sessionId, schoolId },
-            }),
+        // 4. Student report data (attendance, psychomotor, etc.)
+        const reportDataList = await (prisma as any).studentReportData.findMany({
+            where: { termId, sessionId, schoolId },
+        });
 
-            // 5. Shared attendance (days opened)
-            (prisma as any).reportSheetSession.findFirst({
-                where: {
-                    classId,
-                    classArmId: classArmId ?? null,
-                    termId,
-                    sessionId,
-                    schoolId,
-                },
-            }),
+        // 5. Shared attendance (days opened)
+        const sharedAttendance = await (prisma as any).reportSheetSession.findFirst({
+            where: { classId, classArmId: classArmId ?? null, termId, sessionId, schoolId },
+        });
 
-            // 6. Report settings (grading system + promotion threshold)
-            (prisma as any).reportSettings.findUnique({
-                where: { schoolId },
-                include: { gradingSystem: { include: { rules: { orderBy: { minScore: "desc" } } } } },
-            }),
+        // 6. Report settings (grading system + promotion threshold)
+        const reportSettings = await (prisma as any).reportSettings.findUnique({
+            where: { schoolId },
+            include: { gradingSystem: { include: { rules: { orderBy: { minScore: "desc" } } } } },
+        });
 
-            // 6b. All grading systems for this school (for robust fallback)
-            (prisma as any).gradingSystem.findMany({
-                where: { schoolId },
-                include: { rules: { orderBy: { minScore: "desc" } } },
-                orderBy: { createdAt: "asc" },
-            }),
+        // 7. All grading systems for this school
+        const allSchoolGradingSystems = await (prisma as any).gradingSystem.findMany({
+            where: { schoolId },
+            include: { rules: { orderBy: { minScore: "desc" } } },
+            orderBy: { createdAt: "asc" },
+        });
 
-            // 7. School info
-            (prisma as any).school.findUnique({
-                where: { id: schoolId },
-                select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true },
-            }),
+        // 8. School info
+        const school = await (prisma as any).school.findUnique({
+            where: { id: schoolId },
+            select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true },
+        });
 
-            // 8. Active term details (for dates)
-            (prisma as any).academicTerm.findUnique({ where: { id: termId } }),
+        // 9. Active term detail
+        const activeTerm = await (prisma as any).academicTerm.findUnique({ where: { id: termId } });
 
-            // 9. Active session details
-            (prisma as any).academicSession.findUnique({ where: { id: sessionId } }),
+        // 10. Active session details
+        const activeSession = await (prisma as any).academicSession.findUnique({ where: { id: sessionId } });
 
-            // 10. All terms in session (to know if it's 3rd term)
-            (prisma as any).academicTerm.findMany({
-                where: { sessionId },
-                orderBy: { startDate: "asc" },
-            }),
+        // 11. All terms in session
+        const allTerms = await (prisma as any).academicTerm.findMany({
+            where: { sessionId },
+            orderBy: { startDate: "asc" },
+        });
 
-            // 11. Active management comment categories (up to 2)
-            (prisma as any).commentCategory.findMany({
-                where: { schoolId, isActive: true },
-                orderBy: { updatedAt: "desc" },
-                take: 2,
-                include: {
-                    templates: { where: { isActive: true }, take: 1 },
-                },
-            }),
-            // 12. Subject exclusions — opt-out records per student
-            (prisma as any).studentSubjectExclusion.findMany({
-                where: {
-                    student: {
-                        classId,
-                        ...(classArmId ? { classArmId } : {}),
-                        schoolId,
-                    },
-                },
-                select: { studentId: true, subjectId: true },
-            }),
-            // 13. Publish statuses for these students/term/session
-            (prisma as any).studentReportStatus.findMany({
-                where: { termId, sessionId },
-                select: { studentId: true, isPublished: true },
-            }),
-        ]);
+        // 12. Active management comment categories
+        const activeCommentCategories = await (prisma as any).commentCategory.findMany({
+            where: { schoolId, isActive: true },
+            orderBy: { updatedAt: "desc" },
+            take: 2,
+            include: { templates: { where: { isActive: true }, take: 1 } },
+        });
+
+        // 13. Subject exclusions
+        const subjectExclusions = await (prisma as any).studentSubjectExclusion.findMany({
+            where: { student: { classId, ...(classArmId ? { classArmId } : {}), schoolId } },
+            select: { studentId: true, subjectId: true },
+        });
+
+        // 14. Publish statuses
+        const publishStatuses = await (prisma as any).studentReportStatus.findMany({
+            where: { termId, sessionId },
+            select: { studentId: true, isPublished: true },
+        });
 
         // ── Deduplicate Subjects by Name ───────────────────────────────────
         // Schools often accidentally create two subjects with the same name (e.g., 'CCA').
@@ -177,7 +138,6 @@ export async function GET(request: Request) {
 
         // ── Build grading lookup ───────────────────────────────────────────
         // Priority: reportSettings.gradingSystem → isDefault grading system → first available
-        const allSchoolGradingSystems: any[] = defaultGradingSystem; // now it's the array
         const defaultGs =
             allSchoolGradingSystems.find((g: any) => g.isDefault) ??
             allSchoolGradingSystems[0] ??
