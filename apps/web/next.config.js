@@ -2,8 +2,10 @@
 const nextConfig = {
   serverExternalPackages: ["@prisma/client"],
   transpilePackages: ["jspdf", "fflate"],
-  serverActions: {
-    bodySizeLimit: '5mb',
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '5mb',
+    },
   },
   images: {
     dangerouslyAllowSVG: true,
@@ -15,11 +17,16 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: '*.public.blob.vercel-storage.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.supabase.co',
       }
     ],
   },
 };
 
 export default nextConfig;
+
 
 // Force Turbopack cache invalidation to recognize new Prisma client path
