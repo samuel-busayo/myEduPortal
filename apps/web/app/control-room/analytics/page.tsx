@@ -4,7 +4,7 @@ import { AnalyticsClient } from "./analytics-client";
 import { Loader2 } from "lucide-react";
 
 export default async function ClientAnalyticsPage() {
-    // 1. Fetch all schools with their user aggregates
+    // 1. Fetch all schools with their user aggregates and classes
     const dbSchools = await prisma.school.findMany({
         where: { deletedAt: null },
         orderBy: { createdAt: 'desc' },
@@ -14,6 +14,9 @@ export default async function ClientAnalyticsPage() {
                     role: true,
                     createdAt: true
                 }
+            },
+            classes: {
+                select: { id: true }
             }
         }
     });
@@ -39,10 +42,13 @@ export default async function ClientAnalyticsPage() {
             id: s.id,
             name: s.name,
             subdomain: s.subdomain,
+            email: s.email || "not-set@school.com",
+            suspensionCount: s.suspensionCount || 0,
             createdAt: s.createdAt,
             status: s.status,
             studentsCount: students.length,
             teachersCount: teachers.length,
+            classesCount: s.classes.length,
             growth: parseFloat(growth.toFixed(1)),
             activeUsers7d: recentSubmissions + (Math.floor(Math.random() * 5))
         };

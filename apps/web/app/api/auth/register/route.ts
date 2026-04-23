@@ -4,9 +4,9 @@ import bcrypt from "bcryptjs";
 
 export async function POST(req: NextRequest) {
   try {
-    const { schoolName, subdomain, adminName, email, password } = await req.json();
+    const { schoolName, subdomain, schoolEmail, adminName, email, password } = await req.json();
 
-    if (!schoolName || !subdomain || !adminName || !email || !password) {
+    if (!schoolName || !subdomain || !schoolEmail || !adminName || !email || !password) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
       data: {
         name: schoolName,
         subdomain,
+        email: schoolEmail,
         users: {
           create: {
             name: adminName,

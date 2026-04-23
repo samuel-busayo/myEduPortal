@@ -7,7 +7,148 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { CheckCircle2, ArrowRight, Loader2, ExternalLink } from "lucide-react";
+import { CheckCircle2, ArrowRight, Loader2, ExternalLink, ScrollText } from "lucide-react";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog";
+
+function TermsModal() {
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <button type="button" className="text-primary font-bold hover:underline">Terms & Conditions</button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-hidden flex flex-col bg-white rounded-3xl p-0 border-none shadow-2xl">
+                <DialogHeader className="p-8 bg-primary text-white shrink-0">
+                    <div className="flex items-center gap-3 mb-2">
+                        <div className="h-8 w-8 bg-white/20 rounded-lg flex items-center justify-center">
+                            <ScrollText className="h-4 w-4 text-white" />
+                        </div>
+                        <span className="text-[10px] font-black uppercase tracking-widest opacity-70 text-white">Legal Agreement</span>
+                    </div>
+                    <DialogTitle className="text-2xl font-black capitalize tracking-tight text-white leading-none">myEduPortal – Terms & Conditions</DialogTitle>
+                    <DialogDescription className="text-primary-foreground/60 font-medium text-xs">
+                        Effective Date: {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="flex-1 overflow-y-auto p-8 space-y-6 text-slate-600 custom-scrollbar">
+                    <section className="space-y-3">
+                        <p className="text-sm leading-relaxed font-medium">
+                            Welcome to <strong>myEduPortal</strong>, a platform designed to help schools manage academic activities efficiently. By registering your school on this platform, you agree to the following terms and conditions.
+                        </p>
+                    </section>
+
+                    <section className="space-y-3">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">1. Acceptance of Terms</h3>
+                        <p className="text-[13px] leading-relaxed">By creating an account and using myEduPortal, you confirm that you have read, understood, and agreed to these Terms & Conditions.</p>
+                    </section>
+
+                    <section className="space-y-3">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">2. Free Trial Period</h3>
+                        <ul className="list-disc pl-5 text-[13px] space-y-1 text-slate-500 font-medium">
+                            <li>Schools are granted a <strong>free usage period of one (1) month</strong> from the date of registration.</li>
+                            <li>During this period, full access to the platform features will be provided at no cost.</li>
+                        </ul>
+                    </section>
+
+                    <section className="space-y-3">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">3. Subscription & Billing</h3>
+                        <div className="text-[13px] space-y-2">
+                            <p>After the free trial period, schools will be charged based on the <strong>number of active students</strong> on the platform.</p>
+                            <ul className="list-disc pl-5 text-slate-500 font-medium space-y-1">
+                                <li>Billing is recurring every academic term (e.g., per term/semester).</li>
+                                <li>A billing summary will be provided before charges are applied.</li>
+                                <li>Failure to complete payment may result in temporary suspension of access.</li>
+                            </ul>
+                        </div>
+                    </section>
+
+                    <section className="space-y-4">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">4. Account Security</h3>
+                        <p className="text-[13px] leading-relaxed">All user passwords are securely encrypted using industry-standard hashing methods. myEduPortal does not store or have access to plaintext passwords. Schools are responsible for keeping login credentials confidential.</p>
+                    </section>
+
+                    <section className="space-y-4">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">5. Data Ownership & Responsibility</h3>
+                        <div className="text-[13px] space-y-2">
+                            <p>Schools retain ownership of all data entered into the platform, including:</p>
+                            <ul className="list-disc pl-5 text-slate-500 font-medium space-y-1">
+                                <li>Student records</li>
+                                <li>Academic results</li>
+                                <li>Staff information</li>
+                            </ul>
+                            <p>Schools are responsible for ensuring the accuracy and legality of the data uploaded.</p>
+                        </div>
+                    </section>
+
+                    <section className="space-y-4">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">6. Data Protection & Privacy</h3>
+                        <ul className="list-disc pl-5 text-[13px] space-y-1 text-slate-500 font-medium">
+                            <li>myEduPortal implements reasonable security measures to protect user data.</li>
+                            <li>Data will not be shared with third parties without consent, except where required by law.</li>
+                        </ul>
+                    </section>
+
+                    <section className="space-y-4">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">7. Service Availability</h3>
+                        <ul className="list-disc pl-5 text-[13px] space-y-1 text-slate-500 font-medium">
+                            <li>We aim to provide reliable and continuous access to the platform.</li>
+                            <li>Temporary downtime may occur due to maintenance, updates, or technical issues.</li>
+                        </ul>
+                    </section>
+
+                    <section className="space-y-4">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">8. Account Suspension & Termination</h3>
+                        <p className="text-[13px]">myEduPortal reserves the right to suspend access if payments are overdue or misuse occurs, and terminate accounts for fraud or violations.</p>
+                    </section>
+
+                    <section className="space-y-4">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">9. Data Retention & Deletion</h3>
+                        <p className="text-[13px]">In the event of suspension, data will be retained for a reasonable period. Schools may request data exports or full account deletion.</p>
+                    </section>
+
+                    <section className="space-y-4">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">10. Acceptable Use</h3>
+                        <p className="text-[13px]">Schools agree not to use the platform for unlawful activities, attempt unauthorized access, or disrupt the service.</p>
+                    </section>
+
+                    <section className="space-y-4">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">11. Modifications to Service or Terms</h3>
+                        <p className="text-[13px] leading-relaxed font-medium">myEduPortal reserves the right to update features, modify pricing, or revise these terms. Schools will be notified of significant changes.</p>
+                    </section>
+
+                    <section className="space-y-4">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">12. Limitation of Liability</h3>
+                        <p className="text-[13px] leading-relaxed font-medium">myEduPortal is not liable for data loss due to user error or service interruptions beyond reasonable control. Schools are encouraged to maintain backups where necessary.</p>
+                    </section>
+
+                    <section className="space-y-4">
+                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">13. Contact & Support</h3>
+                        <p className="text-[13px] leading-relaxed font-medium">For support or inquiries, please contact: <strong>support@myeduportal.app</strong></p>
+                    </section>
+
+                    <div className="pt-6 border-t text-center">
+                        <p className="text-[13px] leading-relaxed font-bold text-slate-800">
+                            By registering your school, you confirm that you agree to these Terms & Conditions in full.
+                        </p>
+                    </div>
+                </div>
+                <div className="p-6 border-t bg-slate-50 flex justify-end shrink-0">
+                    <DialogTrigger asChild>
+                        <Button className="rounded-xl px-8 font-black uppercase tracking-widest text-[11px] h-11 shadow-lg shadow-primary/20">
+                            Close & Continue
+                        </Button>
+                    </DialogTrigger>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
 
 export default function RegisterPage() {
     const [isLoading, setIsLoading] = useState(false);
@@ -23,6 +164,7 @@ export default function RegisterPage() {
         const data = {
             schoolName: formData.get("schoolName"),
             subdomain: formData.get("subdomain"),
+            schoolEmail: formData.get("schoolEmail"),
             adminName: formData.get("adminName"),
             email: formData.get("email"),
             password: formData.get("password"),
@@ -134,20 +276,36 @@ export default function RegisterPage() {
                                 </div>
                                 <div className="space-y-4">
                                     <div className="space-y-1.5">
+                                        <Label htmlFor="schoolEmail" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">School Physical Email</Label>
+                                        <Input id="schoolEmail" name="schoolEmail" type="email" required placeholder="contact@school.com" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
+                                    </div>
+                                    <div className="space-y-1.5">
                                         <Label htmlFor="adminName" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Admin Full Name</Label>
                                         <Input id="adminName" name="adminName" required placeholder="John Doe" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="email" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Admin Email</Label>
+                                        <Label htmlFor="email" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Admin Login Email</Label>
                                         <Input id="email" name="email" type="email" required placeholder="john@school.com" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="password" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Password</Label>
+                                        <Label htmlFor="password" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Admin Password</Label>
                                         <PasswordInput id="password" name="password" required className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" minLength={8} disabled={isLoading} />
                                     </div>
                                 </div>
 
-                                <Button type="submit" disabled={isLoading} className="w-full h-10 sm:h-11 flex items-center justify-center text-[11px] sm:text-[12px] font-bold uppercase tracking-widest bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] mt-2">
+                                <div className="flex items-start gap-3 py-2">
+                                    <input 
+                                        type="checkbox" 
+                                        id="terms" 
+                                        required 
+                                        className="mt-1 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary shrink-0 cursor-pointer"
+                                    />
+                                    <label htmlFor="terms" className="text-[11px] font-medium text-slate-500 leading-normal cursor-pointer">
+                                        I have read and agree to the <TermsModal />
+                                    </label>
+                                </div>
+
+                                <Button type="submit" disabled={isLoading} className="w-full h-10 sm:h-11 flex items-center justify-center text-[11px] sm:text-[12px] font-bold uppercase tracking-widest bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] mt-1">
                                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Create Portal"}
                                 </Button>
                             </form>

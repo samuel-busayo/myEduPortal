@@ -335,7 +335,7 @@ export default function MarketingPage() {
 
         {/* Bottom Bar */}
         <div className="container mx-auto max-w-6xl mt-12 pt-8 border-t border-white/10 text-sm flex flex-col md:flex-row items-center justify-between gap-6">
-          <p>© {new Date().getFullYear()} myEduPortal. A product of <strong className="text-white">Coordi.Tech</strong>.</p>
+          <p>© {new Date().getFullYear()} myEduPortal. A product of <strong className="text-secondary font-black">GenAlpha EdTech Solution</strong>.</p>
           <div className="flex items-center gap-2 text-xs font-medium text-secondary bg-secondary/10 px-3 py-1.5 rounded-full">
               <Zap className="h-3 w-3" />
               Fast and reliable access

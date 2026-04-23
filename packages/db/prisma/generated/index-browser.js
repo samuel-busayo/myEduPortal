@@ -130,6 +130,8 @@ exports.Prisma.SchoolScalarFieldEnum = {
   themeSecondary: 'themeSecondary',
   status: 'status',
   suspensionReason: 'suspensionReason',
+  email: 'email',
+  suspensionCount: 'suspensionCount',
   deletedAt: 'deletedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

@@ -21,6 +21,7 @@ export async function suspendSchool(schoolId: string, reason: string) {
             data: {
                 status: "SUSPENDED",
                 suspensionReason: reason,
+                suspensionCount: { increment: 1 }
             }
         });
         

@@ -4355,8 +4355,18 @@ export namespace Prisma {
 
   export type AggregateSchool = {
     _count: SchoolCountAggregateOutputType | null
+    _avg: SchoolAvgAggregateOutputType | null
+    _sum: SchoolSumAggregateOutputType | null
     _min: SchoolMinAggregateOutputType | null
     _max: SchoolMaxAggregateOutputType | null
+  }
+
+  export type SchoolAvgAggregateOutputType = {
+    suspensionCount: number | null
+  }
+
+  export type SchoolSumAggregateOutputType = {
+    suspensionCount: number | null
   }
 
   export type SchoolMinAggregateOutputType = {
@@ -4368,6 +4378,8 @@ export namespace Prisma {
     themeSecondary: string | null
     status: $Enums.SchoolStatus | null
     suspensionReason: string | null
+    email: string | null
+    suspensionCount: number | null
     deletedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -4382,6 +4394,8 @@ export namespace Prisma {
     themeSecondary: string | null
     status: $Enums.SchoolStatus | null
     suspensionReason: string | null
+    email: string | null
+    suspensionCount: number | null
     deletedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -4396,12 +4410,22 @@ export namespace Prisma {
     themeSecondary: number
     status: number
     suspensionReason: number
+    email: number
+    suspensionCount: number
     deletedAt: number
     createdAt: number
     updatedAt: number
     _all: number
   }
 
+
+  export type SchoolAvgAggregateInputType = {
+    suspensionCount?: true
+  }
+
+  export type SchoolSumAggregateInputType = {
+    suspensionCount?: true
+  }
 
   export type SchoolMinAggregateInputType = {
     id?: true
@@ -4412,6 +4436,8 @@ export namespace Prisma {
     themeSecondary?: true
     status?: true
     suspensionReason?: true
+    email?: true
+    suspensionCount?: true
     deletedAt?: true
     createdAt?: true
     updatedAt?: true
@@ -4426,6 +4452,8 @@ export namespace Prisma {
     themeSecondary?: true
     status?: true
     suspensionReason?: true
+    email?: true
+    suspensionCount?: true
     deletedAt?: true
     createdAt?: true
     updatedAt?: true
@@ -4440,6 +4468,8 @@ export namespace Prisma {
     themeSecondary?: true
     status?: true
     suspensionReason?: true
+    email?: true
+    suspensionCount?: true
     deletedAt?: true
     createdAt?: true
     updatedAt?: true
@@ -4484,6 +4514,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: SchoolAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: SchoolSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: SchoolMinAggregateInputType
@@ -4514,6 +4556,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: SchoolCountAggregateInputType | true
+    _avg?: SchoolAvgAggregateInputType
+    _sum?: SchoolSumAggregateInputType
     _min?: SchoolMinAggregateInputType
     _max?: SchoolMaxAggregateInputType
   }
@@ -4527,10 +4571,14 @@ export namespace Prisma {
     themeSecondary: string | null
     status: $Enums.SchoolStatus
     suspensionReason: string | null
+    email: string | null
+    suspensionCount: number
     deletedAt: Date | null
     createdAt: Date
     updatedAt: Date
     _count: SchoolCountAggregateOutputType | null
+    _avg: SchoolAvgAggregateOutputType | null
+    _sum: SchoolSumAggregateOutputType | null
     _min: SchoolMinAggregateOutputType | null
     _max: SchoolMaxAggregateOutputType | null
   }
@@ -4558,6 +4606,8 @@ export namespace Prisma {
     themeSecondary?: boolean
     status?: boolean
     suspensionReason?: boolean
+    email?: boolean
+    suspensionCount?: boolean
     deletedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -4590,6 +4640,8 @@ export namespace Prisma {
     themeSecondary?: boolean
     status?: boolean
     suspensionReason?: boolean
+    email?: boolean
+    suspensionCount?: boolean
     deletedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -4604,6 +4656,8 @@ export namespace Prisma {
     themeSecondary?: boolean
     status?: boolean
     suspensionReason?: boolean
+    email?: boolean
+    suspensionCount?: boolean
     deletedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -4618,12 +4672,14 @@ export namespace Prisma {
     themeSecondary?: boolean
     status?: boolean
     suspensionReason?: boolean
+    email?: boolean
+    suspensionCount?: boolean
     deletedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type SchoolOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "subdomain" | "logoUrl" | "themePrimary" | "themeSecondary" | "status" | "suspensionReason" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["school"]>
+  export type SchoolOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "subdomain" | "logoUrl" | "themePrimary" | "themeSecondary" | "status" | "suspensionReason" | "email" | "suspensionCount" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["school"]>
   export type SchoolInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     sessions?: boolean | School$sessionsArgs<ExtArgs>
     terms?: boolean | School$termsArgs<ExtArgs>
@@ -4677,6 +4733,8 @@ export namespace Prisma {
       themeSecondary: string | null
       status: $Enums.SchoolStatus
       suspensionReason: string | null
+      email: string | null
+      suspensionCount: number
       deletedAt: Date | null
       createdAt: Date
       updatedAt: Date
@@ -5128,6 +5186,8 @@ export namespace Prisma {
     readonly themeSecondary: FieldRef<"School", 'String'>
     readonly status: FieldRef<"School", 'SchoolStatus'>
     readonly suspensionReason: FieldRef<"School", 'String'>
+    readonly email: FieldRef<"School", 'String'>
+    readonly suspensionCount: FieldRef<"School", 'Int'>
     readonly deletedAt: FieldRef<"School", 'DateTime'>
     readonly createdAt: FieldRef<"School", 'DateTime'>
     readonly updatedAt: FieldRef<"School", 'DateTime'>
@@ -39235,6 +39295,8 @@ export namespace Prisma {
     themeSecondary: 'themeSecondary',
     status: 'status',
     suspensionReason: 'suspensionReason',
+    email: 'email',
+    suspensionCount: 'suspensionCount',
     deletedAt: 'deletedAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -39702,6 +39764,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Int'
+   */
+  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+  /**
+   * Reference to a field of type 'Int[]'
+   */
+  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+  /**
    * Reference to a field of type 'DateTime'
    */
   export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
@@ -39762,20 +39838,6 @@ export namespace Prisma {
    */
   export type ListEnumReportStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportStatus[]'>
     
-
-
-  /**
-   * Reference to a field of type 'Int'
-   */
-  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
-    
-
-
-  /**
-   * Reference to a field of type 'Int[]'
-   */
-  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
-    
   /**
    * Deep Input Types
    */
@@ -39793,6 +39855,8 @@ export namespace Prisma {
     themeSecondary?: StringNullableFilter<"School"> | string | null
     status?: EnumSchoolStatusFilter<"School"> | $Enums.SchoolStatus
     suspensionReason?: StringNullableFilter<"School"> | string | null
+    email?: StringNullableFilter<"School"> | string | null
+    suspensionCount?: IntFilter<"School"> | number
     deletedAt?: DateTimeNullableFilter<"School"> | Date | string | null
     createdAt?: DateTimeFilter<"School"> | Date | string
     updatedAt?: DateTimeFilter<"School"> | Date | string
@@ -39824,6 +39888,8 @@ export namespace Prisma {
     themeSecondary?: SortOrderInput | SortOrder
     status?: SortOrder
     suspensionReason?: SortOrderInput | SortOrder
+    email?: SortOrderInput | SortOrder
+    suspensionCount?: SortOrder
     deletedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -39858,6 +39924,8 @@ export namespace Prisma {
     themeSecondary?: StringNullableFilter<"School"> | string | null
     status?: EnumSchoolStatusFilter<"School"> | $Enums.SchoolStatus
     suspensionReason?: StringNullableFilter<"School"> | string | null
+    email?: StringNullableFilter<"School"> | string | null
+    suspensionCount?: IntFilter<"School"> | number
     deletedAt?: DateTimeNullableFilter<"School"> | Date | string | null
     createdAt?: DateTimeFilter<"School"> | Date | string
     updatedAt?: DateTimeFilter<"School"> | Date | string
@@ -39889,12 +39957,16 @@ export namespace Prisma {
     themeSecondary?: SortOrderInput | SortOrder
     status?: SortOrder
     suspensionReason?: SortOrderInput | SortOrder
+    email?: SortOrderInput | SortOrder
+    suspensionCount?: SortOrder
     deletedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: SchoolCountOrderByAggregateInput
+    _avg?: SchoolAvgOrderByAggregateInput
     _max?: SchoolMaxOrderByAggregateInput
     _min?: SchoolMinOrderByAggregateInput
+    _sum?: SchoolSumOrderByAggregateInput
   }
 
   export type SchoolScalarWhereWithAggregatesInput = {
@@ -39909,6 +39981,8 @@ export namespace Prisma {
     themeSecondary?: StringNullableWithAggregatesFilter<"School"> | string | null
     status?: EnumSchoolStatusWithAggregatesFilter<"School"> | $Enums.SchoolStatus
     suspensionReason?: StringNullableWithAggregatesFilter<"School"> | string | null
+    email?: StringNullableWithAggregatesFilter<"School"> | string | null
+    suspensionCount?: IntWithAggregatesFilter<"School"> | number
     deletedAt?: DateTimeNullableWithAggregatesFilter<"School"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"School"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"School"> | Date | string
@@ -42270,6 +42344,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -42301,6 +42377,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -42332,6 +42410,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -42363,6 +42443,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -42394,6 +42476,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -42408,6 +42492,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -42422,6 +42508,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -44837,6 +44925,17 @@ export namespace Prisma {
     not?: NestedEnumSchoolStatusFilter<$PrismaModel> | $Enums.SchoolStatus
   }
 
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
   export type DateTimeNullableFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
@@ -45038,9 +45137,15 @@ export namespace Prisma {
     themeSecondary?: SortOrder
     status?: SortOrder
     suspensionReason?: SortOrder
+    email?: SortOrder
+    suspensionCount?: SortOrder
     deletedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type SchoolAvgOrderByAggregateInput = {
+    suspensionCount?: SortOrder
   }
 
   export type SchoolMaxOrderByAggregateInput = {
@@ -45052,6 +45157,8 @@ export namespace Prisma {
     themeSecondary?: SortOrder
     status?: SortOrder
     suspensionReason?: SortOrder
+    email?: SortOrder
+    suspensionCount?: SortOrder
     deletedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -45066,9 +45173,15 @@ export namespace Prisma {
     themeSecondary?: SortOrder
     status?: SortOrder
     suspensionReason?: SortOrder
+    email?: SortOrder
+    suspensionCount?: SortOrder
     deletedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type SchoolSumOrderByAggregateInput = {
+    suspensionCount?: SortOrder
   }
 
   export type StringWithAggregatesFilter<$PrismaModel = never> = {
@@ -45115,6 +45228,22 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumSchoolStatusFilter<$PrismaModel>
     _max?: NestedEnumSchoolStatusFilter<$PrismaModel>
+  }
+
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
   }
 
   export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -46338,17 +46467,6 @@ export namespace Prisma {
     updatedAt?: SortOrder
   }
 
-  export type IntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
-  }
-
   export type ReportSheetSessionClassIdClassArmIdTermIdSessionIdSchoolIdCompoundUniqueInput = {
     classId: string
     classArmId: string
@@ -46399,22 +46517,6 @@ export namespace Prisma {
 
   export type ReportSheetSessionSumOrderByAggregateInput = {
     daysOpened?: SortOrder
-  }
-
-  export type IntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
   }
 
   export type IntNullableFilter<$PrismaModel = never> = {
@@ -46895,6 +46997,14 @@ export namespace Prisma {
 
   export type EnumSchoolStatusFieldUpdateOperationsInput = {
     set?: $Enums.SchoolStatus
+  }
+
+  export type IntFieldUpdateOperationsInput = {
+    set?: number
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
   }
 
   export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -50693,14 +50803,6 @@ export namespace Prisma {
     connect?: SchoolWhereUniqueInput
   }
 
-  export type IntFieldUpdateOperationsInput = {
-    set?: number
-    increment?: number
-    decrement?: number
-    multiply?: number
-    divide?: number
-  }
-
   export type ClassUpdateOneRequiredWithoutReportSheetSessionsNestedInput = {
     create?: XOR<ClassCreateWithoutReportSheetSessionsInput, ClassUncheckedCreateWithoutReportSheetSessionsInput>
     connectOrCreate?: ClassCreateOrConnectWithoutReportSheetSessionsInput
@@ -50902,6 +51004,17 @@ export namespace Prisma {
     not?: NestedEnumSchoolStatusFilter<$PrismaModel> | $Enums.SchoolStatus
   }
 
+  export type NestedIntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
   export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
@@ -50941,17 +51054,6 @@ export namespace Prisma {
     _max?: NestedStringFilter<$PrismaModel>
   }
 
-  export type NestedIntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
-  }
-
   export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel> | null
     in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
@@ -50988,6 +51090,33 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumSchoolStatusFilter<$PrismaModel>
     _max?: NestedEnumSchoolStatusFilter<$PrismaModel>
+  }
+
+  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type NestedFloatFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel>
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatFilter<$PrismaModel> | number
   }
 
   export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -51075,17 +51204,6 @@ export namespace Prisma {
     _max?: NestedFloatNullableFilter<$PrismaModel>
   }
 
-  export type NestedFloatFilter<$PrismaModel = never> = {
-    equals?: number | FloatFieldRefInput<$PrismaModel>
-    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
-    lt?: number | FloatFieldRefInput<$PrismaModel>
-    lte?: number | FloatFieldRefInput<$PrismaModel>
-    gt?: number | FloatFieldRefInput<$PrismaModel>
-    gte?: number | FloatFieldRefInput<$PrismaModel>
-    not?: NestedFloatFilter<$PrismaModel> | number
-  }
-
   export type NestedFloatWithAggregatesFilter<$PrismaModel = never> = {
     equals?: number | FloatFieldRefInput<$PrismaModel>
     in?: number[] | ListFloatFieldRefInput<$PrismaModel>
@@ -51117,22 +51235,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumReportStatusFilter<$PrismaModel>
     _max?: NestedEnumReportStatusFilter<$PrismaModel>
-  }
-
-  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
   }
 
   export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -52441,6 +52543,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -52471,6 +52575,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -52621,6 +52727,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -52651,6 +52759,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -53613,6 +53723,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -53643,6 +53755,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -53976,6 +54090,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -54006,6 +54122,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -54107,6 +54225,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -54137,6 +54257,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -54527,6 +54649,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -54557,6 +54681,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -54731,6 +54857,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -54761,6 +54889,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -55146,6 +55276,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -55176,6 +55308,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -55383,6 +55517,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -55413,6 +55549,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -55785,6 +55923,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -55815,6 +55955,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -57688,6 +57830,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -57718,6 +57862,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -58008,6 +58154,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -58038,6 +58186,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -58131,6 +58281,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -58161,6 +58313,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -58311,6 +58465,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -58341,6 +58497,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -58509,6 +58667,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -58539,6 +58699,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -58618,6 +58780,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -58648,6 +58812,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -58830,6 +58996,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -58860,6 +59028,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -59082,6 +59252,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -59112,6 +59284,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -59540,6 +59714,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -59570,6 +59746,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -59809,6 +59987,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -59839,6 +60019,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -60443,6 +60625,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -60473,6 +60657,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -60806,6 +60992,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -60836,6 +61024,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -60866,6 +61056,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -60896,6 +61088,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -60968,6 +61162,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -60998,6 +61194,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -61268,6 +61466,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -61298,6 +61498,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -61520,6 +61722,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -61550,6 +61754,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -61727,6 +61933,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -61757,6 +61965,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -61968,6 +62178,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -61998,6 +62210,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -62028,6 +62242,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -62058,6 +62274,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -62104,6 +62322,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -62134,6 +62354,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -62164,6 +62386,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -62194,6 +62418,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -62240,6 +62466,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -62270,6 +62498,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -62300,6 +62530,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -62330,6 +62562,8 @@ export namespace Prisma {
     themeSecondary?: string | null
     status?: $Enums.SchoolStatus
     suspensionReason?: string | null
+    email?: string | null
+    suspensionCount?: number
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -62376,6 +62610,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -62406,6 +62642,8 @@ export namespace Prisma {
     themeSecondary?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumSchoolStatusFieldUpdateOperationsInput | $Enums.SchoolStatus
     suspensionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    suspensionCount?: IntFieldUpdateOperationsInput | number
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
