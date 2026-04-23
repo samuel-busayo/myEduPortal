@@ -33,7 +33,7 @@ The system uses a modern **Monorepo** structure powered by **Turborepo**:
 ## 🛠️ Tech Stack
 
 - **Framework**: Next.js 15 (App Router)
-- **Database**: PostgreSQL (via Prisma ORM) — Recommended: **Neon.tech**
+- **Database & Storage**: Supabase (PostgreSQL + Storage Buckets)
 - **Styling**: Tailwind CSS + Shadcn UI
 - **Processing**: Puppeteer (Headless Chrome for Reports)
 - **Deployment**: Vercel (Frontend) + Render (PDF Engine)

@@ -131,16 +131,37 @@ export async function classTeacherUpdateStudentPhoto(studentProfileId: string, b
             return { error: "Invalid image format" };
         }
 
-        // Enforce 2MB size limit on base64 (~2MB * 1.37 overhead = ~2.74MB base64)
-        const base64Data = base64DataUrl.split(",")[1] || "";
+        // Enforce 2MB size limit on base64
+        const parts = base64DataUrl.split(",");
+        const base64Data = parts[1] || "";
+        const header = parts[0] || "";
+        const mimeType = header.split(":")[1]?.split(";")[0] || "image/png";
+        
         const sizeInBytes = Math.ceil(base64Data.length * 0.75);
         if (sizeInBytes > 2 * 1024 * 1024) {
             return { error: "Image file is too large. Maximum allowed size is 2MB." };
         }
 
+        const { supabase } = await import("@/lib/supabase");
+        const buffer = Buffer.from(base64Data, 'base64');
+        const fileName = `${studentProfileId}-${Date.now()}.${mimeType.split('/')[1] || 'png'}`;
+
+        const { data, error } = await supabase.storage
+            .from('student-passports')
+            .upload(fileName, buffer, {
+                contentType: mimeType,
+                upsert: true
+            });
+
+        if (error) throw new Error(`Supabase upload failed: ${error.message}`);
+
+        const { data: { publicUrl } } = supabase.storage
+            .from('student-passports')
+            .getPublicUrl(fileName);
+
         await (db as any).studentProfile.update({
             where: { id: studentProfileId },
-            data: { passportPhoto: base64DataUrl },
+            data: { passportPhoto: publicUrl },
         });
 
         revalidatePath("/class/students");

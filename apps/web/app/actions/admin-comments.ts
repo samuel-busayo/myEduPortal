@@ -4,7 +4,6 @@ import { prisma as db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { put } from "@vercel/blob";
 import { mkdir, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
@@ -136,7 +135,7 @@ export async function uploadSignature(categoryId: string, file: File) {
         
         let signatureUrl = "";
 
-        if (process.env.NODE_ENV === "development") {
+        if (process.env.NODE_ENV === "development" && !process.env.USE_SUPABASE_IN_DEV) {
             const buffer = Buffer.from(await file.arrayBuffer());
             const fileName = `${categoryId}-${file.name.replace(/[^a-zA-Z0-9.\-_]/g, '')}`;
             
@@ -153,10 +152,25 @@ export async function uploadSignature(categoryId: string, file: File) {
             
             signatureUrl = `/uploads/signatures/${fileName}`;
         } else {
-            const blob = await put(`signatures/${categoryId}-${file.name}`, file, {
-                access: 'public',
-            });
-            signatureUrl = blob.url;
+            const { supabase } = await import("@/lib/supabase");
+            const fileExt = file.name.split('.').pop();
+            const fileName = `signatures/${categoryId}-${Date.now()}.${fileExt}`;
+            
+            const { data, error } = await supabase.storage
+                .from('institutional-assets')
+                .upload(fileName, file, {
+                    cacheControl: '3600',
+                    upsert: true
+                });
+
+            if (error) throw new Error(`Supabase upload failed: ${error.message}`);
+            
+            // Get public URL
+            const { data: { publicUrl } } = supabase.storage
+                .from('institutional-assets')
+                .getPublicUrl(fileName);
+                
+            signatureUrl = publicUrl;
         }
         
         await (db as any).commentCategory.update({

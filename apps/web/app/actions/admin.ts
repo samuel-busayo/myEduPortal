@@ -5,7 +5,6 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
-import { put } from "@vercel/blob";
 import { mkdir, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
@@ -588,7 +587,7 @@ export async function uploadSchoolLogo(file: File) {
         
         let logoUrl = "";
 
-        if (process.env.NODE_ENV === "development") {
+        if (process.env.NODE_ENV === "development" && !process.env.USE_SUPABASE_IN_DEV) {
             const buffer = Buffer.from(await file.arrayBuffer());
             const fileName = `${schoolId}-logo-${file.name.replace(/[^a-zA-Z0-9.\-_]/g, '')}`;
             
@@ -604,10 +603,25 @@ export async function uploadSchoolLogo(file: File) {
             
             logoUrl = `/uploads/logos/${fileName}`;
         } else {
-            const blob = await put(`logos/${schoolId}-${file.name}`, file, {
-                access: 'public',
-            });
-            logoUrl = blob.url;
+            const { supabase } = await import("@/lib/supabase");
+            const fileExt = file.name.split('.').pop();
+            const fileName = `logos/${schoolId}-${Date.now()}.${fileExt}`;
+            
+            const { data, error } = await supabase.storage
+                .from('institutional-assets')
+                .upload(fileName, file, {
+                    cacheControl: '3600',
+                    upsert: true
+                });
+
+            if (error) throw new Error(`Supabase upload failed: ${error.message}`);
+            
+            // Get public URL
+            const { data: { publicUrl } } = supabase.storage
+                .from('institutional-assets')
+                .getPublicUrl(fileName);
+                
+            logoUrl = publicUrl;
         }
         
         await db.school.update({

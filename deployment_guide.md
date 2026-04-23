@@ -8,7 +8,7 @@ This guide outlines the recommended path for deploying the **myEduPortal** SaaS 
 | :--- | :--- | :--- |
 | **Frontend (Next.js)** | [Vercel](https://vercel.com) | Logic-heavy UI, subdomains, and lightning-fast edge delivery. |
 | **Heavy API (Express)** | [Render](https://render.com) | Long-running tasks and Puppeteer (PDFs). Supports persistent binaries. |
-| **Database** | [Neon.tech](https://neon.tech) | Shared serverless Postgres. |
+| **Database & Storage** | [Supabase](https://supabase.com) | Unified PostgreSQL and S3-compatible Storage buckets for student passports. |
 
 ## 2. Pre-Deployment Configuration
 
@@ -16,7 +16,9 @@ This guide outlines the recommended path for deploying the **myEduPortal** SaaS 
 ```bash
 NEXT_PUBLIC_BACKEND_URL="https://your-api-url.onrender.com"
 INTERNAL_API_SECRET="your-secure-shared-secret"
-DATABASE_URL="..."
+DATABASE_URL="postgresql://postgres:password@db.your-project.supabase.co:5432/postgres"
+NEXT_PUBLIC_SUPABASE_URL="https://your-proj.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
 ```
 
 ### Render (Backend) Variables

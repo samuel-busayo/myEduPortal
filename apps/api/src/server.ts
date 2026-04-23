@@ -1,4 +1,4 @@
-import express from "express";
+import express, { Request, Response } from "express";
 import cors from "cors";
 import puppeteer from "puppeteer";
 import dotenv from "dotenv";
@@ -14,11 +14,11 @@ const API_SECRET = process.env.INTERNAL_API_SECRET || "genalpha-internal-shared-
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 
-app.get("/health", (req, res) => {
+app.get("/health", (req: Request, res: Response) => {
     res.json({ status: "ok", service: "myEduPortal-Heavy-Backend" });
 });
 
-app.post("/api/export/pdf", async (req, res) => {
+app.post("/api/export/pdf", async (req: Request, res: Response) => {
     try {
         const { html, filename, origin, secret } = req.body;
 
