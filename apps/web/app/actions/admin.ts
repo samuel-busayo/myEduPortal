@@ -605,7 +605,7 @@ export async function uploadSchoolLogo(file: File) {
         } else {
             const { supabase } = await import("@/lib/supabase");
             const fileExt = file.name.split('.').pop();
-            const fileName = `logos/${schoolId}-${Date.now()}.${fileExt}`;
+            const fileName = `${schoolId}-${Date.now()}.${fileExt}`;
             
             const { data, error } = await supabase.storage
                 .from('institutional-assets')
