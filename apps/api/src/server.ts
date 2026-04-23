@@ -46,7 +46,9 @@ app.post("/api/export/pdf", async (req: Request, res: Response) => {
 <body>${html}</body>
 </html>`;
 
+        const isRender = process.env.RENDER === "true" || !!process.env.PUPPETEER_CACHE_DIR;
         const browser = await puppeteer.launch({
+            executablePath: isRender ? undefined : undefined, // Handled automatically if cache dir is set, but lets be sure
             headless: true,
             args: [
                 "--no-sandbox",
@@ -54,6 +56,8 @@ app.post("/api/export/pdf", async (req: Request, res: Response) => {
                 "--disable-dev-shm-usage",
                 "--disable-gpu",
             ],
+            // Force puppeteer to use the installed chrome if we set the cache dir env
+            channel: isRender ? 'chrome' : undefined
         });
 
         try {
