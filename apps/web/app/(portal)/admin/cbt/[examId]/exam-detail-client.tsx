@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import {
     PlusCircle, Trash2, Upload, CheckCircle2, Eye, BarChart3,
-    Loader2, ChevronDown, ChevronUp, AlertTriangle, BookOpen,
+    Loader2, ChevronDown, ChevronUp, AlertTriangle, BookOpen, Download,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -54,6 +54,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
     const [showAddForm, setShowAddForm] = useState(false);
     const [newQuestion, setNewQuestion] = useState({ body: "", options: emptyOptions() });
     const [expandedQId, setExpandedQId] = useState<string | null>(null);
+    const [showFormatGuide, setShowFormatGuide] = useState(false);
 
     const [uploadPreview, setUploadPreview] = useState<ParsedQuestion[] | null>(null);
     const [uploadErrors, setUploadErrors] = useState<{ line: number; message: string }[]>([]);
@@ -178,6 +179,39 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
         });
     };
 
+    const downloadSample = () => {
+        const sample = [
+            "1. What is the capital of Nigeria?",
+            "A. Lagos",
+            "B. Abuja",
+            "C. Ibadan",
+            "D. Kano",
+            "Answer: B",
+            "",
+            "2. Which gas do plants absorb during photosynthesis?",
+            "A. Oxygen",
+            "B. Nitrogen",
+            "C. Carbon Dioxide",
+            "D. Hydrogen",
+            "Answer: C",
+            "",
+            "3. What is 15 + 27?",
+            "A. 32",
+            "B. 40",
+            "C. 42",
+            "D. 52",
+            "Answer: C",
+        ].join("\n");
+
+        const blob = new Blob([sample], { type: "text/plain" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "sample_questions.txt";
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
     const s = STATUS_CONFIG[exam.status] ?? STATUS_FALLBACK;
 
     return (
@@ -237,26 +271,92 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
 
             {/* Bulk Upload */}
             <Card className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                    <div>
+                {/* Header row */}
+                <div className="flex items-start justify-between gap-4 flex-wrap">
+                    <div className="flex-1 min-w-0">
                         <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Bulk Upload Questions</p>
                         <p className="text-[10px] text-slate-400 font-medium mt-0.5">
-                            Upload .txt or .docx. Format: numbered questions with A–D options and an Answer line.
+                            Upload a <span className="font-black text-slate-600">.txt</span> or <span className="font-black text-slate-600">.docx</span> file with numbered questions.
+                            Each question needs 4 options (A–D) and an Answer line.
                         </p>
                     </div>
-                    <label className="cursor-pointer">
-                        <input type="file" accept=".txt,.docx" onChange={handleFileUpload} className="hidden"
-                            disabled={isUploading || isPending} />
-                        <Button asChild variant="outline"
-                            className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px] pointer-events-none">
-                            <span>
-                                {isUploading
-                                    ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-                                    : <Upload className="h-3.5 w-3.5 mr-1.5" />}
-                                Choose File
-                            </span>
+                    <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
+                        {/* Download Sample */}
+                        <Button onClick={downloadSample} variant="outline"
+                            className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px] text-primary border-primary/20 hover:bg-primary/5">
+                            <Download className="h-3.5 w-3.5 mr-1.5" /> Sample File
                         </Button>
-                    </label>
+                        {/* Choose File */}
+                        <label className="cursor-pointer">
+                            <input type="file" accept=".txt,.docx" onChange={handleFileUpload} className="hidden"
+                                disabled={isUploading || isPending} />
+                            <Button asChild variant="outline"
+                                className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px] pointer-events-none">
+                                <span>
+                                    {isUploading
+                                        ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                                        : <Upload className="h-3.5 w-3.5 mr-1.5" />}
+                                    Choose File
+                                </span>
+                            </Button>
+                        </label>
+                    </div>
+                </div>
+
+                {/* Collapsible format guide */}
+                <div className="border border-slate-100 rounded-xl overflow-hidden">
+                    <button
+                        onClick={() => setShowFormatGuide(v => !v)}
+                        className="w-full flex items-center justify-between px-3 py-2 bg-slate-50 hover:bg-slate-100 transition-colors">
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+                            <AlertTriangle className="h-3 w-3 text-amber-500" />
+                            File Format Rules
+                        </span>
+                        {showFormatGuide
+                            ? <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+                            : <ChevronDown className="h-3.5 w-3.5 text-slate-400" />}
+                    </button>
+
+                    {showFormatGuide && (
+                        <div className="p-3 space-y-3 bg-white">
+                            {/* Rules list */}
+                            <ul className="space-y-1.5">
+                                {[
+                                    "Each question must start with a number followed by a period: 1. Question text",
+                                    "Four options are required, labeled A. B. C. D. (with period or closing bracket)",
+                                    "The correct answer MUST appear as: Answer: A (or B, C, D)",
+                                    "Leave a blank line between questions (recommended)",
+                                    "Supported formats: .txt (plain text) and .docx (Word document)",
+                                    "Do NOT include extra headers, instructions or tables in the file",
+                                ].map((rule, i) => (
+                                    <li key={i} className="flex items-start gap-2 text-[11px] text-slate-600 font-medium">
+                                        <span className="h-4 w-4 rounded bg-primary/10 text-primary font-black text-[9px] flex items-center justify-center shrink-0 mt-0.5">
+                                            {i + 1}
+                                        </span>
+                                        {rule}
+                                    </li>
+                                ))}
+                            </ul>
+
+                            {/* Inline example */}
+                            <div>
+                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Example</p>
+                                <pre className="text-[11px] text-slate-700 font-mono leading-relaxed bg-slate-50 rounded-xl border border-slate-100 px-3 py-2 overflow-x-auto whitespace-pre">{`1. What is the capital of Nigeria?
+A. Lagos
+B. Abuja
+C. Ibadan
+D. Kano
+Answer: B
+
+2. Which gas do plants absorb during photosynthesis?
+A. Oxygen
+B. Nitrogen
+C. Carbon Dioxide
+D. Hydrogen
+Answer: C`}</pre>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {uploadErrors.length > 0 && (
