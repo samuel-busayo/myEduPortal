@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "npx playwright install --with-deps || npx playwright install chromium",
+    "postinstall": "npx playwright install chromium",
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "render-build": "npm install && npx playwright install --with-deps || npx playwright install chromium && tsc",
+    "render-build": "npm install && npx playwright install chromium && tsc",
     "start": "node dist/server.js"
   },
   "dependencies": {
