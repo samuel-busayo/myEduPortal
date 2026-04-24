@@ -2,20 +2,22 @@
 
 import { useState, useTransition, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
-    publishExam, deleteExam, saveQuestion, updateQuestion, deleteQuestion,
-    bulkCreateQuestions, updateExam
+    publishExam, deleteExam, saveQuestion, deleteQuestion, bulkCreateQuestions,
 } from "@/app/actions/cbt";
-import { parseQuestionFile, type ParsedQuestion } from "@/lib/cbt-parser";
+import { type ParsedQuestion } from "@/lib/cbt-parser";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import {
-    PlusCircle, Trash2, Upload, CheckCircle2, Clock, Eye, XCircle,
-    Loader2, FileText, ChevronDown, ChevronUp, AlertTriangle, BookOpen
+    PlusCircle, Trash2, Upload, CheckCircle2, Eye, BarChart3,
+    Loader2, ChevronDown, ChevronUp, AlertTriangle, BookOpen,
 } from "lucide-react";
 import { toast } from "sonner";
+
+// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Option { id: string; label: string; body: string; isCorrect: boolean; imageUrl?: string | null; }
 interface Question { id: string; body: string; imageUrl?: string | null; orderIndex: number; scoreValue: number; options: Option[]; }
@@ -28,6 +30,7 @@ interface Exam {
     _count: { submissions: number };
 }
 
+const STATUS_FALLBACK = { label: "Draft", className: "text-slate-400 bg-slate-50 border-slate-100" };
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
     DRAFT:     { label: "Draft",     className: "text-slate-400 bg-slate-50 border-slate-100" },
     PUBLISHED: { label: "Published", className: "text-blue-600 bg-blue-50 border-blue-100" },
@@ -36,31 +39,31 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
 };
 
 const LABELS = ["A", "B", "C", "D"];
-
 function emptyOptions() {
     return LABELS.map(label => ({ label, body: "", isCorrect: false }));
 }
 
+// ─── Main Component ───────────────────────────────────────────────────────────
+
 export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role: string }) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
-    const [exam, setExam] = useState(initialExam);
+    const [exam] = useState(initialExam);
     const [questions, setQuestions] = useState<Question[]>(initialExam.questions);
 
-    // ── Add Question State ──────────────────────────────────────────────────
     const [showAddForm, setShowAddForm] = useState(false);
     const [newQuestion, setNewQuestion] = useState({ body: "", options: emptyOptions() });
     const [expandedQId, setExpandedQId] = useState<string | null>(null);
 
-    // ── Upload State ────────────────────────────────────────────────────────
     const [uploadPreview, setUploadPreview] = useState<ParsedQuestion[] | null>(null);
     const [uploadErrors, setUploadErrors] = useState<{ line: number; message: string }[]>([]);
     const [isUploading, setIsUploading] = useState(false);
 
     const canPublish = questions.length > 0 && exam.status === "DRAFT";
     const hasSubmissions = exam._count.submissions > 0;
+    const baseHref = role === "TEACHER" ? "/teacher" : "/admin";
 
-    // ── Publish ─────────────────────────────────────────────────────────────
+    // ── Publish ───────────────────────────────────────────────────────────────
     const handlePublish = () => {
         startTransition(async () => {
             const result = await publishExam(exam.id);
@@ -71,19 +74,19 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
         });
     };
 
-    // ── Delete ──────────────────────────────────────────────────────────────
+    // ── Delete ────────────────────────────────────────────────────────────────
     const handleDelete = () => {
         if (!confirm("Delete this exam permanently? This cannot be undone.")) return;
         startTransition(async () => {
             const result = await deleteExam(exam.id);
             if (result.success) {
                 toast.success("Exam deleted.");
-                router.push(role === "TEACHER" ? "/teacher/cbt" : "/admin/cbt");
+                router.push(`${baseHref}/cbt`);
             } else toast.error(result.error || "Failed to delete.");
         });
     };
 
-    // ── Add Question ────────────────────────────────────────────────────────
+    // ── Add Question ──────────────────────────────────────────────────────────
     const handleAddQuestion = () => {
         const correctCount = newQuestion.options.filter(o => o.isCorrect).length;
         if (!newQuestion.body.trim()) return toast.error("Question text is required.");
@@ -106,7 +109,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
         });
     };
 
-    // ── Delete Question ─────────────────────────────────────────────────────
+    // ── Delete Question ───────────────────────────────────────────────────────
     const handleDeleteQuestion = (questionId: string) => {
         if (!confirm("Remove this question?")) return;
         startTransition(async () => {
@@ -118,7 +121,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
         });
     };
 
-    // ── File Upload ─────────────────────────────────────────────────────────
+    // ── File Upload ───────────────────────────────────────────────────────────
     const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -149,11 +152,11 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
             setUploadErrors(result.errors);
 
             if (result.questions.length > 0) {
-                toast.success(`${result.questions.length} question(s) parsed. Review and confirm to import.`);
+                toast.success(`${result.questions.length} question(s) parsed. Review and confirm.`);
             } else {
                 toast.error("No valid questions found in the file.");
             }
-        } catch (err) {
+        } catch {
             toast.error("Failed to read file.");
         } finally {
             setIsUploading(false);
@@ -163,8 +166,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
 
     const handleConfirmUpload = () => {
         if (!uploadPreview?.length) return;
-        if (!confirm(`This will REPLACE all existing questions with ${uploadPreview.length} new questions. Continue?`)) return;
-
+        if (!confirm(`Replace all existing questions with ${uploadPreview.length} new ones?`)) return;
         startTransition(async () => {
             const result = await bulkCreateQuestions(exam.id, uploadPreview);
             if (result.success) {
@@ -176,7 +178,6 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
         });
     };
 
-    const STATUS_FALLBACK = { label: "Draft", className: "text-slate-400 bg-slate-50 border-slate-100" };
     const s = STATUS_CONFIG[exam.status] ?? STATUS_FALLBACK;
 
     return (
@@ -196,13 +197,21 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                             {exam.duration} mins · {exam.totalScore} pts{exam.passMark ? ` · Pass: ${exam.passMark}%` : ""}
                         </p>
                         <p className="text-[10px] text-slate-400 font-bold mt-1">
-                            {questions.length} question{questions.length !== 1 ? "s" : ""}{" "}
-                            {questions.length > 0 && `· ${(exam.totalScore / questions.length).toFixed(1)} pts each`}
+                            {questions.length} question{questions.length !== 1 ? "s" : ""}
+                            {questions.length > 0 && ` · ${(exam.totalScore / questions.length).toFixed(1)} pts each`}
                             {hasSubmissions && ` · ${exam._count.submissions} submission${exam._count.submissions !== 1 ? "s" : ""}`}
                         </p>
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
+                        {hasSubmissions && (
+                            <Button asChild variant="outline"
+                                className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px]">
+                                <Link href={`${baseHref}/cbt/${exam.id}/results`}>
+                                    <BarChart3 className="h-3.5 w-3.5 mr-1.5" /> View Results
+                                </Link>
+                            </Button>
+                        )}
                         {canPublish && (
                             <Button onClick={handlePublish} disabled={isPending}
                                 className="bg-slate-900 hover:bg-primary text-white rounded-xl h-9 px-5 font-bold uppercase tracking-widest text-[10px] shadow-sm">
@@ -226,28 +235,30 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                 )}
             </Card>
 
-            {/* Upload Section */}
+            {/* Bulk Upload */}
             <Card className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
                 <div className="flex items-center justify-between">
                     <div>
                         <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Bulk Upload Questions</p>
                         <p className="text-[10px] text-slate-400 font-medium mt-0.5">
-                            Upload a .txt or .docx file. Format: numbered questions with A–D options and Answer line.
+                            Upload .txt or .docx. Format: numbered questions with A–D options and an Answer line.
                         </p>
                     </div>
                     <label className="cursor-pointer">
-                        <input type="file" accept=".txt,.docx" onChange={handleFileUpload} className="hidden" disabled={isUploading || isPending} />
+                        <input type="file" accept=".txt,.docx" onChange={handleFileUpload} className="hidden"
+                            disabled={isUploading || isPending} />
                         <Button asChild variant="outline"
                             className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px] pointer-events-none">
                             <span>
-                                {isUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <Upload className="h-3.5 w-3.5 mr-1.5" />}
+                                {isUploading
+                                    ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                                    : <Upload className="h-3.5 w-3.5 mr-1.5" />}
                                 Choose File
                             </span>
                         </Button>
                     </label>
                 </div>
 
-                {/* Upload Errors */}
                 {uploadErrors.length > 0 && (
                     <div className="p-3 bg-amber-50 rounded-xl border border-amber-100 space-y-1">
                         <p className="text-[10px] font-black text-amber-600 uppercase tracking-widest flex items-center gap-1">
@@ -261,7 +272,6 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                     </div>
                 )}
 
-                {/* Upload Preview */}
                 {uploadPreview && uploadPreview.length > 0 && (
                     <div className="space-y-2">
                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
@@ -269,7 +279,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                         </p>
                         <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
                             {uploadPreview.slice(0, 5).map((q, i) => (
-                                <div key={i} className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-sm">
+                                <div key={i} className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                                     <p className="font-bold text-slate-900 text-[11px]">{i + 1}. {q.body}</p>
                                     <div className="mt-1 space-y-0.5">
                                         {q.options.map(o => (
@@ -288,7 +298,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                         </div>
                         <Button onClick={handleConfirmUpload} disabled={isPending}
                             className="bg-slate-900 hover:bg-primary text-white rounded-xl h-9 px-5 font-bold uppercase tracking-widest text-[10px] shadow-sm w-full">
-                            {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : null}
+                            {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" />}
                             Import {uploadPreview.length} Questions (Replaces Existing)
                         </Button>
                     </div>
@@ -342,7 +352,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                                         className="rounded-xl font-semibold h-9 text-sm" />
                                 </div>
                             ))}
-                            <p className="text-[10px] text-slate-400 font-medium">Click the letter circle to mark as correct answer.</p>
+                            <p className="text-[10px] text-slate-400 font-medium">Click a letter circle to mark it as the correct answer.</p>
                         </div>
 
                         <Button onClick={handleAddQuestion} disabled={isPending}
@@ -382,7 +392,8 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                                         {expandedQId === q.id && (
                                             <div className="mt-2 space-y-1">
                                                 {q.options.map(opt => (
-                                                    <div key={opt.id} className={`flex items-center gap-2 text-[11px] font-medium rounded-lg px-2 py-1 ${opt.isCorrect ? "bg-emerald-50 text-emerald-700" : "text-slate-500"}`}>
+                                                    <div key={opt.id}
+                                                        className={`flex items-center gap-2 text-[11px] font-medium rounded-lg px-2 py-1 ${opt.isCorrect ? "bg-emerald-50 text-emerald-700" : "text-slate-500"}`}>
                                                         <span className={`font-black text-[10px] h-5 w-5 rounded flex items-center justify-center shrink-0 ${opt.isCorrect ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>
                                                             {opt.label}
                                                         </span>
