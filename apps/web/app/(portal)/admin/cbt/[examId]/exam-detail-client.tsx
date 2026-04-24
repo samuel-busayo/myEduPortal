@@ -179,37 +179,11 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
         });
     };
 
-    const downloadSample = () => {
-        const sample = [
-            "1. What is the capital of Nigeria?",
-            "A. Lagos",
-            "B. Abuja",
-            "C. Ibadan",
-            "D. Kano",
-            "Answer: B",
-            "",
-            "2. Which gas do plants absorb during photosynthesis?",
-            "A. Oxygen",
-            "B. Nitrogen",
-            "C. Carbon Dioxide",
-            "D. Hydrogen",
-            "Answer: C",
-            "",
-            "3. What is 15 + 27?",
-            "A. 32",
-            "B. 40",
-            "C. 42",
-            "D. 52",
-            "Answer: C",
-        ].join("\n");
-
-        const blob = new Blob([sample], { type: "text/plain" });
-        const url = URL.createObjectURL(blob);
+    const downloadSample = (format: "txt" | "docx") => {
         const a = document.createElement("a");
-        a.href = url;
-        a.download = "sample_questions.txt";
+        a.href = `/api/cbt/sample-download?format=${format}`;
+        a.download = `sample_questions.${format}`;
         a.click();
-        URL.revokeObjectURL(url);
     };
 
     const s = STATUS_CONFIG[exam.status] ?? STATUS_FALLBACK;
@@ -281,10 +255,15 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                         </p>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
-                        {/* Download Sample */}
-                        <Button onClick={downloadSample} variant="outline"
+                        {/* Download Sample .txt */}
+                        <Button onClick={() => downloadSample("txt")} variant="outline"
                             className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px] text-primary border-primary/20 hover:bg-primary/5">
-                            <Download className="h-3.5 w-3.5 mr-1.5" /> Sample File
+                            <Download className="h-3.5 w-3.5 mr-1.5" /> Sample .txt
+                        </Button>
+                        {/* Download Sample .docx */}
+                        <Button onClick={() => downloadSample("docx")} variant="outline"
+                            className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px] text-blue-600 border-blue-100 hover:bg-blue-50">
+                            <Download className="h-3.5 w-3.5 mr-1.5" /> Sample .docx
                         </Button>
                         {/* Choose File */}
                         <label className="cursor-pointer">
