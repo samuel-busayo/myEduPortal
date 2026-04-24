@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "render-build": "npm install && PUPPETEER_CACHE_DIR=/opt/render/.cache/puppeteer npx puppeteer browsers install chrome && tsc",
+    "render-build": "npm install && npx playwright install chromium --with-deps && tsc",
     "start": "node dist/server.js"
   },
   "dependencies": {
@@ -14,7 +14,7 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "puppeteer": "^24.42.0"
+    "playwright": "^1.42.1"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",

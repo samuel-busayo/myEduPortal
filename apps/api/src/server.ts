@@ -1,6 +1,6 @@
 import express, { Request, Response } from "express";
 import cors from "cors";
-import puppeteer from "puppeteer";
+import { chromium } from "playwright";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -46,10 +46,8 @@ app.post("/api/export/pdf", async (req: Request, res: Response) => {
 <body>${html}</body>
 </html>`;
 
-        // Puppeteer automatically uses PUPPETEER_CACHE_DIR env var to find Chrome.
-        // On Render, this is set to /opt/render/.cache/puppeteer and Chrome is
-        // installed there during the render-build.sh step.
-        const browser = await puppeteer.launch({
+        // Launch browser safely for cloud environment
+        const browser = await chromium.launch({
             headless: true,
             args: [
                 "--no-sandbox",
@@ -62,16 +60,15 @@ app.post("/api/export/pdf", async (req: Request, res: Response) => {
 
         try {
             const page = await browser.newPage();
-            await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 });
 
             await page.setContent(fullHtml, {
-                waitUntil: "networkidle0",
+                waitUntil: "networkidle",
                 timeout: 30000,
             });
 
             await new Promise(r => setTimeout(r, 500));
 
-            const pdfUint8 = await page.pdf({
+            const pdfBuffer = await page.pdf({
                 format: "A4",
                 margin: {
                     top: "0.75in",
@@ -80,10 +77,7 @@ app.post("/api/export/pdf", async (req: Request, res: Response) => {
                     right: "0.75in",
                 },
                 printBackground: true,
-                preferCSSPageSize: false,
             });
-
-            const pdfBuffer = Buffer.from(pdfUint8);
 
             res.setHeader("Content-Type", "application/pdf");
             res.setHeader("Content-Disposition", `attachment; filename="${filename ?? "report.pdf"}"`);

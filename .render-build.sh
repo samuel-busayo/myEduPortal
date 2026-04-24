@@ -44,9 +44,8 @@ apt-get install -y \
 echo "Installing npm dependencies..."
 npm install
 
-echo "Installing Puppeteer browsers (Chrome)..."
-# Setting the cache directory inside `.cache/puppeteer` to ensure it uses the local cache directory
-PUPPETEER_CACHE_DIR=$(pwd)/.cache/puppeteer npx puppeteer browsers install chrome
+echo "Installing Playwright browsers (Chromium with dependencies)..."
+npx playwright install chromium --with-deps
 
 echo "Building API..."
 cd apps/api && npm run build
