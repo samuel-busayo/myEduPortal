@@ -2,13 +2,6 @@ import express, { Request, Response } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 
-// Configure Playwright cache directory before importing Playwright
-// so it matches the path we used during build in render-build.sh
-if (!process.env.PLAYWRIGHT_BROWSERS_PATH) {
-    process.env.PLAYWRIGHT_BROWSERS_PATH = "/opt/render/.cache/playwright";
-}
-import { chromium } from "playwright";
-
 dotenv.config();
 
 const app = express();
@@ -51,6 +44,14 @@ app.post("/api/export/pdf", async (req: Request, res: Response) => {
 </head>
 <body>${html}</body>
 </html>`;
+
+        // Configure Playwright cache directory before importing Playwright
+        // so it matches the path we used during build in render-build.sh
+        if (!process.env.PLAYWRIGHT_BROWSERS_PATH) {
+            process.env.PLAYWRIGHT_BROWSERS_PATH = "/opt/render/.cache/playwright";
+        }
+
+        const { chromium } = await import("playwright");
 
         // Launch browser safely for cloud environment
         const browser = await chromium.launch({
