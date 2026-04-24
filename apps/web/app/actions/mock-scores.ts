@@ -27,7 +27,7 @@ export async function saveMockScore(data: {
         return { success: true, score };
     } catch (error) {
         console.error("Save Mock Score Error:", error);
-        return { error: "Failed to save mock score." };
+        return { success: false, error: "Failed to save mock score." };
     }
 }
 
@@ -72,7 +72,7 @@ export async function bulkSaveMockScores(data: {
         return { success: true };
     } catch (error) {
         console.error("Bulk Save Mock Score Error:", error);
-        return { error: "Failed to save bulk mock scores." };
+        return { success: false, error: "Failed to save bulk mock scores." };
     }
 }
 
@@ -90,24 +90,31 @@ export async function submitMockScores(data: {
     schoolId: string;
 }) {
     try {
-        const submission = await (prisma as any).mockSubmission.upsert({
-            where: {
-                subjectId_classId_classArmId_mockId_schoolId: {
-                    subjectId: data.subjectId,
-                    classId: data.classId,
-                    classArmId: data.classArmId || null,
-                    mockId: data.mockId,
-                    schoolId: data.schoolId,
-                }
-            },
-            update: { status: "PENDING", submittedAt: new Date() },
-            create: { ...data, classArmId: data.classArmId || null, status: "PENDING" }
+        const { mockId, subjectId, classId, classArmId, teacherId, sessionId, termId, schoolId } = data;
+        const armId = classArmId ?? null;
+
+        // Use findFirst — Prisma rejects null in composite unique keys with upsert/findUnique
+        const existing = await (prisma as any).mockSubmission.findFirst({
+            where: { mockId, subjectId, classId, classArmId: armId, schoolId }
         });
+
+        let submission;
+        if (existing) {
+            submission = await (prisma as any).mockSubmission.update({
+                where: { id: existing.id },
+                data: { status: "PENDING", submittedAt: new Date() }
+            });
+        } else {
+            submission = await (prisma as any).mockSubmission.create({
+                data: { mockId, subjectId, classId, classArmId: armId, teacherId, sessionId, termId, schoolId, status: "PENDING" }
+            });
+        }
+
         revalidatePath("/teacher/scores");
         return { success: true, submission };
     } catch (error) {
         console.error("Submit Mock Scores Error:", error);
-        return { error: "Failed to submit mock scores." };
+        return { success: false, error: "Failed to submit mock scores." };
     }
 }
 
@@ -124,6 +131,6 @@ export async function approveMockSubmission(submissionId: string) {
         revalidatePath("/teacher/scores");
         return { success: true };
     } catch (error) {
-        return { error: "Failed to approve mock submission." };
+        return { success: false, error: "Failed to approve mock submission." };
     }
 }

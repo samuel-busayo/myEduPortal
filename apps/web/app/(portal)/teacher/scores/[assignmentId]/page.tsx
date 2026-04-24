@@ -95,16 +95,14 @@ export default async function ScoreEntryPage({
     const students = allStudents.filter((s: any) => !excludedStudentIds.has(s.id));
 
     // 7. Fetch term submission status
-    const submission = await (prisma as any).scoreSubmission.findUnique({
+    const submission = await (prisma as any).scoreSubmission.findFirst({
         where: {
-            subjectId_classId_classArmId_termId_sessionId_schoolId: {
-                subjectId: assignment.subjectId,
-                classId: assignment.classId,
-                classArmId: assignment.classArmId || null,
-                termId: activeTerm.id,
-                sessionId: activeSession.id,
-                schoolId: user.schoolId
-            }
+            subjectId: assignment.subjectId,
+            classId: assignment.classId,
+            classArmId: assignment.classArmId ?? null,
+            termId: activeTerm.id,
+            sessionId: activeSession.id,
+            schoolId: user.schoolId
         }
     });
 

@@ -40,19 +40,16 @@ export async function saveStudentScore(data: {
                 subjectId,
                 sessionId,
                 termId,
-                caScore: caScore || 0,
-                examScore: examScore || 0,
+                caScore: caScore ?? 0,
+                examScore: examScore ?? 0,
                 totalScore,
             }
         });
 
-        // Optional: We don't necessarily need revalidatePath for auto-save if client-side state is reliable
-        // revalidatePath('/teacher/scores');
-
         return { success: true, score };
     } catch (error) {
         console.error("Save Score Error:", error);
-        return { error: "Failed to persist score to database." };
+        return { success: false, error: "Failed to persist score to database." };
     }
 }
 
@@ -95,8 +92,8 @@ export async function bulkSaveStudentScores(data: {
                         subjectId,
                         sessionId,
                         termId,
-                        caScore: scoreObj.caScore || 0,
-                        examScore: scoreObj.examScore || 0,
+                        caScore: scoreObj.caScore ?? 0,
+                        examScore: scoreObj.examScore ?? 0,
                         totalScore
                     }
                 });
@@ -106,7 +103,7 @@ export async function bulkSaveStudentScores(data: {
         return { success: true };
     } catch (error) {
         console.error("Bulk Save Score Error:", error);
-        return { error: "Failed to persist bulk scores to database." };
+        return { success: false, error: "Failed to persist bulk scores to database." };
     }
 }
 
@@ -123,33 +120,34 @@ export async function submitScoresForReview(data: {
     schoolId: string;
 }) {
     try {
-        const submission = await (prisma as any).scoreSubmission.upsert({
-            where: {
-                subjectId_classId_classArmId_termId_sessionId_schoolId: {
-                    subjectId: data.subjectId,
-                    classId: data.classId,
-                    classArmId: data.classArmId || null,
-                    termId: data.termId,
-                    sessionId: data.sessionId,
-                    schoolId: data.schoolId
-                }
-            },
-            update: {
-                status: "PENDING",
-                submittedAt: new Date()
-            },
-            create: {
-                ...data,
-                status: "PENDING"
-            }
+        const { subjectId, classId, classArmId, termId, sessionId, teacherId, schoolId } = data;
+        const armId = classArmId ?? null;
+
+        // Use findFirst instead of findUnique — Prisma rejects null in composite unique keys with upsert/findUnique
+        const existing = await (prisma as any).scoreSubmission.findFirst({
+            where: { subjectId, classId, classArmId: armId, termId, sessionId, schoolId }
         });
+
+        let submission;
+        if (existing) {
+            submission = await (prisma as any).scoreSubmission.update({
+                where: { id: existing.id },
+                data: { status: "PENDING", submittedAt: new Date() }
+            });
+        } else {
+            submission = await (prisma as any).scoreSubmission.create({
+                data: { subjectId, classId, classArmId: armId, termId, sessionId, teacherId, schoolId, status: "PENDING" }
+            });
+        }
+
         revalidatePath("/teacher/scores");
         return { success: true, submission };
     } catch (error) {
         console.error("Submit Scores Error:", error);
-        return { error: "Failed to submit scores for review." };
+        return { success: false, error: "Failed to submit scores for review." };
     }
 }
+
 
 /**
  * Administrative action to approve a set of student results.
@@ -181,16 +179,14 @@ export async function getSubmissionStatus(params: {
     schoolId: string;
 }) {
     try {
-        const submission = await (prisma as any).scoreSubmission.findUnique({
+        const submission = await (prisma as any).scoreSubmission.findFirst({
             where: {
-                subjectId_classId_classArmId_termId_sessionId_schoolId: {
-                    subjectId: params.subjectId,
-                    classId: params.classId,
-                    classArmId: params.classArmId || null,
-                    termId: params.termId,
-                    sessionId: params.sessionId,
-                    schoolId: params.schoolId
-                }
+                subjectId: params.subjectId,
+                classId: params.classId,
+                classArmId: params.classArmId ?? null,
+                termId: params.termId,
+                sessionId: params.sessionId,
+                schoolId: params.schoolId
             }
         });
         return submission?.status || "DRAFT";
