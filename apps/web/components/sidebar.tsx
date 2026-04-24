@@ -23,6 +23,7 @@ import {
     BookMarked,
     Printer,
     Settings2,
+    Monitor,
 } from "lucide-react";
 
 export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest", schoolLogoUrl?: string | null }) {
@@ -36,6 +37,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "Students", href: "/admin/students", icon: GraduationCap },
             { name: "Teachers", href: "/admin/teachers", icon: Users },
             { name: "Score Submission", href: "/admin/submissions", icon: UploadCloud },
+            { name: "CBT Exams", href: "/admin/cbt", icon: Monitor },
             { name: "Broadsheet", href: "/admin/broadsheet", icon: TableProperties },
             { name: "Report Sheet Management", href: "/admin/report-sheets", icon: Printer },
             { name: "Academic Logic Settings", href: "/admin/reports", icon: Settings2 },
@@ -45,6 +47,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "Dashboard", href: "/teacher", icon: LayoutDashboard },
             { name: "My Subjects", href: "/teacher/classes", icon: GraduationCap },
             { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
+            { name: "CBT Exams", href: "/teacher/cbt", icon: Monitor },
         ],
         "class-teacher": [
             { name: "Dashboard", href: "/class", icon: LayoutDashboard },
@@ -58,6 +61,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
         student: [
             { name: "Dashboard", href: "/student", icon: LayoutDashboard },
             { name: "My Reports", href: "/student/reports", icon: FileText },
+            { name: "CBT Exams", href: "/student/cbt", icon: Monitor },
         ],
         super: [
             { name: "Dashboard", href: "/control-room/dashboard", icon: LayoutDashboard },
