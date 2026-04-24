@@ -1,7 +1,7 @@
 import express, { Request, Response } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import { chromium, Browser } from "playwright";
+
 
 dotenv.config();
 
@@ -12,13 +12,13 @@ const PORT = process.env.PORT || 3001;
 const API_SECRET = process.env.INTERNAL_API_SECRET || "genalpha-internal-shared-secret-auth";
 
 // Singleton browser instance for performance
-let globalBrowser: Browser | null = null;
+let globalBrowser: any = null;
 let isInitializing = false;
 
 /**
  * Ensures a Playwright browser instance is running
  */
-const getBrowser = async (): Promise<Browser> => {
+const getBrowser = async (): Promise<any> => {
     if (globalBrowser && globalBrowser.isConnected()) {
         return globalBrowser;
     }
@@ -33,6 +33,15 @@ const getBrowser = async (): Promise<Browser> => {
     console.log("[playwright] Launching new global browser instance...");
     
     try {
+        // Configure Playwright cache directory before importing Playwright
+        // using the "0" magic value to force it to look inside node_modules
+        // which Render reliably preserves between build and runtime envs!
+        if (!process.env.PLAYWRIGHT_BROWSERS_PATH) {
+            process.env.PLAYWRIGHT_BROWSERS_PATH = "0";
+        }
+        
+        const { chromium } = await import("playwright");
+
         globalBrowser = await chromium.launch({
             headless: true,
             args: [
