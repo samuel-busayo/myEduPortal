@@ -1,7 +1,13 @@
 import express, { Request, Response } from "express";
 import cors from "cors";
-import { chromium } from "playwright";
 import dotenv from "dotenv";
+
+// Configure Playwright cache directory before importing Playwright
+// so it matches the path we used during build in render-build.sh
+if (!process.env.PLAYWRIGHT_BROWSERS_PATH) {
+    process.env.PLAYWRIGHT_BROWSERS_PATH = "/opt/render/.cache/playwright";
+}
+import { chromium } from "playwright";
 
 dotenv.config();
 
