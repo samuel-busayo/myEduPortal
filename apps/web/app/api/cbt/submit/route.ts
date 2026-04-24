@@ -1,0 +1,173 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import jwt from "jsonwebtoken";
+
+const JWT_SECRET = process.env.NEXTAUTH_SECRET || "cbt-fallback-secret";
+
+function verifyToken(req: NextRequest) {
+    const auth = req.headers.get("Authorization");
+    if (!auth?.startsWith("Bearer ")) return null;
+    try {
+        return jwt.verify(auth.slice(7), JWT_SECRET) as any;
+    } catch {
+        return null;
+    }
+}
+
+// POST /api/cbt/submit — Accept and grade a student exam submission
+export async function POST(req: NextRequest) {
+    const payload = verifyToken(req);
+    if (!payload) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+
+    try {
+        const body = await req.json();
+        const { examId, startedAt, submittedAt, deviceId, answers } = body;
+        // answers: { questionId: string; selectedOptionId: string | null }[]
+
+        if (!examId || !answers || !Array.isArray(answers)) {
+            return NextResponse.json({ error: "examId and answers array are required." }, { status: 400 });
+        }
+
+        // ── Idempotency: Check for duplicate submission ──────────────────────
+        const existing = await (prisma as any).examSubmission.findFirst({
+            where: { examId, studentId: payload.studentId },
+        });
+        if (existing?.status === "SUBMITTED" || existing?.status === "GRADED") {
+            return NextResponse.json(
+                { error: "Duplicate submission rejected.", submissionId: existing.id },
+                { status: 409 }
+            );
+        }
+
+        // ── Validate exam is accessible ──────────────────────────────────────
+        const exam = await (prisma as any).exam.findFirst({
+            where: {
+                id: examId,
+                schoolId: payload.schoolId,
+                status: { in: ["PUBLISHED", "ACTIVE", "CLOSED"] },
+            },
+        });
+        if (!exam) {
+            return NextResponse.json({ error: "Exam not found." }, { status: 404 });
+        }
+
+        // ── Fetch all questions + correct options for grading ────────────────
+        const questions = await (prisma as any).question.findMany({
+            where: { examId },
+            include: { options: { where: { isCorrect: true } } },
+        });
+
+        const correctMap = new Map<string, { correctOptionId: string | undefined; scoreValue: number }>(
+            questions.map((q: any) => [q.id, { correctOptionId: q.options[0]?.id as string | undefined, scoreValue: q.scoreValue as number }])
+        );
+
+        // ── Grade answers ────────────────────────────────────────────────────
+        let totalScore = 0;
+        const gradedAnswers = answers.map((ans: { questionId: string; selectedOptionId: string | null }) => {
+            const correct = correctMap.get(ans.questionId);
+            const isCorrect = correct && ans.selectedOptionId === correct.correctOptionId;
+            if (isCorrect) totalScore += correct!.scoreValue;
+            return {
+                questionId: ans.questionId,
+                selectedOptionId: ans.selectedOptionId ?? null,
+                isCorrect: !!isCorrect,
+            };
+        });
+
+        const percentage = parseFloat(((totalScore / exam.totalScore) * 100).toFixed(2));
+
+        // ── Determine Grade ──────────────────────────────────────────────────
+        const grade = calculateGrade(percentage);
+
+        // ── Persist Submission ───────────────────────────────────────────────
+        const submission = await (prisma as any).$transaction(async (tx: any) => {
+            let sub;
+            if (existing) {
+                // Update an in-progress submission
+                sub = await tx.examSubmission.update({
+                    where: { id: existing.id },
+                    data: {
+                        score: totalScore,
+                        percentage,
+                        grade,
+                        status: "GRADED",
+                        syncStatus: "SYNCED",
+                        submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
+                        deviceId: deviceId ?? null,
+                    },
+                });
+            } else {
+                sub = await tx.examSubmission.create({
+                    data: {
+                        examId,
+                        studentId: payload.studentId,
+                        schoolId: payload.schoolId,
+                        startedAt: startedAt ? new Date(startedAt) : new Date(),
+                        submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
+                        score: totalScore,
+                        percentage,
+                        grade,
+                        status: "GRADED",
+                        syncStatus: "SYNCED",
+                        deviceId: deviceId ?? null,
+                    },
+                });
+            }
+
+            // Save graded answers
+            await tx.examAnswer.deleteMany({ where: { submissionId: sub.id } });
+            await tx.examAnswer.createMany({
+                data: gradedAnswers.map(a => ({
+                    submissionId: sub.id,
+                    questionId: a.questionId,
+                    selectedOptionId: a.selectedOptionId,
+                    isCorrect: a.isCorrect,
+                })),
+            });
+
+            return sub;
+        });
+
+        return NextResponse.json({
+            success: true,
+            submissionId: submission.id,
+            score: totalScore,
+            percentage,
+            grade,
+            totalScore: exam.totalScore,
+        });
+    } catch (error) {
+        console.error("CBT Submit Error:", error);
+        return NextResponse.json({ error: "Failed to process submission." }, { status: 500 });
+    }
+}
+
+// GET /api/cbt/submit — Check sync status for a submission
+export async function GET(req: NextRequest) {
+    const payload = verifyToken(req);
+    if (!payload) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+
+    const { searchParams } = new URL(req.url);
+    const submissionId = searchParams.get("id");
+
+    if (!submissionId) return NextResponse.json({ error: "submissionId required." }, { status: 400 });
+
+    const submission = await (prisma as any).examSubmission.findFirst({
+        where: { id: submissionId, studentId: payload.studentId },
+        select: { id: true, status: true, syncStatus: true, score: true, percentage: true, grade: true },
+    });
+
+    if (!submission) return NextResponse.json({ error: "Submission not found." }, { status: 404 });
+    return NextResponse.json(submission);
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function calculateGrade(percentage: number): string {
+    if (percentage >= 75) return "A";
+    if (percentage >= 65) return "B";
+    if (percentage >= 55) return "C";
+    if (percentage >= 45) return "D";
+    if (percentage >= 40) return "E";
+    return "F";
+}

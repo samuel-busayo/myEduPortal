@@ -1,0 +1,127 @@
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/db";
+import Link from "next/link";
+import { BookOpen, ArrowRight, Monitor, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+
+const STATUS_FALLBACK = { label: "Draft", className: "text-slate-400 bg-slate-50 border-slate-100" };
+const STATUS_MAP: Record<string, { label: string; className: string }> = {
+    DRAFT:     { label: "Draft",     className: "text-slate-400 bg-slate-50 border-slate-100" },
+    PUBLISHED: { label: "Published", className: "text-blue-600 bg-blue-50 border-blue-100" },
+    ACTIVE:    { label: "Active",    className: "text-emerald-600 bg-emerald-50 border-emerald-100" },
+    CLOSED:    { label: "Closed",    className: "text-rose-500 bg-rose-50 border-rose-100" },
+};
+
+export default async function TeacherCBTPage() {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) redirect("/login");
+    const user = session.user as any;
+    if (user.role !== "TEACHER") redirect("/login");
+
+    const teacherProfile = await (prisma as any).teacherProfile.findUnique({
+        where: { userId: user.id },
+        include: { subjectAssignments: { include: { subject: true, class: true, classArm: true } } },
+    });
+
+    if (!teacherProfile) redirect("/teacher");
+
+    // Get exams created by this teacher (or for subjects they teach)
+    const subjectIds = teacherProfile.subjectAssignments.map((a: any) => a.subjectId);
+    const classIds = teacherProfile.subjectAssignments.map((a: any) => a.classId);
+
+    const exams = await (prisma as any).exam.findMany({
+        where: {
+            schoolId: user.schoolId,
+            subjectId: { in: subjectIds },
+            classId: { in: classIds },
+        },
+        include: {
+            subject: { select: { name: true } },
+            class: { select: { name: true } },
+            classArm: { select: { name: true } },
+            _count: { select: { questions: true, submissions: true } },
+        },
+        orderBy: { createdAt: "desc" },
+    });
+
+    return (
+        <div className="space-y-6 animate-in fade-in duration-500 pb-10">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
+                        <Monitor className="h-3.5 w-3.5" /> CBT Management
+                    </div>
+                    <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">My CBT Exams</h1>
+                    <p className="text-slate-400 font-medium italic text-xs">Manage exams for your assigned subjects.</p>
+                </div>
+                <Button asChild className="bg-slate-900 hover:bg-primary text-white rounded-xl h-10 px-6 font-bold transition-all uppercase tracking-widest text-[10px] shadow-sm w-fit">
+                    <Link href="/teacher/cbt/create">
+                        Create Exam
+                    </Link>
+                </Button>
+            </div>
+
+            <div className="space-y-4">
+                {exams.map((exam: any) => {
+                    const s = STATUS_MAP[exam.status] ?? STATUS_FALLBACK;
+                    return (
+                        <Card key={exam.id} className="overflow-hidden border-slate-100 border hover:border-primary transition-all group shadow-sm hover:shadow-md bg-white rounded-2xl">
+                            <div className="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div className="flex items-center gap-4">
+                                    <div className="h-12 w-12 bg-primary/10 text-primary rounded-xl flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-all">
+                                        <FileText className="h-6 w-6" />
+                                    </div>
+                                    <div>
+                                        <div className="flex items-center gap-2 mb-0.5 mt-1 flex-wrap">
+                                            <h3 className="text-base font-black text-slate-900 group-hover:text-primary transition-colors uppercase leading-tight">
+                                                {exam.title}
+                                            </h3>
+                                            <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${s.className}`}>
+                                                {s.label}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-2.5 flex-wrap">
+                                            <p className="text-slate-400 font-bold text-[10px] uppercase flex items-center gap-1 tracking-tight">
+                                                <BookOpen className="h-3 w-3" /> {exam.subject.name}
+                                            </p>
+                                            <div className="h-1 w-1 rounded-full bg-slate-200" />
+                                            <span className="text-[9px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                                                {exam._count.questions} Qs · {exam.duration} mins · {exam.totalScore} pts
+                                            </span>
+                                            {exam._count.submissions > 0 && (
+                                                <>
+                                                    <div className="h-1 w-1 rounded-full bg-slate-200" />
+                                                    <span className="text-[9px] font-black uppercase text-slate-500">
+                                                        {exam._count.submissions} submitted
+                                                    </span>
+                                                </>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                                <Button asChild className="bg-slate-900 hover:bg-primary text-white rounded-xl h-10 px-6 font-bold transition-all uppercase tracking-widest text-[10px] shadow-sm shrink-0">
+                                    <Link href={`/teacher/cbt/${exam.id}`}>
+                                        Manage <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                    </Link>
+                                </Button>
+                            </div>
+                        </Card>
+                    );
+                })}
+
+                {exams.length === 0 && (
+                    <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-16 text-center">
+                        <div className="h-16 w-16 bg-slate-100 text-slate-300 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <Monitor className="h-8 w-8" />
+                        </div>
+                        <p className="text-slate-400 font-bold italic text-lg">No exams yet.</p>
+                        <p className="text-slate-400 text-sm mt-1">Create an exam for your assigned subjects.</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}

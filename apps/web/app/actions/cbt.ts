@@ -1,0 +1,398 @@
+"use server";
+
+import { prisma } from "@/lib/db";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+async function requireAdminOrTeacher() {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) redirect("/login");
+    const user = session.user as any;
+    if (user.role !== "ADMIN" && user.role !== "TEACHER") redirect("/login");
+    return user;
+}
+
+async function requireAdmin() {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) redirect("/login");
+    const user = session.user as any;
+    if (user.role !== "ADMIN") redirect("/login");
+    return user;
+}
+
+// ─── Exam CRUD ────────────────────────────────────────────────────────────────
+
+export async function createExam(data: {
+    title: string;
+    subjectId: string;
+    classId: string;
+    classArmId?: string | null;
+    totalScore: number;
+    duration: number;
+    startAt: string;
+    endAt: string;
+    passMark?: number | null;
+    instructions?: string | null;
+}) {
+    const user = await requireAdminOrTeacher();
+
+    // Teachers can only create exams for their assigned subjects
+    if (user.role === "TEACHER") {
+        const assignment = await (prisma as any).teacherSubject.findFirst({
+            where: {
+                subjectId: data.subjectId,
+                classId: data.classId,
+                classArmId: data.classArmId ?? null,
+                teacher: { userId: user.id },
+            },
+        });
+        if (!assignment) {
+            return { success: false, error: "You are not assigned to this subject." };
+        }
+    }
+
+    try {
+        const exam = await (prisma as any).exam.create({
+            data: {
+                ...data,
+                classArmId: data.classArmId ?? null,
+                schoolId: user.schoolId,
+                createdBy: user.id,
+                status: "DRAFT",
+                startAt: new Date(data.startAt),
+                endAt: new Date(data.endAt),
+            },
+        });
+        revalidatePath("/admin/cbt");
+        revalidatePath("/teacher/cbt");
+        return { success: true, exam };
+    } catch (error: any) {
+        console.error("Create Exam Error:", error);
+        if (error.code === "P2002") {
+            return { success: false, error: "An exam with this title already exists for this subject and class." };
+        }
+        return { success: false, error: "Failed to create exam." };
+    }
+}
+
+export async function updateExam(examId: string, data: Partial<{
+    title: string;
+    totalScore: number;
+    duration: number;
+    startAt: string;
+    endAt: string;
+    passMark: number;
+    instructions: string;
+    status: string;
+}>) {
+    const user = await requireAdminOrTeacher();
+    const exam = await (prisma as any).exam.findFirst({
+        where: { id: examId, schoolId: user.schoolId },
+    });
+    if (!exam) return { success: false, error: "Exam not found." };
+
+    // Block editing a closed exam with submissions
+    if (exam.status === "CLOSED") {
+        const hasSubmissions = await (prisma as any).examSubmission.count({ where: { examId } });
+        if (hasSubmissions > 0) return { success: false, error: "Cannot edit a closed exam that has submissions." };
+    }
+
+    try {
+        const updated = await (prisma as any).exam.update({
+            where: { id: examId },
+            data: {
+                ...data,
+                ...(data.startAt && { startAt: new Date(data.startAt) }),
+                ...(data.endAt && { endAt: new Date(data.endAt) }),
+            },
+        });
+        revalidatePath(`/admin/cbt/${examId}`);
+        revalidatePath(`/teacher/cbt/${examId}`);
+        return { success: true, exam: updated };
+    } catch (error) {
+        console.error("Update Exam Error:", error);
+        return { success: false, error: "Failed to update exam." };
+    }
+}
+
+export async function publishExam(examId: string) {
+    const user = await requireAdminOrTeacher();
+    const exam = await (prisma as any).exam.findFirst({
+        where: { id: examId, schoolId: user.schoolId },
+        include: { _count: { select: { questions: true } } },
+    });
+    if (!exam) return { success: false, error: "Exam not found." };
+    if (exam._count.questions === 0) return { success: false, error: "Exam must have at least one question before publishing." };
+
+    try {
+        await (prisma as any).exam.update({
+            where: { id: examId },
+            data: { status: "PUBLISHED" },
+        });
+        revalidatePath("/admin/cbt");
+        revalidatePath("/teacher/cbt");
+        revalidatePath("/student/cbt");
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: "Failed to publish exam." };
+    }
+}
+
+export async function deleteExam(examId: string) {
+    const user = await requireAdminOrTeacher();
+    const exam = await (prisma as any).exam.findFirst({
+        where: { id: examId, schoolId: user.schoolId },
+    });
+    if (!exam) return { success: false, error: "Exam not found." };
+
+    const submissionCount = await (prisma as any).examSubmission.count({ where: { examId } });
+    if (submissionCount > 0) return { success: false, error: "Cannot delete an exam that already has student submissions." };
+
+    try {
+        await (prisma as any).exam.delete({ where: { id: examId } });
+        revalidatePath("/admin/cbt");
+        revalidatePath("/teacher/cbt");
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: "Failed to delete exam." };
+    }
+}
+
+export async function getExamResults(examId: string) {
+    const user = await requireAdminOrTeacher();
+    const exam = await (prisma as any).exam.findFirst({
+        where: { id: examId, schoolId: user.schoolId },
+    });
+    if (!exam) return { success: false, error: "Exam not found." };
+
+    const submissions = await (prisma as any).examSubmission.findMany({
+        where: { examId, syncStatus: "SYNCED" },
+        include: {
+            student: { select: { firstName: true, lastName: true, admissionNumber: true } },
+            answers: true,
+        },
+        orderBy: { score: "desc" },
+    });
+
+    const stats = {
+        total: submissions.length,
+        passed: submissions.filter((s: any) => s.percentage >= (exam.passMark || 50)).length,
+        avgScore: submissions.length
+            ? submissions.reduce((acc: number, s: any) => acc + (s.score || 0), 0) / submissions.length
+            : 0,
+        highestScore: submissions.length ? Math.max(...submissions.map((s: any) => s.score ?? 0)) : 0,
+        lowestScore: submissions.length
+            ? Math.min(...submissions.filter((s: any) => s.score != null).map((s: any) => s.score as number))
+            : 0,
+    };
+
+    return { success: true, submissions, stats, exam };
+}
+
+// ─── Question Management ──────────────────────────────────────────────────────
+
+export async function saveQuestion(data: {
+    examId: string;
+    body: string;
+    imageUrl?: string | null;
+    orderIndex: number;
+    options: { label: string; body: string; isCorrect: boolean; imageUrl?: string | null }[];
+}) {
+    const user = await requireAdminOrTeacher();
+    const exam = await (prisma as any).exam.findFirst({
+        where: { id: data.examId, schoolId: user.schoolId },
+        include: { _count: { select: { questions: true } } },
+    });
+    if (!exam) return { success: false, error: "Exam not found." };
+
+    const correctCount = data.options.filter(o => o.isCorrect).length;
+    if (correctCount !== 1) return { success: false, error: "Each question must have exactly one correct answer." };
+
+    // Recalculate scoreValue = totalScore / (numberOfQuestions + 1)
+    const newQuestionCount = exam._count.questions + 1;
+    const scoreValue = parseFloat((exam.totalScore / newQuestionCount).toFixed(4));
+
+    try {
+        const question = await (prisma as any).question.create({
+            data: {
+                examId: data.examId,
+                body: data.body,
+                imageUrl: data.imageUrl ?? null,
+                orderIndex: data.orderIndex,
+                scoreValue,
+                options: {
+                    create: data.options.map(opt => ({
+                        label: opt.label,
+                        body: opt.body,
+                        isCorrect: opt.isCorrect,
+                        imageUrl: opt.imageUrl ?? null,
+                    })),
+                },
+            },
+            include: { options: true },
+        });
+
+        // Recalculate all question scores to stay balanced
+        await rebalanceQuestionScores(data.examId, exam.totalScore);
+
+        revalidatePath(`/admin/cbt/${data.examId}`);
+        revalidatePath(`/teacher/cbt/${data.examId}`);
+        return { success: true, question };
+    } catch (error) {
+        console.error("Save Question Error:", error);
+        return { success: false, error: "Failed to save question." };
+    }
+}
+
+export async function updateQuestion(questionId: string, data: {
+    body?: string;
+    imageUrl?: string | null;
+    orderIndex?: number;
+    options?: { id?: string; label: string; body: string; isCorrect: boolean; imageUrl?: string | null }[];
+}) {
+    const user = await requireAdminOrTeacher();
+    const question = await (prisma as any).question.findFirst({
+        where: { id: questionId, exam: { schoolId: user.schoolId } },
+        include: { exam: true },
+    });
+    if (!question) return { success: false, error: "Question not found." };
+
+    try {
+        await (prisma as any).question.update({
+            where: { id: questionId },
+            data: {
+                ...(data.body && { body: data.body }),
+                ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
+                ...(data.orderIndex !== undefined && { orderIndex: data.orderIndex }),
+            },
+        });
+
+        if (data.options) {
+            // Replace all options
+            await (prisma as any).option.deleteMany({ where: { questionId } });
+            await (prisma as any).option.createMany({
+                data: data.options.map(opt => ({
+                    questionId,
+                    label: opt.label,
+                    body: opt.body,
+                    isCorrect: opt.isCorrect,
+                    imageUrl: opt.imageUrl ?? null,
+                })),
+            });
+        }
+
+        revalidatePath(`/admin/cbt/${question.examId}`);
+        revalidatePath(`/teacher/cbt/${question.examId}`);
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: "Failed to update question." };
+    }
+}
+
+export async function deleteQuestion(questionId: string) {
+    const user = await requireAdminOrTeacher();
+    const question = await (prisma as any).question.findFirst({
+        where: { id: questionId, exam: { schoolId: user.schoolId } },
+        include: { exam: true },
+    });
+    if (!question) return { success: false, error: "Question not found." };
+
+    try {
+        await (prisma as any).question.delete({ where: { id: questionId } });
+        await rebalanceQuestionScores(question.examId, question.exam.totalScore);
+        revalidatePath(`/admin/cbt/${question.examId}`);
+        revalidatePath(`/teacher/cbt/${question.examId}`);
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: "Failed to delete question." };
+    }
+}
+
+export async function reorderQuestions(examId: string, orderedIds: string[]) {
+    const user = await requireAdminOrTeacher();
+    try {
+        await (prisma as any).$transaction(
+            orderedIds.map((id, index) =>
+                (prisma as any).question.update({
+                    where: { id },
+                    data: { orderIndex: index + 1 },
+                })
+            )
+        );
+        revalidatePath(`/admin/cbt/${examId}`);
+        revalidatePath(`/teacher/cbt/${examId}`);
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: "Failed to reorder questions." };
+    }
+}
+
+// ─── Bulk Upload (parsing handled separately in lib/cbt-parser.ts) ────────────
+
+export async function bulkCreateQuestions(
+    examId: string,
+    questions: {
+        body: string;
+        options: { label: string; body: string; isCorrect: boolean }[];
+    }[]
+) {
+    const user = await requireAdminOrTeacher();
+    const exam = await (prisma as any).exam.findFirst({
+        where: { id: examId, schoolId: user.schoolId },
+    });
+    if (!exam) return { success: false, error: "Exam not found." };
+    if (questions.length === 0) return { success: false, error: "No valid questions provided." };
+
+    const scoreValue = parseFloat((exam.totalScore / questions.length).toFixed(4));
+
+    try {
+        await (prisma as any).$transaction(async (tx: any) => {
+            // Clear existing questions first
+            await tx.question.deleteMany({ where: { examId } });
+
+            for (let i = 0; i < questions.length; i++) {
+                const q = questions[i];
+                if (!q) continue;
+                await tx.question.create({
+                    data: {
+                        examId,
+                        body: q.body,
+                        orderIndex: i + 1,
+                        scoreValue,
+                        options: {
+                            create: q.options.map((opt: { label: string; body: string; isCorrect: boolean }) => ({
+                                label: opt.label,
+                                body: opt.body,
+                                isCorrect: opt.isCorrect,
+                            })),
+                        },
+                    },
+                });
+            }
+        });
+
+        revalidatePath(`/admin/cbt/${examId}`);
+        revalidatePath(`/teacher/cbt/${examId}`);
+        return { success: true, count: questions.length };
+    } catch (error) {
+        console.error("Bulk Create Questions Error:", error);
+        return { success: false, error: "Failed to bulk create questions." };
+    }
+}
+
+// ─── Internal Helpers ─────────────────────────────────────────────────────────
+
+async function rebalanceQuestionScores(examId: string, totalScore: number) {
+    const questions = await (prisma as any).question.findMany({ where: { examId } });
+    if (questions.length === 0) return;
+    const scoreValue = parseFloat((totalScore / questions.length).toFixed(4));
+    await (prisma as any).$transaction(
+        questions.map((q: any) =>
+            (prisma as any).question.update({ where: { id: q.id }, data: { scoreValue } })
+        )
+    );
+}

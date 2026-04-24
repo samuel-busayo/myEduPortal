@@ -39,6 +39,8 @@ model School {
   schoolClubs         SchoolClub[]
   prefectPositions    PrefectPosition[]
   classPositionTitles ClassPositionTitle[]
+  exams               Exam[]
+  examSubmissions     ExamSubmission[]
 }
 
 model User {
@@ -54,6 +56,7 @@ model User {
   studentProfile     StudentProfile?
   teacherProfile     TeacherProfile?
   school             School?         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  createdExams       Exam[]
 }
 
 model TeacherProfile {
@@ -132,6 +135,7 @@ model StudentProfile {
   reportStatuses StudentReportStatus[]
   subjectExclusions StudentSubjectExclusion[]
   studentReportData StudentReportData[]
+  examSubmissions   ExamSubmission[]
 
   @@unique([admissionNumber, classId])
 }
@@ -198,6 +202,7 @@ model Class {
   termlyReportSubmissions TermlyReportSubmission[]
   mockSubmissions    MockSubmission[]
   reportSheetSessions ReportSheetSession[]
+  exams              Exam[]
 
   @@unique([name, schoolId])
 }
@@ -215,6 +220,7 @@ model ClassArm {
   termlyReportSubmissions TermlyReportSubmission[]
   mockSubmissions    MockSubmission[]
   reportSheetSessions ReportSheetSession[]
+  exams              Exam[]
 
   @@unique([name, classId])
 }
@@ -233,6 +239,7 @@ model Subject {
   class              Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
   classArm           ClassArm?        @relation(fields: [classArmId], references: [id], onDelete: Cascade)
   studentExclusions  StudentSubjectExclusion[]
+  exams              Exam[]
 }
 
 model Score {
@@ -596,4 +603,131 @@ enum SchoolStatus {
   ACTIVE
   SUSPENDED
   DELETED
+}
+
+// ─── CBT (Computer-Based Testing) System ─────────────────────────────────────
+
+enum ExamStatus {
+  DRAFT
+  PUBLISHED
+  ACTIVE
+  CLOSED
+}
+
+enum SubmissionStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+}
+
+enum SyncStatus {
+  PENDING
+  SYNCED
+  FAILED
+}
+
+model Exam {
+  id           String     @id @default(cuid())
+  schoolId     String
+  title        String
+  subjectId    String
+  classId      String
+  classArmId   String?
+  totalScore   Float      @default(100)
+  duration     Int        // minutes
+  startAt      DateTime
+  endAt        DateTime
+  status       ExamStatus @default(DRAFT)
+  createdBy    String     // userId of admin/teacher
+  passMark     Float?
+  instructions String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  school      School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  subject     Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  class       Class           @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classArm    ClassArm?       @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  creator     User            @relation(fields: [createdBy], references: [id])
+  questions   Question[]
+  submissions ExamSubmission[]
+
+  @@unique([title, subjectId, classId, schoolId])
+}
+
+model Question {
+  id         String   @id @default(cuid())
+  examId     String
+  body       String
+  imageUrl   String?  // Supabase Storage URL
+  orderIndex Int
+  scoreValue Float
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  exam    Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  options Option[]
+  answers ExamAnswer[]
+}
+
+model Option {
+  id         String  @id @default(cuid())
+  questionId String
+  body       String
+  imageUrl   String? // Supabase Storage URL
+  isCorrect  Boolean @default(false)
+  label      String  // "A", "B", "C", "D"
+
+  question      Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedInAnswers ExamAnswer[] @relation("SelectedOption")
+}
+
+model ExamSubmission {
+  id          String           @id @default(cuid())
+  examId      String
+  studentId   String
+  schoolId    String
+  startedAt   DateTime
+  submittedAt DateTime?
+  score       Float?
+  percentage  Float?
+  grade       String?
+  status      SubmissionStatus @default(IN_PROGRESS)
+  syncStatus  SyncStatus       @default(PENDING)
+  deviceId    String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  exam    Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  school  School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  answers ExamAnswer[]
+
+  @@unique([examId, studentId]) // Prevent duplicate submissions
+}
+
+model ExamAnswer {
+  id               String   @id @default(cuid())
+  submissionId     String
+  questionId       String
+  selectedOptionId String?
+  isCorrect        Boolean?
+  createdAt        DateTime @default(now())
+
+  submission     ExamSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  question       Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedOption Option?        @relation("SelectedOption", fields: [selectedOptionId], references: [id], onDelete: SetNull)
+
+  @@unique([submissionId, questionId])
+}
+
+model SyncQueue {
+  id           String     @id @default(cuid())
+  schoolId     String
+  submissionId String     @unique
+  payload      Json
+  attempts     Int        @default(0)
+  lastAttempt  DateTime?
+  status       SyncStatus @default(PENDING)
+  createdAt    DateTime   @default(now())
 }

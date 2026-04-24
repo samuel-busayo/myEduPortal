@@ -1,0 +1,61 @@
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/db";
+import { CreateExamForm } from "@/app/(portal)/admin/cbt/create/create-exam-form";
+import { Monitor } from "lucide-react";
+
+export default async function TeacherCreateExamPage() {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) redirect("/login");
+    const user = session.user as any;
+    if (user.role !== "TEACHER") redirect("/login");
+
+    const teacherProfile = await (prisma as any).teacherProfile.findUnique({
+        where: { userId: user.id },
+        include: {
+            subjectAssignments: {
+                include: {
+                    class: { include: { arms: true } },
+                    subject: true,
+                    classArm: true,
+                },
+            },
+        },
+    });
+
+    if (!teacherProfile) redirect("/teacher");
+
+    // Build the same classes shape expected by CreateExamForm, scoped to teacher's assignments
+    const classMap = new Map<string, any>();
+    for (const assignment of teacherProfile.subjectAssignments) {
+        if (!classMap.has(assignment.classId)) {
+            classMap.set(assignment.classId, {
+                id: assignment.classId,
+                name: assignment.class.name,
+                arms: assignment.class.arms ?? [],
+                subjects: [],
+            });
+        }
+        classMap.get(assignment.classId)!.subjects.push({
+            id: assignment.subjectId,
+            name: assignment.subject.name,
+            classId: assignment.classId,
+            classArmId: assignment.classArmId ?? null,
+        });
+    }
+    const classes = Array.from(classMap.values());
+
+    return (
+        <div className="space-y-6 animate-in fade-in duration-500 pb-10 max-w-2xl">
+            <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
+                    <Monitor className="h-3.5 w-3.5" /> CBT Management
+                </div>
+                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Create New Exam</h1>
+                <p className="text-slate-400 font-medium italic text-xs">Create an exam for your subjects. Add questions after saving.</p>
+            </div>
+            <CreateExamForm classes={classes} role={user.role} />
+        </div>
+    );
+}

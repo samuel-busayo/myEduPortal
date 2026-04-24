@@ -1,0 +1,51 @@
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { redirect, notFound } from "next/navigation";
+import { prisma } from "@/lib/db";
+import { ExamDetailClient } from "@/app/(portal)/admin/cbt/[examId]/exam-detail-client";
+import { Monitor, ChevronRight } from "lucide-react";
+import Link from "next/link";
+
+export default async function TeacherExamDetailPage({ params }: { params: Promise<{ examId: string }> }) {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) redirect("/login");
+    const user = session.user as any;
+    if (user.role !== "TEACHER") redirect("/login");
+
+    const { examId } = await params;
+
+    const exam = await (prisma as any).exam.findFirst({
+        where: { id: examId, schoolId: user.schoolId },
+        include: {
+            subject: { select: { name: true } },
+            class: { select: { name: true } },
+            classArm: { select: { name: true } },
+            questions: {
+                include: { options: { orderBy: { label: "asc" } } },
+                orderBy: { orderIndex: "asc" },
+            },
+            _count: { select: { submissions: true } },
+        },
+    });
+
+    if (!exam) notFound();
+
+    // Verify the teacher is actually assigned to this exam's subject
+    const teacherProfile = await (prisma as any).teacherProfile.findUnique({ where: { userId: user.id } });
+    const isAssigned = await (prisma as any).teacherSubject.findFirst({
+        where: { teacherId: teacherProfile?.id, subjectId: exam.subjectId, classId: exam.classId },
+    });
+    if (!isAssigned) redirect("/teacher/cbt");
+
+    return (
+        <div className="space-y-6 animate-in fade-in duration-500 pb-10">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <Monitor className="h-3 w-3 text-primary" />
+                <Link href="/teacher/cbt" className="text-primary hover:underline">My CBT Exams</Link>
+                <ChevronRight className="h-3 w-3" />
+                <span className="text-slate-600 truncate max-w-[200px]">{exam.title}</span>
+            </div>
+            <ExamDetailClient exam={exam} role={user.role} />
+        </div>
+    );
+}

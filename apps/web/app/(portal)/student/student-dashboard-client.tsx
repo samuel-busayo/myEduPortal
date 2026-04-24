@@ -118,12 +118,19 @@ export function StudentDashboardClient({
                             </div>
                         </div>
                     </div>
-                    <div className="flex items-center gap-4 shrink-0 w-full sm:w-auto mt-2 sm:mt-0">
+                    <div className="flex items-center gap-4 shrink-0 w-full sm:w-auto mt-2 sm:mt-0 flex-wrap">
                         <Button 
-                            className="shadow-lg bg-primary hover:bg-primary/90 text-white font-bold uppercase tracking-widest text-[10px] h-12 px-10 rounded-2xl transition-all hover:shadow-primary/20 active:scale-95 w-full sm:w-auto" 
+                            className="shadow-lg bg-primary hover:bg-primary/90 text-white font-bold uppercase tracking-widest text-[10px] h-12 px-10 rounded-2xl transition-all hover:shadow-primary/20 active:scale-95 flex-1 sm:flex-none" 
                             onClick={() => router.push('/student/reports')}
                         >
                              <FileText className="mr-2 h-4 w-4" /> View Full Reports
+                        </Button>
+                        <Button 
+                            variant="outline"
+                            className="border-primary/20 text-primary font-bold uppercase tracking-widest text-[10px] h-12 px-8 rounded-2xl transition-all hover:bg-primary/5 flex-1 sm:flex-none" 
+                            onClick={() => router.push('/student/cbt')}
+                        >
+                             <BookOpen className="mr-2 h-4 w-4" /> CBT Exams
                         </Button>
                     </div>
                 </div>

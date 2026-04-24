@@ -1,0 +1,47 @@
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { redirect, notFound } from "next/navigation";
+import { prisma } from "@/lib/db";
+import { ExamDetailClient } from "./exam-detail-client";
+import { Monitor } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+
+export default async function ExamDetailPage({ params }: { params: Promise<{ examId: string }> }) {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) redirect("/login");
+    const user = session.user as any;
+    if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
+
+    const { examId } = await params;
+
+    const exam = await (prisma as any).exam.findFirst({
+        where: { id: examId, schoolId: user.schoolId },
+        include: {
+            subject: { select: { name: true } },
+            class: { select: { name: true } },
+            classArm: { select: { name: true } },
+            questions: {
+                include: { options: { orderBy: { label: "asc" } } },
+                orderBy: { orderIndex: "asc" },
+            },
+            _count: { select: { submissions: true } },
+        },
+    });
+
+    if (!exam) notFound();
+
+    return (
+        <div className="space-y-6 animate-in fade-in duration-500 pb-10">
+            {/* Breadcrumb */}
+            <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <Monitor className="h-3 w-3 text-primary" />
+                <Link href="/admin/cbt" className="text-primary hover:underline">CBT Exams</Link>
+                <ChevronRight className="h-3 w-3" />
+                <span className="text-slate-600 truncate max-w-[200px]">{exam.title}</span>
+            </div>
+
+            <ExamDetailClient exam={exam} role={user.role} />
+        </div>
+    );
+}
