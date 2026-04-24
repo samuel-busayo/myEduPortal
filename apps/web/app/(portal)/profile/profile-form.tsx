@@ -6,11 +6,12 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { CheckCircle, XCircle, Loader2, ShieldCheck, ShieldAlert, Eye, EyeOff } from "lucide-react";
+import { ShieldOff } from "lucide-react";
 import { updateUserProfile } from "@/app/actions/user";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 
-export function ProfileForm({ initialData }: { initialData: { name: string; email: string, role: string } }) {
+export function ProfileForm({ initialData, isDemo = false }: { initialData: { name: string; email: string, role: string }; isDemo?: boolean }) {
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState<{ type: "success" | "error" | null, message: string }>({ type: null, message: "" });
     
@@ -57,6 +58,10 @@ export function ProfileForm({ initialData }: { initialData: { name: string; emai
         }
 
         if (formData.password) {
+            if (isDemo) {
+                setStatus({ type: "error", message: "Password changes are disabled in demo mode." });
+                return;
+            }
             if (isStaff && passwordStrength < 5) {
                 setStatus({ type: "error", message: "Admins and Teachers must use a strong password (at least 8 characters with upper, lower, number, and special character)." });
                 return;
@@ -132,80 +137,95 @@ export function ProfileForm({ initialData }: { initialData: { name: string; emai
                     </div>
                 </div>
 
-                <div className="pt-6 relative">
-                    <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                        <div className="w-full border-t border-slate-100"></div>
-                    </div>
-                    <div className="relative flex justify-center">
-                        <span className="bg-slate-50/30 px-3 text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                            {isStaff ? <ShieldCheck className="h-3 w-3" /> : null}
-                            Security Update
-                        </span>
-                    </div>
-                </div>
-
-                <div className="space-y-6">
-                    <div className="space-y-2">
-                        <div className="flex justify-between items-center mb-1">
-                            <Label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">New Password</Label>
-                            {isStaff && formData.password && (
-                                <span className={cn("text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md", 
-                                    passwordStrength >= 5 ? "bg-emerald-100 text-emerald-700 font-black" : "bg-slate-100 text-slate-500 font-bold"
-                                )}>
-                                    Policy: Strong Required
-                                </span>
-                            )}
-                        </div>
-                        <PasswordInput 
-                            name="password"
-                            value={formData.password}
-                            onChange={handleChange}
-                            className="h-12 rounded-2xl bg-white border-slate-200 focus:ring-primary shadow-sm"
-                            placeholder="••••••••"
-                        />
-                        
-                        {/* Strength Indicator for Staff */}
-                        {isStaff && formData.password.length > 0 && (
-                            <div className="pt-2 animate-in fade-in slide-in-from-top-1 duration-300">
-                                <div className="flex justify-between items-center mb-1.5 px-1">
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Strength: {strengthLabel}</span>
-                                    <span className="text-[10px] font-black text-slate-400">{passwordStrength}/5 Checks</span>
-                                </div>
-                                <div className="flex gap-1 h-1.5">
-                                    {[1, 2, 3, 4, 5].map((idx) => (
-                                        <div 
-                                            key={idx}
-                                            className={cn(
-                                                "flex-1 rounded-full transition-all duration-500",
-                                                idx <= passwordStrength ? strengthColor : "bg-slate-100"
-                                            )}
-                                        />
-                                    ))}
-                                </div>
-                                <p className="text-[10px] text-slate-400 mt-2 italic font-medium">Use 8+ chars, upper & lower letters, a number, and a symbol.</p>
+                {/* Password section — hidden in demo mode */}
+                {isDemo ? (
+                    <div className="pt-6">
+                        <div className="flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700">
+                            <ShieldOff className="h-4 w-4 shrink-0" />
+                            <div>
+                                <p className="text-xs font-black uppercase tracking-widest">Demo Mode — Password Locked</p>
+                                <p className="text-xs font-medium mt-0.5 opacity-80">Password changes are disabled in demo mode to protect the demonstration account.</p>
                             </div>
-                        )}
+                        </div>
                     </div>
+                ) : (
+                    <>
+                        <div className="pt-6 relative">
+                            <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                                <div className="w-full border-t border-slate-100"></div>
+                            </div>
+                            <div className="relative flex justify-center">
+                                <span className="bg-slate-50/30 px-3 text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                                    {isStaff ? <ShieldCheck className="h-3 w-3" /> : null}
+                                    Security Update
+                                </span>
+                            </div>
+                        </div>
 
-                    {formData.password.length > 0 && (
-                        <div className="space-y-2 animate-in fade-in slide-in-from-top-4 duration-300">
-                            <Label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">Confirm New Password</Label>
-                            <PasswordInput 
-                                name="confirmPassword"
-                                value={formData.confirmPassword}
-                                onChange={handleChange}
-                                className={cn(
-                                    "h-12 rounded-2xl bg-white border-slate-200 focus:ring-primary shadow-sm",
-                                    formData.confirmPassword && formData.password !== formData.confirmPassword && "border-rose-300 focus:ring-rose-200"
+                        <div className="space-y-6">
+                            <div className="space-y-2">
+                                <div className="flex justify-between items-center mb-1">
+                                    <Label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">New Password</Label>
+                                    {isStaff && formData.password && (
+                                        <span className={cn("text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md", 
+                                            passwordStrength >= 5 ? "bg-emerald-100 text-emerald-700 font-black" : "bg-slate-100 text-slate-500 font-bold"
+                                        )}>
+                                            Policy: Strong Required
+                                        </span>
+                                    )}
+                                </div>
+                                <PasswordInput 
+                                    name="password"
+                                    value={formData.password}
+                                    onChange={handleChange}
+                                    className="h-12 rounded-2xl bg-white border-slate-200 focus:ring-primary shadow-sm"
+                                    placeholder="••••••••"
+                                />
+                                
+                                {/* Strength Indicator for Staff */}
+                                {isStaff && formData.password.length > 0 && (
+                                    <div className="pt-2 animate-in fade-in slide-in-from-top-1 duration-300">
+                                        <div className="flex justify-between items-center mb-1.5 px-1">
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Strength: {strengthLabel}</span>
+                                            <span className="text-[10px] font-black text-slate-400">{passwordStrength}/5 Checks</span>
+                                        </div>
+                                        <div className="flex gap-1 h-1.5">
+                                            {[1, 2, 3, 4, 5].map((idx) => (
+                                                <div 
+                                                    key={idx}
+                                                    className={cn(
+                                                        "flex-1 rounded-full transition-all duration-500",
+                                                        idx <= passwordStrength ? strengthColor : "bg-slate-100"
+                                                    )}
+                                                />
+                                            ))}
+                                        </div>
+                                        <p className="text-[10px] text-slate-400 mt-2 italic font-medium">Use 8+ chars, upper &amp; lower letters, a number, and a symbol.</p>
+                                    </div>
                                 )}
-                                placeholder="••••••••"
-                            />
-                            {formData.confirmPassword && formData.password !== formData.confirmPassword && (
-                                <p className="text-[10px] text-rose-500 font-bold uppercase tracking-tight ml-1 animate-pulse">Passwords do not match</p>
+                            </div>
+
+                            {formData.password.length > 0 && (
+                                <div className="space-y-2 animate-in fade-in slide-in-from-top-4 duration-300">
+                                    <Label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">Confirm New Password</Label>
+                                    <PasswordInput 
+                                        name="confirmPassword"
+                                        value={formData.confirmPassword}
+                                        onChange={handleChange}
+                                        className={cn(
+                                            "h-12 rounded-2xl bg-white border-slate-200 focus:ring-primary shadow-sm",
+                                            formData.confirmPassword && formData.password !== formData.confirmPassword && "border-rose-300 focus:ring-rose-200"
+                                        )}
+                                        placeholder="••••••••"
+                                    />
+                                    {formData.confirmPassword && formData.password !== formData.confirmPassword && (
+                                        <p className="text-[10px] text-rose-500 font-bold uppercase tracking-tight ml-1 animate-pulse">Passwords do not match</p>
+                                    )}
+                                </div>
                             )}
                         </div>
-                    )}
-                </div>
+                    </>
+                )}
             </div>
 
             <div className="pt-8 border-t border-slate-100 flex flex-col sm:flex-row gap-4 items-center">

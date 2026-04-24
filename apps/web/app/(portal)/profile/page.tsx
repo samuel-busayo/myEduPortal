@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { UserCircle } from "lucide-react";
 import { ProfileForm } from "./profile-form";
+import { prisma } from "@/lib/db";
 
 export default async function ProfilePage() {
     const session = await getServerSession(authOptions);
@@ -13,6 +14,16 @@ export default async function ProfilePage() {
     }
 
     const user = session.user as any;
+
+    // Detect demo school — disable password changes for demo users
+    let isDemo = false;
+    if (user.id) {
+        const dbUser = await (prisma as any).user.findUnique({
+            where: { id: user.id },
+            select: { school: { select: { subdomain: true } } }
+        });
+        isDemo = dbUser?.school?.subdomain === "demo";
+    }
 
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-10 max-w-3xl mx-auto mt-6">
@@ -36,7 +47,8 @@ export default async function ProfilePage() {
                             name: user.name || "",
                             email: user.email || "",
                             role: user.role || "STUDENT"
-                        }} 
+                        }}
+                        isDemo={isDemo}
                     />
                 </CardContent>
             </Card>

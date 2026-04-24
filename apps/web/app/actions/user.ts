@@ -40,10 +40,15 @@ export async function updateUserProfile(data: { name: string; email: string; pas
         if (data.password && data.password.trim().length > 0) {
             const user = await db.user.findUnique({
                 where: { id: userId },
-                select: { role: true }
+                select: { role: true, school: { select: { subdomain: true } } }
             });
 
             if (!user) throw new Error("User not found");
+
+            // Block password changes for demo school
+            if ((user as any).school?.subdomain === "demo") {
+                throw new Error("Password changes are disabled in demo mode.");
+            }
 
             // Enforce password policies
             if (user.role === "ADMIN" || user.role === "TEACHER") {
