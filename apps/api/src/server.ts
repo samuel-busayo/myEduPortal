@@ -46,58 +46,10 @@ app.post("/api/export/pdf", async (req: Request, res: Response) => {
 <body>${html}</body>
 </html>`;
 
-        const isRender = !!process.env.RENDER || !!process.env.PUPPETEER_CACHE_DIR;
-        let executablePath: string | undefined = undefined;
-
-        if (isRender) {
-            const fs = await import("fs");
-            const path = await import("path");
-
-            // Puppeteer installs chrome to: <cacheDir>/chrome/linux-<version>/chrome-linux64/chrome
-            // We scan for any installed version dynamically instead of hardcoding the version.
-            const cacheDir = process.env.PUPPETEER_CACHE_DIR || "/opt/render/.cache/puppeteer";
-            const chromeCacheDir = path.join(cacheDir, "chrome");
-
-            try {
-                if (fs.existsSync(chromeCacheDir)) {
-                    const versions = fs.readdirSync(chromeCacheDir).filter(d => d.startsWith("linux-"));
-                    for (const version of versions) {
-                        const candidate = path.join(chromeCacheDir, version, "chrome-linux64", "chrome");
-                        if (fs.existsSync(candidate)) {
-                            executablePath = candidate;
-                            console.log(`[puppeteer] Found Chrome at: ${executablePath}`);
-                            break;
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("[puppeteer] Error scanning cache dir:", e);
-            }
-
-            if (!executablePath) {
-                // Fallback: system chromium installations
-                const fallbacks = [
-                    "/usr/bin/google-chrome-stable",
-                    "/usr/bin/google-chrome",
-                    "/usr/bin/chromium-browser",
-                    "/usr/bin/chromium",
-                ];
-                for (const p of fallbacks) {
-                    if (fs.existsSync(p)) {
-                        executablePath = p;
-                        console.log(`[puppeteer] Using system Chrome at: ${p}`);
-                        break;
-                    }
-                }
-            }
-
-            if (!executablePath) {
-                console.error("[puppeteer] CRITICAL: No Chrome binary found!");
-            }
-        }
-
+        // Puppeteer automatically uses PUPPETEER_CACHE_DIR env var to find Chrome.
+        // On Render, this is set to /opt/render/.cache/puppeteer and Chrome is
+        // installed there during the render-build.sh step.
         const browser = await puppeteer.launch({
-            executablePath: executablePath,
             headless: true,
             args: [
                 "--no-sandbox",
