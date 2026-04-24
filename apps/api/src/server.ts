@@ -1,6 +1,7 @@
 import express, { Request, Response } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import { chromium, Browser } from "playwright";
 
 dotenv.config();
 
@@ -10,14 +11,76 @@ const PORT = process.env.PORT || 3001;
 // Use a shared secret to protect the API
 const API_SECRET = process.env.INTERNAL_API_SECRET || "genalpha-internal-shared-secret-auth";
 
+// Singleton browser instance for performance
+let globalBrowser: Browser | null = null;
+let isInitializing = false;
+
+/**
+ * Ensures a Playwright browser instance is running
+ */
+const getBrowser = async (): Promise<Browser> => {
+    if (globalBrowser && globalBrowser.isConnected()) {
+        return globalBrowser;
+    }
+
+    if (isInitializing) {
+        // Wait briefly if it's currently initializing
+        await new Promise(r => setTimeout(r, 1000));
+        if (globalBrowser && globalBrowser.isConnected()) return globalBrowser;
+    }
+
+    isInitializing = true;
+    console.log("[playwright] Launching new global browser instance...");
+    
+    try {
+        globalBrowser = await chromium.launch({
+            headless: true,
+            args: [
+                "--no-sandbox",
+                "--disable-setuid-sandbox",
+                "--disable-dev-shm-usage",
+                "--disable-gpu",
+                "--single-process",
+                "--no-zygote"
+            ],
+        });
+        console.log("[playwright] Browser launched successfully!");
+        return globalBrowser;
+    } catch (e) {
+        console.error("[playwright] Failed to launch browser:", e);
+        throw e;
+    } finally {
+        isInitializing = false;
+    }
+};
+
+// Graceful shutdown
+const cleanup = async () => {
+    if (globalBrowser) {
+        console.log("[playwright] Closing browser instance...");
+        await globalBrowser.close();
+        globalBrowser = null;
+    }
+    process.exit(0);
+};
+
+process.on("SIGINT", cleanup);
+process.on("SIGTERM", cleanup);
+
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 
 app.get("/health", (req: Request, res: Response) => {
-    res.json({ status: "ok", service: "myEduPortal-Heavy-Backend" });
+    res.json({ 
+        status: "ok", 
+        service: "myEduPortal-Heavy-Backend",
+        browserConnected: globalBrowser ? globalBrowser.isConnected() : false
+    });
 });
 
 app.post("/api/export/pdf", async (req: Request, res: Response) => {
+    let page = null;
+    
     try {
         const { html, filename, origin, secret } = req.body;
 
@@ -45,58 +108,54 @@ app.post("/api/export/pdf", async (req: Request, res: Response) => {
 <body>${html}</body>
 </html>`;
 
-        // Configure Playwright cache directory before importing Playwright
-        // so it matches the path we used during build in render-build.sh
-        if (!process.env.PLAYWRIGHT_BROWSERS_PATH) {
-            process.env.PLAYWRIGHT_BROWSERS_PATH = "/opt/render/.cache/playwright";
-        }
+        // Get the global browser instance ensuring we don't spawn multiple
+        const browser = await getBrowser();
+        
+        // Use a new page per request for isolation
+        page = await browser.newPage();
+        
+        // Set standard A4 viewport dimensions conceptually (A4 @ 96 DPI: 794x1123)
+        await page.setViewportSize({ width: 794, height: 1123 });
 
-        const { chromium } = await import("playwright");
-
-        // Launch browser safely for cloud environment
-        const browser = await chromium.launch({
-            headless: true,
-            args: [
-                "--no-sandbox",
-                "--disable-setuid-sandbox",
-                "--disable-dev-shm-usage",
-                "--disable-gpu",
-                "--single-process",
-            ],
+        // Wait for all assets, fonts, and images to properly resolve
+        await page.setContent(fullHtml, {
+            waitUntil: "networkidle",
+            timeout: 30000,
         });
 
-        try {
-            const page = await browser.newPage();
+        // Generate high quality PDF from the page
+        const pdfBuffer = await page.pdf({
+            format: "A4",
+            printBackground: true,
+            margin: {
+                top: "0.75in",
+                bottom: "0.75in",
+                left: "0.75in",
+                right: "0.75in",
+            },
+        });
 
-            await page.setContent(fullHtml, {
-                waitUntil: "networkidle",
-                timeout: 30000,
-            });
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", `attachment; filename="${filename || "report.pdf"}"`);
+        res.setHeader("Content-Length", pdfBuffer.byteLength.toString());
+        
+        // Return file as buffer response
+        return res.send(pdfBuffer);
 
-            await new Promise(r => setTimeout(r, 500));
-
-            const pdfBuffer = await page.pdf({
-                format: "A4",
-                margin: {
-                    top: "0.75in",
-                    bottom: "0.75in",
-                    left: "0.75in",
-                    right: "0.75in",
-                },
-                printBackground: true,
-            });
-
-            res.setHeader("Content-Type", "application/pdf");
-            res.setHeader("Content-Disposition", `attachment; filename="${filename ?? "report.pdf"}"`);
-            res.setHeader("Content-Length", pdfBuffer.byteLength.toString());
-            res.send(pdfBuffer);
-
-        } finally {
-            await browser.close();
-        }
     } catch (error: any) {
         console.error("[report-pdf] PDF generation failed:", error);
-        res.status(500).json({ error: "PDF generation failed", detail: error?.message });
+        return res.status(500).json({ 
+            error: "Failed to generate PDF. Internal server error.", 
+            message: error?.message || "Unknown error occurred" 
+        });
+    } finally {
+        if (page) {
+            try {
+                await page.close();
+            } catch (e) {
+                console.error("[report-pdf] Error closing page:", e);
+            }
+        }
     }
 });
 

@@ -8,7 +8,7 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
-    "render-build": "cd apps/api && ./render-build.sh"
+    "render-build": "npm install && npx playwright install --with-deps || npx playwright install chromium && cd apps/api && npm run build"
   },
   "devDependencies": {
     "prettier": "^3.7.4",

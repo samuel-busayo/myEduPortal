@@ -5,9 +5,8 @@ set -o errexit
 echo "Installing npm dependencies..."
 npm install
 
-echo "Installing Playwright chromium browser..."
-# Store Playwright browsers in a central cache directory so they persist across builds
-export PLAYWRIGHT_BROWSERS_PATH=/opt/render/.cache/playwright
-npx playwright install chromium
+echo "Installing Playwright browsers..."
+# Fallback mechanism if --with-deps fails due to missing root permissions in Render
+npx playwright install --with-deps || npx playwright install chromium
 
 npm run build
