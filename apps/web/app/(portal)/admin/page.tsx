@@ -83,10 +83,10 @@ export default async function AdminDashboardPage() {
                     </div>
                     <div className="flex items-center gap-3">
                         <Button className="shadow-md border-none font-semibold transition-all hover:-translate-y-0.5 px-6" asChild>
-                            <Link href="/admin/students/new"><Plus className="mr-2 h-4 w-4" /> Add Student</Link>
+                            <Link href="/admin/students"><Plus className="mr-2 h-4 w-4" /> Add Student</Link>
                         </Button>
                         <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50 transition-all shadow-sm" asChild>
-                            <Link href="/admin/teachers/new"><Plus className="mr-2 h-4 w-4" /> Add Teacher</Link>
+                            <Link href="/admin/teachers"><Plus className="mr-2 h-4 w-4" /> Add Teacher</Link>
                         </Button>
                     </div>
                 </div>
