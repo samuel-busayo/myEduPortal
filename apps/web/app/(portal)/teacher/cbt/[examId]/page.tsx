@@ -10,7 +10,8 @@ export default async function TeacherExamDetailPage({ params }: { params: Promis
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
-    if (user.role !== "TEACHER") redirect("/login");
+    const isTeacher = user.role === "TEACHER" || user.role === "CLASS_TEACHER";
+    if (!isTeacher) redirect("/login");
 
     const { examId } = await params;
 
@@ -39,7 +40,7 @@ export default async function TeacherExamDetailPage({ params }: { params: Promis
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
-            <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-widest">
                 <Monitor className="h-3 w-3 text-primary" />
                 <Link href="/teacher/cbt" className="text-primary hover:underline">My CBT Exams</Link>
                 <ChevronRight className="h-3 w-3" />

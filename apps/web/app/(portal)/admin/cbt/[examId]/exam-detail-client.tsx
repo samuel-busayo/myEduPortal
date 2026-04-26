@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useTransition, useCallback } from "react";
+import { useState, useTransition, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-    publishExam, deleteExam, saveQuestion, deleteQuestion, bulkCreateQuestions,
+    togglePublishExam, deleteExam, saveQuestion, deleteQuestion, bulkCreateQuestions,
 } from "@/app/actions/cbt";
 import { type ParsedQuestion } from "@/lib/cbt-parser";
 import { Button } from "@/components/ui/button";
@@ -13,9 +13,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import {
     PlusCircle, Trash2, Upload, CheckCircle2, Eye, BarChart3,
-    Loader2, ChevronDown, ChevronUp, AlertTriangle, BookOpen, Download,
+    Loader2, ChevronDown, ChevronUp, AlertTriangle, BookOpen, Download, Settings, Edit3,
+    ArrowLeft
 } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmModal } from "@/components/modals/confirm-modal";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { EditExamModal } from "./edit-exam-modal";
+import { QuestionModal } from "./question-modal";
+import { BulkEditModal } from "./bulk-edit-modal";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -48,77 +55,101 @@ function emptyOptions() {
 export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role: string }) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
-    const [exam] = useState(initialExam);
+    const exam = initialExam;
     const [questions, setQuestions] = useState<Question[]>(initialExam.questions);
 
-    const [showAddForm, setShowAddForm] = useState(false);
-    const [newQuestion, setNewQuestion] = useState({ body: "", options: emptyOptions() });
+    // Sync questions when initialExam changes (e.g. after router.refresh())
+    useEffect(() => {
+        setQuestions(initialExam.questions);
+    }, [initialExam.questions]);
+
+    const [optimisticStatus, setOptimisticStatus] = useState<string | null>(null);
+    const [editingExam, setEditingExam] = useState(false);
+    const [editingQuestion, setEditingQuestion] = useState<Question | 'NEW' | 'PREVIEW' | null>(null);
+    const [previewEditIndex, setPreviewEditIndex] = useState<number | null>(null);
     const [expandedQId, setExpandedQId] = useState<string | null>(null);
     const [showFormatGuide, setShowFormatGuide] = useState(false);
 
     const [uploadPreview, setUploadPreview] = useState<ParsedQuestion[] | null>(null);
     const [uploadErrors, setUploadErrors] = useState<{ line: number; message: string }[]>([]);
     const [isUploading, setIsUploading] = useState(false);
+    const [isBulkEditing, setIsBulkEditing] = useState(false);
+
+    const [confirmModal, setConfirmModal] = useState<{
+        isOpen: boolean;
+        title: string;
+        description: string;
+        onConfirm: () => void;
+        variant?: "default" | "destructive";
+        confirmText?: string;
+    }>({ isOpen: false, title: "", description: "", onConfirm: () => {} });
 
     const canPublish = questions.length > 0 && exam.status === "DRAFT";
     const hasSubmissions = exam._count.submissions > 0;
     const baseHref = role === "TEACHER" ? "/teacher" : "/admin";
 
     // ── Publish ───────────────────────────────────────────────────────────────
-    const handlePublish = () => {
+    const handleTogglePublish = (checked: boolean) => {
+        setOptimisticStatus(checked ? "PUBLISHED" : "DRAFT");
         startTransition(async () => {
-            const result = await publishExam(exam.id);
+            const result = await togglePublishExam(exam.id, checked);
             if (result.success) {
-                toast.success("Exam published! Students can now see it.");
+                toast.success(checked ? "Exam published! Students can now see it." : "Exam moved to Drafts.");
                 router.refresh();
-            } else toast.error(result.error || "Failed to publish.");
+            } else {
+                toast.error(result.error || "Failed to update publish state.");
+            }
+            setOptimisticStatus(null);
         });
     };
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDelete = () => {
-        if (!confirm("Delete this exam permanently? This cannot be undone.")) return;
-        startTransition(async () => {
-            const result = await deleteExam(exam.id);
-            if (result.success) {
-                toast.success("Exam deleted.");
-                router.push(`${baseHref}/cbt`);
-            } else toast.error(result.error || "Failed to delete.");
+        setConfirmModal({
+            isOpen: true,
+            title: "Delete Exam",
+            description: "Delete this exam permanently? This cannot be undone.",
+            variant: "destructive",
+            confirmText: "Delete",
+            onConfirm: () => {
+                setConfirmModal(prev => ({ ...prev, isOpen: false }));
+                startTransition(async () => {
+                    const result = await deleteExam(exam.id);
+                    if (result.success) {
+                        toast.success("Exam deleted.");
+                        router.push(`${baseHref}/cbt`);
+                    } else toast.error(result.error || "Failed to delete.");
+                });
+            }
         });
     };
 
-    // ── Add Question ──────────────────────────────────────────────────────────
-    const handleAddQuestion = () => {
-        const correctCount = newQuestion.options.filter(o => o.isCorrect).length;
-        if (!newQuestion.body.trim()) return toast.error("Question text is required.");
-        if (newQuestion.options.some(o => !o.body.trim())) return toast.error("All option fields must be filled.");
-        if (correctCount !== 1) return toast.error("Select exactly one correct answer.");
-
-        startTransition(async () => {
-            const result = await saveQuestion({
-                examId: exam.id,
-                body: newQuestion.body,
-                orderIndex: questions.length + 1,
-                options: newQuestion.options,
-            });
-            if (result.success) {
-                toast.success("Question added.");
-                setNewQuestion({ body: "", options: emptyOptions() });
-                setShowAddForm(false);
-                router.refresh();
-            } else toast.error(result.error || "Failed to add question.");
-        });
+    const handlePreviewSave = (q: any) => {
+        if (!uploadPreview || previewEditIndex === null) return;
+        const newList = [...uploadPreview];
+        newList[previewEditIndex] = q;
+        setUploadPreview(newList);
+        toast.success("Question updated in preview.");
     };
 
     // ── Delete Question ───────────────────────────────────────────────────────
     const handleDeleteQuestion = (questionId: string) => {
-        if (!confirm("Remove this question?")) return;
-        startTransition(async () => {
-            const result = await deleteQuestion(questionId);
-            if (result.success) {
-                toast.success("Question removed.");
-                router.refresh();
-            } else toast.error(result.error || "Failed.");
+        setConfirmModal({
+            isOpen: true,
+            title: "Remove Question",
+            description: "Are you sure you want to remove this question?",
+            variant: "destructive",
+            confirmText: "Remove",
+            onConfirm: () => {
+                setConfirmModal(prev => ({ ...prev, isOpen: false }));
+                startTransition(async () => {
+                    const result = await deleteQuestion(questionId);
+                    if (result.success) {
+                        toast.success("Question removed.");
+                        router.refresh();
+                    } else toast.error(result.error || "Failed.");
+                });
+            }
         });
     };
 
@@ -144,9 +175,9 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                 const { parseTxtContent } = await import("@/lib/cbt-parser");
                 result = parseTxtContent(text);
             } else {
-                const buffer = await file.arrayBuffer();
+                const arrayBuffer = await file.arrayBuffer();
                 const { parseDocxBuffer } = await import("@/lib/cbt-parser");
-                result = await parseDocxBuffer(Buffer.from(buffer));
+                result = await parseDocxBuffer(arrayBuffer);
             }
 
             setUploadPreview(result.questions);
@@ -167,15 +198,24 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
 
     const handleConfirmUpload = () => {
         if (!uploadPreview?.length) return;
-        if (!confirm(`Replace all existing questions with ${uploadPreview.length} new ones?`)) return;
-        startTransition(async () => {
-            const result = await bulkCreateQuestions(exam.id, uploadPreview);
-            if (result.success) {
-                toast.success(`${result.count} questions imported.`);
-                setUploadPreview(null);
-                setUploadErrors([]);
-                router.refresh();
-            } else toast.error(result.error || "Import failed.");
+        setConfirmModal({
+            isOpen: true,
+            title: "Import Questions",
+            description: `Replace all existing questions with ${uploadPreview.length} new ones? This action cannot be undone.`,
+            variant: "default",
+            confirmText: "Import",
+            onConfirm: () => {
+                setConfirmModal(prev => ({ ...prev, isOpen: false }));
+                startTransition(async () => {
+                    const result = await bulkCreateQuestions(exam.id, uploadPreview);
+                    if (result.success) {
+                        toast.success(`${result.count} questions imported.`);
+                        setUploadPreview(null);
+                        setUploadErrors([]);
+                        router.refresh();
+                    } else toast.error(result.error || "Import failed.");
+                });
+            }
         });
     };
 
@@ -190,21 +230,26 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
 
     return (
         <div className="space-y-6">
+            <Link href={`${baseHref}/cbt`} className="inline-flex items-center gap-2 text-[11px] font-black text-slate-400 hover:text-primary uppercase tracking-[0.2em] transition-colors group">
+                <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
+                Back to Exams
+            </Link>
+
             {/* Exam Info Card */}
             <Card className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                             <h1 className="text-xl font-black tracking-tight text-slate-900 uppercase">{exam.title}</h1>
-                            <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${s.className}`}>
+                            <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${s.className}`}>
                                 {s.label}
                             </span>
                         </div>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">
+                        <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
                             {exam.subject.name} · {exam.class.name}{exam.classArm ? ` / ${exam.classArm.name}` : ""} ·{" "}
                             {exam.duration} mins · {exam.totalScore} pts{exam.passMark ? ` · Pass: ${exam.passMark}%` : ""}
                         </p>
-                        <p className="text-[10px] text-slate-400 font-bold mt-1">
+                        <p className="text-[11px] text-slate-400 font-bold mt-1">
                             {questions.length} question{questions.length !== 1 ? "s" : ""}
                             {questions.length > 0 && ` · ${(exam.totalScore / questions.length).toFixed(1)} pts each`}
                             {hasSubmissions && ` · ${exam._count.submissions} submission${exam._count.submissions !== 1 ? "s" : ""}`}
@@ -214,21 +259,33 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                     <div className="flex items-center gap-2 flex-wrap">
                         {hasSubmissions && (
                             <Button asChild variant="outline"
-                                className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px]">
+                                className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px]">
                                 <Link href={`${baseHref}/cbt/${exam.id}/results`}>
                                     <BarChart3 className="h-3.5 w-3.5 mr-1.5" /> View Results
                                 </Link>
                             </Button>
                         )}
-                        {canPublish && (
-                            <Button onClick={handlePublish} disabled={isPending}
-                                className="bg-slate-900 hover:bg-primary text-white rounded-xl h-9 px-5 font-bold uppercase tracking-widest text-[10px] shadow-sm">
-                                {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Eye className="h-3.5 w-3.5 mr-1.5" />Publish</>}
+                        <div className={`flex items-center gap-3 mr-2 pr-6 border-r border-slate-100 transition-opacity duration-300 ${isPending ? "opacity-50 pointer-events-none" : ""}`}>
+                            <Label htmlFor="publish-mode" className="text-[10px] font-black uppercase text-slate-400 tracking-widest cursor-pointer">
+                                {isPending && <Loader2 className="h-3 w-3 animate-spin inline-block mr-1.5 align-text-bottom" />}
+                                {(optimisticStatus ?? exam.status) === "PUBLISHED" || (optimisticStatus ?? exam.status) === "ACTIVE" ? "PUBLISHED" : "UNPUBLISHED"}
+                            </Label>
+                            <Switch 
+                                id="publish-mode" 
+                                checked={(optimisticStatus ?? exam.status) === "PUBLISHED" || (optimisticStatus ?? exam.status) === "ACTIVE"} 
+                                onCheckedChange={handleTogglePublish}
+                                disabled={isPending || questions.length === 0}
+                                className="data-[state=checked]:bg-green-500"
+                            />
+                        </div>
+                        {exam.status === "DRAFT" && (
+                            <Button onClick={() => setEditingExam(true)} variant="outline" className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px]">
+                                <Settings className="h-3.5 w-3.5 mr-1.5" /> Edit Settings
                             </Button>
                         )}
                         {!hasSubmissions && exam.status === "DRAFT" && (
                             <Button onClick={handleDelete} disabled={isPending} variant="outline"
-                                className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px] text-rose-500 border-rose-100 hover:bg-rose-50">
+                                className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px] text-rose-500 border-rose-100 hover:bg-rose-50">
                                 <Trash2 className="h-3.5 w-3.5 mr-1.5" /> Delete
                             </Button>
                         )}
@@ -237,7 +294,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
 
                 {exam.instructions && (
                     <div className="mt-4 p-3 bg-slate-50 rounded-xl border border-slate-100">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Instructions</p>
+                        <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">Instructions</p>
                         <p className="text-sm text-slate-600 font-medium">{exam.instructions}</p>
                     </div>
                 )}
@@ -248,7 +305,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                 {/* Header row */}
                 <div className="flex items-start justify-between gap-4 flex-wrap">
                     <div className="flex-1 min-w-0">
-                        <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Bulk Upload Questions</p>
+                        <p className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Bulk Upload Questions</p>
                         <p className="text-[10px] text-slate-400 font-medium mt-0.5">
                             Upload a <span className="font-black text-slate-600">.txt</span> or <span className="font-black text-slate-600">.docx</span> file with numbered questions.
                             Each question needs 4 options (A–D) and an Answer line.
@@ -257,12 +314,12 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                     <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
                         {/* Download Sample .txt */}
                         <Button onClick={() => downloadSample("txt")} variant="outline"
-                            className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px] text-primary border-primary/20 hover:bg-primary/5">
+                            className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px] text-primary border-primary/20 hover:bg-primary/5">
                             <Download className="h-3.5 w-3.5 mr-1.5" /> Sample .txt
                         </Button>
                         {/* Download Sample .docx */}
                         <Button onClick={() => downloadSample("docx")} variant="outline"
-                            className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px] text-blue-600 border-blue-100 hover:bg-blue-50">
+                            className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px] text-blue-600 border-blue-100 hover:bg-blue-50">
                             <Download className="h-3.5 w-3.5 mr-1.5" /> Sample .docx
                         </Button>
                         {/* Choose File */}
@@ -270,7 +327,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                             <input type="file" accept=".txt,.docx" onChange={handleFileUpload} className="hidden"
                                 disabled={isUploading || isPending} />
                             <Button asChild variant="outline"
-                                className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px] pointer-events-none">
+                                className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px] pointer-events-none">
                                 <span>
                                     {isUploading
                                         ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -287,7 +344,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                     <button
                         onClick={() => setShowFormatGuide(v => !v)}
                         className="w-full flex items-center justify-between px-3 py-2 bg-slate-50 hover:bg-slate-100 transition-colors">
-                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+                        <span className="text-[11px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
                             <AlertTriangle className="h-3 w-3 text-amber-500" />
                             File Format Rules
                         </span>
@@ -319,7 +376,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
 
                             {/* Inline example */}
                             <div>
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Example</p>
+                                <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Example</p>
                                 <pre className="text-[11px] text-slate-700 font-mono leading-relaxed bg-slate-50 rounded-xl border border-slate-100 px-3 py-2 overflow-x-auto whitespace-pre">{`1. What is the capital of Nigeria?
 A. Lagos
 B. Abuja
@@ -352,32 +409,60 @@ Answer: C`}</pre>
                 )}
 
                 {uploadPreview && uploadPreview.length > 0 && (
-                    <div className="space-y-2">
+                    <div className="space-y-4">
                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
                             Preview — {uploadPreview.length} questions parsed
                         </p>
-                        <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
-                            {uploadPreview.slice(0, 5).map((q, i) => (
-                                <div key={i} className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                                    <p className="font-bold text-slate-900 text-[11px]">{i + 1}. {q.body}</p>
-                                    <div className="mt-1 space-y-0.5">
-                                        {q.options.map(o => (
-                                            <p key={o.label} className={`text-[10px] font-medium ${o.isCorrect ? "text-emerald-600 font-black" : "text-slate-500"}`}>
-                                                {o.label}. {o.body} {o.isCorrect && "✓"}
-                                            </p>
-                                        ))}
+                        <div className="max-h-[500px] overflow-y-auto space-y-2 pr-1 scrollbar-thin">
+                            {uploadPreview.map((q, i) => (
+                                <div key={i} className="group relative p-4 bg-slate-50 hover:bg-white hover:shadow-md hover:shadow-slate-100 rounded-2xl border border-slate-100 transition-all duration-300">
+                                    <div className="flex justify-between gap-4">
+                                        <div className="flex-1 min-w-0">
+                                            <div className="text-xs font-bold text-slate-900 leading-snug prose-sm max-w-none [&_p]:m-0" dangerouslySetInnerHTML={{ __html: `${i + 1}. ${q.body}` }} />
+                                            <div className="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1">
+                                                {q.options.map(o => (
+                                                    <div key={o.label} className={`flex items-start gap-2 text-[10px] font-medium ${o.isCorrect ? "text-emerald-600 font-black" : "text-slate-500"}`}>
+                                                        <span className={`h-5 w-5 rounded flex items-center justify-center shrink-0 font-black text-[9px] ${o.isCorrect ? "bg-emerald-100" : "bg-white border border-slate-100"}`}>
+                                                            {o.label}
+                                                        </span>
+                                                        <div className="mt-0.5 leading-tight prose-sm max-w-none [&_p]:m-0" dangerouslySetInnerHTML={{ __html: o.body }} />
+                                                        {o.isCorrect && <CheckCircle2 className="h-2.5 w-2.5 ml-0.5 mt-1" />}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div className="flex flex-col gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <Button 
+                                                size="sm" 
+                                                variant="ghost" 
+                                                onClick={() => {
+                                                    setPreviewEditIndex(i);
+                                                    setEditingQuestion('PREVIEW');
+                                                }}
+                                                className="h-7 px-3 rounded-lg font-black text-[9px] uppercase tracking-widest text-primary hover:bg-primary/5"
+                                            >
+                                                Edit
+                                            </Button>
+                                            <Button 
+                                                size="sm" 
+                                                variant="ghost" 
+                                                onClick={() => {
+                                                    const nl = [...uploadPreview];
+                                                    nl.splice(i, 1);
+                                                    setUploadPreview(nl);
+                                                }}
+                                                className="h-7 px-3 rounded-lg font-black text-[9px] uppercase tracking-widest text-rose-500 hover:bg-rose-50"
+                                            >
+                                                Remove
+                                            </Button>
+                                        </div>
                                     </div>
                                 </div>
                             ))}
-                            {uploadPreview.length > 5 && (
-                                <p className="text-[10px] text-slate-400 font-bold text-center">
-                                    ...and {uploadPreview.length - 5} more
-                                </p>
-                            )}
                         </div>
                         <Button onClick={handleConfirmUpload} disabled={isPending}
-                            className="bg-slate-900 hover:bg-primary text-white rounded-xl h-9 px-5 font-bold uppercase tracking-widest text-[10px] shadow-sm w-full">
-                            {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" />}
+                            className="bg-slate-900 hover:bg-primary text-white rounded-xl h-12 px-5 font-black uppercase tracking-widest text-xs shadow-lg shadow-slate-200 w-full active:scale-[0.98] transition-all">
+                            {isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
                             Import {uploadPreview.length} Questions (Replaces Existing)
                         </Button>
                     </div>
@@ -387,60 +472,29 @@ Answer: C`}</pre>
             {/* Questions List */}
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                    <p className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
                         Questions ({questions.length})
                     </p>
                     {exam.status === "DRAFT" && (
-                        <Button onClick={() => setShowAddForm(v => !v)} variant="outline"
-                            className="rounded-xl h-8 px-4 font-bold uppercase tracking-widest text-[10px]">
-                            <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
-                            {showAddForm ? "Cancel" : "Add Question"}
-                        </Button>
+                        <div className="flex items-center gap-2">
+                            {questions.length > 0 && (
+                                <Button 
+                                    onClick={() => setIsBulkEditing(true)} 
+                                    variant="outline"
+                                    className="rounded-xl h-8 px-4 font-bold uppercase tracking-widest text-[11px] text-blue-600 border-blue-100 hover:bg-blue-50"
+                                >
+                                    <Edit3 className="h-3.5 w-3.5 mr-1.5" />
+                                    Edit Questions
+                                </Button>
+                            )}
+                            <Button onClick={() => setEditingQuestion("NEW")} variant="outline"
+                                className="rounded-xl h-8 px-4 font-bold uppercase tracking-widest text-[11px]">
+                                <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
+                                Add Question
+                            </Button>
+                        </div>
                     )}
                 </div>
-
-                {/* Add Question Form */}
-                {showAddForm && (
-                    <Card className="bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-5 space-y-4">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">New Question</p>
-                        <Textarea
-                            value={newQuestion.body}
-                            onChange={e => setNewQuestion(q => ({ ...q, body: e.target.value }))}
-                            placeholder="Enter question text..."
-                            rows={2} className="rounded-xl font-semibold resize-none text-sm" />
-
-                        <div className="space-y-2">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Options</p>
-                            {newQuestion.options.map((opt, i) => (
-                                <div key={opt.label} className="flex items-center gap-2">
-                                    <button type="button"
-                                        onClick={() => setNewQuestion(q => ({
-                                            ...q,
-                                            options: q.options.map((o, idx) => ({ ...o, isCorrect: idx === i }))
-                                        }))}
-                                        className={`h-7 w-7 rounded-full border-2 flex items-center justify-center shrink-0 font-black text-[10px] transition-all ${opt.isCorrect ? "border-emerald-500 bg-emerald-50 text-emerald-600" : "border-slate-200 text-slate-400 hover:border-primary"}`}>
-                                        {opt.label}
-                                    </button>
-                                    <Input
-                                        value={opt.body}
-                                        onChange={e => setNewQuestion(q => ({
-                                            ...q,
-                                            options: q.options.map((o, idx) => idx === i ? { ...o, body: e.target.value } : o)
-                                        }))}
-                                        placeholder={`Option ${opt.label}`}
-                                        className="rounded-xl font-semibold h-9 text-sm" />
-                                </div>
-                            ))}
-                            <p className="text-[10px] text-slate-400 font-medium">Click a letter circle to mark it as the correct answer.</p>
-                        </div>
-
-                        <Button onClick={handleAddQuestion} disabled={isPending}
-                            className="bg-slate-900 hover:bg-primary text-white rounded-xl h-9 px-5 font-bold uppercase tracking-widest text-[10px] shadow-sm">
-                            {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <PlusCircle className="h-3.5 w-3.5 mr-2" />}
-                            Add Question
-                        </Button>
-                    </Card>
-                )}
 
                 {/* Question Cards */}
                 {questions.length === 0 ? (
@@ -460,10 +514,10 @@ Answer: C`}</pre>
                                         {index + 1}
                                     </span>
                                     <div className="min-w-0">
-                                        <p className="text-sm font-bold text-slate-900 leading-snug">{q.body}</p>
+                                        <div className="text-sm font-bold text-slate-900 leading-snug prose-sm max-w-none [&_p]:m-0" dangerouslySetInnerHTML={{ __html: q.body }} />
                                         <button
                                             onClick={() => setExpandedQId(expandedQId === q.id ? null : q.id)}
-                                            className="flex items-center gap-1 text-[10px] text-primary font-black uppercase tracking-widest mt-1">
+                                            className="flex items-center gap-1 text-[11px] text-primary font-black uppercase tracking-widest mt-1">
                                             {expandedQId === q.id ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                                             {expandedQId === q.id ? "Hide" : "View"} Options
                                         </button>
@@ -472,31 +526,91 @@ Answer: C`}</pre>
                                             <div className="mt-2 space-y-1">
                                                 {q.options.map(opt => (
                                                     <div key={opt.id}
-                                                        className={`flex items-center gap-2 text-[11px] font-medium rounded-lg px-2 py-1 ${opt.isCorrect ? "bg-emerald-50 text-emerald-700" : "text-slate-500"}`}>
-                                                        <span className={`font-black text-[10px] h-5 w-5 rounded flex items-center justify-center shrink-0 ${opt.isCorrect ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>
+                                                        className={`flex items-start gap-2 text-[11px] font-medium rounded-lg px-2 py-1 ${opt.isCorrect ? "bg-emerald-50 text-emerald-700" : "text-slate-500"}`}>
+                                                        <span className={`font-black text-[10px] h-5 w-5 rounded flex items-center justify-center shrink-0 mt-0.5 ${opt.isCorrect ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>
                                                             {opt.label}
                                                         </span>
-                                                        {opt.body}
-                                                        {opt.isCorrect && <CheckCircle2 className="h-3 w-3 ml-auto text-emerald-600" />}
+                                                        <div className="leading-relaxed prose-sm max-w-none [&_p]:m-0" dangerouslySetInnerHTML={{ __html: opt.body }} />
+                                                        {opt.isCorrect && <CheckCircle2 className="h-3 w-3 ml-auto text-emerald-600 mt-0.5" />}
                                                     </div>
                                                 ))}
-                                                <p className="text-[10px] text-slate-400 font-bold">{q.scoreValue.toFixed(2)} pts</p>
+                                                <p className="text-[11px] text-slate-400 font-bold">{q.scoreValue.toFixed(2)} pts</p>
                                             </div>
                                         )}
                                     </div>
                                 </div>
 
                                 {exam.status === "DRAFT" && (
-                                    <button onClick={() => handleDeleteQuestion(q.id)} disabled={isPending}
-                                        className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0">
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                    </button>
+                                    <div className="flex flex-col gap-2 shrink-0">
+                                        <Button 
+                                            size="sm" 
+                                            variant="outline" 
+                                            onClick={() => setEditingQuestion(q)} 
+                                            className="h-8 rounded-xl font-bold text-[10px] uppercase tracking-widest border-slate-100 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-100 transition-all"
+                                        >
+                                            <Edit3 className="h-3 w-3 mr-1.5" /> Edit
+                                        </Button>
+                                        <Button 
+                                            size="sm" 
+                                            variant="outline" 
+                                            onClick={() => handleDeleteQuestion(q.id)} 
+                                            className="h-8 rounded-xl font-bold text-[10px] uppercase tracking-widest border-slate-100 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-100 transition-all"
+                                        >
+                                            <Trash2 className="h-3 w-3 mr-1.5" /> Delete
+                                        </Button>
+                                    </div>
                                 )}
                             </div>
                         </Card>
                     ))
                 )}
             </div>
+            {/* Confirm Modal */}
+            <ConfirmModal
+                isOpen={confirmModal.isOpen}
+                onClose={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+                title={confirmModal.title}
+                description={confirmModal.description}
+                onConfirm={confirmModal.onConfirm}
+                variant={confirmModal.variant}
+                confirmText={confirmModal.confirmText}
+                loading={isPending}
+            />
+
+            <EditExamModal 
+                isOpen={editingExam} 
+                onClose={() => setEditingExam(false)} 
+                exam={exam} 
+            />
+
+            <QuestionModal 
+                isOpen={!!editingQuestion}
+                onClose={() => setEditingQuestion(null)}
+                examId={exam.id}
+                examStatus={exam.status}
+                existingQuestion={
+                    editingQuestion === 'NEW' ? null : 
+                    editingQuestion === 'PREVIEW' ? (previewEditIndex !== null && uploadPreview ? uploadPreview[previewEditIndex] : null) :
+                    editingQuestion
+                }
+                nextOrderIndex={questions.length + 1}
+                isPreview={editingQuestion === 'PREVIEW'}
+                onPreviewSave={editingQuestion === 'PREVIEW' ? handlePreviewSave : undefined}
+            />
+
+            <BulkEditModal 
+                isOpen={isBulkEditing}
+                onClose={() => setIsBulkEditing(false)}
+                examId={exam.id}
+                initialQuestions={questions.map(q => ({
+                    body: q.body,
+                    options: q.options.map(o => ({
+                        label: o.label,
+                        body: o.body,
+                        isCorrect: o.isCorrect
+                    }))
+                }))}
+            />
         </div>
     );
 }

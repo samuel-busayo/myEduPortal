@@ -95,19 +95,19 @@ export function ResultsClient({
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex flex-col gap-1">
                     <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">{exam.title}</h1>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">
+                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
                         {exam.subject.name} · {exam.class.name}{exam.classArm ? ` / ${exam.classArm.name}` : ""} ·{" "}
                         {exam._count.questions} Qs · {exam.totalScore} pts · Pass: {passMark}%
                     </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                     <Button asChild variant="outline"
-                        className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[10px]">
+                        className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px]">
                         <Link href={backHref}><ArrowLeft className="h-3.5 w-3.5 mr-1.5" /> Back to Exam</Link>
                     </Button>
                     {submissions.length > 0 && (
                         <Button onClick={handleExportCSV} disabled={isExporting}
-                            className="bg-slate-900 hover:bg-primary text-white rounded-xl h-9 px-5 font-bold uppercase tracking-widest text-[10px] shadow-sm">
+                            className="bg-slate-900 hover:bg-primary text-white rounded-xl h-9 px-5 font-bold uppercase tracking-widest text-[11px] shadow-sm">
                             <Download className="h-3.5 w-3.5 mr-1.5" />
                             {isExporting ? "Exporting..." : "Export CSV"}
                         </Button>
@@ -130,7 +130,7 @@ export function ResultsClient({
                             <Icon className="h-4 w-4" />
                         </div>
                         <div>
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">{label}</p>
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">{label}</p>
                             <p className="text-lg font-black text-slate-900 leading-tight">{value}</p>
                         </div>
                     </Card>
@@ -152,27 +152,27 @@ export function ResultsClient({
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="border-b border-slate-100 bg-slate-50/70">
-                                    <th className="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-400 w-8">#</th>
+                                    <th className="text-left px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400 w-8">#</th>
                                     <th
-                                        className="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
+                                        className="text-left px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
                                         onClick={() => handleSort("name")}>
                                         <span className="flex items-center gap-1">Student <SortIcon col="name" /></span>
                                     </th>
-                                    <th className="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-400">Adm. No.</th>
-                                    <th className="text-center px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-400">Arm</th>
+                                    <th className="text-left px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Adm. No.</th>
+                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Arm</th>
                                     <th
-                                        className="text-center px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
+                                        className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
                                         onClick={() => handleSort("score")}>
                                         <span className="flex items-center justify-center gap-1">Score <SortIcon col="score" /></span>
                                     </th>
-                                    <th className="text-center px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-400">%</th>
+                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">%</th>
                                     <th
-                                        className="text-center px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
+                                        className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
                                         onClick={() => handleSort("grade")}>
                                         <span className="flex items-center justify-center gap-1">Grade <SortIcon col="grade" /></span>
                                     </th>
-                                    <th className="text-center px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-400">Status</th>
-                                    <th className="text-right px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-400">Submitted</th>
+                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Status</th>
+                                    <th className="text-right px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Submitted</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
@@ -181,34 +181,34 @@ export function ResultsClient({
                                     const gradeColor = GRADE_COLORS[sub.grade] ?? GRADE_COLORS.F;
                                     return (
                                         <tr key={sub.id} className="hover:bg-slate-50/50 transition-colors group">
-                                            <td className="px-4 py-3 text-[10px] font-black text-slate-300">{idx + 1}</td>
+                                            <td className="px-4 py-3 text-[11px] font-black text-slate-300">{idx + 1}</td>
                                             <td className="px-4 py-3">
                                                 <p className="font-black text-slate-900 text-sm uppercase leading-tight group-hover:text-primary transition-colors">
                                                     {sub.student.lastName}, {sub.student.firstName}
                                                 </p>
                                             </td>
-                                            <td className="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                            <td className="px-4 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-widest">
                                                 {sub.student.admissionNumber || "—"}
                                             </td>
                                             <td className="px-4 py-3 text-center">
-                                                <span className="text-[9px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                                                <span className="text-[10px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
                                                     {sub.student.classArm?.name || "—"}
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3 text-center">
                                                 <span className="font-black text-slate-900">{sub.score.toFixed(1)}</span>
-                                                <span className="text-[10px] text-slate-400 font-bold">/{exam.totalScore}</span>
+                                                <span className="text-[11px] text-slate-400 font-bold">/{exam.totalScore}</span>
                                             </td>
                                             <td className="px-4 py-3 text-center font-black text-slate-700">
                                                 {sub.percentage.toFixed(1)}%
                                             </td>
                                             <td className="px-4 py-3 text-center">
-                                                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${gradeColor}`}>
+                                                <span className={`text-[11px] font-black uppercase px-2 py-0.5 rounded-md border ${gradeColor}`}>
                                                     {sub.grade}
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3 text-center">
-                                                <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${passed ? "text-emerald-600 bg-emerald-50 border-emerald-100" : "text-rose-500 bg-rose-50 border-rose-100"}`}>
+                                                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${passed ? "text-emerald-600 bg-emerald-50 border-emerald-100" : "text-rose-500 bg-rose-50 border-rose-100"}`}>
                                                     {passed ? "Pass" : "Fail"}
                                                 </span>
                                             </td>

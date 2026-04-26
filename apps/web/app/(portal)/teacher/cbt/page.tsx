@@ -19,7 +19,8 @@ export default async function TeacherCBTPage() {
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
-    if (user.role !== "TEACHER") redirect("/login");
+    const isTeacher = user.role === "TEACHER" || user.role === "CLASS_TEACHER";
+    if (!isTeacher) redirect("/login");
 
     const teacherProfile = await (prisma as any).teacherProfile.findUnique({
         where: { userId: user.id },
@@ -51,13 +52,13 @@ export default async function TeacherCBTPage() {
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
+                    <div className="flex items-center gap-1.5 text-primary font-bold text-[11px] uppercase tracking-widest mb-0.5">
                         <Monitor className="h-3.5 w-3.5" /> CBT Management
                     </div>
                     <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">My CBT Exams</h1>
                     <p className="text-slate-400 font-medium italic text-xs">Manage exams for your assigned subjects.</p>
                 </div>
-                <Button asChild className="bg-slate-900 hover:bg-primary text-white rounded-xl h-10 px-6 font-bold transition-all uppercase tracking-widest text-[10px] shadow-sm w-fit">
+                <Button asChild className="bg-slate-900 hover:bg-primary text-white rounded-xl h-10 px-6 font-bold transition-all uppercase tracking-widest text-[11px] shadow-sm w-fit">
                     <Link href="/teacher/cbt/create">
                         Create Exam
                     </Link>
@@ -79,22 +80,22 @@ export default async function TeacherCBTPage() {
                                             <h3 className="text-base font-black text-slate-900 group-hover:text-primary transition-colors uppercase leading-tight">
                                                 {exam.title}
                                             </h3>
-                                            <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${s.className}`}>
+                                            <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${s.className}`}>
                                                 {s.label}
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-2.5 flex-wrap">
-                                            <p className="text-slate-400 font-bold text-[10px] uppercase flex items-center gap-1 tracking-tight">
+                                            <p className="text-slate-400 font-bold text-[11px] uppercase flex items-center gap-1 tracking-tight">
                                                 <BookOpen className="h-3 w-3" /> {exam.subject.name}
                                             </p>
                                             <div className="h-1 w-1 rounded-full bg-slate-200" />
-                                            <span className="text-[9px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                                            <span className="text-[10px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
                                                 {exam._count.questions} Qs · {exam.duration} mins · {exam.totalScore} pts
                                             </span>
                                             {exam._count.submissions > 0 && (
                                                 <>
                                                     <div className="h-1 w-1 rounded-full bg-slate-200" />
-                                                    <span className="text-[9px] font-black uppercase text-slate-500">
+                                                    <span className="text-[10px] font-black uppercase text-slate-500">
                                                         {exam._count.submissions} submitted
                                                     </span>
                                                 </>
@@ -102,7 +103,7 @@ export default async function TeacherCBTPage() {
                                         </div>
                                     </div>
                                 </div>
-                                <Button asChild className="bg-slate-900 hover:bg-primary text-white rounded-xl h-10 px-6 font-bold transition-all uppercase tracking-widest text-[10px] shadow-sm shrink-0">
+                                <Button asChild className="bg-slate-900 hover:bg-primary text-white rounded-xl h-10 px-6 font-bold transition-all uppercase tracking-widest text-[11px] shadow-sm shrink-0">
                                     <Link href={`/teacher/cbt/${exam.id}`}>
                                         Manage <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
                                     </Link>

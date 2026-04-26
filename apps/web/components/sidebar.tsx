@@ -57,6 +57,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "Report Sheet", href: "/class/report-sheet", icon: BookMarked },
             { name: "My Subjects", href: "/teacher/classes", icon: BookOpen },
             { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
+            { name: "CBT Exams", href: "/teacher/cbt", icon: Monitor },
         ],
         student: [
             { name: "Dashboard", href: "/student", icon: LayoutDashboard },

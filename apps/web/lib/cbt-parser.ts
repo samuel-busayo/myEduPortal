@@ -124,10 +124,16 @@ export function parseTxtContent(text: string): ParseResult {
 
 // ─── DOCX Support ─────────────────────────────────────────────────────────────
 
-export async function parseDocxBuffer(buffer: Buffer): Promise<ParseResult> {
+export async function parseDocxBuffer(buffer: ArrayBuffer | Buffer): Promise<ParseResult> {
     try {
         const mammoth = await import("mammoth");
-        const result = await mammoth.extractRawText({ buffer });
+        
+        // Mammoth accepts either { buffer: Buffer } or { arrayBuffer: ArrayBuffer }
+        // We ensure compatibility in both Node and Browser.
+        const isBuffer = typeof Buffer !== "undefined" && Buffer.isBuffer(buffer);
+        const input = isBuffer ? { buffer: buffer as Buffer } : { arrayBuffer: buffer as ArrayBuffer };
+        
+        const result = await mammoth.extractRawText(input);
         return parseTxtContent(result.value);
     } catch (error) {
         console.error("DOCX parse error:", error);
@@ -141,16 +147,20 @@ export async function parseDocxBuffer(buffer: Buffer): Promise<ParseResult> {
 // ─── Main Entry Point ─────────────────────────────────────────────────────────
 
 export async function parseQuestionFile(
-    content: string | Buffer,
+    content: string | Buffer | ArrayBuffer,
     format: "txt" | "docx"
 ): Promise<ParseResult> {
     if (format === "docx") {
         if (typeof content === "string") {
-            return { questions: [], errors: [{ line: 0, message: "DOCX requires a Buffer, not a string." }] };
+            return { questions: [], errors: [{ line: 0, message: "DOCX requires a Buffer or ArrayBuffer, not a string." }] };
         }
         return parseDocxBuffer(content);
     }
 
-    const text = typeof content === "string" ? content : content.toString("utf-8");
+    let text: string;
+    if (typeof content === "string") text = content;
+    else if (content instanceof ArrayBuffer) text = new TextDecoder().decode(content);
+    else text = content.toString("utf-8");
+
     return parseTxtContent(text);
 }

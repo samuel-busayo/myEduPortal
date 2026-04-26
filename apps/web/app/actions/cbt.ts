@@ -102,6 +102,8 @@ export async function updateExam(examId: string, data: Partial<{
     }
 
     try {
+        await enforceDraftOnEdit(examId);
+
         const updated = await (prisma as any).exam.update({
             where: { id: examId },
             data: {
@@ -119,26 +121,31 @@ export async function updateExam(examId: string, data: Partial<{
     }
 }
 
-export async function publishExam(examId: string) {
+export async function togglePublishExam(examId: string, publish: boolean) {
     const user = await requireAdminOrTeacher();
     const exam = await (prisma as any).exam.findFirst({
         where: { id: examId, schoolId: user.schoolId },
         include: { _count: { select: { questions: true } } },
     });
     if (!exam) return { success: false, error: "Exam not found." };
-    if (exam._count.questions === 0) return { success: false, error: "Exam must have at least one question before publishing." };
+    
+    if (publish && exam._count.questions === 0) {
+        return { success: false, error: "Exam must have at least one question before publishing." };
+    }
 
     try {
         await (prisma as any).exam.update({
             where: { id: examId },
-            data: { status: "PUBLISHED" },
+            data: { status: publish ? "PUBLISHED" : "DRAFT" },
         });
         revalidatePath("/admin/cbt");
         revalidatePath("/teacher/cbt");
         revalidatePath("/student/cbt");
+        revalidatePath(`/admin/cbt/${examId}`);
+        revalidatePath(`/teacher/cbt/${examId}`);
         return { success: true };
     } catch (error) {
-        return { success: false, error: "Failed to publish exam." };
+        return { success: false, error: "Failed to toggle publish status." };
     }
 }
 
@@ -217,6 +224,8 @@ export async function saveQuestion(data: {
     const scoreValue = parseFloat((exam.totalScore / newQuestionCount).toFixed(4));
 
     try {
+        await enforceDraftOnEdit(data.examId);
+
         const question = await (prisma as any).question.create({
             data: {
                 examId: data.examId,
@@ -262,6 +271,8 @@ export async function updateQuestion(questionId: string, data: {
     if (!question) return { success: false, error: "Question not found." };
 
     try {
+        await enforceDraftOnEdit(question.examId);
+
         await (prisma as any).question.update({
             where: { id: questionId },
             data: {
@@ -302,6 +313,8 @@ export async function deleteQuestion(questionId: string) {
     if (!question) return { success: false, error: "Question not found." };
 
     try {
+        await enforceDraftOnEdit(question.examId);
+
         await (prisma as any).question.delete({ where: { id: questionId } });
         await rebalanceQuestionScores(question.examId, question.exam.totalScore);
         revalidatePath(`/admin/cbt/${question.examId}`);
@@ -315,6 +328,8 @@ export async function deleteQuestion(questionId: string) {
 export async function reorderQuestions(examId: string, orderedIds: string[]) {
     const user = await requireAdminOrTeacher();
     try {
+        await enforceDraftOnEdit(examId);
+
         await (prisma as any).$transaction(
             orderedIds.map((id, index) =>
                 (prisma as any).question.update({
@@ -350,6 +365,8 @@ export async function bulkCreateQuestions(
     const scoreValue = parseFloat((exam.totalScore / questions.length).toFixed(4));
 
     try {
+        await enforceDraftOnEdit(examId);
+
         await (prisma as any).$transaction(async (tx: any) => {
             // Clear existing questions first
             await tx.question.deleteMany({ where: { examId } });
@@ -395,4 +412,14 @@ async function rebalanceQuestionScores(examId: string, totalScore: number) {
             (prisma as any).question.update({ where: { id: q.id }, data: { scoreValue } })
         )
     );
+}
+
+async function enforceDraftOnEdit(examId: string) {
+    const exam = await (prisma as any).exam.findUnique({ where: { id: examId } });
+    if (exam && exam.status === "PUBLISHED") {
+        await (prisma as any).exam.update({
+            where: { id: examId },
+            data: { status: "DRAFT" }
+        });
+    }
 }

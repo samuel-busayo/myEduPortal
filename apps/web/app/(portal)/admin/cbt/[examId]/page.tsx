@@ -34,7 +34,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
             {/* Breadcrumb */}
-            <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-widest">
                 <Monitor className="h-3 w-3 text-primary" />
                 <Link href="/admin/cbt" className="text-primary hover:underline">CBT Exams</Link>
                 <ChevronRight className="h-3 w-3" />

@@ -10,7 +10,8 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
-    if (user.role !== "TEACHER") redirect("/login");
+    const isTeacher = user.role === "TEACHER" || user.role === "CLASS_TEACHER";
+    if (!isTeacher) redirect("/login");
 
     const { examId } = await params;
 

@@ -78,16 +78,16 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
                         <div className="flex items-start justify-between gap-2 flex-wrap">
                             <div>
                                 <h3 className="text-base font-black text-slate-900 uppercase leading-tight">{exam.title}</h3>
-                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">
+                                <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">
                                     <BookOpen className="h-3 w-3 inline mr-1" />{exam.subject.name}
                                 </p>
                             </div>
                             <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${timeBadge.className}`}>
+                                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${timeBadge.className}`}>
                                     {timeBadge.label}
                                 </span>
                                 {hasSubmission && (
-                                    <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md border text-emerald-600 bg-emerald-50 border-emerald-100">
+                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-emerald-600 bg-emerald-50 border-emerald-100">
                                         Submitted
                                     </span>
                                 )}
@@ -95,10 +95,10 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
                         </div>
 
                         <div className="flex items-center gap-3 mt-2 flex-wrap">
-                            <span className="text-[9px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                            <span className="text-[10px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
                                 {exam._count.questions} Questions · {exam.duration} mins · {exam.totalScore} pts
                             </span>
-                            <span className="text-[9px] text-slate-400 font-bold uppercase flex items-center gap-1">
+                            <span className="text-[10px] text-slate-400 font-bold uppercase flex items-center gap-1">
                                 <Calendar className="h-3 w-3" />
                                 {formatDateTime(exam.startAt)} – {formatDateTime(exam.endAt)}
                             </span>
@@ -108,7 +108,7 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
                             <div className="mt-3">
                                 <button
                                     onClick={() => setShowInstructions(v => !v)}
-                                    className="flex items-center gap-1 text-[10px] text-primary font-black uppercase tracking-widest">
+                                    className="flex items-center gap-1 text-[11px] text-primary font-black uppercase tracking-widest">
                                     {showInstructions ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                                     Instructions
                                 </button>
@@ -125,10 +125,10 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
                             <div className="mt-3 flex items-start gap-2.5 p-3 bg-primary/5 rounded-xl border border-primary/10">
                                 <AlertTriangle className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                                 <div>
-                                    <p className="text-[10px] font-black text-slate-800 uppercase tracking-widest">
+                                    <p className="text-[11px] font-black text-slate-800 uppercase tracking-widest">
                                         Open the CBT Desktop App to sit this exam
                                     </p>
-                                    <p className="text-[10px] text-slate-500 font-medium mt-0.5">
+                                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">
                                         This exam is taken on the offline CBT application. Your results will appear here once synced.
                                     </p>
                                 </div>
@@ -161,23 +161,23 @@ function AnalyticsCard({ submission }: { submission: SubmissionData }) {
                                 <h3 className="text-base font-black text-slate-900 uppercase leading-tight">
                                     {submission.exam.title}
                                 </h3>
-                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">
+                                <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">
                                     <BookOpen className="h-3 w-3 inline mr-1" />{submission.exam.subject.name}
                                 </p>
                             </div>
-                            <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${passed ? "text-emerald-600 bg-emerald-50 border-emerald-100" : "text-rose-500 bg-rose-50 border-rose-100"}`}>
+                            <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${passed ? "text-emerald-600 bg-emerald-50 border-emerald-100" : "text-rose-500 bg-rose-50 border-rose-100"}`}>
                                 {passed ? "Pass" : "Fail"}
                             </span>
                         </div>
 
                         <div className="flex items-center gap-3 mt-2 flex-wrap">
-                            <span className="text-[9px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                            <span className="text-[10px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
                                 {submission.score.toFixed(1)} / {submission.exam.totalScore} pts · {submission.percentage.toFixed(1)}%
                             </span>
-                            <span className="text-[9px] text-slate-400 font-bold uppercase flex items-center gap-1">
+                            <span className="text-[10px] text-slate-400 font-bold uppercase flex items-center gap-1">
                                 <CheckCircle2 className="h-3 w-3" />{correctCount}/{total} correct
                             </span>
-                            <span className="text-[9px] text-slate-400 font-bold uppercase flex items-center gap-1">
+                            <span className="text-[10px] text-slate-400 font-bold uppercase flex items-center gap-1">
                                 <Calendar className="h-3 w-3" />{formatDate(submission.submittedAt)}
                             </span>
                         </div>
@@ -185,7 +185,7 @@ function AnalyticsCard({ submission }: { submission: SubmissionData }) {
                         {/* Expandable breakdown */}
                         <button
                             onClick={() => setExpanded(v => !v)}
-                            className="flex items-center gap-1 text-[10px] text-primary font-black uppercase tracking-widest mt-2">
+                            className="flex items-center gap-1 text-[11px] text-primary font-black uppercase tracking-widest mt-2">
                             {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                             {expanded ? "Hide" : "View"} Breakdown
                         </button>
@@ -238,7 +238,7 @@ export function StudentCBTClient({
                     <button
                         key={t}
                         onClick={() => setTab(t)}
-                        className={`px-4 h-8 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${tab === t ? "bg-white shadow-sm text-slate-900" : "text-slate-400 hover:text-slate-600"}`}>
+                        className={`px-4 h-8 rounded-lg text-[11px] font-black uppercase tracking-widest transition-all ${tab === t ? "bg-white shadow-sm text-slate-900" : "text-slate-400 hover:text-slate-600"}`}>
                         {t === "exams" ? "Upcoming Exams" : `CBT Exam Analytics${submissions.length > 0 ? ` (${submissions.length})` : ""}`}
                     </button>
                 ))}
@@ -299,7 +299,7 @@ export function StudentCBTClient({
                                             <Icon className="h-5 w-5" />
                                         </div>
                                         <div>
-                                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
+                                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
                                             <p className="text-xl font-black text-slate-900">{value}</p>
                                         </div>
                                     </Card>
