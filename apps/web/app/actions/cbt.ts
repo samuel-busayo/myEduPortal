@@ -390,6 +390,8 @@ export async function bulkCreateQuestions(
                     },
                 });
             }
+        }, {
+            timeout: 30000 // Increased timeout for bulk operations
         });
 
         revalidatePath(`/admin/cbt/${examId}`);
@@ -410,7 +412,8 @@ async function rebalanceQuestionScores(examId: string, totalScore: number) {
     await (prisma as any).$transaction(
         questions.map((q: any) =>
             (prisma as any).question.update({ where: { id: q.id }, data: { scoreValue } })
-        )
+        ),
+        { timeout: 20000 }
     );
 }
 
