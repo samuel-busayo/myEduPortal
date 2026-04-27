@@ -52,7 +52,7 @@ function emptyOptions() {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role: string }) {
+export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: Exam; role: string; classes?: any[] }) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const exam = initialExam;
@@ -228,6 +228,10 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
 
     const s = STATUS_CONFIG[exam.status] ?? STATUS_FALLBACK;
 
+    const activeArmNames = exam.targetArmIds && exam.targetArmIds.length > 0
+        ? exam.class.arms?.filter((a: any) => exam.targetArmIds.includes(a.id)).map((a: any) => a.name).join(", ")
+        : (exam.classArm?.name || "All Arms");
+
     return (
         <div className="space-y-6">
             <Link href={`${baseHref}/cbt`} className="inline-flex items-center gap-2 text-[11px] font-black text-slate-400 hover:text-primary uppercase tracking-[0.2em] transition-colors group">
@@ -246,7 +250,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                             </span>
                         </div>
                         <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
-                            {exam.subject.name} · {exam.class.name}{exam.classArm ? ` / ${exam.classArm.name}` : ""} ·{" "}
+                            {exam.subject.name} · {exam.class.name} <span className="text-slate-300 mx-1">/</span> {activeArmNames} ·{" "}
                             {exam.duration} mins · {exam.totalScore} pts{exam.passMark ? ` · Pass: ${exam.passMark}%` : ""}
                         </p>
                         <p className="text-[11px] text-slate-400 font-bold mt-1">
@@ -580,7 +584,8 @@ Answer: C`}</pre>
             <EditExamModal 
                 isOpen={editingExam} 
                 onClose={() => setEditingExam(false)} 
-                exam={exam} 
+                exam={exam}
+                classes={classes || []}
             />
 
             <QuestionModal 

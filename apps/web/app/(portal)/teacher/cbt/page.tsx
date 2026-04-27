@@ -65,6 +65,16 @@ export default async function TeacherCBTPage() {
                 </Button>
             </div>
 
+            {/* CBT Navigation Tabs */}
+            <div className="flex items-center gap-1 border-b border-slate-100 mb-6 pb-2">
+                <Link href="/teacher/cbt" className="px-5 py-2 text-xs font-black uppercase tracking-widest rounded-full transition-all bg-primary text-white shadow-sm border border-primary">
+                    Manage Exams
+                </Link>
+                <Link href="/teacher/cbt/results" className="px-5 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-all">
+                    Results Analytics
+                </Link>
+            </div>
+
             <div className="space-y-4">
                 {exams.map((exam: any) => {
                     const s = STATUS_MAP[exam.status] ?? STATUS_FALLBACK;

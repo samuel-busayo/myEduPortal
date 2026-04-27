@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { updateExam } from "@/app/actions/cbt";
 import {
@@ -14,22 +15,34 @@ import {
     DialogTitle,
     DialogFooter,
 } from "@/components/ui/dialog";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 
 interface EditExamModalProps {
     isOpen: boolean;
     onClose: () => void;
     exam: any;
+    classes: any[];
 }
 
-export function EditExamModal({ isOpen, onClose, exam }: EditExamModalProps) {
+export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalProps) {
     const [isPending, startTransition] = useTransition();
-    const [formData, setFormData] = useState({
+    const [formData, setFormData] = useState<{
+        title: string; duration: number; passMark: number; startAt: string; endAt: string; instructions: string; classId: string; targetArmIds: string[];
+    }>({
         title: "",
         duration: 0,
         passMark: 50,
         startAt: "",
         endAt: "",
-        instructions: ""
+        instructions: "",
+        classId: "",
+        targetArmIds: [],
     });
 
     useEffect(() => {
@@ -41,9 +54,13 @@ export function EditExamModal({ isOpen, onClose, exam }: EditExamModalProps) {
                 startAt: new Date(exam.startAt).toISOString().slice(0, 16),
                 endAt: new Date(exam.endAt).toISOString().slice(0, 16),
                 instructions: exam.instructions || "",
+                classId: exam.classId || "",
+                targetArmIds: exam.targetArmIds || [],
             });
         }
     }, [exam]);
+
+    const selectedClass = classes?.find(c => c.id === formData.classId);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -54,7 +71,9 @@ export function EditExamModal({ isOpen, onClose, exam }: EditExamModalProps) {
                 passMark: Number(formData.passMark),
                 startAt: new Date(formData.startAt).toISOString(),
                 endAt: new Date(formData.endAt).toISOString(),
-                instructions: formData.instructions
+                instructions: formData.instructions,
+                classId: formData.classId,
+                targetArmIds: formData.targetArmIds
             });
             if (result.success) {
                 toast.success("Exam details updated.");
@@ -70,16 +89,55 @@ export function EditExamModal({ isOpen, onClose, exam }: EditExamModalProps) {
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[500px]">
-                <form onSubmit={handleSubmit}>
-                    <DialogHeader>
+            <DialogContent className="sm:max-w-[500px] max-h-[90vh] flex flex-col p-6 overflow-hidden">
+                <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden h-full">
+                    <DialogHeader className="shrink-0 mb-4">
                         <DialogTitle>Edit Exam Details</DialogTitle>
                     </DialogHeader>
-                    <div className="grid gap-4 py-4 mt-2">
-                        <div className="space-y-1.5">
-                            <Label>Exam Title</Label>
-                            <Input value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} required />
+                    
+                    <div className="grid gap-4 py-2 pr-2 overflow-y-auto flex-1 h-full min-h-0">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-1.5 col-span-2">
+                                <Label>Exam Title</Label>
+                                <Input value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} required />
+                            </div>
+                            
+                            <div className="space-y-1.5 col-span-2">
+                                <Label>Select Class</Label>
+                                <Select value={formData.classId} onValueChange={(val) => setFormData({ ...formData, classId: val, targetArmIds: [] })} required>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select Class" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {classes?.map(c => (
+                                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="space-y-1.5 col-span-2">
+                                <Label>Target Specific Arms (Optional. Hold Ctrl/Cmd to select multiple)</Label>
+                                <select 
+                                    multiple 
+                                    value={formData.targetArmIds}
+                                    onChange={e => {
+                                        const selectedOptions = Array.from(e.target.selectedOptions, option => option.value);
+                                        setFormData({ ...formData, targetArmIds: selectedOptions });
+                                    }}
+                                    disabled={!selectedClass || !selectedClass.arms || selectedClass.arms.length === 0}
+                                    className="w-full rounded-xl border border-input bg-background p-3 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50 disabled:cursor-not-allowed h-32 overflow-y-auto"
+                                >
+                                    {selectedClass?.arms.map((a: any) => (
+                                        <option key={a.id} value={a.id} className="p-1.5 rounded-md hover:bg-slate-100">{a.name}</option>
+                                    ))}
+                                </select>
+                                <p className="text-[10px] text-slate-400 font-medium">
+                                    {formData.targetArmIds.length === 0 ? "Targeting ALL arms in this class." : `Targeting ${formData.targetArmIds.length} out of ${selectedClass?.arms.length || 0} arms.`}
+                                </p>
+                            </div>
                         </div>
+
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-1.5">
                                 <Label>Duration (Minutes)</Label>
@@ -105,7 +163,8 @@ export function EditExamModal({ isOpen, onClose, exam }: EditExamModalProps) {
                             <Textarea value={formData.instructions} onChange={e => setFormData({...formData, instructions: e.target.value})} className="h-20" />
                         </div>
                     </div>
-                    <DialogFooter>
+
+                    <DialogFooter className="shrink-0 mt-6 pt-4 border-t border-slate-100">
                         <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>Cancel</Button>
                         <Button type="submit" disabled={isPending}>Save Changes</Button>
                     </DialogFooter>

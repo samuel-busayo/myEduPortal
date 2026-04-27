@@ -648,6 +648,7 @@ model Exam {
   subject     Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   class       Class           @relation(fields: [classId], references: [id], onDelete: Cascade)
   classArm    ClassArm?       @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  targetArmIds String[]       @default([])
   creator     User            @relation(fields: [createdBy], references: [id])
   questions   Question[]
   submissions ExamSubmission[]

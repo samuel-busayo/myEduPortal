@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
     Download, Trophy, Target, Users, CheckCircle2, XCircle,
-    BarChart3, ArrowLeft, ChevronDown, ChevronUp
+    BarChart3, ArrowLeft, ChevronDown, ChevronUp, RotateCcw
 } from "lucide-react";
 import { toast } from "sonner";
+import { resetStudentAttempt } from "@/app/actions/cbt";
 
+/* ... existing interfaces & constants ... */
 interface Student {
     id: string; admissionNumber: string; firstName: string; lastName: string;
     classArm?: { name: string } | null;
@@ -46,6 +48,7 @@ export function ResultsClient({
     const [sortBy, setSortBy] = useState<"score" | "name" | "grade">("score");
     const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
     const [isExporting, setIsExporting] = useState(false);
+    const [isPending, startTransition] = useTransition();
 
     const backHref = role === "TEACHER" ? `/teacher/cbt/${exam.id}` : `/admin/cbt/${exam.id}`;
 
@@ -84,6 +87,19 @@ export function ResultsClient({
             toast.error("Failed to export results.");
         } finally {
             setIsExporting(false);
+        }
+    };
+
+    const handleReset = (submissionId: string) => {
+        if (confirm("Are you sure you want to completely erase this student's submission? They will have to retake the exam from scratch.")) {
+            startTransition(async () => {
+                const res = await resetStudentAttempt(submissionId);
+                if (res.success) {
+                    toast.success("Student attempt wiped successfully!");
+                } else {
+                    toast.error(res.error || "Failed to reset attempt.");
+                }
+            });
         }
     };
 
@@ -173,6 +189,7 @@ export function ResultsClient({
                                     </th>
                                     <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Status</th>
                                     <th className="text-right px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Submitted</th>
+                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Action</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
@@ -196,11 +213,11 @@ export function ResultsClient({
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3 text-center">
-                                                <span className="font-black text-slate-900">{sub.score.toFixed(1)}</span>
+                                                <span className="font-black text-slate-900">{(sub.score ?? 0).toFixed(1)}</span>
                                                 <span className="text-[11px] text-slate-400 font-bold">/{exam.totalScore}</span>
                                             </td>
                                             <td className="px-4 py-3 text-center font-black text-slate-700">
-                                                {sub.percentage.toFixed(1)}%
+                                                {(sub.percentage ?? 0).toFixed(1)}%
                                             </td>
                                             <td className="px-4 py-3 text-center">
                                                 <span className={`text-[11px] font-black uppercase px-2 py-0.5 rounded-md border ${gradeColor}`}>
@@ -216,6 +233,15 @@ export function ResultsClient({
                                                 {new Date(sub.submittedAt).toLocaleString("en-GB", {
                                                     day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
                                                 })}
+                                            </td>
+                                            <td className="px-4 py-3 text-center">
+                                                <Button 
+                                                    onClick={() => handleReset(sub.id)} 
+                                                    disabled={isPending}
+                                                    variant="ghost" 
+                                                    className="h-7 w-7 p-0 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg">
+                                                    <RotateCcw className="h-3.5 w-3.5" />
+                                                </Button>
                                             </td>
                                         </tr>
                                     );

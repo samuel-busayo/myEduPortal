@@ -31,6 +31,7 @@ export async function createExam(data: {
     subjectId: string;
     classId: string;
     classArmId?: string | null;
+    targetArmIds?: string[];
     totalScore: number;
     duration: number;
     startAt: string;
@@ -60,6 +61,7 @@ export async function createExam(data: {
             data: {
                 ...data,
                 classArmId: data.classArmId ?? null,
+                targetArmIds: data.targetArmIds ?? [],
                 schoolId: user.schoolId,
                 createdBy: user.id,
                 status: "DRAFT",
@@ -88,6 +90,9 @@ export async function updateExam(examId: string, data: Partial<{
     passMark: number;
     instructions: string;
     status: string;
+    classId: string;
+    classArmId: string | null;
+    targetArmIds: string[];
 }>) {
     const user = await requireAdminOrTeacher();
     const exam = await (prisma as any).exam.findFirst({
@@ -110,6 +115,9 @@ export async function updateExam(examId: string, data: Partial<{
                 ...data,
                 ...(data.startAt && { startAt: new Date(data.startAt) }),
                 ...(data.endAt && { endAt: new Date(data.endAt) }),
+                ...(data.classId && { classId: data.classId }),
+                ...(data.classArmId !== undefined && { classArmId: data.classArmId }),
+                ...(data.targetArmIds && { targetArmIds: data.targetArmIds }),
             },
         });
         revalidatePath(`/admin/cbt/${examId}`);
@@ -424,5 +432,33 @@ async function enforceDraftOnEdit(examId: string) {
             where: { id: examId },
             data: { status: "DRAFT" }
         });
+    }
+}
+
+export async function resetStudentAttempt(submissionId: string) {
+    const user = await requireAdminOrTeacher();
+    try {
+        // Enforce secure scope: get the submission and its exam
+        const submission = await (prisma as any).examSubmission.findUnique({
+            where: { id: submissionId },
+            include: { exam: true }
+        });
+
+        if (!submission) return { success: false, error: "Submission not found." };
+        if (submission.exam.schoolId !== user.schoolId) return { success: false, error: "Unauthorized access." };
+
+        // Deleting the submission cascades answers in Prisma automatically if configured,
+        // but explicitly deleting the submission deletes it anyway.
+        await (prisma as any).examSubmission.delete({
+            where: { id: submissionId }
+        });
+
+        revalidatePath(`/admin/cbt/${submission.examId}/results`);
+        revalidatePath(`/teacher/cbt/${submission.examId}/results`);
+        
+        return { success: true };
+    } catch (error) {
+        console.error("Reset Attempt Error:", error);
+        return { success: false, error: "Failed to reset attempt." };
     }
 }

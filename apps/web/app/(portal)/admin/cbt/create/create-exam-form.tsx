@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface Subject { id: string; name: string; classId: string; classArmId?: string | null; }
 interface ClassArm { id: string; name: string; }
@@ -20,12 +21,12 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
     const [isPending, startTransition] = useTransition();
 
     const [selectedClassId, setSelectedClassId] = useState("");
-    const [selectedArmId, setSelectedArmId] = useState<string | null>(null);
+    const [targetArmIds, setTargetArmIds] = useState<string[]>([]);
     const [selectedSubjectId, setSelectedSubjectId] = useState("");
 
     const selectedClass = classes.find(c => c.id === selectedClassId);
     const availableSubjects = selectedClass?.subjects.filter(s =>
-        !s.classArmId || s.classArmId === selectedArmId
+        !s.classArmId || targetArmIds.includes(s.classArmId) || targetArmIds.length === 0
     ) ?? [];
 
     const backHref = role === "TEACHER" ? "/teacher/cbt" : "/admin/cbt";
@@ -47,7 +48,8 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
                 title: form.get("title") as string,
                 subjectId: selectedSubjectId,
                 classId: selectedClassId,
-                classArmId: selectedArmId,
+                classArmId: null,
+                targetArmIds: targetArmIds,
                 totalScore: parseFloat(form.get("totalScore") as string),
                 duration: parseInt(form.get("duration") as string),
                 startAt,
@@ -87,21 +89,30 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
                 <div className="grid grid-cols-2 gap-4">
                     <Field label="Class">
                         <select name="classId" required value={selectedClassId}
-                            onChange={e => { setSelectedClassId(e.target.value); setSelectedArmId(null); setSelectedSubjectId(""); }}
+                            onChange={e => { setSelectedClassId(e.target.value); setTargetArmIds([]); setSelectedSubjectId(""); }}
                             className={selectClass}>
                             <option value="">Select class...</option>
                             {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
                     </Field>
 
-                    <Field label="Class Arm (Optional)">
-                        <select value={selectedArmId ?? ""}
-                            onChange={e => { setSelectedArmId(e.target.value || null); setSelectedSubjectId(""); }}
-                            disabled={!selectedClassId}
-                            className={selectClass}>
-                            <option value="">All Arms</option>
-                            {selectedClass?.arms.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    <Field label="Class Arm (Optional. Hold Ctrl/Cmd to select multiple)">
+                        <select 
+                            multiple 
+                            value={targetArmIds}
+                            onChange={e => {
+                                const selectedOptions = Array.from(e.target.selectedOptions, option => option.value);
+                                setTargetArmIds(selectedOptions);
+                                setSelectedSubjectId("");
+                            }}
+                            disabled={!selectedClassId || !selectedClass || selectedClass.arms.length === 0}
+                            className="w-full rounded-xl border border-input bg-background p-3 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50 disabled:cursor-not-allowed h-32 overflow-y-auto"
+                        >
+                            {selectedClass?.arms.map(a => <option key={a.id} value={a.id} className="p-1.5 rounded-md hover:bg-slate-100">{a.name}</option>)}
                         </select>
+                        <p className="text-[10px] text-slate-400 font-medium">
+                            {targetArmIds.length === 0 ? "Targeting ALL arms in this class." : `Targeting ${targetArmIds.length} out of ${selectedClass?.arms.length || 0} arms.`}
+                        </p>
                     </Field>
                 </div>
 
