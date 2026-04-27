@@ -14,6 +14,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
 
     const { examId } = await params;
+    console.log(`[CBT Manage] Attempting to load exam route: ${examId} for school: ${user.schoolId}`);
 
     const exam = await (prisma as any).exam.findFirst({
         where: { id: examId, schoolId: user.schoolId },
@@ -29,7 +30,12 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
         },
     });
 
-    if (!exam) notFound();
+    if (!exam) {
+        console.error(`[CBT Manage] Exam ${examId} not found for school ${user.schoolId}`);
+        const debugExam = await (prisma as any).exam.findUnique({ where: { id: examId }});
+        console.error(`[CBT Manage] Exam exists globally? ${!!debugExam} | global school: ${debugExam?.schoolId}`);
+        notFound();
+    }
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">

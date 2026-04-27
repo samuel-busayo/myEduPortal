@@ -1,3 +1,4 @@
+import { fetch } from "@tauri-apps/plugin-http";
 import { v4 as uuidv4 } from "uuid";
 import { cbtDb } from "./db";
 
@@ -10,66 +11,90 @@ export class SyncQueue {
 
   /**
    * Finalizes an exam locally and adds it to the persistent sync queue.
+   * Returns the score result once synced (if online).
    */
-  static async submitExam(examId: string, studentId: string, answers: any) {
+  static async submitExam(
+    examId: string,
+    studentId: string,
+    answers: any,
+    startedAt: string,
+    graded?: { score: number; maxScore: number; percentage: number }
+  ): Promise<void> {
     const submissionId = uuidv4();
-    
+
     await cbtDb.queueSubmission({
-        id: submissionId,
-        examId,
-        studentId,
-        answers
+      id: submissionId,
+      examId,
+      studentId,
+      answers,
+      startedAt,
     });
 
-    // Attempt immediate sync
+    // Save local score immediately so history tab shows it right away
+    if (graded) {
+      await cbtDb.saveLocalScore(submissionId, graded.score, graded.maxScore, graded.percentage);
+    }
+
+    // Fire-and-forget server sync
     this.processQueue();
-    return submissionId;
   }
 
   /**
    * Background runner that pushes pending data to the cloud whenever online.
    */
-  static async processQueue() {
+  static async processQueue(): Promise<void> {
     if (this.isSyncing) return;
-    if (!navigator.onLine) return; // Wait for hardware event
+    if (!navigator.onLine) return;
 
     this.isSyncing = true;
-    
+
     try {
-        const pending = await cbtDb.getPendingSubmissions();
-        
-        for (const sub of (pending as any[])) {
-            const success = await this.uploadToCloud(sub);
-            if (success) {
-                await cbtDb.markAsSynced(sub.id);
-            }
+      const pending = await cbtDb.getPendingSubmissions();
+
+      for (const sub of pending as any[]) {
+        const result = await this.uploadToCloud(sub);
+        if (result.success) {
+          // Update with server score if available, otherwise keep local score
+          await cbtDb.markAsSynced(sub.id, result.score, result.percentage);
         }
+      }
     } catch (e) {
-        console.error("Queue Processing Error:", e);
+      console.error("Queue Processing Error:", e);
     } finally {
-        this.isSyncing = false;
+      this.isSyncing = false;
     }
   }
 
-  private static async uploadToCloud(submission: any) {
+  private static async uploadToCloud(submission: any): Promise<{ success: boolean; score?: number; percentage?: number }> {
     try {
-        const cloudUrl = "https://api.myeduportal.app/api/cbt/submissions";
-        const response = await fetch(cloudUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                submissionId: submission.id,
-                examId: submission.examId,
-                studentId: submission.studentId,
-                answers: JSON.parse(submission.answers_json),
-                submittedAt: submission.createdAt
-            })
-        });
-        
-        // Backend must return 200/201 or 409 (Conflict/Duplicate) to mark as synced
-        return response.status === 200 || response.status === 201 || response.status === 409;
+      const isLocal = window.location.hostname === "localhost" || window.location.hostname === "tauri.localhost";
+      const cloudUrl = isLocal
+        ? "http://localhost:3001/api/cbt/submissions"
+        : "https://api.myeduportal.app/api/cbt/submissions";
+
+      const response = await fetch(cloudUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          submissionId: submission.id,
+          examId: submission.examId,
+          studentId: submission.studentId,
+          answers: JSON.parse(submission.answers_json),
+          submittedAt: submission.createdAt,
+          startedAt: submission.startedAt,
+        }),
+      });
+
+      if (response.status === 409) return { success: true };
+
+      if (response.status === 201) {
+        const data = await response.json();
+        return { success: true, score: data.score, percentage: data.percentage };
+      }
+
+      return { success: false };
     } catch {
-        return false;
+      return { success: false };
     }
   }
 }

@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "com.myeduportal.cbt",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "npm run vite",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"
@@ -12,9 +12,15 @@
   "app": {
     "windows": [
       {
-        "title": "cbt-app",
-        "width": 800,
-        "height": 600
+        "title": "MyEduPortal CBT",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 600,
+        "decorations": false,
+        "fullscreen": true,
+        "resizable": false,
+        "center": true
       }
     ],
     "security": {

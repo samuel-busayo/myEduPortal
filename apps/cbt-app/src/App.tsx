@@ -3,13 +3,14 @@ import { Login } from "./components/Login";
 import { Dashboard } from "./components/Dashboard";
 import { ExamPlayer } from "./components/ExamPlayer";
 import { Settings } from "./components/Settings";
-import { Student, getStoredAuth } from "./lib/auth";
+import { Student, SchoolConfig, getStoredAuth, getSchoolConfig, fetchSchoolMetadata, saveSchoolConfig } from "./lib/auth";
 import { cbtDb } from "./lib/db";
 import { SyncQueue } from "./lib/syncQueue";
 
 function App() {
   const [student, setStudent] = useState<Student | null>(null);
-  const [appState, setAppState] = useState<"auth" | "dashboard" | "exam" | "settings">("auth");
+  const [schoolConfig, setSchoolConfig] = useState<SchoolConfig | null>(null);
+  const [appState, setAppState] = useState<"loading" | "auth" | "dashboard" | "exam" | "settings">("loading");
   const [activeExam, setActiveExam] = useState<any>(null);
 
   useEffect(() => {
@@ -20,17 +21,53 @@ function App() {
     window.addEventListener("online", () => SyncQueue.processQueue());
 
     const restoreSession = async () => {
+      // 1. Check for school configuration (One-time provisioning)
+      let config = await getSchoolConfig();
+      
+      // Proactively refresh config if online to catch logo changes
+      if (config && navigator.onLine) {
+        try {
+          const fresh = await fetchSchoolMetadata(config.subdomain);
+          if (fresh.success && fresh.config) {
+              await saveSchoolConfig(fresh.config);
+              config = fresh.config;
+          }
+        } catch (e) {
+          // ignore network errors on refresh
+        }
+      }
+      
+      if (config) setSchoolConfig(config);
+
+      // 2. Check for active student session
       const auth = await getStoredAuth();
       if (auth) {
         setStudent(auth.student);
         setAppState("dashboard");
+      } else {
+        setAppState("auth");
       }
     };
-    restoreSession();
+    
+    // Add artificial delay for smooth UX transition
+    setTimeout(() => {
+      restoreSession();
+    }, 1500);
   }, []);
+
+  // Update brand colors dynamically
+  useEffect(() => {
+    if (schoolConfig?.themePrimary) {
+      document.documentElement.style.setProperty("--primary-color", schoolConfig.themePrimary);
+    } else {
+      document.documentElement.style.removeProperty("--primary-color");
+    }
+  }, [schoolConfig]);
 
   const handleLoginSuccess = (loggedInStudent: Student) => {
     setStudent(loggedInStudent);
+    // Refresh school config just in case
+    getSchoolConfig().then(config => setSchoolConfig(config));
     setAppState("dashboard");
   };
 
@@ -40,19 +77,7 @@ function App() {
     setAppState("exam");
   };
 
-  const handleFinishExam = async () => {
-    if (activeExam && student) {
-        // Collect answers from local DB
-        const db = await cbtDb.getDb();
-        const answers: any[] = await db.select(
-            "SELECT questionId, selectedOptionId FROM answers WHERE examId = ?",
-            [activeExam.exam.id]
-        );
-        
-        // Push to Sync Queue
-        await SyncQueue.submitExam(activeExam.exam.id, student.id, answers);
-    }
-    
+  const handleFinishExam = () => {
     setAppState("dashboard");
     setActiveExam(null);
   };
@@ -60,7 +85,9 @@ function App() {
   const handleLogout = async () => {
     const { Store } = await import("@tauri-apps/plugin-store");
     const store = await Store.load("settings.json");
-    await store.clear();
+    // Clear student tokens but keep schoolConfig!
+    await store.delete("student");
+    await store.delete("token");
     await store.save();
     setStudent(null);
     setAppState("auth");
@@ -68,6 +95,13 @@ function App() {
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-slate-50">
+      {appState === "loading" && (
+        <div className="h-full w-full flex flex-col items-center justify-center space-y-4">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-primary"></div>
+          <p className="text-sm font-bold text-slate-500 uppercase tracking-widest">Loading CBT Engine...</p>
+        </div>
+      )}
+
       {appState === "auth" && (
         <Login onLoginSuccess={handleLoginSuccess} />
       )}
@@ -75,8 +109,8 @@ function App() {
       {appState === "dashboard" && student && (
         <Dashboard 
           student={student} 
+          schoolLogoUrl={schoolConfig?.logoUrl}
           onStartExam={handleStartExam} 
-          onOpenSettings={() => setAppState("settings")}
         />
       )}
 

@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --primary-color: #1e293b;
+  --primary-foreground: #ffffff;
+}
+
 @layer base {
   body {
     @apply bg-slate-50 text-slate-900 font-sans selection:bg-primary selection:text-white overflow-hidden;
@@ -15,7 +20,7 @@
   
   .btn-primary {
     @apply h-11 px-8 rounded-xl bg-primary text-white font-bold uppercase tracking-widest text-[11px] 
-    transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-primary/20;
+    transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg;
   }
 
   .input-field {

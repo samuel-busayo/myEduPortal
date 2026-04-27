@@ -168,6 +168,273 @@ app.post("/api/export/pdf", async (req: Request, res: Response) => {
     }
 });
 
+/**
+ * PHASE 2.5: CBT SUBMISSION ENGINE
+ * Safely accepts offline-generated exam results with idempotent deduplication.
+ */
+app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
+    try {
+        const { submissionId, examId, studentId, answers, submittedAt, startedAt } = req.body;
+        const { PrismaClient } = await import("@repo/db");
+        const prisma = new PrismaClient();
+
+        // 1. Deduplication Safety Check — by submissionId
+        const existingById = await prisma.examSubmission.findUnique({
+            where: { id: submissionId }
+        });
+        if (existingById) {
+            return res.status(409).json({ message: "Duplicate submission ignored.", id: submissionId });
+        }
+
+        // Also check by the unique (examId, studentId) pair
+        const existingByPair = await prisma.examSubmission.findUnique({
+            where: { examId_studentId: { examId, studentId } }
+        });
+        if (existingByPair) {
+            console.log(`[cbt-submit] Student ${studentId} already submitted exam ${examId}. Returning existing.`);
+            return res.status(409).json({ message: "Student already submitted this exam.", id: existingByPair.id });
+        }
+
+        // 2. Resolve schoolId from student profile
+        const student = await prisma.studentProfile.findUnique({
+            where: { id: studentId },
+            select: { schoolId: true }
+        });
+
+        if (!student) {
+            return res.status(404).json({ error: "Student not found." });
+        }
+
+        // 3. Atomic Submission + Score Calculation
+        let totalScore = 0;
+        let percentage = 0;
+
+        await prisma.$transaction(async (tx: any) => {
+            const submission = await tx.examSubmission.create({
+                data: {
+                    id: submissionId,
+                    examId,
+                    studentId,
+                    schoolId: student.schoolId,
+                    startedAt: new Date(startedAt ?? submittedAt),
+                    submittedAt: new Date(submittedAt),
+                    status: "SUBMITTED",
+                    syncStatus: "SYNCED"
+                }
+            });
+
+            if (answers && answers.length > 0) {
+                // Grade each answer
+                for (const a of answers) {
+                    const correctOption = await tx.option.findFirst({
+                        where: { questionId: a.questionId, isCorrect: true }
+                    });
+                    const question = await tx.question.findUnique({
+                        where: { id: a.questionId },
+                        select: { scoreValue: true }
+                    });
+                    const isCorrect = correctOption && a.selectedOptionId === correctOption.id;
+                    if (isCorrect && question) totalScore += question.scoreValue;
+                    
+                    await tx.examAnswer.create({
+                        data: {
+                            submissionId: submission.id,
+                            questionId: a.questionId,
+                            selectedOptionId: a.selectedOptionId ?? null,
+                            isCorrect: !!isCorrect,
+                        }
+                    });
+                }
+
+                // Fetch exam totalScore to compute percentage
+                const exam = await tx.exam.findUnique({ where: { id: examId }, select: { totalScore: true } });
+                percentage = exam ? Math.round((totalScore / exam.totalScore) * 100) : 0;
+
+                // Persist score back on submission
+                await tx.examSubmission.update({
+                    where: { id: submission.id },
+                    data: { score: totalScore, percentage }
+                });
+            }
+        });
+
+        console.log(`[cbt-submit] Submission saved: ${submissionId} | Score: ${totalScore} (${percentage}%)`);
+        return res.status(201).json({ success: true, id: submissionId, score: totalScore, percentage });
+    } catch (error: any) {
+        console.error("[cbt-submit] Failed to process submission:", error);
+        return res.status(500).json({ error: "Failed to process submission." });
+    }
+});
+
+/**
+ * CBT APP: Provisioning Endpoint
+ * Resolves school identity for the one-time app binding.
+ */
+app.get("/api/cbt/provision/:subdomain", async (req: Request, res: Response) => {
+    console.log(`[CBT] Provisioning request for: ${req.params.subdomain}`);
+    try {
+        const { subdomain } = req.params;
+        const { PrismaClient } = await import("@repo/db");
+        const prisma = new PrismaClient();
+        console.log(`[CBT] DB Client initialized.`);
+
+        const school = await prisma.school.findUnique({
+            where: { subdomain: subdomain as string },
+            select: { subdomain: true, name: true, logoUrl: true, themePrimary: true }
+        });
+
+        if (!school) {
+            console.warn(`[CBT] School not found: ${subdomain}`);
+            return res.status(404).json({ error: "School not found." });
+        }
+
+        console.log(`[CBT] School found: ${school.name}`);
+        return res.json(school);
+    } catch (error) {
+        console.error(`[CBT] Provisioning error:`, error);
+        return res.status(500).json({ error: "Server error during provisioning." });
+    }
+});
+
+/**
+ * CBT APP: Student Auth Endpoint
+ * Verifies student credentials and returns a JWT/session.
+ */
+app.post("/api/cbt/auth", async (req: Request, res: Response) => {
+    try {
+        const { subdomain, admissionNumber, pin } = req.body;
+        const { PrismaClient } = await import("@repo/db");
+        const prisma = new PrismaClient();
+
+        // 1. Resolve student by admission number + school subdomain
+        const student = await prisma.studentProfile.findFirst({
+            where: {
+                admissionNumber,
+                user: { school: { subdomain } }
+            },
+            include: {
+                user: { select: { name: true, school: { select: { name: true } } } },
+                class: { select: { name: true } }
+            }
+        });
+
+        if (!student) {
+            return res.status(401).json({ error: "Invalid credentials or school mismatch." });
+        }
+        
+        // Note: For actual production, verify PIN/Hash here
+        
+        return res.json({
+            token: "mock_jwt_token_for_phase2",
+            student: {
+                id: student.id,
+                name: student.user.name,
+                admissionNumber: student.admissionNumber,
+                schoolName: student.user.school?.name || "Unknown School",
+                class: student.class?.name || "Unassigned"
+            }
+        });
+    } catch (error) {
+        return res.status(500).json({ error: "Server error during login." });
+    }
+});
+
+/**
+ * CBT APP: Fetch Available Exams
+ */
+app.get("/api/cbt/exams", async (req: Request, res: Response) => {
+    try {
+        const { studentId } = req.query;
+        console.log(`[CBT] Fetching exams for student ID: ${studentId}`);
+        if (!studentId) return res.status(400).json({ error: "Student ID required." });
+
+        const { PrismaClient } = await import("@repo/db");
+        const prisma = new PrismaClient();
+
+        // Find the student and their class
+        const student = await prisma.studentProfile.findUnique({
+            where: { id: studentId as string },
+            select: { classId: true, schoolId: true }
+        });
+
+        if (!student) {
+            console.error(`[CBT] Student with ID ${studentId} not found.`);
+            return res.status(404).json({ error: "Student not found." });
+        }
+
+        console.log(`[CBT] Student found. ClassId: ${student.classId}, SchoolId: ${student.schoolId}`);
+
+        // Find PUBLISHED or ACTIVE exams for this class
+        const exams = await prisma.exam.findMany({
+            where: {
+                classId: student.classId,
+                schoolId: student.schoolId,
+                status: { in: ["PUBLISHED", "ACTIVE"] }
+            },
+            include: {
+                subject: { select: { name: true } }
+            }
+        });
+
+        console.log(`[CBT] Found ${exams.length} exams.`);
+        return res.json(exams);
+    } catch (error) {
+        console.error("[CBT] Exam List Error:", error);
+        return res.status(500).json({ error: "Failed to fetch exams." });
+    }
+});
+
+/**
+ * CBT APP: Fetch Full Exam Content
+ */
+app.get("/api/cbt/exams/:id/full", async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const { PrismaClient } = await import("@repo/db");
+        const prisma = new PrismaClient();
+
+        const exam = await prisma.exam.findUnique({
+            where: { id: id as string },
+            include: {
+                subject: { select: { name: true } },
+                questions: {
+                    include: {
+                        options: true
+                    }
+                }
+            }
+        });
+
+        if (!exam) return res.status(404).json({ error: "Exam not found." });
+
+        return res.json({
+            exam,
+            questions: (exam as any).questions
+        });
+    } catch (error) {
+        console.error("[CBT] Full Exam Error:", error);
+        return res.status(500).json({ error: "Failed to fetch exam details." });
+    }
+});
+
+/**
+ * CBT APP: Security & Diagnostics Logging
+ */
+app.post("/api/cbt/logs", async (req: Request, res: Response) => {
+    try {
+        const { studentId, studentName, action, details } = req.body;
+        console.log(`\n🚨 [CBT EXCEPTION LOG]`);
+        console.log(`Time: ${new Date().toISOString()}`);
+        console.log(`Student: ${studentName} (ID: ${studentId})`);
+        console.log(`Action: ${action}`);
+        console.log(`Details: ${JSON.stringify(details)}`);
+        console.log(`──────────────────────────────────\n`);
+        return res.json({ success: true });
+    } catch (e) {
+        return res.status(500).json({ error: "Log failed" });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`🚀 Heavy Processing Backend running at http://localhost:${PORT}`);
 });

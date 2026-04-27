@@ -8,8 +8,8 @@ export default {
     extend: {
       colors: {
         primary: {
-          DEFAULT: "#1e293b", // Slate-800
-          foreground: "#ffffff",
+          DEFAULT: "var(--primary-color, #1e293b)",
+          foreground: "var(--primary-foreground, #ffffff)",
         },
       },
     },
