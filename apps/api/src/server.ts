@@ -421,23 +421,26 @@ app.get("/api/cbt/exams/:id/full", async (req: Request, res: Response) => {
  */
 app.post("/api/cbt/resets/:studentId", async (req: Request, res: Response) => {
     try {
-        const { studentId } = req.params;
-        const { submittedExamIds } = req.body as { submittedExamIds: string[] };
+        const studentId = String(req.params.studentId);
+        const rawIds = req.body?.submittedExamIds;
+        const submittedExamIds: string[] = Array.isArray(rawIds)
+            ? rawIds.filter((id: unknown) => typeof id === "string") as string[]
+            : [];
 
-        if (!Array.isArray(submittedExamIds) || submittedExamIds.length === 0) {
+        if (submittedExamIds.length === 0) {
             return res.json({ resetExamIds: [] });
         }
 
         // Find which of these exams still have a valid server submission for this student
         const existing = await prisma.examSubmission.findMany({
             where: {
-                studentId,
+                studentId: studentId,
                 examId: { in: submittedExamIds },
             },
             select: { examId: true },
         });
 
-        const existingIds = new Set(existing.map((s: any) => s.examId));
+        const existingIds = new Set(existing.map((s: any) => s.examId as string));
         // Any exam the client thinks is submitted but the server has no record of = reset
         const resetExamIds = submittedExamIds.filter((id) => !existingIds.has(id));
 

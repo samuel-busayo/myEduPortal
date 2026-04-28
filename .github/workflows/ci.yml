@@ -26,6 +26,9 @@ jobs:
 
       - name: Generate Prisma Client
         run: npx prisma generate --schema=packages/db/prisma/schema.prisma
+        env:
+          # prisma generate only needs a syntactically valid URL — it does not connect
+          DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci?schema=public"
 
       - name: Lint and Type Check (Non-blocking)
         run: npm run lint || true && npm run check-types || true
@@ -33,6 +36,5 @@ jobs:
       - name: Build
         run: npm run build || echo "Build check failed in CI, but Vercel handles production builds."
         env:
-          # Build-time envs if needed (Prisma needs DATABASE_URL for client gen sometimes)
-          DATABASE_URL: "postgresql://johndoe:mypassword@localhost:5432/mydb?schema=public"
+          DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci?schema=public"
           NEXTAUTH_SECRET: "ci-test-secret"
