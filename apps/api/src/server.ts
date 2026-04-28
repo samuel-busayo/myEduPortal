@@ -2,7 +2,6 @@ import express, { Request, Response } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 
-
 dotenv.config();
 
 const app = express();
@@ -10,6 +9,12 @@ const PORT = process.env.PORT || 3001;
 
 // Use a shared secret to protect the API
 const API_SECRET = process.env.INTERNAL_API_SECRET || "genalpha-internal-shared-secret-auth";
+
+// ── Prisma Singleton ─────────────────────────────────────────────────────────
+// CRITICAL: Never call `new PrismaClient()` inside a request handler.
+// Supabase session mode limits connections to 15. One client per process.
+// @repo/db already exports a global singleton — use it directly.
+import { prisma } from "@repo/db";
 
 // Singleton browser instance for performance
 let globalBrowser: any = null;
@@ -175,8 +180,6 @@ app.post("/api/export/pdf", async (req: Request, res: Response) => {
 app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
     try {
         const { submissionId, examId, studentId, answers, submittedAt, startedAt, submissionMethod } = req.body;
-        const { PrismaClient } = await import("@repo/db");
-        const prisma = new PrismaClient();
 
         // 1. Deduplication Safety Check — by submissionId
         const existingById = await prisma.examSubmission.findUnique({
@@ -275,8 +278,6 @@ app.get("/api/cbt/provision/:subdomain", async (req: Request, res: Response) => 
     console.log(`[CBT] Provisioning request for: ${req.params.subdomain}`);
     try {
         const { subdomain } = req.params;
-        const { PrismaClient } = await import("@repo/db");
-        const prisma = new PrismaClient();
         console.log(`[CBT] DB Client initialized.`);
 
         const school = await prisma.school.findUnique({
@@ -304,8 +305,6 @@ app.get("/api/cbt/provision/:subdomain", async (req: Request, res: Response) => 
 app.post("/api/cbt/auth", async (req: Request, res: Response) => {
     try {
         const { subdomain, admissionNumber, pin } = req.body;
-        const { PrismaClient } = await import("@repo/db");
-        const prisma = new PrismaClient();
 
         // 1. Resolve student by admission number + school subdomain
         const student = await prisma.studentProfile.findFirst({
@@ -349,8 +348,6 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
         console.log(`[CBT] Fetching exams for student ID: ${studentId}`);
         if (!studentId) return res.status(400).json({ error: "Student ID required." });
 
-        const { PrismaClient } = await import("@repo/db");
-        const prisma = new PrismaClient();
 
         // Find the student and their class
         const student = await prisma.studentProfile.findUnique({
@@ -391,8 +388,6 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
 app.get("/api/cbt/exams/:id/full", async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
-        const { PrismaClient } = await import("@repo/db");
-        const prisma = new PrismaClient();
 
         const exam = await prisma.exam.findUnique({
             where: { id: id as string },

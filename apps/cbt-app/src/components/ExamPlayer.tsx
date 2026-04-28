@@ -5,6 +5,7 @@ import { SyncQueue } from "../lib/syncQueue";
 import { ConnectivityStatus } from "./ConnectivityStatus";
 import { logSecurityEvent } from "../lib/auth";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { RichContent } from "./RichContent";
 
 interface ExamPlayerProps {
   exam: any;
@@ -319,9 +320,9 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">
                 Question {currentIndex + 1} of {activeQuestions.length}
               </span>
-              <div
+              <RichContent
+                html={currentQuestion.body}
                 className="text-xl sm:text-2xl font-medium leading-relaxed text-slate-800 max-h-[40vh] overflow-y-auto pr-4"
-                dangerouslySetInnerHTML={{ __html: currentQuestion.body }}
               />
             </div>
 
@@ -344,9 +345,9 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
                     }`}>
                       {option.label}
                     </div>
-                    <div
+                    <RichContent
+                      html={option.body}
                       className="text-sm font-semibold text-slate-700 pt-0.5"
-                      dangerouslySetInnerHTML={{ __html: option.body }}
                     />
                   </div>
                 </button>

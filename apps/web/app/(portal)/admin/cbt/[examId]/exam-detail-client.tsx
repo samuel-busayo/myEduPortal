@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { EditExamModal } from "./edit-exam-modal";
 import { QuestionModal } from "./question-modal";
 import { BulkEditModal } from "./bulk-edit-modal";
+import { RichContent } from "@/components/editor/rich-content";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -420,14 +421,14 @@ Answer: C`}</pre>
                                 <div key={i} className="group relative p-4 bg-slate-50 hover:bg-white hover:shadow-md hover:shadow-slate-100 rounded-2xl border border-slate-100 transition-all duration-300">
                                     <div className="flex justify-between gap-4">
                                         <div className="flex-1 min-w-0">
-                                            <div className="text-xs font-bold text-slate-900 leading-snug prose-sm max-w-none [&_p]:m-0" dangerouslySetInnerHTML={{ __html: `${i + 1}. ${q.body}` }} />
+                                            <RichContent html={`${i + 1}. ${q.body}`} className="text-xs font-bold text-slate-900 leading-snug" />
                                             <div className="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1">
                                                 {q.options.map(o => (
                                                     <div key={o.label} className={`flex items-start gap-2 text-[10px] font-medium ${o.isCorrect ? "text-emerald-600 font-black" : "text-slate-500"}`}>
                                                         <span className={`h-5 w-5 rounded flex items-center justify-center shrink-0 font-black text-[9px] ${o.isCorrect ? "bg-emerald-100" : "bg-white border border-slate-100"}`}>
                                                             {o.label}
                                                         </span>
-                                                        <div className="mt-0.5 leading-tight prose-sm max-w-none [&_p]:m-0" dangerouslySetInnerHTML={{ __html: o.body }} />
+                                                        <RichContent html={o.body} className="mt-0.5 leading-tight" />
                                                         {o.isCorrect && <CheckCircle2 className="h-2.5 w-2.5 ml-0.5 mt-1" />}
                                                     </div>
                                                 ))}
@@ -516,7 +517,7 @@ Answer: C`}</pre>
                                         {index + 1}
                                     </span>
                                     <div className="min-w-0">
-                                        <div className="text-sm font-bold text-slate-900 leading-snug prose-sm max-w-none [&_p]:m-0" dangerouslySetInnerHTML={{ __html: q.body }} />
+                                        <RichContent html={q.body} className="text-sm font-bold text-slate-900 leading-snug" />
                                         <button
                                             onClick={() => setExpandedQId(expandedQId === q.id ? null : q.id)}
                                             className="flex items-center gap-1 text-[11px] text-primary font-black uppercase tracking-widest mt-1">
@@ -532,7 +533,7 @@ Answer: C`}</pre>
                                                         <span className={`font-black text-[10px] h-5 w-5 rounded flex items-center justify-center shrink-0 mt-0.5 ${opt.isCorrect ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>
                                                             {opt.label}
                                                         </span>
-                                                        <div className="leading-relaxed prose-sm max-w-none [&_p]:m-0" dangerouslySetInnerHTML={{ __html: opt.body }} />
+                                                        <RichContent html={opt.body} className="leading-relaxed" />
                                                         {opt.isCorrect && <CheckCircle2 className="h-3 w-3 ml-auto text-emerald-600 mt-0.5" />}
                                                     </div>
                                                 ))}

@@ -194,11 +194,22 @@ export function Login({ onLoginSuccess }: LoginProps) {
           </div>
 
           {/* Footer */}
-          <div className="mt-10 pt-6 border-t border-slate-100 w-full">
+          <div className="mt-10 pt-6 border-t border-slate-100 w-full flex flex-col items-center gap-4">
             <p className="text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
               <span className="h-px w-8 bg-slate-200" />
               MyEduPortal Engine V1.20
             </p>
+            
+            <button 
+              onClick={async () => {
+                const { exit } = await import("@tauri-apps/plugin-process");
+                await exit(0);
+              }}
+              className="text-[10px] font-bold text-slate-400 hover:text-red-500 transition-colors uppercase tracking-widest flex items-center gap-2"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+              Exit Application
+            </button>
           </div>
         </div>
       </div>

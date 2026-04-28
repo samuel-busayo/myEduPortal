@@ -7,7 +7,7 @@
     "dev": "tauri dev",
     "vite": "vite",
     "build": "tsc && vite build",
-    "build:tauri": "tauri build",
+    "build:tauri": "cmd /c \"del /s /q src-tauri\\*.db 2>nul\" && tauri build",
     "preview": "vite preview",
     "tauri": "tauri"
   },
@@ -15,8 +15,10 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-http": "2.5.8",
     "@tauri-apps/plugin-opener": "^2",
+    "@tauri-apps/plugin-process": "^2.3.1",
     "@tauri-apps/plugin-sql": "^2.4.0",
     "@tauri-apps/plugin-store": "^2.4.2",
+    "katex": "^0.16.45",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "uuid": "^8.3.2"

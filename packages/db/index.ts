@@ -10,8 +10,10 @@ function createPrismaClient() {
   });
 }
 
+// Always persist the singleton — removing the dev-only guard that caused
+// production Next.js to create a new PrismaClient (and connection pool)
+// on every module evaluation, exhausting Supabase's 15-connection limit.
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
-
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+globalForPrisma.prisma = prisma;
 
 export * from "@prisma/client";

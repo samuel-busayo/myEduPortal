@@ -68,9 +68,12 @@ function App() {
       }
       // 3. Block Tab switching (Alt+Tab, Win+Tab)
       if (e.altKey || e.key === "Meta" || e.key === "OS") {
-        // We can't always block the physical key at OS level from JS, 
-        // but we can prevent default and trigger focus-reclaim.
         e.preventDefault();
+      }
+      // 4. Emergency Exit (Ctrl+Shift+X)
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "x" || e.key === "X")) {
+        import("@tauri-apps/plugin-process").then(m => m.exit(0));
+        return false;
       }
     };
 

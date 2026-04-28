@@ -12,7 +12,7 @@
  */
 
 const DEV_API  = "http://localhost:3001";
-const PROD_API = "https://api.myeduportal.app";
+const PROD_API = "https://my-edu-portal-api.onrender.com";
 
 /** Base URL of the portal API (no trailing slash) */
 export const API_BASE_URL: string =
