@@ -1,0 +1,23 @@
+    Checking tauri-plugin-store v2.4.2
+   Compiling cbt-app v0.1.0 (C:\Users\user\myportal\apps\cbt-app\src-tauri)
+    Checking tauri-plugin-opener v2.5.3
+    Checking tauri-plugin-sql v2.4.0
+error: failed to run custom build command for `cbt-app v0.1.0 (C:\Users\user\myportal\apps\cbt-app\src-tauri)`
+
+Caused by:
+  process didn't exit successfully: `C:\Users\user\myportal\apps\cbt-app\src-tauri\target\debug\build\cbt-app-730f23262ff8cb15\build-script-build` (exit code: 1)
+  --- stdout
+  cargo:rerun-if-env-changed=TAURI_CONFIG
+  cargo:rustc-check-cfg=cfg(desktop)
+  cargo:rustc-cfg=desktop
+  cargo:rustc-check-cfg=cfg(mobile)
+  cargo:rerun-if-changed=C:\Users\user\myportal\apps\cbt-app\src-tauri\tauri.conf.json
+  cargo:rustc-env=TAURI_ANDROID_PACKAGE_NAME_APP_NAME=cbt
+  cargo:rustc-env=TAURI_ANDROID_PACKAGE_NAME_PREFIX=com_myeduportal
+  cargo:rustc-check-cfg=cfg(dev)
+  cargo:rustc-cfg=dev
+
+        The `tauri` dependency features on the `Cargo.toml` file does not match the allowlist defined under `tauri.conf.json`.
+        Please run `tauri dev` or `tauri build` or remove the `protocol-asset` feature.
+      
+warning: build failed, waiting for other jobs to finish...

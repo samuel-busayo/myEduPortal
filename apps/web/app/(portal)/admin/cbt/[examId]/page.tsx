@@ -14,12 +14,16 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
 
     const { examId } = await params;
+    const whereClause: any = { id: examId };
+    if (user.role !== "SUPERADMIN") {
+        whereClause.schoolId = user.schoolId;
+    }
 
     const exam = await (prisma as any).exam.findFirst({
-        where: { id: examId, schoolId: user.schoolId },
+        where: whereClause,
         include: {
             subject: { select: { name: true } },
-            class: { select: { name: true } },
+            class: { select: { name: true, arms: { select: { id: true, name: true } } } },
             classArm: { select: { name: true } },
             questions: {
                 include: { options: { orderBy: { label: "asc" } } },
@@ -29,7 +33,18 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
         },
     });
 
-    if (!exam) notFound();
+    if (!exam) {
+        console.error(`[CBT Manage] Exam ${examId} not found for school ${user.schoolId}`);
+        const debugExam = await (prisma as any).exam.findUnique({ where: { id: examId }});
+        console.error(`[CBT Manage] Exam exists globally? ${!!debugExam} | global school: ${debugExam?.schoolId}`);
+        notFound();
+    }
+
+    const classes = await (prisma as any).class.findMany({
+        where: user.role !== "SUPERADMIN" ? { schoolId: user.schoolId } : undefined,
+        include: { arms: true },
+        orderBy: { name: "asc" }
+    });
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
@@ -41,7 +56,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
                 <span className="text-slate-600 truncate max-w-[200px]">{exam.title}</span>
             </div>
 
-            <ExamDetailClient exam={exam} role={user.role} />
+            <ExamDetailClient exam={exam} role={user.role} classes={classes} />
         </div>
     );
 }

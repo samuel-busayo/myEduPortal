@@ -7,17 +7,34 @@ import { BookOpen, Users, ArrowRight, PlusCircle, Eye, FileText, Clock, CheckCir
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-export default async function AdminCBTPage() {
+import { CBTClassFilter } from "./cbt-class-filter";
+
+export default async function AdminCBTPage({ searchParams }: { searchParams: Promise<{ classId?: string }> }) {
+    const { classId } = await searchParams;
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
 
+    const whereClause: any = {};
+    if (user.role !== "SUPERADMIN") {
+        whereClause.schoolId = user.schoolId;
+    }
+    if (classId) {
+        whereClause.classId = classId;
+    }
+
+    const classesForFilter = await (prisma as any).class.findMany({
+        where: { schoolId: user.schoolId, status: "ACTIVE" },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" }
+    });
+
     const exams = await (prisma as any).exam.findMany({
-        where: { schoolId: user.schoolId },
+        where: whereClause,
         include: {
             subject: { select: { name: true } },
-            class: { select: { name: true } },
+            class: { select: { name: true, arms: { select: { id: true, name: true } } } },
             classArm: { select: { name: true } },
             _count: { select: { questions: true, submissions: true } },
         },
@@ -32,7 +49,7 @@ export default async function AdminCBTPage() {
                     <div className="flex items-center gap-1.5 text-primary font-bold text-[11px] uppercase tracking-widest mb-0.5">
                         <Monitor className="h-3.5 w-3.5" /> CBT Management
                     </div>
-                    <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Exams</h1>
+                    <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Manage Exams</h1>
                     <p className="text-slate-400 font-medium italic text-xs">Create and manage computer-based tests for your students.</p>
                 </div>
                 <Button asChild className="bg-slate-900 hover:bg-primary text-white rounded-xl h-10 px-6 font-bold transition-all uppercase tracking-widest text-[11px] shadow-sm w-fit">
@@ -40,6 +57,20 @@ export default async function AdminCBTPage() {
                         <PlusCircle className="h-3.5 w-3.5 mr-2" /> New Exam
                     </Link>
                 </Button>
+            </div>
+
+            {/* CBT Navigation Tabs */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 mb-6 pb-2">
+                <div className="flex items-center gap-1">
+                    <Link href="/admin/cbt" className="px-5 py-2 text-xs font-black uppercase tracking-widest rounded-full transition-all bg-primary text-white shadow-sm border border-primary">
+                        Manage Exams
+                    </Link>
+                    <Link href="/admin/cbt/results" className="px-5 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-all">
+                        Results Analytics
+                    </Link>
+                </div>
+
+                <CBTClassFilter classes={classesForFilter} baseUrl="/admin/cbt" />
             </div>
 
             {/* Exam List */}
@@ -53,6 +84,10 @@ export default async function AdminCBTPage() {
                         CLOSED:    { label: "Closed",    className: "text-rose-500 bg-rose-50 border-rose-100" },
                     };
                     const s = statusMap[exam.status] ?? FALLBACK;
+                    
+                    const activeArmNames = exam.targetArmIds && exam.targetArmIds.length > 0
+                        ? exam.class.arms.filter((a: any) => exam.targetArmIds.includes(a.id)).map((a: any) => a.name).join(", ")
+                        : (exam.classArm?.name || "All Arms");
 
                     return (
                         <Card key={exam.id} className="overflow-hidden border-slate-100 border hover:border-primary transition-all group shadow-sm hover:shadow-md bg-white rounded-2xl">
@@ -78,7 +113,7 @@ export default async function AdminCBTPage() {
                                             <div className="h-1 w-1 rounded-full bg-slate-200" />
                                             <p className="text-slate-400 font-bold text-[11px] uppercase flex items-center gap-1 tracking-tight">
                                                 <Users className="h-3 w-3" />
-                                                {exam.class.name}{exam.classArm ? ` / ${exam.classArm.name}` : ""}
+                                                {exam.class.name} <span className="text-slate-300 mx-1">/</span> {activeArmNames}
                                             </p>
                                             <div className="h-1 w-1 rounded-full bg-slate-200" />
                                             <span className="text-[10px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">

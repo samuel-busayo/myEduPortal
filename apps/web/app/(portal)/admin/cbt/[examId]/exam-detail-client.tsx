@@ -32,7 +32,12 @@ interface Exam {
     id: string; title: string; status: string; totalScore: number; duration: number;
     passMark?: number | null; instructions?: string | null;
     startAt: string; endAt: string;
-    subject: { name: string }; class: { name: string }; classArm?: { name: string } | null;
+    classId: string;
+    targetArmIds: string[];
+    shuffleItems: boolean;
+    subject: { name: string }; 
+    class: { name: string, arms?: { id: string; name: string }[] }; 
+    classArm?: { name: string } | null;
     questions: Question[];
     _count: { submissions: number };
 }
@@ -52,7 +57,7 @@ function emptyOptions() {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role: string }) {
+export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: Exam; role: string; classes?: any[] }) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const exam = initialExam;
@@ -228,6 +233,10 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
 
     const s = STATUS_CONFIG[exam.status] ?? STATUS_FALLBACK;
 
+    const activeArmNames = exam.targetArmIds && exam.targetArmIds.length > 0
+        ? exam.class.arms?.filter((a: any) => exam.targetArmIds.includes(a.id)).map((a: any) => a.name).join(", ")
+        : (exam.classArm?.name || "All Arms");
+
     return (
         <div className="space-y-6">
             <Link href={`${baseHref}/cbt`} className="inline-flex items-center gap-2 text-[11px] font-black text-slate-400 hover:text-primary uppercase tracking-[0.2em] transition-colors group">
@@ -246,7 +255,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                             </span>
                         </div>
                         <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
-                            {exam.subject.name} · {exam.class.name}{exam.classArm ? ` / ${exam.classArm.name}` : ""} ·{" "}
+                            {exam.subject.name} · {exam.class.name} <span className="text-slate-300 mx-1">/</span> {activeArmNames} ·{" "}
                             {exam.duration} mins · {exam.totalScore} pts{exam.passMark ? ` · Pass: ${exam.passMark}%` : ""}
                         </p>
                         <p className="text-[11px] text-slate-400 font-bold mt-1">
@@ -257,14 +266,7 @@ export function ExamDetailClient({ exam: initialExam, role }: { exam: Exam; role
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
-                        {hasSubmissions && (
-                            <Button asChild variant="outline"
-                                className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px]">
-                                <Link href={`${baseHref}/cbt/${exam.id}/results`}>
-                                    <BarChart3 className="h-3.5 w-3.5 mr-1.5" /> View Results
-                                </Link>
-                            </Button>
-                        )}
+
                         <div className={`flex items-center gap-3 mr-2 pr-6 border-r border-slate-100 transition-opacity duration-300 ${isPending ? "opacity-50 pointer-events-none" : ""}`}>
                             <Label htmlFor="publish-mode" className="text-[10px] font-black uppercase text-slate-400 tracking-widest cursor-pointer">
                                 {isPending && <Loader2 className="h-3 w-3 animate-spin inline-block mr-1.5 align-text-bottom" />}
@@ -580,7 +582,8 @@ Answer: C`}</pre>
             <EditExamModal 
                 isOpen={editingExam} 
                 onClose={() => setEditingExam(false)} 
-                exam={exam} 
+                exam={exam}
+                classes={classes || []}
             />
 
             <QuestionModal 

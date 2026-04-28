@@ -34,11 +34,20 @@ export default async function TeacherCreateExamPage() {
             classMap.set(assignment.classId, {
                 id: assignment.classId,
                 name: assignment.class.name,
-                arms: assignment.class.arms ?? [],
+                arms: [], // Start empty to strictly only include assigned arms
                 subjects: [],
             });
         }
-        classMap.get(assignment.classId)!.subjects.push({
+        
+        const cls = classMap.get(assignment.classId)!;
+        
+        // Add arm if not already present
+        if (assignment.classArm && !cls.arms.find((a: any) => a.id === assignment.classArmId)) {
+            cls.arms.push({ id: assignment.classArmId, name: assignment.classArm.name });
+        }
+        
+        // Add subject
+        cls.subjects.push({
             id: assignment.subjectId,
             name: assignment.subject.name,
             classId: assignment.classId,
@@ -48,7 +57,7 @@ export default async function TeacherCreateExamPage() {
     const classes = Array.from(classMap.values());
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-10 max-w-2xl">
+        <div className="space-y-6 animate-in fade-in duration-500 pb-10 w-full">
             <div className="flex flex-col gap-1.5">
                 <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
                     <Monitor className="h-3.5 w-3.5" /> CBT Management

@@ -28,16 +28,26 @@ export async function GET(req: NextRequest) {
     if (!exam) return NextResponse.json({ error: "Exam not found" }, { status: 404 });
 
     // Teacher scope check
+    let submissionWhere: any = { examId, syncStatus: "SYNCED" };
     if (user.role === "TEACHER") {
         const teacherProfile = await (prisma as any).teacherProfile.findUnique({ where: { userId: user.id } });
-        const assigned = teacherProfile && await (prisma as any).teacherSubject.findFirst({
+        const assignments = teacherProfile && await (prisma as any).teacherSubject.findMany({
             where: { teacherId: teacherProfile.id, subjectId: exam.subjectId, classId: exam.classId },
         });
-        if (!assigned) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        if (!assignments || assignments.length === 0) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+        const hasFullClassAccess = assignments.some((a: any) => !a.classArmId);
+        const assignedArmIds = assignments.map((a: any) => a.classArmId).filter(Boolean);
+
+        if (!hasFullClassAccess && assignedArmIds.length > 0) {
+            submissionWhere.student = {
+                classArmId: { in: assignedArmIds }
+            };
+        }
     }
 
     const submissions = await (prisma as any).examSubmission.findMany({
-        where: { examId, syncStatus: "SYNCED" },
+        where: submissionWhere,
         include: {
             student: {
                 select: {
@@ -54,7 +64,7 @@ export async function GET(req: NextRequest) {
     // Build CSV
     const headers = [
         "Rank", "Last Name", "First Name", "Admission No.",
-        "Class Arm", "Score", "Total", "Percentage", "Grade", "Status", "Submitted At"
+        "Class Arm", "Score", "Total", "Percentage", "Submission Report", "Status", "Submitted At"
     ];
 
     const passMark = exam.passMark ?? 50;
@@ -67,7 +77,7 @@ export async function GET(req: NextRequest) {
         s.score?.toFixed(2) ?? "0.00",
         exam.totalScore,
         `${s.percentage?.toFixed(2) ?? "0.00"}%`,
-        s.grade ?? "",
+        s.submissionMethod === "APP_EXIT" ? "Exiting CBT App" : "Normal Submission",
         s.percentage >= passMark ? "Pass" : "Fail",
         new Date(s.submittedAt).toLocaleString("en-GB"),
     ]);

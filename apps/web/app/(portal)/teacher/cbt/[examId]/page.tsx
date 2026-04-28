@@ -19,7 +19,7 @@ export default async function TeacherExamDetailPage({ params }: { params: Promis
         where: { id: examId, schoolId: user.schoolId },
         include: {
             subject: { select: { name: true } },
-            class: { select: { name: true } },
+            class: { select: { name: true, arms: { select: { id: true, name: true } } } },
             classArm: { select: { name: true } },
             questions: {
                 include: { options: { orderBy: { label: "asc" } } },
@@ -38,6 +38,12 @@ export default async function TeacherExamDetailPage({ params }: { params: Promis
     });
     if (!isAssigned) redirect("/teacher/cbt");
 
+    const classes = await (prisma as any).class.findMany({
+        where: { schoolId: user.schoolId, status: "ACTIVE" },
+        include: { arms: true },
+        orderBy: { name: "asc" }
+    });
+
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-widest">
@@ -46,7 +52,7 @@ export default async function TeacherExamDetailPage({ params }: { params: Promis
                 <ChevronRight className="h-3 w-3" />
                 <span className="text-slate-600 truncate max-w-[200px]">{exam.title}</span>
             </div>
-            <ExamDetailClient exam={exam} role={user.role} />
+            <ExamDetailClient exam={exam} role={user.role} classes={classes} />
         </div>
     );
 }
