@@ -255,6 +255,29 @@ class CBTDatabase {
       })),
     };
   }
+  /**
+   * Removes a local submission + saved answers when an admin resets the exam.
+   * After clearing, the exam card becomes "Ready" again so the student can retake.
+   */
+  async clearSubmission(examId: string) {
+    const db = await this.getDb();
+    await db.execute("DELETE FROM submissions WHERE examId = ?", [examId]);
+    await db.execute("DELETE FROM answers WHERE examId = ?", [examId]);
+    // Reset any in-progress session state on the exam itself
+    await db.execute(
+      "UPDATE exams SET lastActiveIndex = 0, timeLeftSeconds = NULL WHERE id = ?",
+      [examId]
+    );
+  }
+
+  /** Returns the set of examIds the student has a local submission for. */
+  async getSubmittedExamIds(): Promise<string[]> {
+    const db = await this.getDb();
+    const rows: any[] = await db.select(
+      "SELECT DISTINCT examId FROM submissions"
+    );
+    return rows.map((r) => r.examId);
+  }
 }
 
 export const cbtDb = new CBTDatabase();

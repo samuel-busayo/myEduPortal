@@ -414,6 +414,42 @@ app.get("/api/cbt/exams/:id/full", async (req: Request, res: Response) => {
 });
 
 /**
+ * CBT APP: Reset Detection Endpoint
+ * Called during sync. The client sends the exam IDs it believes are submitted.
+ * The server returns any that no longer have a valid submission (i.e., were reset by admin).
+ * The client then clears those local records so the student can retake.
+ */
+app.post("/api/cbt/resets/:studentId", async (req: Request, res: Response) => {
+    try {
+        const { studentId } = req.params;
+        const { submittedExamIds } = req.body as { submittedExamIds: string[] };
+
+        if (!Array.isArray(submittedExamIds) || submittedExamIds.length === 0) {
+            return res.json({ resetExamIds: [] });
+        }
+
+        // Find which of these exams still have a valid server submission for this student
+        const existing = await prisma.examSubmission.findMany({
+            where: {
+                studentId,
+                examId: { in: submittedExamIds },
+            },
+            select: { examId: true },
+        });
+
+        const existingIds = new Set(existing.map((s: any) => s.examId));
+        // Any exam the client thinks is submitted but the server has no record of = reset
+        const resetExamIds = submittedExamIds.filter((id) => !existingIds.has(id));
+
+        console.log(`[CBT] Reset check for ${studentId}: ${resetExamIds.length} exam(s) reset`);
+        return res.json({ resetExamIds });
+    } catch (error) {
+        console.error("[CBT] Reset detection error:", error);
+        return res.status(500).json({ error: "Failed to check resets." });
+    }
+});
+
+/**
  * CBT APP: Security & Diagnostics Logging
  */
 app.post("/api/cbt/logs", async (req: Request, res: Response) => {

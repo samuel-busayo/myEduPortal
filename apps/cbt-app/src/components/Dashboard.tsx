@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { DownloadCloud, BookOpen, Play, History, Power, AlertTriangle } from "lucide-react";
 import { cbtDb } from "../lib/db";
 import { syncAvailableExams } from "../lib/sync";
+import { API_BASE_URL } from "../lib/config";
 import { ConnectivityStatus } from "./ConnectivityStatus";
 import { useNetwork } from "../hooks/useNetwork";
 import { logSecurityEvent } from "../lib/auth";
@@ -48,9 +49,34 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam }: DashboardProp
   const handleSync = async () => {
     if (!isOnline) return;
     setIsSyncing(true);
-    await syncAvailableExams(student.id);
-    await loadExams();
-    setIsSyncing(false);
+    try {
+      // 1. Push any pending submissions to the server
+      await syncAvailableExams(student.id);
+
+      // 2. Pull reset info — clear local submissions for exams reset by admin
+      const submittedIds = await cbtDb.getSubmittedExamIds();
+      if (submittedIds.length > 0) {
+        const res = await fetch(`${API_BASE_URL}/api/cbt/resets/${student.id}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ submittedExamIds: submittedIds }),
+        });
+        if (res.ok) {
+          const { resetExamIds } = await res.json();
+          for (const examId of resetExamIds) {
+            await cbtDb.clearSubmission(examId);
+            console.log(`[CBT] Exam ${examId} reset by admin — local record cleared.`);
+          }
+        }
+      }
+
+      await loadExams();
+      await loadSubmissions();
+    } catch (e) {
+      console.error("[CBT] Sync error:", e);
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   const handleTabChange = async (tab: "available" | "history") => {
