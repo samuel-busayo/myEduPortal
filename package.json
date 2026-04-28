@@ -4,7 +4,8 @@
   "scripts": {
     "postinstall": "prisma generate --schema=packages/db/prisma/schema.prisma && prisma migrate deploy --schema=packages/db/prisma/schema.prisma",
     "build": "turbo run build",
-    "dev": "turbo run dev",
+    "dev": "turbo run dev --filter=!cbt-app",
+    "dev:cbt": "turbo run dev --filter=cbt-app",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",

@@ -3,7 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
-import { BookOpen, ArrowRight, Monitor, FileText } from "lucide-react";
+import { BookOpen, Users, ArrowRight, Monitor, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -15,7 +15,10 @@ const STATUS_MAP: Record<string, { label: string; className: string }> = {
     CLOSED:    { label: "Closed",    className: "text-rose-500 bg-rose-50 border-rose-100" },
 };
 
-export default async function TeacherCBTPage() {
+import { CBTClassFilter } from "@/app/(portal)/admin/cbt/cbt-class-filter";
+
+export default async function TeacherCBTPage({ searchParams }: { searchParams: Promise<{ classId?: string }> }) {
+    const { classId } = await searchParams;
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
@@ -33,15 +36,25 @@ export default async function TeacherCBTPage() {
     const subjectIds = teacherProfile.subjectAssignments.map((a: any) => a.subjectId);
     const classIds = teacherProfile.subjectAssignments.map((a: any) => a.classId);
 
+    // Build unique classes for filter from assignments
+    const classesForFilter = Array.from(new Map<string, { id: string, name: string }>(
+        teacherProfile.subjectAssignments.map((a: any) => [a.class.id, { id: a.class.id, name: a.class.name }])
+    ).values()).sort((a, b) => a.name.localeCompare(b.name));
+
+    const whereClause: any = {
+        schoolId: user.schoolId,
+        subjectId: { in: subjectIds },
+        classId: { in: classIds },
+    };
+    if (classId) {
+        whereClause.classId = classId;
+    }
+
     const exams = await (prisma as any).exam.findMany({
-        where: {
-            schoolId: user.schoolId,
-            subjectId: { in: subjectIds },
-            classId: { in: classIds },
-        },
+        where: whereClause,
         include: {
             subject: { select: { name: true } },
-            class: { select: { name: true } },
+            class: { select: { name: true, arms: { select: { id: true, name: true } } } },
             classArm: { select: { name: true } },
             _count: { select: { questions: true, submissions: true } },
         },
@@ -66,13 +79,17 @@ export default async function TeacherCBTPage() {
             </div>
 
             {/* CBT Navigation Tabs */}
-            <div className="flex items-center gap-1 border-b border-slate-100 mb-6 pb-2">
-                <Link href="/teacher/cbt" className="px-5 py-2 text-xs font-black uppercase tracking-widest rounded-full transition-all bg-primary text-white shadow-sm border border-primary">
-                    Manage Exams
-                </Link>
-                <Link href="/teacher/cbt/results" className="px-5 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-all">
-                    Results Analytics
-                </Link>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 mb-6 pb-2">
+                <div className="flex items-center gap-1">
+                    <Link href="/teacher/cbt" className="px-5 py-2 text-xs font-black uppercase tracking-widest rounded-full transition-all bg-primary text-white shadow-sm border border-primary">
+                        Manage Exams
+                    </Link>
+                    <Link href="/teacher/cbt/results" className="px-5 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-all">
+                        Results Analytics
+                    </Link>
+                </div>
+
+                <CBTClassFilter classes={classesForFilter} baseUrl="/teacher/cbt" />
             </div>
 
             <div className="space-y-4">
@@ -97,6 +114,15 @@ export default async function TeacherCBTPage() {
                                         <div className="flex items-center gap-2.5 flex-wrap">
                                             <p className="text-slate-400 font-bold text-[11px] uppercase flex items-center gap-1 tracking-tight">
                                                 <BookOpen className="h-3 w-3" /> {exam.subject.name}
+                                            </p>
+                                            <div className="h-1 w-1 rounded-full bg-slate-200" />
+                                            <p className="text-slate-400 font-bold text-[11px] uppercase flex items-center gap-1 tracking-tight">
+                                                <Users className="h-3 w-3" />
+                                                {exam.class.name} <span className="text-slate-300 mx-1">/</span> {
+                                                    exam.targetArmIds && exam.targetArmIds.length > 0
+                                                        ? exam.class.arms.filter((a: any) => exam.targetArmIds.includes(a.id)).map((a: any) => a.name).join(", ")
+                                                        : (exam.classArm?.name || "All Arms")
+                                                }
                                             </p>
                                             <div className="h-1 w-1 rounded-full bg-slate-200" />
                                             <span className="text-[10px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">

@@ -60,7 +60,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam }: DashboardProp
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="h-screen bg-slate-50 flex flex-col overflow-hidden">
       {/* Top Bar — drag region */}
       <header
         data-tauri-drag-region
@@ -106,7 +106,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam }: DashboardProp
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 p-10 max-w-7xl mx-auto w-full space-y-10">
+      <main className="flex-1 p-10 max-w-7xl mx-auto w-full space-y-10 overflow-y-auto">
         {/* Tab Bar + Sync Button */}
         <div className="flex items-center justify-between">
           <div className="flex gap-1 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-100">

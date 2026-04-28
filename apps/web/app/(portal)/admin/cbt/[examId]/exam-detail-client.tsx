@@ -32,7 +32,12 @@ interface Exam {
     id: string; title: string; status: string; totalScore: number; duration: number;
     passMark?: number | null; instructions?: string | null;
     startAt: string; endAt: string;
-    subject: { name: string }; class: { name: string }; classArm?: { name: string } | null;
+    classId: string;
+    targetArmIds: string[];
+    shuffleItems: boolean;
+    subject: { name: string }; 
+    class: { name: string, arms?: { id: string; name: string }[] }; 
+    classArm?: { name: string } | null;
     questions: Question[];
     _count: { submissions: number };
 }

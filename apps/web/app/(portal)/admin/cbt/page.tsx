@@ -7,7 +7,10 @@ import { BookOpen, Users, ArrowRight, PlusCircle, Eye, FileText, Clock, CheckCir
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-export default async function AdminCBTPage() {
+import { CBTClassFilter } from "./cbt-class-filter";
+
+export default async function AdminCBTPage({ searchParams }: { searchParams: Promise<{ classId?: string }> }) {
+    const { classId } = await searchParams;
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
@@ -17,6 +20,15 @@ export default async function AdminCBTPage() {
     if (user.role !== "SUPERADMIN") {
         whereClause.schoolId = user.schoolId;
     }
+    if (classId) {
+        whereClause.classId = classId;
+    }
+
+    const classesForFilter = await (prisma as any).class.findMany({
+        where: { schoolId: user.schoolId, status: "ACTIVE" },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" }
+    });
 
     const exams = await (prisma as any).exam.findMany({
         where: whereClause,
@@ -48,13 +60,17 @@ export default async function AdminCBTPage() {
             </div>
 
             {/* CBT Navigation Tabs */}
-            <div className="flex items-center gap-1 border-b border-slate-100 mb-6 pb-2">
-                <Link href="/admin/cbt" className="px-5 py-2 text-xs font-black uppercase tracking-widest rounded-full transition-all bg-primary text-white shadow-sm border border-primary">
-                    Manage Exams
-                </Link>
-                <Link href="/admin/cbt/results" className="px-5 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-all">
-                    Results Analytics
-                </Link>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 mb-6 pb-2">
+                <div className="flex items-center gap-1">
+                    <Link href="/admin/cbt" className="px-5 py-2 text-xs font-black uppercase tracking-widest rounded-full transition-all bg-primary text-white shadow-sm border border-primary">
+                        Manage Exams
+                    </Link>
+                    <Link href="/admin/cbt/results" className="px-5 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-all">
+                        Results Analytics
+                    </Link>
+                </div>
+
+                <CBTClassFilter classes={classesForFilter} baseUrl="/admin/cbt" />
             </div>
 
             {/* Exam List */}

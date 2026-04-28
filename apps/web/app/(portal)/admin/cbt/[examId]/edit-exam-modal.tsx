@@ -46,14 +46,22 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
         shuffleItems: false,
     });
 
+    // Converts a UTC ISO string to a local datetime-local input value (YYYY-MM-DDTHH:mm).
+    // Using .toISOString() would give UTC, causing 1-hour drift per save for UTC+1 timezones.
+    const toLocalInput = (iso: string): string => {
+        const d = new Date(iso);
+        const pad = (n: number) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
+
     useEffect(() => {
         if (exam) {
             setFormData({
                 title: exam.title || "",
                 duration: exam.duration || 0,
                 passMark: exam.passMark ?? 50,
-                startAt: new Date(exam.startAt).toISOString().slice(0, 16),
-                endAt: new Date(exam.endAt).toISOString().slice(0, 16),
+                startAt: toLocalInput(exam.startAt),
+                endAt: toLocalInput(exam.endAt),
                 instructions: exam.instructions || "",
                 classId: exam.classId || "",
                 targetArmIds: exam.targetArmIds || [],

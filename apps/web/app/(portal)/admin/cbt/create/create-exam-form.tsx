@@ -16,10 +16,18 @@ interface Subject { id: string; name: string; classId: string; classArmId?: stri
 interface ClassArm { id: string; name: string; }
 interface ClassItem { id: string; name: string; arms: ClassArm[]; subjects: Subject[]; }
 
+const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
+    <div className="space-y-1.5">
+        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{label}</label>
+        {children}
+    </div>
+);
+
 export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: string }) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
 
+    const [title, setTitle] = useState("");
     const [selectedClassId, setSelectedClassId] = useState("");
     const [targetArmIds, setTargetArmIds] = useState<string[]>([]);
     const [selectedSubjectId, setSelectedSubjectId] = useState("");
@@ -46,7 +54,7 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
 
         startTransition(async () => {
             const result = await createExam({
-                title: form.get("title") as string,
+                title: title,
                 subjectId: selectedSubjectId,
                 classId: selectedClassId,
                 classArmId: null,
@@ -70,12 +78,7 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
         });
     };
 
-    const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
-        <div className="space-y-1.5">
-            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{label}</label>
-            {children}
-        </div>
-    );
+
 
     const selectClass = "w-full h-10 rounded-xl border border-input bg-background px-3 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50 disabled:cursor-not-allowed";
 
@@ -84,8 +87,13 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
             <Card className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-5">
                 
                 <Field label="Exam Title">
-                    <Input name="title" required placeholder="e.g. Mathematics Mid-Term CBT"
-                        className="rounded-xl font-semibold h-10" />
+                    <Input 
+                        value={title}
+                        onChange={e => setTitle(e.target.value)}
+                        required 
+                        placeholder="e.g. Mathematics Mid-Term CBT"
+                        className="rounded-xl font-semibold h-10" 
+                    />
                 </Field>
 
                 <div className="grid grid-cols-2 gap-4">

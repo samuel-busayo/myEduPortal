@@ -1,5 +1,6 @@
 import { fetch } from "@tauri-apps/plugin-http";
 import { v4 as uuidv4 } from "uuid";
+import { ENDPOINTS } from "./config";
 import { cbtDb } from "./db";
 
 /**
@@ -11,7 +12,7 @@ export class SyncQueue {
 
   /**
    * Finalizes an exam locally and adds it to the persistent sync queue.
-   * Returns the score result once synced (if online).
+   * The score is saved locally immediately; server sync happens in the background.
    */
   static async submitExam(
     examId: string,
@@ -42,7 +43,7 @@ export class SyncQueue {
   }
 
   /**
-   * Background runner that pushes pending data to the cloud whenever online.
+   * Background runner that pushes pending submissions to the cloud whenever online.
    */
   static async processQueue(): Promise<void> {
     if (this.isSyncing) return;
@@ -56,7 +57,6 @@ export class SyncQueue {
       for (const sub of pending as any[]) {
         const result = await this.uploadToCloud(sub);
         if (result.success) {
-          // Update with server score if available, otherwise keep local score
           await cbtDb.markAsSynced(sub.id, result.score, result.percentage);
         }
       }
@@ -69,12 +69,7 @@ export class SyncQueue {
 
   private static async uploadToCloud(submission: any): Promise<{ success: boolean; score?: number; percentage?: number }> {
     try {
-      const isLocal = window.location.hostname === "localhost" || window.location.hostname === "tauri.localhost";
-      const cloudUrl = isLocal
-        ? "http://localhost:3001/api/cbt/submissions"
-        : "https://api.myeduportal.app/api/cbt/submissions";
-
-      const response = await fetch(cloudUrl, {
+      const response = await fetch(ENDPOINTS.submissions, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -88,7 +83,7 @@ export class SyncQueue {
         }),
       });
 
-      if (response.status === 409) return { success: true };
+      if (response.status === 409) return { success: true }; // Already submitted — idempotent
 
       if (response.status === 201) {
         const data = await response.json();

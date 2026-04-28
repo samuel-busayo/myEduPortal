@@ -1,4 +1,5 @@
 import { fetch } from "@tauri-apps/plugin-http";
+import { ENDPOINTS } from "./config";
 
 export interface Student {
   id: string;
@@ -48,22 +49,15 @@ export async function getStoredAuth(): Promise<{ student: Student; token: string
 
 /**
  * Robust authentication handler for the CBT Desktop engine.
- * Communicates with the portal backend via the Tauri Rust bridge or direct fetch.
+ * Communicates with the portal backend via the Tauri HTTP plugin.
  */
 export async function loginStudent(subdomain: string, admissionNumber: string, pin: string): Promise<{ success: boolean; student?: Student; error?: string }> {
   try {
-    // Determine backend URL (Render production URL or local)
-    const backendUrl = (window.location.hostname === "localhost" || window.location.hostname === "tauri.localhost")
-      ? "http://localhost:3001/api/cbt/auth" 
-      : "https://api.myeduportal.app/api/cbt/auth"; 
-    
-    const response = await fetch(backendUrl, {
+    const response = await fetch(ENDPOINTS.auth, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ subdomain, admissionNumber, pin }),
-      connectTimeout: 10000 // Native fetch option
+      connectTimeout: 10000,
     } as any);
 
     const data = await response.json();
@@ -72,17 +66,13 @@ export async function loginStudent(subdomain: string, admissionNumber: string, p
         return { success: false, error: data.error || "Authentication failed." };
     }
 
-    // Securely Store Token using Tauri's native secure storage (Phase 2.1.3 logic)
     const { Store } = await import("@tauri-apps/plugin-store");
     const store = await Store.load("settings.json");
     await store.set("student", data.student);
-    await store.set("token", data.token); // Store the session JWT
+    await store.set("token", data.token);
     await store.save();
-    
-    return {
-      success: true,
-      student: data.student
-    };
+
+    return { success: true, student: data.student };
   } catch (error) {
     console.error("Login Error:", error);
     return { success: false, error: "Network connection lost. Please check your internet." };
@@ -91,11 +81,7 @@ export async function loginStudent(subdomain: string, admissionNumber: string, p
 
 export async function fetchSchoolMetadata(subdomain: string): Promise<{ success: boolean; config?: SchoolConfig; error?: string }> {
   try {
-    const backendUrl = (window.location.hostname === "localhost" || window.location.hostname === "tauri.localhost")
-      ? `http://localhost:3001/api/cbt/provision/${subdomain}` 
-      : `https://api.myeduportal.app/api/cbt/provision/${subdomain}`;
-
-    const response = await fetch(backendUrl);
+    const response = await fetch(ENDPOINTS.provision(subdomain));
     const data = await response.json();
 
     if (!response.ok) {
@@ -108,7 +94,7 @@ export async function fetchSchoolMetadata(subdomain: string): Promise<{ success:
             subdomain: data.subdomain,
             name: data.name,
             logoUrl: data.logoUrl,
-            themePrimary: data.themePrimary
+            themePrimary: data.themePrimary,
         }
     };
   } catch (err: any) {
@@ -119,20 +105,16 @@ export async function fetchSchoolMetadata(subdomain: string): Promise<{ success:
 
 export async function logSecurityEvent(student: Student, action: string, details: Record<string, any> = {}) {
     try {
-        const backendUrl = (window.location.hostname === "localhost" || window.location.hostname === "tauri.localhost")
-            ? "http://localhost:3001/api/cbt/logs"
-            : "https://api.myeduportal.app/api/cbt/logs";
-
-        await fetch(backendUrl, {
+        await fetch(ENDPOINTS.logs, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 studentId: student.id,
                 studentName: student.name,
                 action,
-                details
+                details,
             }),
-            connectTimeout: 5000
+            connectTimeout: 5000,
         } as any);
     } catch (e) {
         // Fail silently so it doesn't block the actual exit action

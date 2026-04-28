@@ -53,6 +53,56 @@ function App() {
     setTimeout(() => {
       restoreSession();
     }, 1500);
+
+    // --- ANTI-CHEAT WINDOW LOCKING ---
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // 1. Block Navigation & Refresh
+      if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && (e.key === "r" || e.key === "R"))) {
+        e.preventDefault();
+        return false;
+      }
+      // 2. Block Copy/Paste/Cut/PrintScreen
+      if ((e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "v" || e.key === "x" || e.key === "a")) {
+        e.preventDefault();
+        return false;
+      }
+      // 3. Block Tab switching (Alt+Tab, Win+Tab)
+      if (e.altKey || e.key === "Meta" || e.key === "OS") {
+        // We can't always block the physical key at OS level from JS, 
+        // but we can prevent default and trigger focus-reclaim.
+        e.preventDefault();
+      }
+    };
+
+    const handleFocusBack = async () => {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      const win = getCurrentWindow();
+      // Force focus back if lost - this handles trackpad swipe/Alt+Tab attempts
+      setTimeout(() => win.setFocus(), 10);
+    };
+
+    // Block Data Extraction
+    const preventAction = (e: any) => e.preventDefault();
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("blur", handleFocusBack);
+    window.addEventListener("contextmenu", preventAction);
+    window.addEventListener("copy", preventAction);
+    window.addEventListener("cut", preventAction);
+    window.addEventListener("paste", preventAction);
+    window.addEventListener("dragstart", preventAction);
+    window.addEventListener("drop", preventAction);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("blur", handleFocusBack);
+      window.removeEventListener("contextmenu", preventAction);
+      window.removeEventListener("copy", preventAction);
+      window.removeEventListener("cut", preventAction);
+      window.removeEventListener("paste", preventAction);
+      window.removeEventListener("dragstart", preventAction);
+      window.removeEventListener("drop", preventAction);
+    };
   }, []);
 
   // Update brand colors dynamically

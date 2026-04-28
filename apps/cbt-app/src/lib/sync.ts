@@ -1,4 +1,5 @@
 import { fetch } from "@tauri-apps/plugin-http";
+import { ENDPOINTS } from "./config";
 import { cbtDb } from "./db";
 
 /**
@@ -6,32 +7,25 @@ import { cbtDb } from "./db";
  */
 export async function syncAvailableExams(studentId: string): Promise<{ success: boolean; count: number; error?: string }> {
   try {
-    // Stage 1: Fetch metadata from cloud
-    const backendUrl = (window.location.hostname === "localhost" || window.location.hostname === "tauri.localhost")
-      ? "http://localhost:3001/api/cbt/exams" 
-      : "https://api.myeduportal.app/api/cbt/exams";
-    
-    const url = `${backendUrl}?studentId=${studentId}`;
+    const url = `${ENDPOINTS.exams}?studentId=${studentId}`;
     console.log(`[CBT] Syncing from: ${url}`);
-    
+
     const response = await fetch(url);
     console.log(`[CBT] Sync Response Status: ${response.status}`);
-    
+
     if (!response.ok) throw new Error(`Server returned ${response.status}`);
-    
+
     const exams = await response.json();
     console.log(`[CBT] Sync found ${exams.length} exams`);
 
-    // Stage 2: Deep sync each exam (Fetch full question sets)
+    // Deep sync each exam (fetch full question sets)
     for (const exam of exams) {
         try {
-            const detailUrl = (window.location.hostname === "localhost" || window.location.hostname === "tauri.localhost") 
-                ? `http://localhost:3001/api/cbt/exams/${exam.id}/full`
-                : `https://api.myeduportal.app/api/cbt/exams/${exam.id}/full`;
-                
+            const detailUrl = ENDPOINTS.examDetail(exam.id);
             console.log(`[CBT] Deep Syncing Exam: ${exam.title} from ${detailUrl}`);
+
             const detailRes = await fetch(detailUrl);
-            
+
             if (detailRes.ok) {
                 const fullData = await detailRes.json();
                 console.log(`[CBT] Saving Exam Data: ${exam.title} (${fullData.questions.length} questions)`);

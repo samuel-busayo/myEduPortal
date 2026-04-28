@@ -4,8 +4,93 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+// ── Windows-Key Blocking via Low-Level Keyboard Hook ──────────────────────────
+// Uses raw Win32 FFI (no external crates required).
+// WH_KEYBOARD_LL lets us intercept every keypress before the OS acts on it.
+#[cfg(target_os = "windows")]
+mod win_hook {
+    use std::sync::atomic::{AtomicPtr, Ordering};
+    use std::thread;
+
+    // --- Raw Win32 type aliases ---
+    type HINSTANCE = isize;
+    type HHOOK     = isize;
+    type WPARAM    = usize;
+    type LPARAM    = isize;
+    type LRESULT   = isize;
+    type DWORD     = u32;
+
+    const WH_KEYBOARD_LL: i32 = 13;
+    const WM_KEYDOWN:     u32 = 0x0100;
+    const WM_SYSKEYDOWN:  u32 = 0x0104;
+    const VK_LWIN:        DWORD = 0x5B;
+    const VK_RWIN:        DWORD = 0x5C;
+
+    #[repr(C)]
+    struct KBDLLHOOKSTRUCT {
+        vk_code:  DWORD,
+        scan_code: DWORD,
+        flags:    DWORD,
+        time:     DWORD,
+        dw_extra_info: usize,
+    }
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn SetWindowsHookExW(id_hook: i32, lpfn: HookProc, hmod: HINSTANCE, dw_thread_id: DWORD) -> HHOOK;
+        fn CallNextHookEx(hhk: HHOOK, n_code: i32, w_param: WPARAM, l_param: LPARAM) -> LRESULT;
+        fn UnhookWindowsHookEx(hhk: HHOOK) -> i32;
+        fn GetMessageW(lp_msg: *mut [u8; 48], h_wnd: isize, msg_filter_min: u32, msg_filter_max: u32) -> i32;
+    }
+
+    type HookProc = unsafe extern "system" fn(n_code: i32, w_param: WPARAM, l_param: LPARAM) -> LRESULT;
+
+    static HOOK_HANDLE: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
+
+    unsafe extern "system" fn keyboard_proc(n_code: i32, w_param: WPARAM, l_param: LPARAM) -> LRESULT {
+        if n_code >= 0 {
+            let msg = w_param as u32;
+            if msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN {
+                let kb = &*(l_param as *const KBDLLHOOKSTRUCT);
+                // Block Left Win + Right Win keys
+                if kb.vk_code == VK_LWIN || kb.vk_code == VK_RWIN {
+                    return 1; // Non-zero = swallow the event
+                }
+            }
+        }
+        let h = HOOK_HANDLE.load(Ordering::SeqCst) as HHOOK;
+        CallNextHookEx(h, n_code, w_param, l_param)
+    }
+
+    /// Installs the low-level hook on a dedicated background thread.
+    /// The thread runs a GetMessage pump to keep the hook alive.
+    pub fn install() {
+        thread::spawn(|| {
+            unsafe {
+                let hook = SetWindowsHookExW(WH_KEYBOARD_LL, keyboard_proc, 0, 0);
+                if hook == 0 {
+                    eprintln!("[CBT] Failed to install keyboard hook.");
+                    return;
+                }
+                HOOK_HANDLE.store(hook as *mut (), Ordering::SeqCst);
+                eprintln!("[CBT] Windows key blocked (hook installed).");
+
+                // Message pump — required to keep the hook alive
+                let mut msg = [0u8; 48];
+                while GetMessageW(&mut msg, 0, 0, 0) > 0 {}
+
+                UnhookWindowsHookEx(hook);
+            }
+        });
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Install Windows-key block hook on Windows before the app starts
+    #[cfg(target_os = "windows")]
+    win_hook::install();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_sql::Builder::default().build())
