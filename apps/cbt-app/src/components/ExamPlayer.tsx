@@ -17,6 +17,28 @@ type AppState = "playing" | "confirming" | "submitting" | "result";
 
 export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerProps) {
   const [currentIndex, setCurrentIndex] = useState<number>(exam.lastActiveIndex || 0);
+
+  // Initialize shuffled questions locally if the offline param demands it
+  const [activeQuestions] = useState<any[]>(() => {
+    if (exam.shuffleItems) {
+      const shuffleArray = (array: any[]) => {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      };
+      
+      // Shuffle the parent questions array and their nested options arrays
+      return shuffleArray(questions).map(q => ({
+        ...q,
+        options: shuffleArray(q.options)
+      }));
+    }
+    return questions; // Standard ordered list
+  });
+
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [timeLeft, setTimeLeft] = useState<number>(
     exam.timeLeftSeconds != null ? exam.timeLeftSeconds : exam.duration * 60
@@ -27,7 +49,7 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
   const [result, setResult] = useState<{ score: number; maxScore: number; percentage: number } | null>(null);
   const startedAt = useRef(new Date().toISOString());
 
-  const currentQuestion = questions[currentIndex];
+  const currentQuestion = activeQuestions[currentIndex];
 
   // Heartbeat — saves position & time every 5s
   useEffect(() => {
@@ -78,7 +100,7 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
     }
   };
 
-  const handleSubmit = async (forceClose: boolean = false) => {
+  const handleSubmit = async (forceClose: boolean = false, isAppExit: boolean = false) => {
     setAppState("submitting");
     try {
       const answerPayload = Object.entries(answers).map(([questionId, selectedOptionId]) => ({
@@ -90,17 +112,28 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
       const graded = await cbtDb.gradeExam(exam.id, answers);
 
       // 2. Queue submission & save score locally (server sync happens in background)
-      await SyncQueue.submitExam(exam.id, student.id, answerPayload, startedAt.current, graded);
+      await SyncQueue.submitExam(
+        exam.id, 
+        student.id, 
+        answerPayload, 
+        startedAt.current, 
+        graded,
+        isAppExit ? "APP_EXIT" : "NORMAL"
+      );
 
       setResult({ score: graded.score, maxScore: graded.maxScore, percentage: graded.percentage });
       
       if (forceClose) {
-        await getCurrentWindow().close();
+        getCurrentWindow().close().catch(console.error);
         return;
       }
     } catch (e) {
       console.error("Submission error:", e);
       setResult({ score: 0, maxScore: 100, percentage: 0 });
+      if (forceClose) {
+        getCurrentWindow().close().catch(console.error);
+        return;
+      }
     }
     setAppState("result");
   };
@@ -183,7 +216,7 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
       {/* Confirmation Modal */}
       {appState === "confirming" && (
         <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-50 animate-in fade-in duration-200">
-          <div className="bg-white rounded-[2.5rem] p-12 max-w-md w-full mx-4 text-center shadow-2xl space-y-6">
+          <div className="bg-white rounded-[2rem] p-8 max-w-sm w-full mx-4 text-center shadow-2xl space-y-6">
             <div className="h-16 w-16 bg-amber-50 rounded-full flex items-center justify-center mx-auto">
               <AlertTriangle className="h-8 w-8 text-amber-500" />
             </div>
@@ -191,7 +224,7 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
               <h2 className="text-xl font-black text-slate-800">Ready to Submit?</h2>
               <p className="text-slate-400 font-medium mt-2 text-sm leading-relaxed">
                 You answered <strong className="text-primary">{Object.keys(answers).length}</strong> of{" "}
-                <strong className="text-primary">{questions.length}</strong> questions.<br />
+                <strong className="text-primary">{activeQuestions.length}</strong> questions.<br />
                 You cannot change your answers after submitting.
               </p>
             </div>
@@ -263,14 +296,14 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
         <div className="max-w-4xl mx-auto space-y-8">
           {/* Question Navigator */}
           <div className="flex flex-wrap gap-2 justify-center pb-8 border-b border-slate-100">
-            {questions.map((_, idx) => (
+            {activeQuestions.map((_, idx) => (
               <button
                 key={idx}
                 onClick={() => setCurrentIndex(idx)}
                 className={`h-9 w-9 rounded-lg text-[11px] font-black transition-all ${
                   currentIndex === idx
                     ? "bg-primary text-white scale-110 shadow-lg"
-                    : answers[questions[idx].id]
+                    : answers[activeQuestions[idx].id]
                     ? "bg-emerald-500 text-white"
                     : "bg-white border text-slate-400 hover:border-primary"
                 }`}
@@ -284,10 +317,10 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
           <div className="space-y-12 animate-in fade-in slide-in-from-top-4 duration-500">
             <div className="space-y-4">
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">
-                Question {currentIndex + 1} of {questions.length}
+                Question {currentIndex + 1} of {activeQuestions.length}
               </span>
               <div
-                className="text-2xl font-medium leading-relaxed text-slate-800"
+                className="text-xl sm:text-2xl font-medium leading-relaxed text-slate-800 max-h-[40vh] overflow-y-auto pr-4"
                 dangerouslySetInnerHTML={{ __html: currentQuestion.body }}
               />
             </div>
@@ -297,14 +330,14 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
                 <button
                   key={option.id}
                   onClick={() => handleSelectOption(option.id)}
-                  className={`relative p-6 rounded-3xl border-2 text-left transition-all group ${
+                  className={`relative p-4 rounded-2xl border-2 text-left transition-all group ${
                     answers[currentQuestion.id] === option.id
-                      ? "border-primary bg-primary/5 ring-4 ring-primary/5"
+                      ? "border-primary bg-primary/5 ring-2 ring-primary/20"
                       : "border-slate-100 bg-white hover:border-primary/20 hover:bg-slate-50"
                   }`}
                 >
-                  <div className="flex items-start gap-4">
-                    <div className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 border-2 font-black text-xs transition-colors ${
+                  <div className="flex items-start gap-3">
+                    <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs transition-colors ${
                       answers[currentQuestion.id] === option.id
                         ? "bg-primary border-primary text-white"
                         : "bg-white border-slate-200 text-slate-400 group-hover:border-primary/30"
@@ -312,7 +345,7 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
                       {option.label}
                     </div>
                     <div
-                      className="text-base font-semibold text-slate-700 pt-0.5"
+                      className="text-sm font-semibold text-slate-700 pt-0.5"
                       dangerouslySetInnerHTML={{ __html: option.body }}
                     />
                   </div>
@@ -342,7 +375,7 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
         </div>
 
         <button
-          disabled={currentIndex === questions.length - 1}
+          disabled={currentIndex === activeQuestions.length - 1}
           onClick={() => setCurrentIndex((prev) => prev + 1)}
           className="flex items-center gap-2 text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest"
         >
@@ -374,7 +407,7 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
                 onClick={async () => {
                   setShowExitModal(false);
                   await logSecurityEvent(student, "APP_CLOSED_DURING_EXAM", { examId: exam.id, examTitle: exam.title });
-                  await handleSubmit(true);
+                  await handleSubmit(true, true); // forceClose=true, isAppExit=true
                 }}
                 className="flex-1 h-12 bg-red-600 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200 group"
               >

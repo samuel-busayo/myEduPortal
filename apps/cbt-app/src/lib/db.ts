@@ -27,6 +27,7 @@ class CBTDatabase {
         totalScore REAL NOT NULL,
         startTime DATETIME,
         endTime DATETIME,
+        shuffleItems INTEGER DEFAULT 0,
         lastActiveIndex INTEGER DEFAULT 0,
         timeLeftSeconds INTEGER,
         syncAt DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -73,6 +74,7 @@ class CBTDatabase {
         examId TEXT NOT NULL,
         studentId TEXT NOT NULL,
         status TEXT DEFAULT 'pending_sync',
+        submissionMethod TEXT DEFAULT 'NORMAL',
         answers_json TEXT NOT NULL,
         score REAL,
         maxScore REAL,
@@ -83,17 +85,31 @@ class CBTDatabase {
         FOREIGN KEY (examId) REFERENCES exams (id)
       );
     `);
+
+    // SQLite Migration: Add missing columns if upgrading from earlier version
+    try {
+      await this.db.execute("ALTER TABLE submissions ADD COLUMN submissionMethod TEXT DEFAULT 'NORMAL'");
+    } catch {
+      // Column likely already exists
+    }
+
+    try {
+      await this.db.execute("ALTER TABLE exams ADD COLUMN shuffleItems INTEGER DEFAULT 0");
+    } catch {
+      // Column likely already exists
+    }
   }
 
   async queueSubmission(submission: any) {
     const db = await this.getDb();
     await db.execute(
-      "INSERT INTO submissions (id, examId, studentId, status, answers_json, startedAt) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO submissions (id, examId, studentId, status, submissionMethod, answers_json, startedAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
       [
         submission.id,
         submission.examId,
         submission.studentId,
         "pending_sync",
+        submission.submissionMethod || "NORMAL",
         JSON.stringify(submission.answers),
         submission.startedAt ?? new Date().toISOString(),
       ]
@@ -190,8 +206,8 @@ class CBTDatabase {
     console.log(`[CBT] DB: Saving exam "${exam.title}" with subjectName="${subjectName}"`);
 
     await db.execute(
-      "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore) VALUES (?, ?, ?, ?, ?)",
-      [exam.id, exam.title, subjectName, exam.duration, exam.totalScore]
+      "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [exam.id, exam.title, subjectName, exam.duration, exam.totalScore, exam.startAt ?? null, exam.endAt ?? null, exam.shuffleItems ? 1 : 0]
     );
 
     console.log(`[CBT] DB: Exam saved. Now saving ${questions.length} questions...`);

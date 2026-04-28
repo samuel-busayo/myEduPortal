@@ -1,4 +1,4 @@
-import React from "react";
+
 import { Wifi, WifiOff } from "lucide-react";
 import { useNetwork } from "../hooks/useNetwork";
 

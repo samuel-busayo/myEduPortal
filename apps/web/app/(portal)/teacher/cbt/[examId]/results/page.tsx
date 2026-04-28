@@ -30,14 +30,24 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
 
     if (!exam) notFound();
 
-    // Verify teacher assignment
-    const isAssigned = await (prisma as any).teacherSubject.findFirst({
+    // Verify teacher assignment and get assigned arms
+    const assignments = await (prisma as any).teacherSubject.findMany({
         where: { teacherId: teacherProfile.id, subjectId: exam.subjectId, classId: exam.classId },
     });
-    if (!isAssigned) redirect("/teacher/cbt");
+    if (assignments.length === 0) redirect("/teacher/cbt");
+
+    const hasFullClassAccess = assignments.some((a: any) => !a.classArmId);
+    const assignedArmIds = assignments.map((a: any) => a.classArmId).filter(Boolean);
+
+    const submissionWhere: any = { examId, syncStatus: "SYNCED" };
+    if (!hasFullClassAccess && assignedArmIds.length > 0) {
+        submissionWhere.student = {
+            classArmId: { in: assignedArmIds }
+        };
+    }
 
     const submissions = await (prisma as any).examSubmission.findMany({
-        where: { examId, syncStatus: "SYNCED" },
+        where: submissionWhere,
         include: {
             student: {
                 select: {

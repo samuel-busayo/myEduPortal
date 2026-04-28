@@ -24,6 +24,30 @@ async function requireAdmin() {
     return user;
 }
 
+async function checkExamPermission(examId: string, user: any) {
+    const exam = await (prisma as any).exam.findFirst({
+        where: { id: examId, schoolId: user.schoolId },
+        include: { 
+            _count: { select: { questions: true, submissions: true } },
+            subject: { select: { name: true } },
+            class: { select: { name: true } }
+        },
+    });
+    if (!exam) return { success: false, error: "Exam not found." };
+
+    if (user.role === "TEACHER" && exam.createdBy !== user.id) {
+        const isAssigned = await (prisma as any).teacherSubject.findFirst({
+            where: {
+                subjectId: exam.subjectId,
+                classId: exam.classId,
+                teacher: { userId: user.id },
+            },
+        });
+        if (!isAssigned) return { success: false, error: "Unauthorized access to this exam." };
+    }
+    return { success: true, exam };
+}
+
 // ─── Exam CRUD ────────────────────────────────────────────────────────────────
 
 export async function createExam(data: {
@@ -38,21 +62,31 @@ export async function createExam(data: {
     endAt: string;
     passMark?: number | null;
     instructions?: string | null;
+    shuffleItems?: boolean;
 }) {
     const user = await requireAdminOrTeacher();
 
     // Teachers can only create exams for their assigned subjects
     if (user.role === "TEACHER") {
-        const assignment = await (prisma as any).teacherSubject.findFirst({
+        const assignments = await (prisma as any).teacherSubject.findMany({
             where: {
                 subjectId: data.subjectId,
                 classId: data.classId,
-                classArmId: data.classArmId ?? null,
                 teacher: { userId: user.id },
             },
         });
-        if (!assignment) {
-            return { success: false, error: "You are not assigned to this subject." };
+        
+        if (assignments.length === 0) {
+            return { success: false, error: "You are not assigned to this subject in this class." };
+        }
+
+        // If targeting specific arms, ensure the teacher is assigned to all of them
+        if (data.targetArmIds && data.targetArmIds.length > 0) {
+            const assignedArmIds = assignments.map((a: any) => a.classArmId).filter(Boolean);
+            const unauthorizedArms = data.targetArmIds.filter(id => !assignedArmIds.includes(id));
+            if (unauthorizedArms.length > 0) {
+                return { success: false, error: "You are not assigned to all selected arms." };
+            }
         }
     }
 
@@ -67,6 +101,7 @@ export async function createExam(data: {
                 status: "DRAFT",
                 startAt: new Date(data.startAt),
                 endAt: new Date(data.endAt),
+                shuffleItems: data.shuffleItems ?? false,
             },
         });
         revalidatePath("/admin/cbt");
@@ -93,12 +128,24 @@ export async function updateExam(examId: string, data: Partial<{
     classId: string;
     classArmId: string | null;
     targetArmIds: string[];
+    shuffleItems: boolean;
 }>) {
     const user = await requireAdminOrTeacher();
-    const exam = await (prisma as any).exam.findFirst({
-        where: { id: examId, schoolId: user.schoolId },
-    });
-    if (!exam) return { success: false, error: "Exam not found." };
+    const perm = await checkExamPermission(examId, user);
+    if (!perm.success) return { success: false, error: perm.error };
+    const exam = perm.exam;
+
+    // Security for teachers
+    if (user.role === "TEACHER" && exam.createdBy !== user.id) {
+        const isAssigned = await (prisma as any).teacherSubject.findFirst({
+            where: {
+                subjectId: exam.subjectId,
+                classId: exam.classId,
+                teacher: { userId: user.id },
+            },
+        });
+        if (!isAssigned) return { success: false, error: "Unauthorized access to this exam." };
+    }
 
     // Block editing a closed exam with submissions
     if (exam.status === "CLOSED") {
@@ -131,11 +178,20 @@ export async function updateExam(examId: string, data: Partial<{
 
 export async function togglePublishExam(examId: string, publish: boolean) {
     const user = await requireAdminOrTeacher();
-    const exam = await (prisma as any).exam.findFirst({
-        where: { id: examId, schoolId: user.schoolId },
-        include: { _count: { select: { questions: true } } },
-    });
-    if (!exam) return { success: false, error: "Exam not found." };
+    const perm = await checkExamPermission(examId, user);
+    if (!perm.success) return { success: false, error: perm.error };
+    const exam = perm.exam;
+
+    if (user.role === "TEACHER" && exam.createdBy !== user.id) {
+        const isAssigned = await (prisma as any).teacherSubject.findFirst({
+            where: {
+                subjectId: exam.subjectId,
+                classId: exam.classId,
+                teacher: { userId: user.id },
+            },
+        });
+        if (!isAssigned) return { success: false, error: "Unauthorized." };
+    }
     
     if (publish && exam._count.questions === 0) {
         return { success: false, error: "Exam must have at least one question before publishing." };
@@ -159,10 +215,13 @@ export async function togglePublishExam(examId: string, publish: boolean) {
 
 export async function deleteExam(examId: string) {
     const user = await requireAdminOrTeacher();
-    const exam = await (prisma as any).exam.findFirst({
-        where: { id: examId, schoolId: user.schoolId },
-    });
-    if (!exam) return { success: false, error: "Exam not found." };
+    const perm = await checkExamPermission(examId, user);
+    if (!perm.success) return { success: false, error: perm.error };
+    const exam = perm.exam;
+
+    if (user.role === "TEACHER" && exam.createdBy !== user.id) {
+        return { success: false, error: "Only the exam creator or an admin can delete this exam." };
+    }
 
     const submissionCount = await (prisma as any).examSubmission.count({ where: { examId } });
     if (submissionCount > 0) return { success: false, error: "Cannot delete an exam that already has student submissions." };
@@ -179,10 +238,9 @@ export async function deleteExam(examId: string) {
 
 export async function getExamResults(examId: string) {
     const user = await requireAdminOrTeacher();
-    const exam = await (prisma as any).exam.findFirst({
-        where: { id: examId, schoolId: user.schoolId },
-    });
-    if (!exam) return { success: false, error: "Exam not found." };
+    const perm = await checkExamPermission(examId, user);
+    if (!perm.success) return { success: false, error: perm.error };
+    const exam = perm.exam;
 
     const submissions = await (prisma as any).examSubmission.findMany({
         where: { examId, syncStatus: "SYNCED" },
@@ -218,11 +276,9 @@ export async function saveQuestion(data: {
     options: { label: string; body: string; isCorrect: boolean; imageUrl?: string | null }[];
 }) {
     const user = await requireAdminOrTeacher();
-    const exam = await (prisma as any).exam.findFirst({
-        where: { id: data.examId, schoolId: user.schoolId },
-        include: { _count: { select: { questions: true } } },
-    });
-    if (!exam) return { success: false, error: "Exam not found." };
+    const perm = await checkExamPermission(data.examId, user);
+    if (!perm.success) return { success: false, error: perm.error };
+    const exam = perm.exam;
 
     const correctCount = data.options.filter(o => o.isCorrect).length;
     if (correctCount !== 1) return { success: false, error: "Each question must have exactly one correct answer." };
@@ -277,6 +333,10 @@ export async function updateQuestion(questionId: string, data: {
         include: { exam: true },
     });
     if (!question) return { success: false, error: "Question not found." };
+    
+    // Check permission on the parent exam
+    const perm = await checkExamPermission(question.examId, user);
+    if (!perm.success) return { success: false, error: perm.error };
 
     try {
         await enforceDraftOnEdit(question.examId);
@@ -320,6 +380,9 @@ export async function deleteQuestion(questionId: string) {
     });
     if (!question) return { success: false, error: "Question not found." };
 
+    const perm = await checkExamPermission(question.examId, user);
+    if (!perm.success) return { success: false, error: perm.error };
+
     try {
         await enforceDraftOnEdit(question.examId);
 
@@ -335,6 +398,8 @@ export async function deleteQuestion(questionId: string) {
 
 export async function reorderQuestions(examId: string, orderedIds: string[]) {
     const user = await requireAdminOrTeacher();
+    const perm = await checkExamPermission(examId, user);
+    if (!perm.success) return { success: false, error: perm.error };
     try {
         await enforceDraftOnEdit(examId);
 
@@ -364,10 +429,9 @@ export async function bulkCreateQuestions(
     }[]
 ) {
     const user = await requireAdminOrTeacher();
-    const exam = await (prisma as any).exam.findFirst({
-        where: { id: examId, schoolId: user.schoolId },
-    });
-    if (!exam) return { success: false, error: "Exam not found." };
+    const perm = await checkExamPermission(examId, user);
+    if (!perm.success) return { success: false, error: perm.error };
+    const exam = perm.exam;
     if (questions.length === 0) return { success: false, error: "No valid questions provided." };
 
     const scoreValue = parseFloat((exam.totalScore / questions.length).toFixed(4));

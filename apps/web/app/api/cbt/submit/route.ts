@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
 
     try {
         const body = await req.json();
-        const { examId, startedAt, submittedAt, deviceId, answers } = body;
+        const { examId, startedAt, submittedAt, deviceId, answers, submissionMethod } = body;
         // answers: { questionId: string; selectedOptionId: string | null }[]
 
         if (!examId || !answers || !Array.isArray(answers)) {
@@ -94,6 +94,7 @@ export async function POST(req: NextRequest) {
                         syncStatus: "SYNCED",
                         submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
                         deviceId: deviceId ?? null,
+                        submissionMethod: submissionMethod || "NORMAL",
                     },
                 });
             } else {
@@ -109,6 +110,7 @@ export async function POST(req: NextRequest) {
                         grade,
                         status: "GRADED",
                         syncStatus: "SYNCED",
+                        submissionMethod: submissionMethod || "NORMAL",
                         deviceId: deviceId ?? null,
                     },
                 });

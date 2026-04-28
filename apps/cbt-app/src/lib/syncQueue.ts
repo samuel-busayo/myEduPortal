@@ -18,7 +18,8 @@ export class SyncQueue {
     studentId: string,
     answers: any,
     startedAt: string,
-    graded?: { score: number; maxScore: number; percentage: number }
+    graded?: { score: number; maxScore: number; percentage: number },
+    submissionMethod: "NORMAL" | "APP_EXIT" | "TIMEOUT" = "NORMAL"
   ): Promise<void> {
     const submissionId = uuidv4();
 
@@ -28,6 +29,7 @@ export class SyncQueue {
       studentId,
       answers,
       startedAt,
+      submissionMethod,
     });
 
     // Save local score immediately so history tab shows it right away
@@ -82,6 +84,7 @@ export class SyncQueue {
           answers: JSON.parse(submission.answers_json),
           submittedAt: submission.createdAt,
           startedAt: submission.startedAt,
+          submissionMethod: submission.submissionMethod,
         }),
       });
 

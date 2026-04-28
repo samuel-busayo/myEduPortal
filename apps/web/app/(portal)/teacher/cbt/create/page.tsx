@@ -34,11 +34,20 @@ export default async function TeacherCreateExamPage() {
             classMap.set(assignment.classId, {
                 id: assignment.classId,
                 name: assignment.class.name,
-                arms: assignment.class.arms ?? [],
+                arms: [], // Start empty to strictly only include assigned arms
                 subjects: [],
             });
         }
-        classMap.get(assignment.classId)!.subjects.push({
+        
+        const cls = classMap.get(assignment.classId)!;
+        
+        // Add arm if not already present
+        if (assignment.classArm && !cls.arms.find((a: any) => a.id === assignment.classArmId)) {
+            cls.arms.push({ id: assignment.classArmId, name: assignment.classArm.name });
+        }
+        
+        // Add subject
+        cls.subjects.push({
             id: assignment.subjectId,
             name: assignment.subject.name,
             classId: assignment.classId,

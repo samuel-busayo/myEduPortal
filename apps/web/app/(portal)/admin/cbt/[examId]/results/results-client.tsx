@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { resetStudentAttempt } from "@/app/actions/cbt";
+import { ConfirmModal } from "@/components/modals/confirm-modal";
 
 /* ... existing interfaces & constants ... */
 interface Student {
@@ -45,10 +47,26 @@ export function ResultsClient({
 }: {
     exam: Exam; submissions: Submission[]; stats: Stats; role: string; examIdForBack?: string;
 }) {
+    const router = useRouter();
     const [sortBy, setSortBy] = useState<"score" | "name" | "grade">("score");
     const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
     const [isExporting, setIsExporting] = useState(false);
     const [isPending, startTransition] = useTransition();
+    const [confirmModal, setConfirmModal] = useState<{
+        isOpen: boolean;
+        title: string;
+        description: string;
+        onConfirm: () => void;
+        variant: "default" | "destructive";
+        confirmText: string;
+    }>({
+        isOpen: false,
+        title: "",
+        description: "",
+        onConfirm: () => { },
+        variant: "default",
+        confirmText: "Confirm"
+    });
 
     const backHref = role === "TEACHER" ? `/teacher/cbt/${exam.id}` : `/admin/cbt/${exam.id}`;
 
@@ -91,22 +109,37 @@ export function ResultsClient({
     };
 
     const handleReset = (submissionId: string) => {
-        if (confirm("Are you sure you want to completely erase this student's submission? They will have to retake the exam from scratch.")) {
-            startTransition(async () => {
-                const res = await resetStudentAttempt(submissionId);
-                if (res.success) {
-                    toast.success("Student attempt wiped successfully!");
-                } else {
-                    toast.error(res.error || "Failed to reset attempt.");
-                }
-            });
-        }
+        setConfirmModal({
+            isOpen: true,
+            title: "Reset Exam Take",
+            description: "Are you sure you want to completely erase this student's submission? They will have to retake the exam from scratch.",
+            variant: "destructive",
+            confirmText: "Reset",
+            onConfirm: () => {
+                setConfirmModal(prev => ({ ...prev, isOpen: false }));
+                startTransition(async () => {
+                    const res = await resetStudentAttempt(submissionId);
+                    if (res.success) {
+                        toast.success("Student attempt wiped successfully!");
+                    } else {
+                        toast.error(res.error || "Failed to reset attempt.");
+                    }
+                });
+            }
+        });
     };
 
     const passMark = exam.passMark ?? 50;
 
     return (
         <div className="space-y-5">
+            <button 
+                onClick={() => router.back()}
+                className="inline-flex items-center gap-2 text-[11px] font-black text-slate-400 hover:text-primary uppercase tracking-[0.2em] transition-colors group"
+            >
+                <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
+                Back to Exam
+            </button>
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex flex-col gap-1">
@@ -117,10 +150,7 @@ export function ResultsClient({
                     </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                    <Button asChild variant="outline"
-                        className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px]">
-                        <Link href={backHref}><ArrowLeft className="h-3.5 w-3.5 mr-1.5" /> Back to Exam</Link>
-                    </Button>
+
                     {submissions.length > 0 && (
                         <Button onClick={handleExportCSV} disabled={isExporting}
                             className="bg-slate-900 hover:bg-primary text-white rounded-xl h-9 px-5 font-bold uppercase tracking-widest text-[11px] shadow-sm">
@@ -182,14 +212,10 @@ export function ResultsClient({
                                         <span className="flex items-center justify-center gap-1">Score <SortIcon col="score" /></span>
                                     </th>
                                     <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">%</th>
-                                    <th
-                                        className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
-                                        onClick={() => handleSort("grade")}>
-                                        <span className="flex items-center justify-center gap-1">Grade <SortIcon col="grade" /></span>
-                                    </th>
+
                                     <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Status</th>
                                     <th className="text-right px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Submitted</th>
-                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Action</th>
+                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Reset Exam Take</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
@@ -219,11 +245,7 @@ export function ResultsClient({
                                             <td className="px-4 py-3 text-center font-black text-slate-700">
                                                 {(sub.percentage ?? 0).toFixed(1)}%
                                             </td>
-                                            <td className="px-4 py-3 text-center">
-                                                <span className={`text-[11px] font-black uppercase px-2 py-0.5 rounded-md border ${gradeColor}`}>
-                                                    {sub.grade}
-                                                </span>
-                                            </td>
+
                                             <td className="px-4 py-3 text-center">
                                                 <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${passed ? "text-emerald-600 bg-emerald-50 border-emerald-100" : "text-rose-500 bg-rose-50 border-rose-100"}`}>
                                                     {passed ? "Pass" : "Fail"}
@@ -251,6 +273,16 @@ export function ResultsClient({
                     </div>
                 </Card>
             )}
+            <ConfirmModal
+                isOpen={confirmModal.isOpen}
+                onClose={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+                onConfirm={confirmModal.onConfirm}
+                title={confirmModal.title}
+                description={confirmModal.description}
+                variant={confirmModal.variant}
+                confirmText={confirmModal.confirmText}
+                loading={isPending}
+            />
         </div>
     );
 }

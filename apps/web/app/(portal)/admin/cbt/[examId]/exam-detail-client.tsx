@@ -261,14 +261,7 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
-                        {hasSubmissions && (
-                            <Button asChild variant="outline"
-                                className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px]">
-                                <Link href={`${baseHref}/cbt/${exam.id}/results`}>
-                                    <BarChart3 className="h-3.5 w-3.5 mr-1.5" /> View Results
-                                </Link>
-                            </Button>
-                        )}
+
                         <div className={`flex items-center gap-3 mr-2 pr-6 border-r border-slate-100 transition-opacity duration-300 ${isPending ? "opacity-50 pointer-events-none" : ""}`}>
                             <Label htmlFor="publish-mode" className="text-[10px] font-black uppercase text-slate-400 tracking-widest cursor-pointer">
                                 {isPending && <Loader2 className="h-3 w-3 animate-spin inline-block mr-1.5 align-text-bottom" />}

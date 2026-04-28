@@ -174,7 +174,7 @@ app.post("/api/export/pdf", async (req: Request, res: Response) => {
  */
 app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
     try {
-        const { submissionId, examId, studentId, answers, submittedAt, startedAt } = req.body;
+        const { submissionId, examId, studentId, answers, submittedAt, startedAt, submissionMethod } = req.body;
         const { PrismaClient } = await import("@repo/db");
         const prisma = new PrismaClient();
 
@@ -219,7 +219,8 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
                     startedAt: new Date(startedAt ?? submittedAt),
                     submittedAt: new Date(submittedAt),
                     status: "SUBMITTED",
-                    syncStatus: "SYNCED"
+                    syncStatus: "SYNCED",
+                    submissionMethod: submissionMethod || "NORMAL"
                 }
             });
 

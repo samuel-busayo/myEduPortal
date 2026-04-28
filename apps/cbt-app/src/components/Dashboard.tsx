@@ -147,6 +147,9 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam }: DashboardProp
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {exams.length > 0 ? exams.map((exam) => {
               const alreadySubmitted = submissions.some((s: any) => s.examId === exam.id);
+              const now = new Date();
+              const isExpired = exam.endTime ? new Date(exam.endTime) < now : false;
+
               return (
                 <div
                   key={exam.id}
@@ -163,6 +166,10 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam }: DashboardProp
                       {alreadySubmitted ? (
                         <div className="px-3 py-1.5 bg-slate-100 border border-slate-200 text-slate-400 text-[10px] font-black uppercase tracking-widest rounded-lg">
                           Submitted
+                        </div>
+                      ) : isExpired ? (
+                        <div className="px-3 py-1.5 bg-red-50 border border-red-100 text-red-600 text-[10px] font-black uppercase tracking-widest rounded-lg">
+                          Expired
                         </div>
                       ) : (
                         <div className="px-3 py-1.5 bg-emerald-50 border border-emerald-100 text-emerald-600 text-[10px] font-black uppercase tracking-widest rounded-lg">
@@ -195,6 +202,10 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam }: DashboardProp
                     {alreadySubmitted ? (
                       <div className="w-full h-11 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center gap-2 text-[11px] font-black text-slate-400 uppercase tracking-widest">
                         ✓ Already Submitted
+                      </div>
+                    ) : isExpired ? (
+                      <div className="w-full h-11 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center gap-2 text-[11px] font-black text-red-500 uppercase tracking-widest">
+                        Access Expired
                       </div>
                     ) : (
                       <button

@@ -33,7 +33,7 @@ interface EditExamModalProps {
 export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalProps) {
     const [isPending, startTransition] = useTransition();
     const [formData, setFormData] = useState<{
-        title: string; duration: number; passMark: number; startAt: string; endAt: string; instructions: string; classId: string; targetArmIds: string[];
+        title: string; duration: number; passMark: number; startAt: string; endAt: string; instructions: string; classId: string; targetArmIds: string[]; shuffleItems: boolean;
     }>({
         title: "",
         duration: 0,
@@ -43,6 +43,7 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
         instructions: "",
         classId: "",
         targetArmIds: [],
+        shuffleItems: false,
     });
 
     useEffect(() => {
@@ -56,6 +57,7 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
                 instructions: exam.instructions || "",
                 classId: exam.classId || "",
                 targetArmIds: exam.targetArmIds || [],
+                shuffleItems: exam.shuffleItems ?? false,
             });
         }
     }, [exam]);
@@ -73,7 +75,8 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
                 endAt: new Date(formData.endAt).toISOString(),
                 instructions: formData.instructions,
                 classId: formData.classId,
-                targetArmIds: formData.targetArmIds
+                targetArmIds: formData.targetArmIds,
+                shuffleItems: formData.shuffleItems
             });
             if (result.success) {
                 toast.success("Exam details updated.");
@@ -161,6 +164,23 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
                         <div className="space-y-1.5">
                             <Label>Instructions (Optional)</Label>
                             <Textarea value={formData.instructions} onChange={e => setFormData({...formData, instructions: e.target.value})} className="h-20" />
+                        </div>
+                        
+                        <div className="flex items-center space-x-3 p-4 rounded-xl border border-slate-100 bg-slate-50/50 mt-2">
+                            <Checkbox 
+                                id="edit-shuffle" 
+                                checked={formData.shuffleItems} 
+                                onChange={(e) => setFormData({...formData, shuffleItems: e.target.checked})} 
+                                className="h-5 w-5 data-[state=checked]:bg-primary" 
+                            />
+                            <div className="space-y-1 leading-none">
+                                <label htmlFor="edit-shuffle" className="text-sm font-bold text-slate-700 cursor-pointer">
+                                    Enable Anti-Cheat Shuffling
+                                </label>
+                                <p className="text-[11px] font-bold text-slate-400">
+                                    Randomizes the order of questions and multiple-choice options for each student.
+                                </p>
+                            </div>
                         </div>
                     </div>
 

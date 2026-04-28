@@ -25,9 +25,10 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
     const [selectedSubjectId, setSelectedSubjectId] = useState("");
 
     const selectedClass = classes.find(c => c.id === selectedClassId);
-    const availableSubjects = selectedClass?.subjects.filter(s =>
+    const rawSubjects = selectedClass?.subjects.filter(s =>
         !s.classArmId || targetArmIds.includes(s.classArmId) || targetArmIds.length === 0
     ) ?? [];
+    const availableSubjects = Array.from(new Map(rawSubjects.map(s => [s.id, s])).values());
 
     const backHref = role === "TEACHER" ? "/teacher/cbt" : "/admin/cbt";
 
@@ -56,6 +57,7 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
                 endAt,
                 passMark: form.get("passMark") ? parseFloat(form.get("passMark") as string) : null,
                 instructions: (form.get("instructions") as string) || null,
+                shuffleItems: form.get("shuffleItems") === "on",
             });
 
             if (result.success) {
@@ -155,6 +157,18 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
                         placeholder="e.g. Answer all questions. No calculator permitted."
                         className="rounded-xl font-semibold resize-none" />
                 </Field>
+
+                <div className="flex items-center space-x-3 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
+                    <Checkbox id="shuffle" name="shuffleItems" className="h-5 w-5 data-[state=checked]:bg-primary" />
+                    <div className="space-y-1 leading-none">
+                        <label htmlFor="shuffle" className="text-sm font-bold text-slate-700 cursor-pointer">
+                            Enable Anti-Cheat Shuffling
+                        </label>
+                        <p className="text-[11px] font-bold text-slate-400">
+                            Randomizes the order of questions and multiple-choice options for each student.
+                        </p>
+                    </div>
+                </div>
 
                 <div className="flex items-center gap-3 pt-1">
                     <Button type="button" variant="outline" asChild
