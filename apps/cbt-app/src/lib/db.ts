@@ -18,6 +18,7 @@ class CBTDatabase {
   private async initSchema() {
     if (!this.db) return;
 
+    // Batch all table creation in one transaction — fast on first install
     await this.db.execute(`
       CREATE TABLE IF NOT EXISTS exams (
         id TEXT PRIMARY KEY,
@@ -32,9 +33,7 @@ class CBTDatabase {
         timeLeftSeconds INTEGER,
         syncAt DATETIME DEFAULT CURRENT_TIMESTAMP
       );
-    `);
 
-    await this.db.execute(`
       CREATE TABLE IF NOT EXISTS questions (
         id TEXT PRIMARY KEY,
         examId TEXT NOT NULL,
@@ -44,9 +43,7 @@ class CBTDatabase {
         scoreValue REAL NOT NULL,
         FOREIGN KEY (examId) REFERENCES exams (id) ON DELETE CASCADE
       );
-    `);
 
-    await this.db.execute(`
       CREATE TABLE IF NOT EXISTS options (
         id TEXT PRIMARY KEY,
         questionId TEXT NOT NULL,
@@ -56,9 +53,7 @@ class CBTDatabase {
         isCorrect INTEGER DEFAULT 0,
         FOREIGN KEY (questionId) REFERENCES questions (id) ON DELETE CASCADE
       );
-    `);
 
-    await this.db.execute(`
       CREATE TABLE IF NOT EXISTS answers (
         examId TEXT NOT NULL,
         questionId TEXT PRIMARY KEY,
@@ -66,9 +61,7 @@ class CBTDatabase {
         updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (examId) REFERENCES exams (id) ON DELETE CASCADE
       );
-    `);
 
-    await this.db.execute(`
       CREATE TABLE IF NOT EXISTS submissions (
         id TEXT PRIMARY KEY,
         examId TEXT NOT NULL,
@@ -86,17 +79,18 @@ class CBTDatabase {
       );
     `);
 
-    // SQLite Migration: Add missing columns if upgrading from earlier version
+    // Migrations: Add missing columns for users upgrading from older versions
+    // Wrapped individually — ALTER TABLE cannot run in a multi-statement batch
     try {
       await this.db.execute("ALTER TABLE submissions ADD COLUMN submissionMethod TEXT DEFAULT 'NORMAL'");
     } catch {
-      // Column likely already exists
+      // Column already exists — safe to ignore
     }
 
     try {
       await this.db.execute("ALTER TABLE exams ADD COLUMN shuffleItems INTEGER DEFAULT 0");
     } catch {
-      // Column likely already exists
+      // Column already exists — safe to ignore
     }
   }
 

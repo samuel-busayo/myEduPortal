@@ -49,10 +49,7 @@ function App() {
       }
     };
     
-    // Add artificial delay for smooth UX transition
-    setTimeout(() => {
-      restoreSession();
-    }, 1500);
+    restoreSession();
   }, []);
 
   // --- ANTI-CHEAT: only active during an exam session ---

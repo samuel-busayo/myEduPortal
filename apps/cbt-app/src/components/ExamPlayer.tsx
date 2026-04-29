@@ -59,6 +59,9 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
         const win = getCurrentWindow();
         await win.setFullscreen(true);
         await win.setAlwaysOnTop(true);
+        await win.setResizable(false);
+        await win.setSkipTaskbar(true);
+        await win.setDecorations(false);
       } catch (e) {
         console.warn("[Kiosk] Could not enter kiosk mode:", e);
       }
@@ -72,6 +75,9 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
           const win = getCurrentWindow();
           await win.setFullscreen(false);
           await win.setAlwaysOnTop(false);
+          await win.setResizable(true);
+          await win.setSkipTaskbar(false);
+          await win.setDecorations(true);
         } catch (e) {
           console.warn("[Kiosk] Could not exit kiosk mode:", e);
         }
@@ -88,6 +94,9 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
         const win = getCurrentWindow();
         await win.setFullscreen(false);
         await win.setAlwaysOnTop(false);
+        await win.setResizable(true);
+        await win.setSkipTaskbar(false);
+        await win.setDecorations(true);
       } catch (e) {
         console.warn("[Kiosk] Could not release kiosk on result:", e);
       }
