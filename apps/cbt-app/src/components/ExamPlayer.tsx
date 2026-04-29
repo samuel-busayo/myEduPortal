@@ -52,6 +52,49 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
 
   const currentQuestion = activeQuestions[currentIndex];
 
+  // --- KIOSK MODE: fullscreen + always-on-top for the exam duration ---
+  useEffect(() => {
+    const enterKiosk = async () => {
+      try {
+        const win = getCurrentWindow();
+        await win.setFullscreen(true);
+        await win.setAlwaysOnTop(true);
+      } catch (e) {
+        console.warn("[Kiosk] Could not enter kiosk mode:", e);
+      }
+    };
+    enterKiosk();
+
+    return () => {
+      // Exit kiosk on unmount (covers all exit paths)
+      const exitKiosk = async () => {
+        try {
+          const win = getCurrentWindow();
+          await win.setFullscreen(false);
+          await win.setAlwaysOnTop(false);
+        } catch (e) {
+          console.warn("[Kiosk] Could not exit kiosk mode:", e);
+        }
+      };
+      exitKiosk();
+    };
+  }, []);
+
+  // Also release kiosk as soon as the result screen appears
+  useEffect(() => {
+    if (appState !== "result") return;
+    const releaseKiosk = async () => {
+      try {
+        const win = getCurrentWindow();
+        await win.setFullscreen(false);
+        await win.setAlwaysOnTop(false);
+      } catch (e) {
+        console.warn("[Kiosk] Could not release kiosk on result:", e);
+      }
+    };
+    releaseKiosk();
+  }, [appState]);
+
   // Heartbeat — saves position & time every 5s
   useEffect(() => {
     const heartbeat = setInterval(() => {

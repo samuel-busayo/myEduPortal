@@ -53,24 +53,28 @@ function App() {
     setTimeout(() => {
       restoreSession();
     }, 1500);
+  }, []);
 
-    // --- ANTI-CHEAT WINDOW LOCKING ---
+  // --- ANTI-CHEAT: only active during an exam session ---
+  useEffect(() => {
+    if (appState !== "exam") return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      // 1. Block Navigation & Refresh
+      // Block Navigation & Refresh
       if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && (e.key === "r" || e.key === "R"))) {
         e.preventDefault();
         return false;
       }
-      // 2. Block Copy/Paste/Cut/PrintScreen
+      // Block Copy / Paste / Cut / Select-All
       if ((e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "v" || e.key === "x" || e.key === "a")) {
         e.preventDefault();
         return false;
       }
-      // 3. Block Tab switching (Alt+Tab, Win+Tab)
+      // Block Alt+Tab / Win+Tab
       if (e.altKey || e.key === "Meta" || e.key === "OS") {
         e.preventDefault();
       }
-      // 4. Emergency Exit (Ctrl+Shift+X)
+      // Emergency supervisor exit: Ctrl+Shift+X
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "x" || e.key === "X")) {
         import("@tauri-apps/plugin-process").then(m => m.exit(0));
         return false;
@@ -80,11 +84,9 @@ function App() {
     const handleFocusBack = async () => {
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
       const win = getCurrentWindow();
-      // Force focus back if lost - this handles trackpad swipe/Alt+Tab attempts
       setTimeout(() => win.setFocus(), 10);
     };
 
-    // Block Data Extraction
     const preventAction = (e: any) => e.preventDefault();
 
     window.addEventListener("keydown", handleKeyDown);
@@ -106,7 +108,7 @@ function App() {
       window.removeEventListener("dragstart", preventAction);
       window.removeEventListener("drop", preventAction);
     };
-  }, []);
+  }, [appState]);
 
   // Update brand colors dynamically
   useEffect(() => {

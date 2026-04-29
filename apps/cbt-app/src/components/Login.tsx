@@ -125,7 +125,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
                       type="text" 
                       value={subdomainInput}
                       onChange={(e) => setSubdomainInput(e.target.value.toLowerCase())}
-                      placeholder="e.g. springfield" 
+                      placeholder="e.g. myschool" 
                       className="input-field w-full pl-11"
                       required
                       disabled={isLoading}
