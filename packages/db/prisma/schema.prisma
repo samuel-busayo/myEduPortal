@@ -41,6 +41,7 @@ model School {
   classPositionTitles     ClassPositionTitle[]
   exams                   Exam[]
   examSubmissions         ExamSubmission[]
+  eNotes                  ENote[]
 }
 
 model User {
@@ -73,6 +74,7 @@ model TeacherProfile {
   classTeacherRoles  ClassTeacher[]
   scoreSubmissions   ScoreSubmission[]
   mockSubmissions    MockSubmission[]
+  eNotes             ENote[]
 }
 
 model TeacherSubject {
@@ -203,6 +205,7 @@ model Class {
   mockSubmissions         MockSubmission[]
   reportSheetSessions     ReportSheetSession[]
   exams                   Exam[]
+  eNotes                  ENote[]
 
   @@unique([name, schoolId])
 }
@@ -221,6 +224,7 @@ model ClassArm {
   mockSubmissions         MockSubmission[]
   reportSheetSessions     ReportSheetSession[]
   exams                   Exam[]
+  eNotes                  ENote[]
 
   @@unique([name, classId])
 }
@@ -240,6 +244,7 @@ model Subject {
   classArm           ClassArm?                 @relation(fields: [classArmId], references: [id], onDelete: Cascade)
   studentExclusions  StudentSubjectExclusion[]
   exams              Exam[]
+  eNotes             ENote[]
 }
 
 model Score {
@@ -739,4 +744,28 @@ model SyncQueue {
   lastAttempt  DateTime?
   status       SyncStatus @default(PENDING)
   createdAt    DateTime   @default(now())
+}
+
+model ENote {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  fileUrl     String // Supabase Storage URL
+  fileType    String // MIME type or extension
+  fileSize    Int? // bytes
+  subjectId   String
+  classId     String
+  classArmId  String?
+  teacherId   String
+  schoolId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  subject  Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  class    Class          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classArm ClassArm?      @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  teacher  TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  school   School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, classId, subjectId])
 }

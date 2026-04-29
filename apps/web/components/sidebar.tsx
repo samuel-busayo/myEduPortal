@@ -41,6 +41,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "Broadsheet", href: "/admin/broadsheet", icon: TableProperties },
             { name: "Report Sheet Management", href: "/admin/report-sheets", icon: Printer },
             { name: "Academic Logic Settings", href: "/admin/reports", icon: Settings2 },
+            { name: "E-Notes", href: "/admin/e-notes", icon: BookMarked },
             { name: "Settings", href: "/admin/settings", icon: Settings },
         ],
         teacher: [
@@ -48,6 +49,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "My Subjects", href: "/teacher/classes", icon: GraduationCap },
             { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
             { name: "CBT Exams", href: "/teacher/cbt", icon: Monitor },
+            { name: "E-Notes", href: "/teacher/e-notes", icon: BookMarked },
         ],
         "class-teacher": [
             { name: "Dashboard", href: "/class", icon: LayoutDashboard },
@@ -58,11 +60,13 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "My Subjects", href: "/teacher/classes", icon: BookOpen },
             { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
             { name: "CBT Exams", href: "/teacher/cbt", icon: Monitor },
+            { name: "E-Notes", href: "/teacher/e-notes", icon: BookMarked },
         ],
         student: [
             { name: "Dashboard", href: "/student", icon: LayoutDashboard },
             { name: "My Reports", href: "/student/reports", icon: FileText },
             { name: "CBT Exams", href: "/student/cbt", icon: Monitor },
+            { name: "E-Notes", href: "/student/e-notes", icon: BookMarked },
         ],
         super: [
             { name: "Dashboard", href: "/control-room/dashboard", icon: LayoutDashboard },
