@@ -5,7 +5,7 @@ const nextConfig = {
   transpilePackages: ["jspdf", "fflate"],
   experimental: {
     serverActions: {
-      bodySizeLimit: '5mb',
+      bodySizeLimit: '55mb',
     },
   },
   images: {
