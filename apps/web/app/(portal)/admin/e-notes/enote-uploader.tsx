@@ -135,29 +135,80 @@ export function ENoteUploader({ classes, initialNotes, currentUserId, userRole }
     setIsUploading(true);
     setError(null);
 
-    const fd = new FormData();
-    fd.append("subjectId", selectedSubjectId);
-    pendingFiles.forEach((pf) => {
-      fd.append("files", pf.file);
-      fd.append("titles", pf.title || pf.file.name);
-      fd.append("descriptions", pf.description || "");
-    });
+    try {
+      // Step 1: Request presigned URLs (works for both Supabase prod and local dev mock)
+      const presignedRes = await fetch("/api/enotes/presigned", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subjectId: selectedSubjectId,
+          files: pendingFiles.map((pf) => ({ name: pf.file.name })),
+        }),
+      });
 
-    const res = await fetch("/api/enotes", { method: "POST", body: fd });
-    const data = await res.json();
+      const presignedData = await presignedRes.json();
+      if (!presignedRes.ok) throw new Error(presignedData.error || "Failed to get upload URLs");
 
-    if (!res.ok) {
-      setError(data.error || "Upload failed");
-    } else {
-      // Refresh the list
+      const urls = presignedData.urls;
+      const uploadedNotesData = [];
+
+      // Step 2: Upload directly to storage (Supabase or local API)
+      for (let i = 0; i < pendingFiles.length; i++) {
+        const pf = pendingFiles[i];
+        const urlInfo = urls[i];
+
+        const uploadRes = await fetch(urlInfo.signedUrl, {
+          method: "PUT",
+          body: pf.file,
+          headers: {
+            "Content-Type": pf.file.type || "application/octet-stream",
+          },
+        });
+
+        if (!uploadRes.ok) throw new Error(`Failed to upload ${pf.file.name}`);
+
+        // If it's the local mock provider, it returns the final storagePath in its response
+        let finalStoragePath = urlInfo.storagePath;
+        if (presignedData.provider === "local") {
+            const localResData = await uploadRes.json();
+            finalStoragePath = localResData.storagePath;
+        }
+
+        uploadedNotesData.push({
+          storagePath: finalStoragePath,
+          fileName: pf.file.name,
+          fileSize: pf.file.size,
+          mimeType: pf.file.type || "application/octet-stream",
+          title: pf.title,
+          description: pf.description,
+        });
+      }
+
+      // Step 3: Create DB records
+      const createRes = await fetch("/api/enotes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subjectId: selectedSubjectId,
+          notes: uploadedNotesData,
+        }),
+      });
+
+      const createData = await createRes.json();
+      if (!createRes.ok) throw new Error(createData.error || "Failed to create e-note records");
+
+      // Success cleanup
       const listRes = await fetch("/api/enotes");
       const listData = await listRes.json();
       setNotes(listData.notes || []);
       setPendingFiles([]);
-      setSuccessMsg(`${data.notes.length} file${data.notes.length > 1 ? "s" : ""} uploaded successfully.`);
+      setSuccessMsg(`${createData.notes.length} file${createData.notes.length > 1 ? "s" : ""} uploaded successfully.`);
       setTimeout(() => setSuccessMsg(null), 4000);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setIsUploading(false);
     }
-    setIsUploading(false);
   };
 
   const handleDelete = async (noteId: string) => {

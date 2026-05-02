@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { uploadENote } from "@/lib/enotes-storage";
-
-const MAX_TOTAL_BYTES = 50 * 1024 * 1024; // 50 MB
+import { getPublicUrlFromPath, isProd } from "@/lib/enotes-storage";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -17,20 +15,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  let formData: FormData;
+  let body;
   try {
-    formData = await req.formData();
+    body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const subjectId = formData.get("subjectId") as string;
-  const files = formData.getAll("files") as File[];
-  const titles = formData.getAll("titles") as string[];
-  const descriptions = formData.getAll("descriptions") as string[];
+  const { subjectId, notes } = body;
 
-  if (!subjectId || !files.length) {
-    return NextResponse.json({ error: "subjectId and at least one file are required" }, { status: 400 });
+  if (!subjectId || !notes || !notes.length) {
+    return NextResponse.json({ error: "subjectId and at least one note are required" }, { status: 400 });
   }
 
   // Validate subject exists and belongs to school
@@ -48,7 +43,6 @@ export async function POST(req: NextRequest) {
     });
     if (!teacherProfile) return NextResponse.json({ error: "Teacher profile not found" }, { status: 403 });
 
-    // Check via subjectAssignments (TeacherSubject model)
     const assignment = await (prisma as any).teacherSubject.findFirst({
       where: { teacherId: teacherProfile.id, subjectId },
     });
@@ -57,31 +51,20 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Total file size guard
-  const totalSize = files.reduce((acc, f) => acc + f.size, 0);
-  if (totalSize > MAX_TOTAL_BYTES) {
-    return NextResponse.json({
-      error: `Total upload size (${(totalSize / 1024 / 1024).toFixed(1)}MB) exceeds the 50MB limit`
-    }, { status: 413 });
-  }
-
   const created = [];
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i];
-    if (!file) continue;
-    const title = (titles[i] || file.name).trim();
-    const description = (descriptions[i] ?? "").trim() || null;
-
-    const uploaded = await uploadENote(file, schoolId, subjectId);
+  for (const n of notes) {
+    // For prod, storagePath is the Supabase path. For local dev, our local-upload route 
+    // returned the final local public URL as the storagePath.
+    const fileUrl = isProd ? getPublicUrlFromPath(n.storagePath) : n.storagePath;
 
     const note = await (prisma as any).eNote.create({
       data: {
-        title,
-        description,
-        fileName: uploaded.fileName,
-        fileUrl: uploaded.fileUrl,
-        fileSize: uploaded.fileSize,
-        mimeType: uploaded.mimeType,
+        title: (n.title || n.fileName).trim(),
+        description: (n.description ?? "").trim() || null,
+        fileName: n.fileName,
+        fileUrl: fileUrl,
+        fileSize: n.fileSize,
+        mimeType: n.mimeType || "application/octet-stream",
         subjectId,
         schoolId,
         uploaderId: userId,

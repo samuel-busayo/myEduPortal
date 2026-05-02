@@ -4,7 +4,7 @@ import fs from "fs/promises";
 import { randomUUID } from "crypto";
 
 const BUCKET = "e-notes";
-const isProd = process.env.NODE_ENV === "production";
+export const isProd = process.env.NODE_ENV === "production";
 
 export interface UploadResult {
   fileUrl: string;
@@ -16,6 +16,8 @@ export interface UploadResult {
 /**
  * Upload a single file to Supabase (prod) or local /public/uploads/e-notes/ (dev).
  * Returns metadata needed to persist in the ENote DB record.
+ * NOTE: In production, prefer createSignedENotePath + client-side PUT to avoid
+ * hitting Vercel's 4.5MB serverless function body limit.
  */
 export async function uploadENote(
   file: File,
@@ -27,7 +29,6 @@ export async function uploadENote(
   const storagePath = `${schoolId}/${subjectId}/${uuid}-${safeName}`;
 
   if (isProd) {
-    // — Supabase Storage —
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
@@ -41,7 +42,6 @@ export async function uploadENote(
     if (error) throw new Error(`Supabase upload failed: ${error.message}`);
 
     const { data } = supabase.storage.from(BUCKET).getPublicUrl(storagePath);
-
     return {
       fileUrl: data.publicUrl,
       fileName: file.name,
@@ -49,7 +49,7 @@ export async function uploadENote(
       mimeType: file.type || "application/octet-stream",
     };
   } else {
-    // — Local disk (dev) —
+    // Local disk (dev)
     const uploadDir = path.join(
       process.cwd(),
       "public",
@@ -75,19 +75,48 @@ export async function uploadENote(
 }
 
 /**
+ * Generate a Supabase signed upload URL so the browser can PUT the file
+ * directly to Supabase Storage — completely bypasses Next.js / Vercel body limits.
+ */
+export async function createSignedENotePath(
+  schoolId: string,
+  subjectId: string,
+  fileName: string
+): Promise<{ storagePath: string; signedUrl: string }> {
+  const uuid = randomUUID();
+  const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const storagePath = `${schoolId}/${subjectId}/${uuid}-${safeName}`;
+
+  const { data, error } = await supabase.storage
+    .from(BUCKET)
+    .createSignedUploadUrl(storagePath);
+
+  if (error || !data) {
+    throw new Error(`Failed to create signed upload URL: ${error?.message}`);
+  }
+
+  return { storagePath, signedUrl: data.signedUrl };
+}
+
+/**
+ * Get the public URL for a file at a known Supabase storage path.
+ */
+export function getPublicUrlFromPath(storagePath: string): string {
+  const { data } = supabase.storage.from(BUCKET).getPublicUrl(storagePath);
+  return data.publicUrl;
+}
+
+/**
  * Delete a file from Supabase (prod) or local disk (dev) given its stored URL.
  */
 export async function deleteENote(fileUrl: string): Promise<void> {
   if (isProd) {
-    // Extract the storage path from the public URL
-    // URL pattern: https://<project>.supabase.co/storage/v1/object/public/e-notes/<path>
     const marker = `/object/public/${BUCKET}/`;
     const idx = fileUrl.indexOf(marker);
-    if (idx === -1) return; // Unknown URL format — skip
+    if (idx === -1) return;
     const storagePath = fileUrl.slice(idx + marker.length);
     await supabase.storage.from(BUCKET).remove([storagePath]);
   } else {
-    // Local: fileUrl is like /uploads/e-notes/<schoolId>/<subjectId>/<file>
     const relativePath = fileUrl.startsWith("/") ? fileUrl.slice(1) : fileUrl;
     const absolutePath = path.join(process.cwd(), "public", relativePath);
     try {
