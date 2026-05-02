@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { getPortalRole } from "@/app/actions/user-role";
+import { CbtDownloadButton } from "@/components/cbt-download-button";
 
 export default async function PortalLayout({
     children,
@@ -166,6 +167,10 @@ export default async function PortalLayout({
                     </div>
                 </main>
             </div>
+            
+            {(userRole === "admin" || userRole === "student") && (
+                <CbtDownloadButton />
+            )}
         </div>
     );
 }

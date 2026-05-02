@@ -1,0 +1,62 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Download, X, MonitorPlay } from "lucide-react";
+import { Button } from "./ui/button";
+
+export function CbtDownloadButton() {
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    // Only show if the user hasn't dismissed it
+    const dismissed = localStorage.getItem("cbt_download_dismissed");
+    if (!dismissed) {
+      setIsVisible(true);
+    }
+  }, []);
+
+  const handleDismiss = () => {
+    setIsVisible(false);
+    localStorage.setItem("cbt_download_dismissed", "true");
+  };
+
+  if (!isVisible) return null;
+
+  return (
+    <div className="fixed bottom-6 right-6 z-50 flex animate-in slide-in-from-bottom-8 fade-in duration-500">
+      <div className="bg-primary text-primary-foreground shadow-2xl rounded-2xl p-4 pr-12 flex items-center gap-4 relative border border-primary/20">
+        {/* Dismiss Button */}
+        <button 
+          onClick={handleDismiss}
+          className="absolute top-2 right-2 text-primary-foreground/60 hover:text-white transition-colors bg-black/10 hover:bg-black/20 rounded-full p-1"
+          aria-label="Close"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        {/* Icon */}
+        <div className="h-10 w-10 bg-white/20 rounded-xl flex items-center justify-center shrink-0">
+          <MonitorPlay className="w-5 h-5 text-white" />
+        </div>
+
+        {/* Text */}
+        <div className="flex flex-col">
+          <span className="text-sm font-bold tracking-tight">SchMgtPortal CBT App</span>
+          <span className="text-[10px] text-primary-foreground/70 uppercase tracking-widest font-semibold mt-0.5">Desktop Offline Engine</span>
+        </div>
+
+        {/* Download Action */}
+        <Button 
+          asChild 
+          size="sm" 
+          className="ml-2 bg-white text-primary hover:bg-slate-100 font-bold uppercase tracking-widest text-[10px] h-8 px-4 rounded-lg shadow-lg"
+        >
+          <a href="/downloads/schmgtportal-cbt-setup.exe" download>
+            <Download className="w-3.5 h-3.5 mr-2" />
+            Download
+          </a>
+        </Button>
+      </div>
+    </div>
+  );
+}
