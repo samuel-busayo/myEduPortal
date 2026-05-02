@@ -18,8 +18,10 @@ export default async function LoginPage() {
 
     if (subdomain) {
         // Query database to resolve school identity dynamically before paint
-        const school = await prisma.school.findUnique({
-            where: { subdomain },
+        const school = await prisma.school.findFirst({
+            where: { 
+                subdomain: { equals: subdomain, mode: "insensitive" }
+            },
             select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true }
         });
         
@@ -64,6 +66,13 @@ export default async function LoginPage() {
                         <Link href="/" className="inline-flex items-center gap-3">
                             {schoolLogoUrl ? (
                                 <img src={schoolLogoUrl} alt={`${schoolName} Logo`} className="h-12 sm:h-16 w-auto object-contain drop-shadow-sm transition-transform duration-300" />
+                            ) : schoolName ? (
+                                <div className="flex items-center gap-3">
+                                    <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-primary text-white flex items-center justify-center font-black text-xl sm:text-2xl shadow-sm">
+                                        {schoolName.substring(0, 1).toUpperCase()}
+                                    </div>
+                                    <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">{schoolName}</span>
+                                </div>
                             ) : (
                                 <div className="flex items-center gap-2">
                                     <img src="/schmgt_logo.png" alt="SchMgtPortal Logo" className="h-8 sm:h-10 w-auto object-contain" />
