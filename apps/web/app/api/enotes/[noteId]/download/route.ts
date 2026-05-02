@@ -1,0 +1,59 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ noteId: string }> }
+) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const user = session.user as any;
+  const { noteId } = await params;
+
+  const note = await (prisma as any).eNote.findUnique({
+    where: { id: noteId },
+    select: {
+      id: true,
+      fileName: true,
+      fileUrl: true,
+      mimeType: true,
+      schoolId: true,
+    },
+  });
+
+  if (!note) return NextResponse.json({ error: "Note not found" }, { status: 404 });
+
+  // Ensure requester belongs to the same school
+  if (note.schoolId !== user.schoolId) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  // Resolve full URL for local dev files
+  let downloadUrl = note.fileUrl;
+  if (downloadUrl.startsWith("/")) {
+    const host = req.headers.get("host") || "localhost:3000";
+    const protocol = req.headers.get("x-forwarded-proto") || "http";
+    downloadUrl = `${protocol}://${host}${downloadUrl}`;
+  }
+
+  // Fetch the file and pipe it back with Content-Disposition: attachment
+  const fileRes = await fetch(downloadUrl);
+  if (!fileRes.ok) {
+    return NextResponse.json({ error: "Failed to fetch file from storage" }, { status: 502 });
+  }
+
+  const contentType = fileRes.headers.get("content-type") || note.mimeType || "application/octet-stream";
+  const safeFileName = encodeURIComponent(note.fileName).replace(/%20/g, " ");
+
+  return new NextResponse(fileRes.body, {
+    status: 200,
+    headers: {
+      "Content-Type": contentType,
+      "Content-Disposition": `attachment; filename="${note.fileName}"; filename*=UTF-8''${safeFileName}`,
+      "Cache-Control": "no-store",
+    },
+  });
+}

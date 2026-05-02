@@ -9,60 +9,66 @@ export default async function TeacherENotesPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/login");
   const user = session.user as any;
-  if (!["TEACHER", "ADMIN", "SUPERADMIN"].includes(user.role)) redirect("/login");
 
-  // Get teacher profile
+  // Get teacher profile with their subject assignments (same pattern as /teacher/classes)
   const teacherProfile = await (prisma as any).teacherProfile.findUnique({
     where: { userId: user.id },
-    select: { id: true },
+    include: {
+      subjectAssignments: {
+        include: {
+          subject: { select: { id: true, name: true, status: true } },
+          class: { select: { id: true, name: true } },
+          classArm: { select: { id: true, name: true } },
+        },
+      },
+    },
   });
 
   if (!teacherProfile) redirect("/teacher");
 
-  // Get only assigned subjects, grouped by class
-  const assignments = await (prisma as any).teacherSubject.findMany({
-    where: { teacherId: teacherProfile.id },
-    include: {
-      subject: { select: { id: true, name: true, status: true } },
-      class: { select: { id: true, name: true } },
-    },
-    orderBy: { class: { name: "asc" } },
-  });
+  const assignments = teacherProfile.subjectAssignments as any[];
 
-  // Build classes structure (deduplicated)
+  // Build classes → subjects map, deduplicating by classId + subjectId
   const classMap: Record<string, { id: string; name: string; subjects: { id: string; name: string }[] }> = {};
-  for (const a of assignments as any[]) {
+
+  for (const a of assignments) {
     if (a.subject?.status !== "ACTIVE") continue;
-    const classId = a.class?.id as string;
-    const className = a.class?.name as string;
-    const subjectId = a.subject?.id as string;
-    const subjectName = a.subject?.name as string;
+    const classId: string = a.class?.id;
+    const className: string = a.class?.name;
+    const subjectId: string = a.subject?.id;
+    const subjectName: string = a.subject?.name;
     if (!classId || !subjectId) continue;
+
     if (!classMap[classId]) {
       classMap[classId] = { id: classId, name: className, subjects: [] };
     }
-    const alreadyHas = classMap[classId].subjects.some((s) => s.id === subjectId);
-    if (!alreadyHas) classMap[classId].subjects.push({ id: subjectId, name: subjectName });
+    if (!classMap[classId].subjects.some((s) => s.id === subjectId)) {
+      classMap[classId].subjects.push({ id: subjectId, name: subjectName });
+    }
   }
+
   const classes = Object.values(classMap);
+  const assignedSubjectIds = assignments
+    .map((a: any) => a.subject?.id)
+    .filter(Boolean) as string[];
 
-  // Assigned subject IDs
-  const assignedSubjectIds = [...new Set(assignments.map((a: any) => a.subject.id))];
-
-  // Notes for assigned subjects only
-  const notes = await (prisma as any).eNote.findMany({
-    where: {
-      schoolId: user.schoolId,
-      subjectId: { in: assignedSubjectIds },
-    },
-    include: {
-      subject: { select: { id: true, name: true, class: { select: { id: true, name: true } } } },
-      uploader: { select: { name: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  const notesWithUploaderId = notes.map((n: any) => ({ ...n, uploaderId: n.uploaderId }));
+  // Notes only for teacher's assigned subjects
+  const notes =
+    assignedSubjectIds.length > 0
+      ? await (prisma as any).eNote.findMany({
+          where: {
+            schoolId: user.schoolId,
+            subjectId: { in: assignedSubjectIds },
+          },
+          include: {
+            subject: {
+              select: { id: true, name: true, class: { select: { id: true, name: true } } },
+            },
+            uploader: { select: { name: true } },
+          },
+          orderBy: { createdAt: "desc" },
+        })
+      : [];
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-10">
@@ -74,11 +80,16 @@ export default async function TeacherENotesPage() {
         <p className="text-slate-400 font-medium italic text-xs">
           Upload study materials for your assigned subjects. Students will be able to download them.
         </p>
+        {classes.length === 0 && (
+          <p className="text-amber-600 font-bold text-xs mt-1">
+            ⚠ No subject assignments found. Ask your administrator to assign subjects to your profile.
+          </p>
+        )}
       </div>
 
       <ENoteUploader
         classes={classes}
-        initialNotes={notesWithUploaderId}
+        initialNotes={notes}
         currentUserId={user.id}
         userRole={user.role}
       />

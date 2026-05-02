@@ -286,15 +286,15 @@ export function ENoteUploader({ classes, initialNotes, currentUserId, userRole }
                       </div>
                       <input
                         type="text"
-                        value={pf.title}
-                        onChange={(e) => updateField(idx, "title", e.target.value)}
-                        placeholder="Note title (required)"
+                        value={pf.description}
+                        onChange={(e) => updateField(idx, "description", e.target.value)}
+                        placeholder="Note title / description (e.g. History E-Note)"
                         className="w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
                       />
                       <textarea
-                        value={pf.description}
-                        onChange={(e) => updateField(idx, "description", e.target.value)}
-                        placeholder="Description (optional)"
+                        value={pf.title}
+                        onChange={(e) => updateField(idx, "title", e.target.value)}
+                        placeholder="Additional details (optional)"
                         rows={2}
                         className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all resize-none"
                       />
@@ -404,9 +404,11 @@ export function ENoteUploader({ classes, initialNotes, currentUserId, userRole }
                       <div key={note.id} className="px-6 py-4 flex items-center gap-4 hover:bg-slate-50/60 transition-colors group border-b border-slate-50 last:border-0">
                         <span className="text-2xl shrink-0">{getFileIcon(note.mimeType)}</span>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-black text-slate-800 truncate group-hover:text-primary transition-colors">{note.title}</p>
-                          {note.description && (
-                            <p className="text-xs text-slate-400 font-medium mt-0.5 line-clamp-1">{note.description}</p>
+                          <p className="text-sm font-black text-slate-800 truncate group-hover:text-primary transition-colors">
+                            {note.description || note.title}
+                          </p>
+                          {note.title && note.description && (
+                            <p className="text-xs text-slate-400 font-medium mt-0.5 line-clamp-1">{note.title}</p>
                           )}
                           <div className="flex items-center gap-2.5 mt-1 flex-wrap">
                             <span className="text-[10px] text-slate-400 font-medium">{note.fileName}</span>
@@ -422,9 +424,7 @@ export function ENoteUploader({ classes, initialNotes, currentUserId, userRole }
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           <a
-                            href={note.fileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            href={`/api/enotes/${note.id}/download`}
                             download={note.fileName}
                             className="h-9 w-9 rounded-xl bg-primary/10 hover:bg-primary hover:text-white text-primary flex items-center justify-center transition-all"
                             title="Download"

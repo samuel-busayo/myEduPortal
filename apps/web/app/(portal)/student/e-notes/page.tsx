@@ -160,9 +160,7 @@ export default async function StudentENotesPage() {
                   </div>
                 </div>
                 <a
-                  href={note.fileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={`/api/enotes/${note.id}/download`}
                   download={note.fileName}
                   className="h-10 px-4 rounded-xl bg-primary/10 hover:bg-primary hover:text-white text-primary flex items-center gap-2 transition-all font-black text-[11px] uppercase tracking-widest shrink-0"
                 >

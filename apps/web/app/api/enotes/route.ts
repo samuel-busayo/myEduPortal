@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
     });
     if (!teacherProfile) return NextResponse.json({ error: "Teacher profile not found" }, { status: 403 });
 
+    // Check via subjectAssignments (TeacherSubject model)
     const assignment = await (prisma as any).teacherSubject.findFirst({
       where: { teacherId: teacherProfile.id, subjectId },
     });
@@ -143,15 +144,14 @@ export async function GET(req: NextRequest) {
   if (role === "TEACHER") {
     const teacherProfile = await (prisma as any).teacherProfile.findUnique({
       where: { userId },
-      select: { id: true },
+      include: {
+        subjectAssignments: { select: { subjectId: true } },
+      },
     });
     if (teacherProfile) {
-      const assignments = await (prisma as any).teacherSubject.findMany({
-        where: { teacherId: teacherProfile.id },
-        select: { subjectId: true },
-      });
-      const assignedSubjectIds = assignments.map((a: any) => a.subjectId);
-      if (subjectId) {
+      const assignedSubjectIds = teacherProfile.subjectAssignments.map((a: any) => a.subjectId);
+      // If a specific subjectId filter was requested, honour it (but only if teacher is assigned)
+      if (subjectId && assignedSubjectIds.includes(subjectId)) {
         where.subjectId = subjectId;
       } else {
         where.subjectId = { in: assignedSubjectIds };
