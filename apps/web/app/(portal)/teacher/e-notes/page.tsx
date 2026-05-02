@@ -10,29 +10,29 @@ export default async function TeacherENotesPage() {
   if (!session?.user) redirect("/login");
   const user = session.user as any;
 
-  // Get teacher profile with their subject assignments (same pattern as /teacher/classes)
+  // Step 1: Get the teacher's profile record
   const teacherProfile = await (prisma as any).teacherProfile.findUnique({
     where: { userId: user.id },
-    include: {
-      subjectAssignments: {
-        include: {
-          subject: { select: { id: true, name: true, status: true } },
-          class: { select: { id: true, name: true } },
-          classArm: { select: { id: true, name: true } },
-        },
-      },
-    },
+    select: { id: true },
   });
 
   if (!teacherProfile) redirect("/teacher");
 
-  const assignments = teacherProfile.subjectAssignments as any[];
+  // Step 2: Direct query for assignments — avoids any relation-include subtleties
+  const assignments = await (prisma as any).teacherSubject.findMany({
+    where: { teacherId: teacherProfile.id },
+    include: {
+      subject: true,
+      class: true,
+      classArm: true,
+    },
+    orderBy: { class: { name: "asc" } },
+  });
 
-  // Build classes → subjects map, deduplicating by classId + subjectId
+  // Build classes → subjects map (deduplicate by classId + subjectId)
   const classMap: Record<string, { id: string; name: string; subjects: { id: string; name: string }[] }> = {};
 
-  for (const a of assignments) {
-    if (a.subject?.status !== "ACTIVE") continue;
+  for (const a of assignments as any[]) {
     const classId: string = a.class?.id;
     const className: string = a.class?.name;
     const subjectId: string = a.subject?.id;
@@ -48,9 +48,7 @@ export default async function TeacherENotesPage() {
   }
 
   const classes = Object.values(classMap);
-  const assignedSubjectIds = assignments
-    .map((a: any) => a.subject?.id)
-    .filter(Boolean) as string[];
+  const assignedSubjectIds = [...new Set((assignments as any[]).map((a: any) => a.subject?.id).filter(Boolean))] as string[];
 
   // Notes only for teacher's assigned subjects
   const notes =
