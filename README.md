@@ -11,7 +11,8 @@
 
 ## 🚀 Key Features
 
-- **Multi-Tenant Architecture**: Dynamic subdomains for every school (e.g., `oxford.SchMgtPortal.app`).
+- **Multi-Tenant Architecture**: Dynamic subdomains for every school (e.g., `school.schmgtportal.com`).
+- **Desktop CBT Engine**: An integrated, offline-capable computer-based testing application for secure student exams.
 - **Automated Report Sheets**: Dynamic PDF generation with academic logic, grading rules, and graphical performance analysis.
 - **SaaS Control Room**: Global dashboard for GenAlpha admins to manage school registrations, subscriptions, and system-wide analytics.
 - **Institutional Branding**: Support for custom school logos, physical emails, and institutional contact data.
