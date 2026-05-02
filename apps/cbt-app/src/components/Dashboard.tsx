@@ -126,11 +126,11 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             {/* Switch Student button */}
             <button
               onClick={() => setShowSignOutModal(true)}
-              title="Switch Student"
+              title="Sign Out"
               className="h-10 px-4 rounded-xl bg-amber-50 border border-amber-100 flex items-center gap-2 text-amber-600 hover:bg-amber-600 hover:text-white hover:border-amber-600 transition-all shadow-sm text-[11px] font-black uppercase tracking-widest"
             >
               <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Switch Student</span>
+              <span className="hidden sm:inline">Sign Out</span>
             </button>
 
             {/* Power-off — saves any pending progress then closes */}
@@ -368,7 +368,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
               <div className="mx-auto w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center border-2 border-amber-100 text-amber-500 mb-6">
                 <LogOut className="h-8 w-8" />
               </div>
-              <h3 className="text-xl font-black text-slate-800">Switch Student?</h3>
+              <h3 className="text-xl font-black text-slate-800">Sign Out?</h3>
               <p className="text-sm font-medium text-slate-500 leading-relaxed px-2">
                 This will sign out <span className="font-black text-primary">{student.name}</span> and return to the login screen. The application will stay open for the next student.
               </p>
