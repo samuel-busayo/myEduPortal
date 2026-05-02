@@ -8,7 +8,7 @@ const roboto = Roboto({ weight: ["400", "500", "700"], subsets: ["latin"], varia
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 
 export const metadata: Metadata = {
-  title: "MyEduPortal Management",
+  title: "SchMgtPortal Management",
   description: "Phase 1 - Manage your school instantly.",
 };
 

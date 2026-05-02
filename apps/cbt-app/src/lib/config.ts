@@ -5,7 +5,7 @@
  *             → Uses local API server (localhost:3001)
  *
  * Prod mode → Vite sets `import.meta.env.PROD = true` (tauri build)
- *             → Uses production API (api.myeduportal.app)
+ *             → Uses production API (api.schmgtportal.app)
  *
  * The VITE_API_BASE_URL env variable can override the default in either mode.
  * Set it in .env.development or .env.production as needed.

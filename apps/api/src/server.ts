@@ -87,7 +87,7 @@ app.use(express.json({ limit: "50mb" }));
 app.get("/health", (req: Request, res: Response) => {
     res.json({ 
         status: "ok", 
-        service: "myEduPortal-Heavy-Backend",
+        service: "SchMgtPortal-Heavy-Backend",
         browserConnected: globalBrowser ? globalBrowser.isConnected() : false
     });
 });

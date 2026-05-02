@@ -79,7 +79,7 @@ export function ReportSheetInfoSection({ settings, school }: { settings: ReportS
 
                                 <div className="space-y-2 pt-2">
                                     <Label className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Platform Website URL</Label>
-                                    <Input value={`${school.subdomain}.myeduportal.org`} disabled className="bg-white/50 border-slate-200 text-slate-500 cursor-not-allowed font-mono text-sm" />
+                                    <Input value={`${school.subdomain}.schmgtportal.org`} disabled className="bg-white/50 border-slate-200 text-slate-500 cursor-not-allowed font-mono text-sm" />
                                 </div>
                             </div>
                         </div>

@@ -66,7 +66,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
     if (url.startsWith("http")) return url;
     const baseUrl = (window.location.hostname === "localhost" || window.location.hostname === "tauri.localhost")
       ? "http://localhost:3000" 
-      : "https://myeduportal.app";
+      : "https://schmgtportal.app";
     const full = `${baseUrl}${url}`;
     console.log(`[CBT] Resolving Logo: ${url} -> ${full} (Hostname: ${window.location.hostname})`);
     return full;
@@ -88,8 +88,8 @@ export function Login({ onLoginSuccess }: LoginProps) {
                 />
             ) : (
                 <div className="flex items-center gap-2">
-                    <img src="/Myeduportal-logo.png" alt="Portal Logo" className="h-10 w-auto object-contain" />
-                    <span className="text-xl font-bold tracking-tight text-primary">myEduportal</span>
+                    <img src="/schmgt_logo.png" alt="Portal Logo" className="h-10 w-auto object-contain" />
+                    <span className="text-xl font-bold tracking-tight text-primary">schMgtPortal</span>
                 </div>
             )}
           </div>
@@ -197,7 +197,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
           <div className="mt-10 pt-6 border-t border-slate-100 w-full flex flex-col items-center gap-4">
             <p className="text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
               <span className="h-px w-8 bg-slate-200" />
-              MyEduPortal Engine V1.20
+              SchMgtPortal Engine V1.20
             </p>
             
             <button 

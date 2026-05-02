@@ -1,17 +1,17 @@
-# myEduPortal — Next-Gen School Management OS
+# SchMgtPortal — Next-Gen School Management OS
 
 ![GenAlpha EdTech Solution](https://img.shields.io/badge/Product%20of-GenAlpha%20EdTech%20Solution-blue?style=for-the-badge)
 ![Next.js](https://img.shields.io/badge/Next.js-15-black?style=for-the-badge&logo=next.js)
 ![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?style=for-the-badge&logo=prisma)
 ![TailwindCSS](https://img.shields.io/badge/Tailwind-CSS-38B2AC?style=for-the-badge&logo=tailwind-css)
 
-**myEduPortal** is a premium, multi-tenant SaaS platform designed for modern academic institutions. It provides a comprehensive suite for student management, report sheet automation, and administrative control, featuring a split architecture for high-performance processing.
+**SchMgtPortal** is a premium, multi-tenant SaaS platform designed for modern academic institutions. It provides a comprehensive suite for student management, report sheet automation, and administrative control, featuring a split architecture for high-performance processing.
 
 ---
 
 ## 🚀 Key Features
 
-- **Multi-Tenant Architecture**: Dynamic subdomains for every school (e.g., `oxford.myeduportal.app`).
+- **Multi-Tenant Architecture**: Dynamic subdomains for every school (e.g., `oxford.SchMgtPortal.app`).
 - **Automated Report Sheets**: Dynamic PDF generation with academic logic, grading rules, and graphical performance analysis.
 - **SaaS Control Room**: Global dashboard for GenAlpha admins to manage school registrations, subscriptions, and system-wide analytics.
 - **Institutional Branding**: Support for custom school logos, physical emails, and institutional contact data.

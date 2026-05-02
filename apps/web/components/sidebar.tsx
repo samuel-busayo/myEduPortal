@@ -97,8 +97,8 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
                 <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-white hover:text-secondary transition-colors w-full overflow-hidden">
                     {role === "super" ? (
                         <>
-                            <Image src="/Myeduportal-logo.png" alt="MyEduPortal Logo" width={32} height={32} className="min-w-[32px] object-contain" style={{ height: '32px', width: 'auto' }} />
-                            {!isCollapsed && <span className="truncate text-xl">myEduportal</span>}
+                            <Image src="/schmgt_logo.png" alt="SchMgtPortal Logo" width={32} height={32} className="min-w-[32px] object-contain" style={{ height: '32px', width: 'auto' }} />
+                            {!isCollapsed && <span className="truncate text-xl">schMgtPortal</span>}
                         </>
                     ) : (
                         <>
@@ -111,7 +111,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
                                     <GraduationCap className="h-4 w-4 text-secondary" />
                                 </div>
                             )}
-                            {!isCollapsed && <span className="truncate text-sm ml-1 font-extrabold tracking-wider">myEduPortal</span>}
+                            {!isCollapsed && <span className="truncate text-sm ml-1 font-extrabold tracking-wider">schMgtPortal</span>}
                         </>
                     )}
                 </Link>

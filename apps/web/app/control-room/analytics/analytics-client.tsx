@@ -144,7 +144,7 @@ export function AnalyticsClient({ schools }: { schools: SchoolAnalytics[] }) {
                                     <DialogDescription className="sr-only">
                                         Detailed analytical breakdown for {selectedSchool.name}
                                     </DialogDescription>
-                                    <p className="text-primary-foreground/70 font-mono text-sm mt-1">{selectedSchool.subdomain}.myeduportal.com</p>
+                                    <p className="text-primary-foreground/70 font-mono text-sm mt-1">{selectedSchool.subdomain}.schmgtportal.com</p>
                                 </div>
                             </div>
 
@@ -168,7 +168,7 @@ export function AnalyticsClient({ schools }: { schools: SchoolAnalytics[] }) {
                                     </div>
                                     <div className="space-y-1">
                                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Domain Name</p>
-                                        <p className="text-sm font-bold text-primary">{selectedSchool.subdomain}.myeduportal.com</p>
+                                        <p className="text-sm font-bold text-primary">{selectedSchool.subdomain}.schmgtportal.com</p>
                                     </div>
                                     <div className="space-y-1">
                                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Number of Users</p>
@@ -351,7 +351,7 @@ export function AnalyticsClient({ schools }: { schools: SchoolAnalytics[] }) {
                                         <CardTitle className="text-base font-black text-slate-900 group-hover:text-primary transition-colors line-clamp-1 uppercase">
                                             {school.name}
                                         </CardTitle>
-                                        <p className="text-[10px] font-mono text-slate-400 lowercase">{school.subdomain}.myeduportal.com</p>
+                                        <p className="text-[10px] font-mono text-slate-400 lowercase">{school.subdomain}.schmgtportal.com</p>
                                     </div>
                                     <div 
                                         onClick={(e) => {

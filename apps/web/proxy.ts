@@ -2,20 +2,19 @@ import { getToken } from "next-auth/jwt";
 import { NextRequest, NextResponse } from "next/server";
 
 // All known root domains. The env var takes highest priority.
-function getRootDomains(): string[] {
-  return [
-    process.env.NEXT_PUBLIC_ROOT_DOMAIN,
-    "myeduportal.vercel.app",
-    "myeduportal.app",
-    "myeduportal.org",
-    "localhost:3000", 
-  ].filter(Boolean) as string[];
-}
+const BASE_DOMAINS = [
+  process.env.NEXT_PUBLIC_ROOT_DOMAIN,
+  "schmgtportal.vercel.app",
+  "schmgtportal.app",
+  "schmgtportal.org",
+  "localhost:3000",
+  "localhost",
+].filter(Boolean) as string[];
 
 function extractSubdomain(hostname: string): string {
-  const roots = getRootDomains();
-  for (const domain of roots) {
-    // e.g. hostname = "patriotic.myeduportal.vercel.app", domain = "myeduportal.vercel.app"
+  // Iterate through our known base domains
+  for (const domain of BASE_DOMAINS) {
+    // e.g. hostname = "patriotic.schmgtportal.vercel.app", domain = "schmgtportal.vercel.app"
     if (
       hostname !== domain &&
       hostname !== `www.${domain}` &&

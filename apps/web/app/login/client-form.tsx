@@ -58,7 +58,7 @@ export function LoginClientForm({ isControlRoom = false }: { isControlRoom?: boo
                     <Label htmlFor="email" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary">
                         {isControlRoom ? "Email" : "Email or Admission Number"}
                     </Label>
-                    <Input id="email" name="email" type="text" required placeholder={isControlRoom ? "admin@myeduportal.com" : "name@school.com"} className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
+                    <Input id="email" name="email" type="text" required placeholder={isControlRoom ? "admin@schmgtportal.com" : "name@school.com"} className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                 </div>
                 <div className="space-y-1.5 sm:space-y-2">
                     <div className="flex items-center justify-between">

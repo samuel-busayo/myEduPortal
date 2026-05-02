@@ -29,7 +29,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     if (url.startsWith("http")) return url;
     const baseUrl = (window.location.hostname === "localhost" || window.location.hostname === "tauri.localhost")
       ? "http://localhost:3000"
-      : "https://myeduportal.app";
+      : "https://schmgtportal.app";
     return `${baseUrl}${url}`;
   };
 
@@ -97,7 +97,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
         <div className="flex items-center gap-5">
           <div className="h-14 w-14 bg-primary/5 rounded-2xl flex items-center justify-center p-3 border border-primary/10 overflow-hidden">
             <img
-              src={getFullLogoUrl(schoolLogoUrl) || "/Myeduportal-logo.png"}
+              src={getFullLogoUrl(schoolLogoUrl) || "/schmgt_logo.png"}
               alt="Logo"
               className={`h-full w-full object-contain ${!schoolLogoUrl ? "grayscale opacity-60" : ""}`}
             />

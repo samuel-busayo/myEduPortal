@@ -31,7 +31,7 @@ function TermsModal() {
                         </div>
                         <span className="text-[10px] font-black uppercase tracking-widest opacity-70 text-white">Legal Agreement</span>
                     </div>
-                    <DialogTitle className="text-2xl font-black capitalize tracking-tight text-white leading-none">myEduPortal – Terms & Conditions</DialogTitle>
+                    <DialogTitle className="text-2xl font-black capitalize tracking-tight text-white leading-none">schMgtPortal – Terms & Conditions</DialogTitle>
                     <DialogDescription className="text-primary-foreground/60 font-medium text-xs">
                         Effective Date: {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
                     </DialogDescription>
@@ -39,13 +39,13 @@ function TermsModal() {
                 <div className="flex-1 overflow-y-auto p-8 space-y-6 text-slate-600 custom-scrollbar">
                     <section className="space-y-3">
                         <p className="text-sm leading-relaxed font-medium">
-                            Welcome to <strong>myEduPortal</strong>, a platform designed to help schools manage academic activities efficiently. By registering your school on this platform, you agree to the following terms and conditions.
+                            Welcome to <strong>schMgtPortal</strong>, a platform designed to help schools manage academic activities efficiently. By registering your school on this platform, you agree to the following terms and conditions.
                         </p>
                     </section>
 
                     <section className="space-y-3">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">1. Acceptance of Terms</h3>
-                        <p className="text-[13px] leading-relaxed">By creating an account and using myEduPortal, you confirm that you have read, understood, and agreed to these Terms & Conditions.</p>
+                        <p className="text-[13px] leading-relaxed">By creating an account and using schMgtPortal, you confirm that you have read, understood, and agreed to these Terms & Conditions.</p>
                     </section>
 
                     <section className="space-y-3">
@@ -70,7 +70,7 @@ function TermsModal() {
 
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">4. Account Security</h3>
-                        <p className="text-[13px] leading-relaxed">All user passwords are securely encrypted using industry-standard hashing methods. myEduPortal does not store or have access to plaintext passwords. Schools are responsible for keeping login credentials confidential.</p>
+                        <p className="text-[13px] leading-relaxed">All user passwords are securely encrypted using industry-standard hashing methods. schMgtPortal does not store or have access to plaintext passwords. Schools are responsible for keeping login credentials confidential.</p>
                     </section>
 
                     <section className="space-y-4">
@@ -89,7 +89,7 @@ function TermsModal() {
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">6. Data Protection & Privacy</h3>
                         <ul className="list-disc pl-5 text-[13px] space-y-1 text-slate-500 font-medium">
-                            <li>myEduPortal implements reasonable security measures to protect user data.</li>
+                            <li>schMgtPortal implements reasonable security measures to protect user data.</li>
                             <li>Data will not be shared with third parties without consent, except where required by law.</li>
                         </ul>
                     </section>
@@ -104,7 +104,7 @@ function TermsModal() {
 
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">8. Account Suspension & Termination</h3>
-                        <p className="text-[13px]">myEduPortal reserves the right to suspend access if payments are overdue or misuse occurs, and terminate accounts for fraud or violations.</p>
+                        <p className="text-[13px]">schMgtPortal reserves the right to suspend access if payments are overdue or misuse occurs, and terminate accounts for fraud or violations.</p>
                     </section>
 
                     <section className="space-y-4">
@@ -119,17 +119,17 @@ function TermsModal() {
 
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">11. Modifications to Service or Terms</h3>
-                        <p className="text-[13px] leading-relaxed font-medium">myEduPortal reserves the right to update features, modify pricing, or revise these terms. Schools will be notified of significant changes.</p>
+                        <p className="text-[13px] leading-relaxed font-medium">schMgtPortal reserves the right to update features, modify pricing, or revise these terms. Schools will be notified of significant changes.</p>
                     </section>
 
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">12. Limitation of Liability</h3>
-                        <p className="text-[13px] leading-relaxed font-medium">myEduPortal is not liable for data loss due to user error or service interruptions beyond reasonable control. Schools are encouraged to maintain backups where necessary.</p>
+                        <p className="text-[13px] leading-relaxed font-medium">schMgtPortal is not liable for data loss due to user error or service interruptions beyond reasonable control. Schools are encouraged to maintain backups where necessary.</p>
                     </section>
 
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">13. Contact & Support</h3>
-                        <p className="text-[13px] leading-relaxed font-medium">For support or inquiries, please contact: <strong>support@myeduportal.app</strong></p>
+                        <p className="text-[13px] leading-relaxed font-medium">For support or inquiries, please contact: <strong>support@schmgtportal.app</strong></p>
                     </section>
 
                     <div className="pt-6 border-t text-center">
@@ -202,8 +202,8 @@ export default function RegisterPage() {
                 <div className="mx-auto w-full max-w-sm sm:max-w-md animate-in fade-in slide-in-from-left-8 duration-700 delay-150 fill-mode-both flex flex-col items-center text-center py-12 min-h-full">
                     <div className="flex flex-col items-center group mt-4 sm:mt-6 transition-all duration-500 hover:scale-105">
                         <Link href="/" className="inline-flex items-center gap-3">
-                            <img src="/Myeduportal-logo.png" alt="MyEduPortal Logo" className="h-8 sm:h-10 w-auto object-contain" />
-                            <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">myEduportal</span>
+                            <img src="/schmgt_logo.png" alt="SchMgtPortal Logo" className="h-8 sm:h-10 w-auto object-contain" />
+                            <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">schMgtPortal</span>
                         </Link>
                     </div>
 
@@ -247,7 +247,7 @@ export default function RegisterPage() {
                                     Register Your School
                                 </h2>
                                 <p className="mt-1 text-[11px] sm:text-[12px] font-medium text-slate-500 leading-relaxed text-center">
-                                    Instantly provision your bespoke MyEduPortal platform.
+                                    Instantly provision your bespoke SchMgtPortal platform.
                                 </p>
                             </div>
 
@@ -269,7 +269,7 @@ export default function RegisterPage() {
                                         <div className="flex items-center">
                                             <Input id="subdomain" name="subdomain" required placeholder="springfield" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-l-xl rounded-r-none border-r-0 focus:bg-white transition-all text-sm font-medium focus-visible:z-10" disabled={isLoading} />
                                             <span className="inline-flex h-10 sm:h-11 items-center rounded-r-xl border border-l-0 border-slate-200 bg-slate-100 px-3 text-[10px] font-bold text-slate-400 whitespace-nowrap">
-                                                .{process.env.NEXT_PUBLIC_ROOT_DOMAIN || "myeduportal.app"}
+                                                .{process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.app"}
                                             </span>
                                         </div>
                                     </div>
@@ -315,7 +315,7 @@ export default function RegisterPage() {
                     <div className="mt-auto py-6 sm:py-8 border-t border-slate-100 w-full">
                         <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
                             <span className="h-px w-6 sm:w-8 bg-slate-200" />
-                            MyEduPortal Engine V1.20
+                            SchMgtPortal Engine V1.20
                         </p>
                     </div>
                 </div>

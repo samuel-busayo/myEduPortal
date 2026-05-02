@@ -8,7 +8,7 @@ export default function ControlLoginPage() {
             {/* Login Container */}
             <div className="relative z-20 w-full max-w-[450px] mx-4 p-8 sm:p-12">
                 <div className="flex flex-col items-center group mb-8">
-                    <img src="/Myeduportal-logo.png" alt="MyEduPortal Logo" className="h-16 w-auto object-contain mb-4 transform group-hover:scale-105 transition-transform duration-300" />
+                    <img src="/schmgt_logo.png" alt="SchMgtPortal Logo" className="h-16 w-auto object-contain mb-4 transform group-hover:scale-105 transition-transform duration-300" />
                     <h1 className="text-2xl font-black text-slate-900 tracking-tight leading-tight">
                         Control Room
                     </h1>

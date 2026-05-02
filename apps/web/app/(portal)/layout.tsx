@@ -23,7 +23,7 @@ export default async function PortalLayout({
     const user = session.user as any;
     const userRole = await getPortalRole(user.id, user.role);
     
-    let schoolName = "myEduPortal System";
+    let schoolName = "schMgtPortal System";
     let schoolLogoUrl: string | null = null;
     let mustChangePassword = false;
 

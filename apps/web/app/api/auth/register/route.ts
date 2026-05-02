@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Determine the dedicated portal URL
-    const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "myeduportal.app";
+    const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.app";
     const portalUrl = process.env.NODE_ENV === "development" 
         ? `http://${subdomain}.localhost:3000/login`
         : `https://${subdomain}.${rootDomain}/login`;

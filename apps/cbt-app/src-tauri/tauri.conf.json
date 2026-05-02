@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "MyEduPortal CBT",
+  "productName": "SchMgtPortal CBT",
   "version": "1.0.0",
-  "identifier": "com.myeduportal.cbt",
+  "identifier": "com.schmgtportal.cbt",
   "build": {
     "beforeDevCommand": "npm run vite",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "MyEduPortal CBT",
+        "title": "SchMgtPortal CBT",
         "width": 1280,
         "height": 800,
         "minWidth": 900,
@@ -39,10 +39,10 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "shortDescription": "MyEduPortal Computer-Based Testing Platform",
-    "longDescription": "A secure, offline-capable Computer-Based Testing application for MyEduPortal schools. Students can log in, sync exams, and submit results with full anti-cheat protection.",
-    "copyright": "© 2026 MyEduPortal. All rights reserved.",
-    "publisher": "MyEduPortal",
+    "shortDescription": "SchMgtPortal Computer-Based Testing Platform",
+    "longDescription": "A secure, offline-capable Computer-Based Testing application for SchMgtPortal schools. Students can log in, sync exams, and submit results with full anti-cheat protection.",
+    "copyright": "© 2026 SchMgtPortal. All rights reserved.",
+    "publisher": "SchMgtPortal",
     "windows": {
       "nsis": {
         "headerImage": "icons/installer-header.bmp",

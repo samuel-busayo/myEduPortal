@@ -194,7 +194,7 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                                     <TableCell className="py-4">
                                         <div className="flex flex-col">
                                             <span className="font-black text-slate-900">{school.name}</span>
-                                            <span className="text-[11px] font-mono text-slate-500 lowercase mt-0.5">{school.subdomain}.myeduportal.com</span>
+                                            <span className="text-[11px] font-mono text-slate-500 lowercase mt-0.5">{school.subdomain}.schmgtportal.com</span>
                                         </div>
                                     </TableCell>
                                     <TableCell className="py-4">

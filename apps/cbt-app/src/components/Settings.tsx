@@ -117,7 +117,7 @@ export function Settings({ student, onLogout }: SettingsProps) {
             </div>
             <div className="space-y-1">
                <p className="text-[9px] font-black uppercase tracking-widest text-white/40">Data Path</p>
-               <p className="text-sm font-bold truncate pr-12">AppData/Local/com.myeduportal.cbt</p>
+               <p className="text-sm font-bold truncate pr-12">AppData/Local/com.schmgtportal.cbt</p>
             </div>
             <div className="space-y-1 text-right">
                <p className="text-[9px] font-black uppercase tracking-widest text-white/40">Status</p>
