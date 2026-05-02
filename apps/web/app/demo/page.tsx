@@ -9,7 +9,7 @@ export default function DemoPage() {
                 <div className="flex flex-col items-center justify-center gap-4">
                     <div className="flex items-center gap-2 font-bold text-3xl tracking-tight text-primary">
                         <Image src="/schmgt_logo.png" alt="SchMgtPortal Logo" width={48} height={48} className="object-contain" style={{ height: '48px', width: 'auto' }} />
-                        <span>schMgtPortal</span>
+                        <span>SchMgtPortal</span>
                     </div>
                     <h2 className="text-3xl font-bold tracking-tight text-slate-900 mt-4">Experience SchMgtPortal</h2>
                     <p className="text-sm text-muted-foreground">Choose a mock persona below to experience the platform</p>

@@ -14,7 +14,7 @@ export default function SuperAdminLoginPage() {
                     <div className="flex flex-col">
                         <Link href="/" className="flex items-center gap-2 font-bold text-2xl tracking-tight text-white mb-2">
                             <Image src="/schmgt_logo.png" alt="SchMgtPortal Logo" width={40} height={40} className="object-contain" style={{ height: '40px', width: 'auto' }} />
-                            <span>schMgtPortal</span>
+                            <span>SchMgtPortal</span>
                         </Link>
                         <h2 className="mt-8 text-3xl font-bold tracking-tight text-slate-900">SchMgtPortal Staff</h2>
                         <p className="mt-2 text-sm text-slate-400">Restricted SchMgtPortal Staff Portal</p>

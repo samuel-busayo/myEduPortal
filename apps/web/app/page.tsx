@@ -21,7 +21,7 @@ export default function MarketingPage() {
       <header className="px-6 lg:px-12 h-16 flex items-center border-b bg-white/80 backdrop-blur-md sticky top-0 z-50">
         <div className="flex items-center gap-2 font-bold text-xl tracking-tight text-primary">
           <Image src="/schmgt_logo.png" alt="SchMgtPortal Logo" width={40} height={40} className="object-contain" style={{ height: '40px', width: 'auto' }} />
-          <span>schMgtPortal</span>
+          <span>SchMgtPortal</span>
         </div>
         <nav className="ml-auto hidden md:flex gap-6 items-center">
           <Link href="#features" className="text-sm font-medium hover:text-primary transition-colors">Features</Link>
@@ -302,7 +302,7 @@ export default function MarketingPage() {
           <div className="space-y-4">
             <div className="flex items-center gap-3 font-bold text-white text-xl">
               <Image src="/schmgt_logo.png" alt="SchMgtPortal Logo" width={32} height={32} className="object-contain" style={{ height: '32px', width: 'auto' }} />
-              <span>schMgtPortal</span>
+              <span>SchMgtPortal</span>
             </div>
             <p className="text-sm leading-relaxed max-w-xs">
               A simple and powerful school portal for managing students, teachers, and academic reports.
@@ -335,7 +335,7 @@ export default function MarketingPage() {
 
         {/* Bottom Bar */}
         <div className="container mx-auto max-w-6xl mt-12 pt-8 border-t border-white/10 text-sm flex flex-col md:flex-row items-center justify-between gap-6">
-          <p>© {new Date().getFullYear()} schMgtPortal. A product of <strong className="text-secondary font-black">GenAlpha EdTech Solution</strong>.</p>
+          <p>© {new Date().getFullYear()} SchMgtPortal. A product of <strong className="text-secondary font-black">GenAlpha EdTech Solution</strong>.</p>
           <div className="flex items-center gap-2 text-xs font-medium text-secondary bg-secondary/10 px-3 py-1.5 rounded-full">
               <Zap className="h-3 w-3" />
               Fast and reliable access

@@ -89,7 +89,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
             ) : (
                 <div className="flex items-center gap-2">
                     <img src="/schmgt_logo.png" alt="Portal Logo" className="h-10 w-auto object-contain" />
-                    <span className="text-xl font-bold tracking-tight text-primary">schMgtPortal</span>
+                    <span className="text-xl font-bold tracking-tight text-primary">SchMgtPortal</span>
                 </div>
             )}
           </div>

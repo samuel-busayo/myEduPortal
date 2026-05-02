@@ -98,7 +98,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
                     {role === "super" ? (
                         <>
                             <Image src="/schmgt_logo.png" alt="SchMgtPortal Logo" width={32} height={32} className="min-w-[32px] object-contain" style={{ height: '32px', width: 'auto' }} />
-                            {!isCollapsed && <span className="truncate text-xl">schMgtPortal</span>}
+                            {!isCollapsed && <span className="truncate text-xl">SchMgtPortal</span>}
                         </>
                     ) : (
                         <>
@@ -111,7 +111,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
                                     <GraduationCap className="h-4 w-4 text-secondary" />
                                 </div>
                             )}
-                            {!isCollapsed && <span className="truncate text-sm ml-1 font-extrabold tracking-wider">schMgtPortal</span>}
+                            {!isCollapsed && <span className="truncate text-sm ml-1 font-extrabold tracking-wider">SchMgtPortal</span>}
                         </>
                     )}
                 </Link>

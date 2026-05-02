@@ -67,7 +67,7 @@ export default async function LoginPage() {
                             ) : (
                                 <div className="flex items-center gap-2">
                                     <img src="/schmgt_logo.png" alt="SchMgtPortal Logo" className="h-8 sm:h-10 w-auto object-contain" />
-                                    <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">schMgtPortal</span>
+                                    <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">SchMgtPortal</span>
                                 </div>
                             )}
                         </Link>
@@ -89,7 +89,7 @@ export default async function LoginPage() {
                     <div className="mt-4 sm:mt-4 mb-4 sm:mb-6 pt-3 sm:pt-4 border-t border-slate-100 w-full">
                         <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
                             <span className="h-px w-6 sm:w-8 bg-slate-200" />
-                            {schoolName ? `Powered by schMgtPortal Engine V1.20` : `SchMgtPortal Engine V1.20`}
+                            {schoolName ? `Powered by SchMgtPortal Engine V1.20` : `SchMgtPortal Engine V1.20`}
                         </p>
                     </div>
                 </div>

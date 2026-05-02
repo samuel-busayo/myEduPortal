@@ -31,7 +31,7 @@ function TermsModal() {
                         </div>
                         <span className="text-[10px] font-black uppercase tracking-widest opacity-70 text-white">Legal Agreement</span>
                     </div>
-                    <DialogTitle className="text-2xl font-black capitalize tracking-tight text-white leading-none">schMgtPortal – Terms & Conditions</DialogTitle>
+                    <DialogTitle className="text-2xl font-black capitalize tracking-tight text-white leading-none">SchMgtPortal – Terms & Conditions</DialogTitle>
                     <DialogDescription className="text-primary-foreground/60 font-medium text-xs">
                         Effective Date: {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
                     </DialogDescription>
@@ -39,13 +39,13 @@ function TermsModal() {
                 <div className="flex-1 overflow-y-auto p-8 space-y-6 text-slate-600 custom-scrollbar">
                     <section className="space-y-3">
                         <p className="text-sm leading-relaxed font-medium">
-                            Welcome to <strong>schMgtPortal</strong>, a platform designed to help schools manage academic activities efficiently. By registering your school on this platform, you agree to the following terms and conditions.
+                            Welcome to <strong>SchMgtPortal</strong>, a platform designed to help schools manage academic activities efficiently. By registering your school on this platform, you agree to the following terms and conditions.
                         </p>
                     </section>
 
                     <section className="space-y-3">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">1. Acceptance of Terms</h3>
-                        <p className="text-[13px] leading-relaxed">By creating an account and using schMgtPortal, you confirm that you have read, understood, and agreed to these Terms & Conditions.</p>
+                        <p className="text-[13px] leading-relaxed">By creating an account and using SchMgtPortal, you confirm that you have read, understood, and agreed to these Terms & Conditions.</p>
                     </section>
 
                     <section className="space-y-3">
@@ -70,7 +70,7 @@ function TermsModal() {
 
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">4. Account Security</h3>
-                        <p className="text-[13px] leading-relaxed">All user passwords are securely encrypted using industry-standard hashing methods. schMgtPortal does not store or have access to plaintext passwords. Schools are responsible for keeping login credentials confidential.</p>
+                        <p className="text-[13px] leading-relaxed">All user passwords are securely encrypted using industry-standard hashing methods. SchMgtPortal does not store or have access to plaintext passwords. Schools are responsible for keeping login credentials confidential.</p>
                     </section>
 
                     <section className="space-y-4">
@@ -89,7 +89,7 @@ function TermsModal() {
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">6. Data Protection & Privacy</h3>
                         <ul className="list-disc pl-5 text-[13px] space-y-1 text-slate-500 font-medium">
-                            <li>schMgtPortal implements reasonable security measures to protect user data.</li>
+                            <li>SchMgtPortal implements reasonable security measures to protect user data.</li>
                             <li>Data will not be shared with third parties without consent, except where required by law.</li>
                         </ul>
                     </section>
@@ -104,7 +104,7 @@ function TermsModal() {
 
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">8. Account Suspension & Termination</h3>
-                        <p className="text-[13px]">schMgtPortal reserves the right to suspend access if payments are overdue or misuse occurs, and terminate accounts for fraud or violations.</p>
+                        <p className="text-[13px]">SchMgtPortal reserves the right to suspend access if payments are overdue or misuse occurs, and terminate accounts for fraud or violations.</p>
                     </section>
 
                     <section className="space-y-4">
@@ -119,12 +119,12 @@ function TermsModal() {
 
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">11. Modifications to Service or Terms</h3>
-                        <p className="text-[13px] leading-relaxed font-medium">schMgtPortal reserves the right to update features, modify pricing, or revise these terms. Schools will be notified of significant changes.</p>
+                        <p className="text-[13px] leading-relaxed font-medium">SchMgtPortal reserves the right to update features, modify pricing, or revise these terms. Schools will be notified of significant changes.</p>
                     </section>
 
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">12. Limitation of Liability</h3>
-                        <p className="text-[13px] leading-relaxed font-medium">schMgtPortal is not liable for data loss due to user error or service interruptions beyond reasonable control. Schools are encouraged to maintain backups where necessary.</p>
+                        <p className="text-[13px] leading-relaxed font-medium">SchMgtPortal is not liable for data loss due to user error or service interruptions beyond reasonable control. Schools are encouraged to maintain backups where necessary.</p>
                     </section>
 
                     <section className="space-y-4">
@@ -203,7 +203,7 @@ export default function RegisterPage() {
                     <div className="flex flex-col items-center group mt-4 sm:mt-6 transition-all duration-500 hover:scale-105">
                         <Link href="/" className="inline-flex items-center gap-3">
                             <img src="/schmgt_logo.png" alt="SchMgtPortal Logo" className="h-8 sm:h-10 w-auto object-contain" />
-                            <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">schMgtPortal</span>
+                            <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">SchMgtPortal</span>
                         </Link>
                     </div>
 
