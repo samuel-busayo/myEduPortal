@@ -149,6 +149,7 @@ export function RichTextEditor({
     };
 
     const modules = useMemo(() => ({
+        formula: true,
         toolbar: {
             container: `#${toolbarId}`,
             handlers: {
