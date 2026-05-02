@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 // All known root domains. The env var takes highest priority.
 const BASE_DOMAINS = [
   process.env.NEXT_PUBLIC_ROOT_DOMAIN,
+  "schmgtportal.com",
   "schmgtportal.vercel.app",
   "schmgtportal.app",
   "schmgtportal.org",
