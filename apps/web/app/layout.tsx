@@ -7,8 +7,40 @@ const robotoVariable = "--font-roboto";
 const outfitVariable = "--font-outfit";
 
 export const metadata: Metadata = {
-  title: "SchMgtPortal Management",
-  description: "Phase 1 - Manage your school instantly.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_ROOT_DOMAIN ? `https://${process.env.NEXT_PUBLIC_ROOT_DOMAIN}` : "https://schmgtportal.com"),
+  title: {
+    default: "SchMgtPortal | The Intelligent School Management Engine",
+    template: "%s | SchMgtPortal",
+  },
+  description: "Create your dedicated school portal instantly. Manage students, teachers, reports, and conduct robust CBT exams with zero technical setup. A product of GenAlpha EdTech Solution LTD.",
+  keywords: ["School Management System", "EdTech", "CBT App", "Computer Based Test", "Student Portal", "GenAlpha EdTech Solution", "Instant School Portal", "Education Software"],
+  authors: [{ name: "GenAlpha EdTech Solution LTD", url: "https://genalphaedtech.com" }],
+  creator: "GenAlpha EdTech Solution LTD",
+  publisher: "GenAlpha EdTech Solution LTD",
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "/",
+    title: "SchMgtPortal | Instant School Management System",
+    description: "Launch your dedicated school portal in minutes. Seamlessly manage academic records, reports, and run robust offline-capable CBT exams.",
+    siteName: "SchMgtPortal",
+    images: [{
+      url: "/schmgt_logo.png",
+      width: 800,
+      height: 600,
+      alt: "SchMgtPortal Logo",
+    }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SchMgtPortal | Intelligent EdTech Software",
+    description: "Manage your school instantly and run robust CBT exams. Built by GenAlpha EdTech Solution LTD.",
+    images: ["/schmgt_logo.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 import { Toaster } from "sonner";

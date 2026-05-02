@@ -55,6 +55,45 @@ export default function MarketingPage() {
       </header>
 
       <main className="flex-1">
+        {/* JSON-LD Structured Data for AEO / GEO */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "SoftwareApplication",
+                  "name": "SchMgtPortal Engine",
+                  "applicationCategory": "EducationalApplication",
+                  "operatingSystem": "Web, Windows",
+                  "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "USD",
+                    "description": "Free 1-month trial for all registered schools."
+                  },
+                  "creator": {
+                    "@id": "#organization"
+                  },
+                  "featureList": [
+                    "Instant School Domain Provisioning",
+                    "Automated Digital Report Sheets",
+                    "Robust Desktop CBT App Engine for secure offline exams",
+                    "Secure Teacher and Student Dashboards"
+                  ]
+                },
+                {
+                  "@type": "Organization",
+                  "@id": "#organization",
+                  "name": "GenAlpha EdTech Solution LTD",
+                  "url": "https://schmgtportal.com",
+                  "logo": "https://schmgtportal.com/schmgt_logo.png"
+                }
+              ]
+            })
+          }}
+        />
         {/* Hero Section */}
         <section className="w-full pt-10 pb-20 lg:pt-16 lg:pb-32 bg-primary relative overflow-hidden text-white">
           <div className="absolute top-0 inset-x-0 h-px bg-white/10"></div>
@@ -152,14 +191,14 @@ export default function MarketingPage() {
                 <h3 className="text-xl font-bold text-slate-900">Upload Scores & Generate Reports</h3>
                 <p className="text-slate-600 leading-relaxed text-left">Teachers upload CA and exam scores, and report sheets are generated instantly.</p>
               </div>
-              <div className="flex flex-col items-start space-y-4 p-6 rounded-xl border border-slate-200 bg-slate-50 shadow-sm opacity-80 relative overflow-hidden group">
-                <div className="absolute top-0 right-0 max-w-[100px] overflow-hidden whitespace-nowrap bg-amber-100 text-amber-800 text-[10px] font-bold uppercase py-1 px-8 translate-x-[25px] translate-y-[15px] rotate-45 border-y border-amber-200 z-10">Coming Soon</div>
-                <div className="p-3 bg-slate-200 text-slate-500 rounded-lg">
+              <article className="flex flex-col items-start space-y-4 p-6 rounded-xl border border-primary/20 bg-primary/5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all relative overflow-hidden group">
+                <div className="absolute top-0 right-0 overflow-hidden whitespace-nowrap bg-primary text-primary-foreground text-[10px] font-bold uppercase py-1 px-8 translate-x-[25px] translate-y-[15px] rotate-45 border-y border-primary/20 z-10 shadow-sm">Available Now</div>
+                <div className="p-3 bg-primary text-white rounded-lg shadow-sm">
                   <Monitor className="h-6 w-6" />
                 </div>
-                <h3 className="text-xl font-bold text-slate-900">Powerful CBT Exam Engine</h3>
-                <p className="text-slate-600 leading-relaxed text-left">Conduct secure, timed, and automated computer-based tests for all subjects.</p>
-              </div>
+                <h3 className="text-xl font-bold text-slate-900">Powerful CBT App Engine</h3>
+                <p className="text-slate-600 leading-relaxed text-left">Conduct secure, timed, and automated computer-based tests for all subjects using our dedicated, offline-capable desktop application.</p>
+              </article>
             </div>
           </div>
         </section>
@@ -173,17 +212,17 @@ export default function MarketingPage() {
             <div className="grid md:grid-cols-3 gap-12 md:gap-8 relative">
               <div className="hidden md:block absolute top-[24px] left-[15%] w-[70%] h-px bg-slate-300 z-0"></div>
               {[
-                { step: "1", title: "Register Your School", desc: "Sign up and instantly get your personalized school portal." },
-                { step: "2", title: "Add Teachers & Students", desc: "Set up your school structure in minutes." },
-                { step: "3", title: "Upload Scores & Generate Reports", desc: "Teachers upload scores and report sheets are ready immediately." }
+                { step: "1", title: "Register Your School in 1 Minute", desc: "Sign up and instantly get your personalized school domain (e.g. school.schmgtportal.com) automatically provisioned with zero technical setup." },
+                { step: "2", title: "Add Teachers & Students", desc: "Easily set up your academic structure, assign subjects, and onboard your staff securely." },
+                { step: "3", title: "Upload Scores & Conduct CBT Exams", desc: "Teachers upload scores or use the native CBT app for exams. Branded report sheets are generated immediately." }
               ].map((item, i) => (
-                <div key={i} className="flex flex-col items-center text-center space-y-4 relative z-10 w-full bg-slate-50 pt-2 lg:pt-0">
+                <article key={i} className="flex flex-col items-center text-center space-y-4 relative z-10 w-full bg-slate-50 pt-2 lg:pt-0">
                   <div className="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center text-xl font-bold shadow-md ring-8 ring-slate-50">
                     {item.step}
                   </div>
                   <h3 className="text-xl font-bold text-slate-900 mt-2">{item.title}</h3>
                   <p className="text-slate-600 leading-relaxed max-w-[280px]">{item.desc}</p>
-                </div>
+                </article>
               ))}
             </div>
           </div>
@@ -270,11 +309,11 @@ export default function MarketingPage() {
         <section className="w-full py-24 bg-slate-50 border-t border-slate-200">
           <div className="container px-4 md:px-6 mx-auto text-center max-w-3xl">
             <div className="inline-flex items-center rounded-full border border-slate-200 px-4 py-1 text-xs font-semibold bg-white text-slate-600 mb-8 shadow-sm">
-               Coming Soon
+               Future Roadmap
             </div>
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl text-slate-900">More Features Are On the Way</h2>
+            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl text-slate-900">Continuous Evolution</h2>
             <p className="mt-6 text-lg text-slate-600">
-              CBT exams, parent access, and advanced analytics are currently in development.
+              Dedicated parent access portals and predictive AI academic analytics are currently in development by the GenAlpha EdTech team.
             </p>
           </div>
         </section>
