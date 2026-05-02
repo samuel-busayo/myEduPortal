@@ -117,7 +117,7 @@ function blitLogo(canvas, cW, logoPixels, lW, lH, destX, destY, scale) {
 }
 
 // ── Main ─────────────────────────────────────────────────────────────────────
-const LOGO_SRC = "C:/Users/user/myportal/apps/web/public/Myeduportal-logo.png";
+const LOGO_SRC = "C:/Users/user/myportal/apps/web/public/schmgt_logo.png";
 const OUT_DIR  = "C:/Users/user/myportal/apps/cbt-app/src-tauri/icons";
 
 const { W: lW, H: lH, px: logoPx } = parsePNG(fs.readFileSync(LOGO_SRC));

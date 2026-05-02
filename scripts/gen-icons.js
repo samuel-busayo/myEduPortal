@@ -1,5 +1,5 @@
 /**
- * Pad the MyEduPortal logo to a 1024x1024 square (centered, transparent bg)
+ * Pad the SchMgtPortal logo to a 1024x1024 square (centered, transparent bg)
  * then write it as icon-square.png for tauri icon generation.
  * 
  * Uses only built-in Node.js — no npm packages needed.
@@ -13,7 +13,7 @@ const fs   = require("fs");
 const path = require("path");
 const zlib = require("zlib");
 
-const SRC  = path.resolve("C:/Users/user/myportal/apps/web/public/Myeduportal-logo.png");
+const SRC  = path.resolve("C:/Users/user/myportal/apps/web/public/schmgt_logo.png");
 const DEST = path.resolve("C:/Users/user/myportal/apps/cbt-app/src-tauri/icons/icon-square.png");
 
 // ---------- minimal PNG reader/writer ----------

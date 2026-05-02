@@ -133,7 +133,7 @@ function buildICO(entries) {
 }
 
 // ---------- main ----------
-const SRC     = "C:/Users/user/myportal/apps/web/public/Myeduportal-logo.png";
+const SRC     = "C:/Users/user/myportal/apps/web/public/schmgt_logo.png";
 const OUT_ICO = "C:/Users/user/myportal/apps/cbt-app/src-tauri/icons/icon.ico";
 
 console.log("Generating icon.ico …");
