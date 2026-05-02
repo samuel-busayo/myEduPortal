@@ -157,6 +157,8 @@ export function ENoteUploader({ classes, initialNotes, currentUserId, userRole }
         const pf = pendingFiles[i];
         const urlInfo = urls[i];
 
+        if (!pf || !urlInfo) continue;
+
         const uploadRes = await fetch(urlInfo.signedUrl, {
           method: "PUT",
           body: pf.file,
