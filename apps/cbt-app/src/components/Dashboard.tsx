@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { DownloadCloud, BookOpen, Play, History, Power, AlertTriangle } from "lucide-react";
+import { DownloadCloud, BookOpen, Play, History, Power, AlertTriangle, LogOut } from "lucide-react";
 import { cbtDb } from "../lib/db";
 import { syncAvailableExams } from "../lib/sync";
 import { API_BASE_URL } from "../lib/config";
@@ -12,15 +12,17 @@ interface DashboardProps {
   student: any;
   schoolLogoUrl?: string;
   onStartExam: (examId: string) => void;
+  onSignOut: () => void;
 }
 
-export function Dashboard({ student, schoolLogoUrl, onStartExam }: DashboardProps) {
+export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: DashboardProps) {
   const isOnline = useNetwork();
   const [exams, setExams] = useState<any[]>([]);
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
   const [activeTab, setActiveTab] = useState<"available" | "history">("available");
   const [showExitModal, setShowExitModal] = useState(false);
+  const [showSignOutModal, setShowSignOutModal] = useState(false);
 
   const getFullLogoUrl = (url?: string) => {
     if (!url) return null;
@@ -120,14 +122,26 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam }: DashboardProp
             </div>
           </div>
 
-          {/* Power-off — saves any pending progress then closes */}
-          <button
-            onClick={() => setShowExitModal(true)}
-            title="Exit Application"
-            className="h-10 w-10 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-red-500 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all shadow-sm"
-          >
-            <Power className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-3">
+            {/* Switch Student button */}
+            <button
+              onClick={() => setShowSignOutModal(true)}
+              title="Switch Student"
+              className="h-10 px-4 rounded-xl bg-amber-50 border border-amber-100 flex items-center gap-2 text-amber-600 hover:bg-amber-600 hover:text-white hover:border-amber-600 transition-all shadow-sm text-[11px] font-black uppercase tracking-widest"
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Switch Student</span>
+            </button>
+
+            {/* Power-off — saves any pending progress then closes */}
+            <button
+              onClick={() => setShowExitModal(true)}
+              title="Exit Application"
+              className="h-10 w-10 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-red-500 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all shadow-sm"
+            >
+              <Power className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -341,6 +355,55 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam }: DashboardProp
                 className="flex-1 h-12 bg-red-600 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200"
               >
                 Yes, Exit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Sign Out / Switch Student Modal */}
+      {showSignOutModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-[2rem] w-full max-w-sm overflow-hidden shadow-2xl shadow-amber-900/10 border border-slate-100 animate-in zoom-in-95 duration-200">
+            <div className="p-8 text-center space-y-3">
+              <div className="mx-auto w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center border-2 border-amber-100 text-amber-500 mb-6">
+                <LogOut className="h-8 w-8" />
+              </div>
+              <h3 className="text-xl font-black text-slate-800">Switch Student?</h3>
+              <p className="text-sm font-medium text-slate-500 leading-relaxed px-2">
+                This will sign out <span className="font-black text-primary">{student.name}</span> and return to the login screen. The application will stay open for the next student.
+              </p>
+              {isOnline && (
+                <div className="mt-3 px-4 py-3 bg-emerald-50 border border-emerald-100 rounded-xl text-xs font-bold text-emerald-700 text-left flex items-start gap-2">
+                  <span className="text-base leading-none">✓</span>
+                  <span>You&apos;re online — any pending submissions will be synced automatically before sign-out.</span>
+                </div>
+              )}
+              {!isOnline && (
+                <div className="mt-3 px-4 py-3 bg-amber-50 border border-amber-100 rounded-xl text-xs font-bold text-amber-700 text-left flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>You&apos;re offline. Unsynced submissions are safely stored and will sync when the next student comes online.</span>
+                </div>
+              )}
+            </div>
+            <div className="p-4 bg-slate-50 border-t flex gap-3">
+              <button
+                onClick={() => setShowSignOutModal(false)}
+                className="flex-1 h-12 bg-white border-2 border-slate-200 text-slate-600 text-xs font-black uppercase tracking-widest rounded-xl hover:border-slate-300 hover:bg-slate-100 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  setShowSignOutModal(false);
+                  // Attempt a final sync before signing out
+                  if (isOnline) {
+                    try { await syncAvailableExams(student.id); } catch {}
+                  }
+                  onSignOut();
+                }}
+                className="flex-1 h-12 bg-amber-500 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-amber-600 transition-colors shadow-lg shadow-amber-200"
+              >
+                Sign Out
               </button>
             </div>
           </div>

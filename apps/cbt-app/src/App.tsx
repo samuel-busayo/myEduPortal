@@ -6,6 +6,7 @@ import { Settings } from "./components/Settings";
 import { Student, SchoolConfig, getStoredAuth, getSchoolConfig, fetchSchoolMetadata, saveSchoolConfig } from "./lib/auth";
 import { cbtDb } from "./lib/db";
 import { SyncQueue } from "./lib/syncQueue";
+import { syncAvailableExams } from "./lib/sync";
 
 function App() {
   const [student, setStudent] = useState<Student | null>(null);
@@ -116,11 +117,20 @@ function App() {
     }
   }, [schoolConfig]);
 
-  const handleLoginSuccess = (loggedInStudent: Student) => {
+  const handleLoginSuccess = async (loggedInStudent: Student) => {
     setStudent(loggedInStudent);
-    // Refresh school config just in case
     getSchoolConfig().then(config => setSchoolConfig(config));
     setAppState("dashboard");
+
+    // Auto-sync in background after login (non-blocking)
+    if (navigator.onLine) {
+      try {
+        SyncQueue.processQueue();
+        await syncAvailableExams(loggedInStudent.id);
+      } catch (e) {
+        console.warn("[CBT] Auto-sync on login failed:", e);
+      }
+    }
   };
 
   const handleStartExam = async (examId: string) => {
@@ -162,7 +172,8 @@ function App() {
         <Dashboard 
           student={student} 
           schoolLogoUrl={schoolConfig?.logoUrl}
-          onStartExam={handleStartExam} 
+          onStartExam={handleStartExam}
+          onSignOut={handleLogout}
         />
       )}
 
