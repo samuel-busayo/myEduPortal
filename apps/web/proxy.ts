@@ -27,8 +27,7 @@ function extractSubdomain(hostname: string): string {
 }
 
 function isRootHostname(hostname: string): boolean {
-  const roots = getRootDomains();
-  return roots.some(d => hostname === d || hostname === `www.${d}`);
+  return BASE_DOMAINS.some(d => hostname === d || hostname === `www.${d}`);
 }
 
 export async function proxy(req: NextRequest) {
