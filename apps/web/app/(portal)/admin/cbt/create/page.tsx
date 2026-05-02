@@ -15,7 +15,7 @@ export default async function CreateExamPage() {
         where: { schoolId: user.schoolId, status: "ACTIVE" },
         include: {
             arms: { orderBy: { name: "asc" } },
-            subjects: { where: { status: "ACTIVE" }, orderBy: { name: "asc" } },
+            subjects: { orderBy: { name: "asc" } },
         },
         orderBy: { name: "asc" },
     });
