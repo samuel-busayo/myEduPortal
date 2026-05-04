@@ -16,17 +16,19 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Missing email or password");
         }
 
+        const identifier = credentials.email.trim();
+
         const user = await prisma.user.findFirst({
           where: {
             OR: [
-              { email: credentials.email },
-              { studentProfile: { admissionNumber: credentials.email } }
+              { email: { equals: identifier, mode: 'insensitive' } },
+              { studentProfile: { admissionNumber: { equals: identifier, mode: 'insensitive' } } }
             ]
           },
           include: { school: true }
         });
 
-        console.log(`[auth] Lookup for ${credentials.email}: ${user ? "Found" : "Not Found"}`);
+        console.log(`[auth] Lookup for ${identifier}: ${user ? "Found" : "Not Found"}`);
 
         if (!user || !user.hashedPassword) {
           throw new Error("Invalid credentials");
