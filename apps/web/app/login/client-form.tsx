@@ -10,7 +10,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 
-export function LoginClientForm({ isControlRoom = false }: { isControlRoom?: boolean }) {
+export function LoginClientForm({ isControlRoom = false, subdomain = "" }: { isControlRoom?: boolean; subdomain?: string }) {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const router = useRouter();
@@ -29,6 +29,7 @@ export function LoginClientForm({ isControlRoom = false }: { isControlRoom?: boo
                 redirect: false,
                 email,
                 password,
+                subdomain,
             });
 
             if (res?.error) {

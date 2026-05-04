@@ -10,6 +10,7 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: "Email", type: "text" },
         password: { label: "Password", type: "password" },
+        subdomain: { label: "Subdomain", type: "text" },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
@@ -17,6 +18,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         const identifier = credentials.email.trim();
+        const subdomain = credentials.subdomain?.trim() || null;
 
         // Step 1: Try a direct email lookup (works for all roles)
         let user = await prisma.user.findFirst({
@@ -24,10 +26,15 @@ export const authOptions: NextAuthOptions = {
           include: { school: true }
         });
 
-        // Step 2: If no email match, try admission number lookup (students only)
+        // Step 2: If no email match, try admission number lookup scoped to the school (students only)
         if (!user) {
+          const admissionWhere: any = { admissionNumber: { equals: identifier, mode: 'insensitive' } };
+          // Scope to school subdomain to prevent cross-school collisions
+          if (subdomain) {
+            admissionWhere.school = { subdomain: { equals: subdomain, mode: 'insensitive' } };
+          }
           const studentProfile = await prisma.studentProfile.findFirst({
-            where: { admissionNumber: { equals: identifier, mode: 'insensitive' } },
+            where: admissionWhere,
             include: {
               user: { include: { school: true } }
             }

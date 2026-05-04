@@ -92,7 +92,7 @@ export default async function LoginPage() {
                     </div>
 
                     <div className="py-2 w-full text-left">
-                        <LoginClientForm />
+                        <LoginClientForm subdomain={subdomain || ""} />
                     </div>
 
                     <div className="mt-4 sm:mt-4 mb-4 sm:mb-6 pt-3 sm:pt-4 border-t border-slate-100 w-full">
