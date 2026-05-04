@@ -18,24 +18,33 @@ export const authOptions: NextAuthOptions = {
 
         const identifier = credentials.email.trim();
 
-        const user = await prisma.user.findFirst({
-          where: {
-            OR: [
-              { email: { equals: identifier, mode: 'insensitive' } },
-              { studentProfile: { admissionNumber: { equals: identifier, mode: 'insensitive' } } }
-            ]
-          },
+        // Step 1: Try a direct email lookup (works for all roles)
+        let user = await prisma.user.findFirst({
+          where: { email: { equals: identifier, mode: 'insensitive' } },
           include: { school: true }
         });
 
-        console.log(`[auth] Lookup for ${identifier}: ${user ? "Found" : "Not Found"}`);
+        // Step 2: If no email match, try admission number lookup (students only)
+        if (!user) {
+          const studentProfile = await prisma.studentProfile.findFirst({
+            where: { admissionNumber: { equals: identifier, mode: 'insensitive' } },
+            include: {
+              user: { include: { school: true } }
+            }
+          });
+          if (studentProfile) {
+            user = studentProfile.user;
+          }
+        }
+
+        console.log(`[auth] Lookup for "${identifier}": ${user ? `Found (${user.role})` : "Not Found"}`);
 
         if (!user || !user.hashedPassword) {
           throw new Error("Invalid credentials");
         }
 
         const isValid = await bcrypt.compare(credentials.password, user.hashedPassword);
-        console.log(`[auth] Password match for ${credentials.email}: ${isValid}`);
+        console.log(`[auth] Password match for "${identifier}": ${isValid}`);
 
         if (!isValid) {
           throw new Error("Invalid credentials");
