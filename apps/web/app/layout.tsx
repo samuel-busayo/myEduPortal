@@ -48,6 +48,7 @@ export const metadata: Metadata = {
 };
 
 import { Toaster } from "sonner";
+import { TopProgressBar } from "@/components/navigation-progress";
 
 export default function RootLayout({
   children,
@@ -67,6 +68,7 @@ export default function RootLayout({
         robotoVariable,
         outfitVariable
       )}>
+        <TopProgressBar />
         {children}
         <Toaster position="top-center" richColors />
       </body>
