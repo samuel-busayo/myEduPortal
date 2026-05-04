@@ -606,7 +606,7 @@ function ClassesTab({ classes }: any) {
     return (
         <div className="space-y-6">
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle className="text-lg font-black">Add New Class</DialogTitle>
                     </DialogHeader>
@@ -805,7 +805,7 @@ function ClassRow({ cls }: any) {
             />
 
             <Dialog open={openEdit} onOpenChange={setOpenEdit}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle className="text-xl font-black">Edit Class</DialogTitle>
                     </DialogHeader>
