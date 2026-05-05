@@ -13,12 +13,12 @@ export function TopProgressBar() {
     const [width, setWidth] = useState(0);
     const [visible, setVisible] = useState(false);
     const prevPathname = useRef(pathname);
-    const completeTimer = useRef<ReturnType<typeof setTimeout>>();
-    const growTimer = useRef<ReturnType<typeof setTimeout>>();
+    const completeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const growTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const startProgress = () => {
-        clearTimeout(completeTimer.current);
-        clearTimeout(growTimer.current);
+        if (completeTimer.current) clearTimeout(completeTimer.current);
+        if (growTimer.current) clearTimeout(growTimer.current);
         setVisible(true);
         setWidth(20);
         // Slowly inch toward 80% to simulate loading
@@ -27,7 +27,7 @@ export function TopProgressBar() {
     };
 
     const completeProgress = () => {
-        clearTimeout(growTimer.current);
+        if (growTimer.current) clearTimeout(growTimer.current);
         setWidth(100);
         completeTimer.current = setTimeout(() => {
             setVisible(false);
