@@ -53,29 +53,21 @@ export async function assignBulkSubjectToTeacher(data: {
                 }
             }
 
-            for (const armId of armIdsToProcess) {
-                const actualArmId = armId; 
+            const payloadToInsert = armIdsToProcess.map(armId => ({
+                teacherId: data.teacherProfileId,
+                subjectId: subject.id,
+                classId: classId,
+                classArmId: armId,
+            }));
 
-                const existing = await (db as any).teacherSubject.findFirst({
-                    where: {
-                        teacherId: data.teacherProfileId,
-                        subjectId: subject.id,
-                        classId: classId,
-                        classArmId: actualArmId,
-                    },
-                });
+            const createRes = await (db as any).teacherSubject.createMany({
+                data: payloadToInsert,
+                skipDuplicates: true
+            });
 
-                if (!existing) {
-                    await (db as any).teacherSubject.create({
-                        data: {
-                            teacherId: data.teacherProfileId,
-                            subjectId: subject.id,
-                            classId: classId,
-                            classArmId: actualArmId,
-                        },
-                    });
-                    results.push({ success: true });
-                }
+            // createRes.count tells us how many new assignments were successfully created
+            for (let i = 0; i < createRes.count; i++) {
+                results.push({ success: true });
             }
         }
 
