@@ -8,6 +8,7 @@
     "vite": "vite",
     "build": "tsc && vite build",
     "build:tauri": "cmd /c \"del /s /q src-tauri\\*.db 2>nul\" && tauri build",
+    "build:tauri32": "cmd /c \"del /s /q src-tauri\\*.db 2>nul\" && tauri build --target i686-pc-windows-msvc",
     "preview": "vite preview",
     "tauri": "tauri"
   },
