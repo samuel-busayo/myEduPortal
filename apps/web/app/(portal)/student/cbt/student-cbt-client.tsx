@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
     Monitor, BookOpen, Clock, CheckCircle2, ChevronDown, ChevronUp,
-    Calendar, AlertTriangle, Trophy, Target, BarChart3
+    Calendar, AlertTriangle, Trophy, Target, BarChart3, Download
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -232,6 +232,34 @@ export function StudentCBTClient({
 
     return (
         <div className="space-y-4">
+            {/* Desktop App Download Banner */}
+            <Card className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-950 text-white rounded-3xl border border-slate-800 p-5 relative overflow-hidden shadow-xl">
+                <div className="absolute right-0 top-0 translate-x-10 -translate-y-10 w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="flex items-center justify-between gap-4 flex-wrap relative z-10">
+                    <div className="space-y-1">
+                        <div className="flex items-center gap-1.5 text-primary font-black uppercase text-[10px] tracking-widest">
+                            <Monitor className="h-4 w-4" /> CBT Desktop Client
+                        </div>
+                        <h2 className="text-lg font-black uppercase tracking-tight">Requires CBT Desktop Application</h2>
+                        <p className="text-slate-300 text-xs max-w-xl leading-relaxed">
+                            To sit scheduled exams offline and sync your results, please download and install the SchMgtPortal CBT App for Windows.
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Button asChild size="sm" className="bg-white text-slate-900 hover:bg-slate-100 font-bold uppercase tracking-widest text-[10px] px-4 py-2 h-9 rounded-xl shadow-lg">
+                            <a href="/downloads/schmgtportal-cbt-setup-x64.exe" download>
+                                <Download className="h-3.5 w-3.5 mr-2" /> Download x64 (64-bit)
+                            </a>
+                        </Button>
+                        <Button asChild size="sm" className="bg-slate-800 text-white hover:bg-slate-700 font-bold uppercase tracking-widest text-[10px] px-4 py-2 h-9 rounded-xl border border-slate-700 shadow-lg">
+                            <a href="/downloads/schmgtportal-cbt-setup-x86.exe" download>
+                                <Download className="h-3.5 w-3.5 mr-2" /> Download x86 (32-bit)
+                            </a>
+                        </Button>
+                    </div>
+                </div>
+            </Card>
+
             {/* Tab Bar */}
             <div className="flex items-center bg-slate-100 rounded-xl p-1 w-fit gap-1">
                 {(["exams", "results"] as const).map(t => (

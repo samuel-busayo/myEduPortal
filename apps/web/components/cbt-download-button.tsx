@@ -23,7 +23,8 @@ export function CbtDownloadButton() {
   if (!isVisible) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex animate-in slide-in-from-bottom-8 fade-in duration-500">
+    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end animate-in slide-in-from-bottom-8 fade-in duration-500">
+      {/* Main Notification Bar */}
       <div className="bg-primary text-primary-foreground shadow-2xl rounded-2xl p-4 pr-12 flex items-center gap-4 relative border border-primary/20">
         {/* Dismiss Button */}
         <button 
@@ -45,17 +46,32 @@ export function CbtDownloadButton() {
           <span className="text-[10px] text-primary-foreground/70 uppercase tracking-widest font-semibold mt-0.5">Desktop Offline Engine</span>
         </div>
 
-        {/* Download Action */}
-        <Button 
-          asChild 
-          size="sm" 
-          className="ml-2 bg-white text-primary hover:bg-slate-100 font-bold uppercase tracking-widest text-[10px] h-8 px-4 rounded-lg shadow-lg"
-        >
-          <a href="/downloads/schmgtportal-cbt-setup.exe" download>
-            <Download className="w-3.5 h-3.5 mr-2" />
-            Download
-          </a>
-        </Button>
+        {/* Actions */}
+        <div className="flex items-center gap-1.5 ml-2">
+          {/* Main 64-bit Download Button */}
+          <Button 
+            asChild 
+            size="sm" 
+            className="bg-white text-primary hover:bg-slate-100 font-bold uppercase tracking-widest text-[10px] h-8 px-3.5 rounded-lg shadow-lg"
+          >
+            <a href="/downloads/schmgtportal-cbt-setup-x64.exe" download>
+              <Download className="w-3.5 h-3.5 mr-1.5" />
+              Download x64
+            </a>
+          </Button>
+
+          {/* 32-bit Download Button */}
+          <Button 
+            asChild 
+            size="sm" 
+            className="bg-white/10 text-white hover:bg-white/20 font-bold uppercase tracking-widest text-[10px] h-8 px-3.5 rounded-lg border border-white/10 shadow-lg"
+          >
+            <a href="/downloads/schmgtportal-cbt-setup-x86.exe" download>
+              <Download className="w-3.5 h-3.5 mr-1.5" />
+              Download x86
+            </a>
+          </Button>
+        </div>
       </div>
     </div>
   );
