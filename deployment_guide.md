@@ -53,5 +53,53 @@ npx prisma migrate deploy --schema=packages/db/prisma/schema.prisma
 - [x] **Data Integrity**: Passwords remain hashed via `bcryptjs` (implemented).
 - [x] **SSL**: Vercel provides automatic SSL for all subdomains.
 
+## 6. Optimizing Deployment Triggers (Monorepo Filters)
+
+To prevent unnecessary redeployments when making changes that do not affect the backend (like Tauri `cbt-app` changes) or the frontend, configure build filters on both platforms:
+
+### A. Vercel (Next.js Frontend — `apps/web`)
+Vercel supports Turborepo's native build exclusion. This prevents Vercel from building if only the backend API or the desktop app has changed.
+
+1. Go to your project on the **Vercel Dashboard** -> **Settings** -> **Git**.
+2. Scroll to the **Ignored Build Step** section.
+3. Select **Custom** and enter the following command:
+   ```bash
+   npx turbo-ignore
+   ```
+4. Save the changes. Vercel will now query Turborepo on every commit and skip the build if the `web` application and its dependencies (like `ui` or `db`) have no changes.
+
+### B. Render (Express API — `apps/api`)
+Render supports path-based build filters to only build the API when relevant files are modified.
+
+#### Option 1: Dashboard UI (Recommended)
+1. Go to your Web Service on the **Render Dashboard** -> **Settings**.
+2. Scroll down to the **Build Filter** section.
+3. Add the following file glob patterns under the inclusion list (one per line):
+   - `apps/api/**`
+   - `packages/db/**`
+   - `package.json`
+   - `package-lock.json`
+   - `.render-build.sh`
+4. Save the settings. Render will now ignore pushes that only modify `apps/web` or `apps/cbt-app`.
+
+#### Option 2: Infrastructure as Code (`render.yaml`)
+If you use a blueprint configuration, you can define a `buildFilter` block inside a `render.yaml` file in your root folder:
+```yaml
+services:
+  - type: web
+    name: my-edu-portal-api
+    env: node
+    buildCommand: ./.render-build.sh
+    startCommand: cd apps/api && npm run start
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/db/**
+        - package.json
+        - package-lock.json
+        - .render-build.sh
+```
+
 ---
 **Prepared by**: GenAlpha EdTech Solution Engineering Team
+
