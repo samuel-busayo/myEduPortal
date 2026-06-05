@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "node -e \"if(process.env.CI||process.env.RENDER){require('child_process').execSync('npx playwright install chromium',{stdio:'inherit',env:{...process.env,PLAYWRIGHT_BROWSERS_PATH:'0'}})}\"",
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "render-build": "npm install && npx cross-env PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium && tsc",

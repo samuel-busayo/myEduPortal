@@ -2,14 +2,14 @@
   "name": "SchMgtPortal",
   "private": true,
   "scripts": {
-    "postinstall": "prisma generate --schema=packages/db/prisma/schema.prisma",
+    "postinstall": "prisma generate --schema=packages/db/prisma/schema.prisma || true",
     "build": "turbo run build",
     "dev": "turbo run dev --filter=!cbt-app",
     "dev:cbt": "turbo run dev --filter=cbt-app",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
-    "render-build": "npm install && npx cross-env PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium && cd apps/api && npm run build"
+    "render-build": "bash .render-build.sh"
   },
   "devDependencies": {
     "prettier": "^3.7.4",
