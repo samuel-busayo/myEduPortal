@@ -2,7 +2,7 @@
   "name": "SchMgtPortal",
   "private": true,
   "scripts": {
-    "postinstall": "prisma generate --schema=packages/db/prisma/schema.prisma && prisma migrate resolve --rolled-back 20260429105852_add_e_notes --schema=packages/db/prisma/schema.prisma || true && prisma migrate deploy --schema=packages/db/prisma/schema.prisma",
+    "postinstall": "prisma generate --schema=packages/db/prisma/schema.prisma",
     "build": "turbo run build",
     "dev": "turbo run dev --filter=!cbt-app",
     "dev:cbt": "turbo run dev --filter=cbt-app",
