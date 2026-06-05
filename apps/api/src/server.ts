@@ -314,7 +314,8 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
             },
             include: {
                 user: { select: { name: true, school: { select: { name: true } } } },
-                class: { select: { name: true } }
+                class: { select: { name: true } },
+                classArm: { select: { name: true } }
             }
         });
 
@@ -324,6 +325,10 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
         
         // Note: For actual production, verify PIN/Hash here
         
+        const className = student.classArm
+            ? `${student.class?.name || ""} ${student.classArm.name}`
+            : student.class?.name || "Unassigned";
+
         return res.json({
             token: "mock_jwt_token_for_phase2",
             student: {
@@ -331,7 +336,7 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
                 name: student.user.name,
                 admissionNumber: student.admissionNumber,
                 schoolName: student.user.school?.name || "Unknown School",
-                class: student.class?.name || "Unassigned"
+                class: className
             }
         });
     } catch (error) {
@@ -352,7 +357,7 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
         // Find the student and their class
         const student = await prisma.studentProfile.findUnique({
             where: { id: studentId as string },
-            select: { classId: true, schoolId: true }
+            select: { classId: true, schoolId: true, classArmId: true }
         });
 
         if (!student) {
@@ -360,14 +365,18 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
             return res.status(404).json({ error: "Student not found." });
         }
 
-        console.log(`[CBT] Student found. ClassId: ${student.classId}, SchoolId: ${student.schoolId}`);
+        console.log(`[CBT] Student found. ClassId: ${student.classId}, SchoolId: ${student.schoolId}, ClassArmId: ${student.classArmId}`);
 
-        // Find PUBLISHED or ACTIVE exams for this class
+        // Find PUBLISHED or ACTIVE exams for this class (and arm if set)
         const exams = await prisma.exam.findMany({
             where: {
                 classId: student.classId,
                 schoolId: student.schoolId,
-                status: { in: ["PUBLISHED", "ACTIVE"] }
+                status: { in: ["PUBLISHED", "ACTIVE"] },
+                OR: [
+                    { classArmId: null },
+                    { classArmId: student.classArmId }
+                ]
             },
             include: {
                 subject: { select: { name: true } }

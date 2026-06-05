@@ -26,7 +26,10 @@ export async function GET(req: NextRequest) {
             where: {
                 schoolId: payload.schoolId,
                 classId: payload.classId,
-                classArmId: payload.classArmId ?? null,
+                OR: [
+                    { classArmId: null },
+                    { classArmId: payload.classArmId }
+                ],
                 status: { in: ["PUBLISHED", "ACTIVE"] },
                 endAt: { gte: now }, // Only exams that haven't ended
             },
