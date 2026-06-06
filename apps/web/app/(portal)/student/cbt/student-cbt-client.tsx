@@ -143,7 +143,7 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
 
 function AnalyticsCard({ submission }: { submission: SubmissionData }) {
     const [expanded, setExpanded] = useState(false);
-    const passed = submission.percentage >= (submission.exam.passMark ?? 50);
+    const passed = (submission.percentage ?? 0) >= (submission.exam.passMark ?? 50);
     const correctCount = submission.answers.filter(a => a.isCorrect).length;
     const total = submission.answers.length;
     const isClosed = submission.exam.questions.length > 0;
@@ -172,7 +172,7 @@ function AnalyticsCard({ submission }: { submission: SubmissionData }) {
 
                         <div className="flex items-center gap-3 mt-2 flex-wrap">
                             <span className="text-[10px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
-                                {submission.score.toFixed(1)} / {submission.exam.totalScore} pts · {submission.percentage.toFixed(1)}%
+                                {(submission.score ?? 0).toFixed(1)} / {submission.exam.totalScore} pts · {(submission.percentage ?? 0).toFixed(1)}%
                             </span>
                             <span className="text-[10px] text-slate-400 font-bold uppercase flex items-center gap-1">
                                 <CheckCircle2 className="h-3 w-3" />{correctCount}/{total} correct
@@ -313,12 +313,12 @@ export function StudentCBTClient({
                                     },
                                     {
                                         label: "Avg Score",
-                                        value: `${(submissions.reduce((a, s) => a + s.percentage, 0) / submissions.length).toFixed(1)}%`,
+                                        value: `${(submissions.reduce((a, s) => a + (s.percentage ?? 0), 0) / submissions.length).toFixed(1)}%`,
                                         icon: Target, color: "bg-blue-50 text-blue-600"
                                     },
                                     {
                                         label: "Passed",
-                                        value: submissions.filter(s => s.percentage >= (s.exam.passMark ?? 50)).length,
+                                        value: submissions.filter(s => (s.percentage ?? 0) >= (s.exam.passMark ?? 50)).length,
                                         icon: CheckCircle2, color: "bg-emerald-50 text-emerald-600"
                                     },
                                 ].map(({ label, value, icon: Icon, color }) => (
