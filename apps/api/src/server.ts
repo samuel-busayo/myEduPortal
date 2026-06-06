@@ -313,7 +313,7 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
                 user: { school: { subdomain } }
             },
             include: {
-                user: { select: { name: true, school: { select: { name: true } } } },
+                user: { select: { name: true, schoolId: true, school: { select: { name: true } } } },
                 class: { select: { name: true } },
                 classArm: { select: { name: true } }
             }
@@ -336,6 +336,9 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
                 name: student.user.name,
                 admissionNumber: student.admissionNumber,
                 schoolName: student.user.school?.name || "Unknown School",
+                schoolId: (student.user as any).schoolId || "",
+                classId: student.classId,
+                classArmId: student.classArmId ?? null,
                 class: className
             }
         });

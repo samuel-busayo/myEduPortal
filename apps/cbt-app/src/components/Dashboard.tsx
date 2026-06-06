@@ -34,7 +34,8 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   };
 
   const loadExams = async () => {
-    const localExams = await cbtDb.getOfflineExams();
+    // Pass classId to prevent cross-class exam leakage on shared machines
+    const localExams = await cbtDb.getOfflineExams(student.classId);
     setExams(localExams as any[]);
   };
 

@@ -6,6 +6,9 @@ export interface Student {
   name: string;
   admissionNumber: string;
   schoolName: string;
+  schoolId: string;
+  classId: string;
+  classArmId: string | null;
   class: string;
 }
 

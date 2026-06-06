@@ -92,6 +92,20 @@ class CBTDatabase {
     } catch {
       // Column already exists — safe to ignore
     }
+
+    // FIX: Add classId and schoolId so exams can be filtered per student's class.
+    // Without this, all exams from any class synced on this machine are shown to every student.
+    try {
+      await this.db.execute("ALTER TABLE exams ADD COLUMN classId TEXT");
+    } catch {
+      // Column already exists — safe to ignore
+    }
+
+    try {
+      await this.db.execute("ALTER TABLE exams ADD COLUMN schoolId TEXT");
+    } catch {
+      // Column already exists — safe to ignore
+    }
   }
 
   async queueSubmission(submission: any) {
@@ -197,11 +211,11 @@ class CBTDatabase {
     const db = await this.getDb();
     const subjectName = exam.subjectName || exam.subject?.name || "General";
 
-    console.log(`[CBT] DB: Saving exam "${exam.title}" with subjectName="${subjectName}"`);
+    console.log(`[CBT] DB: Saving exam "${exam.title}" with subjectName="${subjectName}", classId="${exam.classId}"`);
 
     await db.execute(
-      "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-      [exam.id, exam.title, subjectName, exam.duration, exam.totalScore, exam.startAt ?? null, exam.endAt ?? null, exam.shuffleItems ? 1 : 0]
+      "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, schoolId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [exam.id, exam.title, subjectName, exam.duration, exam.totalScore, exam.startAt ?? null, exam.endAt ?? null, exam.shuffleItems ? 1 : 0, exam.classId ?? null, exam.schoolId ?? null]
     );
 
     console.log(`[CBT] DB: Exam saved. Now saving ${questions.length} questions...`);
@@ -223,8 +237,21 @@ class CBTDatabase {
     console.log(`[CBT] DB: All data saved for exam "${exam.title}".`);
   }
 
-  async getOfflineExams() {
+  /**
+   * Returns only exams for the student's class — prevents cross-class exam leakage
+   * on shared machines where multiple classes of students log in.
+   * Falls back to returning all exams if classId is not provided (backwards compat).
+   */
+  async getOfflineExams(classId?: string) {
     const db = await this.getDb();
+    if (classId) {
+      // Primary filter: classId match.
+      // Also show exams where classId is NULL (legacy records saved before this fix).
+      return db.select(
+        "SELECT * FROM exams WHERE classId = ? OR classId IS NULL ORDER BY syncAt DESC",
+        [classId]
+      );
+    }
     return db.select("SELECT * FROM exams ORDER BY syncAt DESC");
   }
 
@@ -249,6 +276,7 @@ class CBTDatabase {
       })),
     };
   }
+
   /**
    * Removes a local submission + saved answers when an admin resets the exam.
    * After clearing, the exam card becomes "Ready" again so the student can retake.
