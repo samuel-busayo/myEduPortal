@@ -367,16 +367,20 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
 
         console.log(`[CBT] Student found. ClassId: ${student.classId}, SchoolId: ${student.schoolId}, ClassArmId: ${student.classArmId}`);
 
-        // Find PUBLISHED or ACTIVE exams for this class (and arm if set)
+        // Build arm filter:
+        //  - Student has an arm → show class-wide (classArmId=null) + their specific arm's exams
+        //  - Student has no arm → show class-wide exams only
+        // This mirrors the web portal fix and prevents arm-leak (arm-B students seeing arm-A-only exams).
+        const armFilter = student.classArmId
+            ? { OR: [{ classArmId: null }, { classArmId: student.classArmId }] }
+            : { classArmId: null };
+
         const exams = await prisma.exam.findMany({
             where: {
                 classId: student.classId,
                 schoolId: student.schoolId,
                 status: { in: ["PUBLISHED", "ACTIVE"] },
-                OR: [
-                    { classArmId: null },
-                    { classArmId: student.classArmId }
-                ]
+                ...armFilter,
             },
             include: {
                 subject: { select: { name: true } }
