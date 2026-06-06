@@ -19,12 +19,23 @@ export default async function StudentCBTPage() {
 
     const now = new Date();
 
-    // Exams published/active for student's class
+    // Exams published/active for student's class.
+    // OR logic: show class-wide exams (classArmId=null) AND exams for the student's specific arm.
+    // This fixes two bugs:
+    //   1. Students couldn't see PUBLISHED exams — the old exact-match on classArmId excluded class-wide exams
+    //      for students who have an arm assigned, and arm-specific exams for students without an arm.
+    //   2. Arm-leak bug — students in arm-B were seeing exams created only for arm-A, because the query
+    //      was using a plain equality filter (classArmId: studentProfile.classArmId ?? null) which matched
+    //      null on both sides when the student had no arm, showing all exams regardless of target arm.
+    const armFilter = studentProfile.classArmId
+        ? { OR: [{ classArmId: null }, { classArmId: studentProfile.classArmId }] }
+        : { classArmId: null }; // no arm assigned → only class-wide exams
+
     const exams = await (prisma as any).exam.findMany({
         where: {
             schoolId: user.schoolId,
             classId: studentProfile.classId,
-            classArmId: studentProfile.classArmId ?? null,
+            ...armFilter,
             status: { in: ["PUBLISHED", "ACTIVE", "CLOSED"] },
         },
         include: {
