@@ -4,6 +4,7 @@ import { cbtDb } from "../lib/db";
 import { syncAvailableExams } from "../lib/sync";
 import { API_BASE_URL } from "../lib/config";
 import { ConnectivityStatus } from "./ConnectivityStatus";
+import { UpdateChecker } from "./UpdateChecker";
 import { useNetwork } from "../hooks/useNetwork";
 import { logSecurityEvent } from "../lib/auth";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -361,6 +362,9 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
           </div>
         </div>
       )}
+      {/* Auto-update checker — shows floating card when new version is available */}
+      <UpdateChecker isOnline={isOnline} />
+
       {/* Sign Out / Switch Student Modal */}
       {showSignOutModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">

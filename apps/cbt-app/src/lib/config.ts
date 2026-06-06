@@ -11,13 +11,21 @@
  * Set it in .env.development or .env.production as needed.
  */
 
-const DEV_API  = "http://localhost:3001";
-const PROD_API = "https://my-edu-portal-api.onrender.com";
+const DEV_API    = "http://localhost:3001";
+const PROD_API   = "https://my-edu-portal-api.onrender.com";
+
+const DEV_PORTAL  = "http://localhost:3000";
+const PROD_PORTAL = "https://schmgtportal.app";
 
 /** Base URL of the portal API (no trailing slash) */
 export const API_BASE_URL: string =
     (import.meta.env.VITE_API_BASE_URL as string) ||
     (import.meta.env.DEV ? DEV_API : PROD_API);
+
+/** Base URL of the web portal (used for download links) */
+export const PORTAL_BASE_URL: string =
+    (import.meta.env.VITE_PORTAL_BASE_URL as string) ||
+    (import.meta.env.DEV ? DEV_PORTAL : PROD_PORTAL);
 
 /** Pre-built endpoint constants */
 export const ENDPOINTS = {
@@ -27,6 +35,7 @@ export const ENDPOINTS = {
     examDetail:   (examId: string)    => `${API_BASE_URL}/api/cbt/exams/${examId}/full`,
     submissions:  `${API_BASE_URL}/api/cbt/submissions`,
     logs:         `${API_BASE_URL}/api/cbt/logs`,
+    version:      `${API_BASE_URL}/api/cbt/version`,
 } as const;
 
 if (import.meta.env.DEV) {

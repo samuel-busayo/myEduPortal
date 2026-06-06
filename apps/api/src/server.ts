@@ -486,6 +486,24 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
     }
 });
 
+
+/**
+ * CBT APP: Version Check Endpoint
+ * Returns latest published version info and download URLs.
+ * The cbt-app polls this on startup (when online) to detect available updates.
+ */
+app.get("/api/cbt/version", (_req: Request, res: Response) => {
+    res.json({
+        version: "1.0.1",
+        releaseNotes: "Bug fixes: fixed cross-class and cross-arm exam leakage on shared machines.",
+        pubDate: "2026-06-06T00:00:00Z",
+        downloads: {
+            x64: "https://schmgtportal.app/downloads/schmgtportal-cbt-setup-x64.exe",
+            x86: "https://schmgtportal.app/downloads/schmgtportal-cbt-setup-x86.exe",
+        }
+    });
+});
+
 app.listen(PORT, () => {
     console.log(`🚀 Heavy Processing Backend running at http://localhost:${PORT}`);
 });
