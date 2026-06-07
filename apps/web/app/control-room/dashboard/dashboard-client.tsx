@@ -12,7 +12,10 @@ import {
     Trash2, 
     CheckCircle2,
     ShieldAlert,
-    Clock
+    Clock,
+    FileDown,
+    AlertOctagon,
+    Loader2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -21,7 +24,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { suspendSchool, unsuspendSchool, softDeleteSchool } from "@/app/actions/control-room";
+import { Input } from "@/components/ui/input";
+import { suspendSchool, unsuspendSchool, softDeleteSchool, purgeSchool } from "@/app/actions/control-room";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 
@@ -46,9 +50,12 @@ interface DashboardClientProps {
 
 export function DashboardClient({ schools, metrics }: DashboardClientProps) {
     const [suspendModalOpen, setSuspendModalOpen] = useState(false);
+    const [purgeModalOpen, setPurgeModalOpen] = useState(false);
     const [selectedSchool, setSelectedSchool] = useState<SchoolData | null>(null);
     const [suspensionReason, setSuspensionReason] = useState("");
+    const [purgeConfirmText, setPurgeConfirmText] = useState("");
     const [isProcessing, setIsProcessing] = useState(false);
+    const [exportingId, setExportingId] = useState<string | null>(null);
 
     const handleSuspendClick = (school: SchoolData) => {
         setSelectedSchool(school);
@@ -58,10 +65,8 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
     const handleSuspendSubmit = async () => {
         if (!selectedSchool) return;
         setIsProcessing(true);
-        
         const res = await suspendSchool(selectedSchool.id, suspensionReason);
         setIsProcessing(false);
-        
         if (res.success) {
             toast.success(`${selectedSchool.name} has been suspended.`);
             setSuspendModalOpen(false);
@@ -91,6 +96,49 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
             toast.success(`${school.name} deleted.`);
         } else {
             toast.error(res.error || "Failed to delete school.");
+        }
+    };
+
+    const handleExport = async (school: SchoolData) => {
+        setExportingId(school.id);
+        try {
+            // Navigate to the export API route — browser triggers the download automatically
+            const url = `/api/control-room/export/${school.id}`;
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${school.subdomain}-export.zip`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            toast.success(`Export started for ${school.name}. Check your downloads.`);
+        } catch {
+            toast.error("Failed to start export.");
+        } finally {
+            // Give the browser a moment to start the download before resetting
+            setTimeout(() => setExportingId(null), 3000);
+        }
+    };
+
+    const handlePurgeClick = (school: SchoolData) => {
+        setSelectedSchool(school);
+        setPurgeConfirmText("");
+        setPurgeModalOpen(true);
+    };
+
+    const handlePurgeConfirm = async () => {
+        if (!selectedSchool) return;
+        if (purgeConfirmText !== selectedSchool.subdomain) return;
+
+        setIsProcessing(true);
+        const res = await purgeSchool(selectedSchool.id);
+        setIsProcessing(false);
+
+        if (res.success) {
+            toast.success(`${(res as any).schoolName} has been permanently purged from the platform.`);
+            setPurgeModalOpen(false);
+            setPurgeConfirmText("");
+        } else {
+            toast.error(res.error || "Purge failed. Check server logs.");
         }
     };
 
@@ -252,24 +300,41 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                                                     <MoreHorizontal className="h-4 w-4 text-slate-600" />
                                                 </Button>
                                             </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end" className="w-[200px] font-medium shadow-xl rounded-xl border-slate-200 p-1">
+                                            <DropdownMenuContent align="end" className="w-[220px] font-medium shadow-xl rounded-xl border-slate-200 p-1">
                                                 <DropdownMenuLabel className="text-xs uppercase tracking-widest text-slate-400 font-black">Management</DropdownMenuLabel>
                                                 <DropdownMenuSeparator className="bg-slate-100" />
+
                                                 <DropdownMenuItem className="text-[13px] py-2.5 px-3 cursor-pointer focus:bg-slate-100" asChild>
                                                     <Link href={`/control-room/analytics?search=${school.subdomain}`}>
                                                         <Activity className="mr-2 h-4 w-4 text-slate-400" /> View Analytics
                                                     </Link>
                                                 </DropdownMenuItem>
-                                                
+
+                                                {/* Export Data */}
+                                                <DropdownMenuItem
+                                                    className="text-[13px] py-2.5 px-3 cursor-pointer text-blue-600 focus:bg-blue-50 focus:text-blue-700"
+                                                    onClick={() => handleExport(school)}
+                                                    disabled={exportingId === school.id}
+                                                >
+                                                    {exportingId === school.id ? (
+                                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                    ) : (
+                                                        <FileDown className="mr-2 h-4 w-4" />
+                                                    )}
+                                                    {exportingId === school.id ? "Preparing Export..." : "Export Data (.zip)"}
+                                                </DropdownMenuItem>
+
+                                                <DropdownMenuSeparator className="bg-slate-100" />
+
                                                 {school.status === "ACTIVE" ? (
-                                                    <DropdownMenuItem 
+                                                    <DropdownMenuItem
                                                         className="text-[13px] py-2.5 px-3 cursor-pointer text-amber-600 focus:bg-amber-50 focus:text-amber-700"
                                                         onClick={() => handleSuspendClick(school)}
                                                     >
                                                         <Ban className="mr-2 h-4 w-4" /> Suspend Portal
                                                     </DropdownMenuItem>
                                                 ) : (
-                                                    <DropdownMenuItem 
+                                                    <DropdownMenuItem
                                                         className="text-[13px] py-2.5 px-3 cursor-pointer text-emerald-600 focus:bg-emerald-50 focus:text-emerald-700"
                                                         onClick={() => handleUnsuspend(school)}
                                                     >
@@ -277,12 +342,21 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                                                     </DropdownMenuItem>
                                                 )}
 
-                                                <DropdownMenuSeparator className="bg-slate-100" />
-                                                <DropdownMenuItem 
-                                                    className="text-[13px] py-2.5 px-3 cursor-pointer text-rose-600 focus:bg-rose-50 focus:text-rose-700"
+                                                <DropdownMenuItem
+                                                    className="text-[13px] py-2.5 px-3 cursor-pointer text-slate-500 focus:bg-slate-100"
                                                     onClick={() => handleSoftDelete(school)}
                                                 >
                                                     <Trash2 className="mr-2 h-4 w-4" /> Soft Delete Record
+                                                </DropdownMenuItem>
+
+                                                <DropdownMenuSeparator className="bg-slate-100" />
+
+                                                {/* Purge — most dangerous, visually distinct */}
+                                                <DropdownMenuItem
+                                                    className="text-[13px] py-2.5 px-3 cursor-pointer text-rose-700 focus:bg-rose-50 focus:text-rose-800 font-bold"
+                                                    onClick={() => handlePurgeClick(school)}
+                                                >
+                                                    <AlertOctagon className="mr-2 h-4 w-4" /> Purge All Data
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
@@ -294,7 +368,7 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                 </div>
             </Card>
 
-            {/* Suspension Modal */}
+            {/* ── Suspension Modal ──────────────────────────────────────────────────── */}
             <Dialog open={suspendModalOpen} onOpenChange={setSuspendModalOpen}>
                 <DialogContent className="sm:max-w-[425px]">
                     <DialogHeader>
@@ -311,9 +385,9 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                             <Label htmlFor="reason" className="text-xs font-bold uppercase tracking-widest text-slate-500">
                                 Suspension Feedback Reason
                             </Label>
-                            <Textarea 
-                                id="reason" 
-                                placeholder="e.g. Failure to pay subscription fees within 30 days." 
+                            <Textarea
+                                id="reason"
+                                placeholder="e.g. Failure to pay subscription fees within 30 days."
                                 className="resize-none h-24 bg-slate-50 border-slate-200"
                                 value={suspensionReason}
                                 onChange={(e) => setSuspensionReason(e.target.value)}
@@ -327,6 +401,66 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                         <Button variant="outline" onClick={() => setSuspendModalOpen(false)}>Cancel</Button>
                         <Button variant="destructive" onClick={handleSuspendSubmit} disabled={!suspensionReason.trim() || isProcessing} className="font-bold">
                             {isProcessing ? "Processing..." : "Confirm Suspension"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* ── Purge Confirmation Modal ──────────────────────────────────────────── */}
+            <Dialog open={purgeModalOpen} onOpenChange={(open) => { if (!isProcessing) setPurgeModalOpen(open); }}>
+                <DialogContent className="sm:max-w-[480px]">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2 text-xl font-black text-rose-700">
+                            <AlertOctagon className="h-6 w-6" />
+                            Permanently Purge School Data
+                        </DialogTitle>
+                        <DialogDescription asChild>
+                            <div className="text-slate-600 font-medium pt-2 space-y-3">
+                                <p>
+                                    You are about to <strong className="text-rose-700">permanently and irreversibly delete</strong> all data for{" "}
+                                    <strong className="text-slate-900">{selectedSchool?.name}</strong>.
+                                </p>
+                                <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-[12px] text-rose-700 font-semibold space-y-1">
+                                    <p className="font-black uppercase tracking-widest text-[10px] mb-2">The following will be permanently destroyed:</p>
+                                    <p>• All user accounts (admins, teachers, students)</p>
+                                    <p>• All student & teacher profiles</p>
+                                    <p>• All classes, subjects, academic sessions & terms</p>
+                                    <p>• All exams, questions, submissions & scores</p>
+                                    <p>• All e-notes, report data, grading systems</p>
+                                </div>
+                                <p className="text-[12px] text-slate-500">
+                                    Make sure you have already <strong>exported a data backup</strong> before proceeding.
+                                </p>
+                            </div>
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-3 py-2">
+                        <Label className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                            Type <span className="font-mono text-rose-600 text-sm normal-case">{selectedSchool?.subdomain}</span> to confirm
+                        </Label>
+                        <Input
+                            placeholder={`Type "${selectedSchool?.subdomain}" to unlock`}
+                            value={purgeConfirmText}
+                            onChange={(e) => setPurgeConfirmText(e.target.value)}
+                            className="font-mono border-rose-200 focus-visible:ring-rose-400"
+                            disabled={isProcessing}
+                        />
+                    </div>
+                    <DialogFooter className="gap-2">
+                        <Button variant="outline" onClick={() => setPurgeModalOpen(false)} disabled={isProcessing}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={handlePurgeConfirm}
+                            disabled={purgeConfirmText !== selectedSchool?.subdomain || isProcessing}
+                            className="font-black bg-rose-700 hover:bg-rose-800"
+                        >
+                            {isProcessing ? (
+                                <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Purging...</>
+                            ) : (
+                                "Permanently Purge"
+                            )}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
