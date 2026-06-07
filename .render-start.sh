@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
-# Render startup script
-# Installs Playwright browser + runs DB migrations, then starts the server
+# Render startup script — fast path: only migrations + server start
+# Playwright is installed at BUILD time (see .render-build.sh)
 set -o errexit
-
-echo "[startup] Installing Playwright Chromium browser..."
-export PLAYWRIGHT_BROWSERS_PATH=0
-npx playwright install chromium
-echo "[startup] Playwright ready."
 
 echo "[startup] Running database migrations..."
 cd /opt/render/project/src
