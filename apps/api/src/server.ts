@@ -38,17 +38,26 @@ const getBrowser = async (): Promise<any> => {
     console.log("[playwright] Launching new global browser instance...");
     
     try {
-        // Configure Playwright cache directory before importing Playwright
-        // using the "0" magic value to force it to look inside node_modules
-        // which Render reliably preserves between build and runtime envs!
-        if (!process.env.PLAYWRIGHT_BROWSERS_PATH) {
-            process.env.PLAYWRIGHT_BROWSERS_PATH = "0";
-        }
-        
         const { chromium } = await import("playwright");
+
+        // Prefer system Chromium (installed via apt-get on Render's Ubuntu)
+        // to avoid needing to download Playwright's 170MB bundled binary.
+        // Try common system paths; fall back to letting Playwright auto-detect.
+        const { execSync } = await import("child_process");
+        let executablePath: string | undefined;
+        try {
+            const which = execSync("which chromium-browser || which chromium || which google-chrome || which google-chrome-stable", { encoding: "utf8" }).trim().split("\n")[0];
+            if (which) {
+                executablePath = which;
+                console.log(`[playwright] Using system browser: ${executablePath}`);
+            }
+        } catch {
+            console.log("[playwright] System chromium not found, using Playwright bundled binary.");
+        }
 
         globalBrowser = await chromium.launch({
             headless: true,
+            executablePath,          // undefined = Playwright uses its own bundled binary
             args: [
                 "--no-sandbox",
                 "--disable-setuid-sandbox",
