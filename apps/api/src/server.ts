@@ -541,8 +541,8 @@ app.get("/api/cbt/version", (_req: Request, res: Response) => {
         releaseNotes: "Bug fixes: fixed PIN validation, question counts, auto-sync, faster logout, and arm filtering.",
         pubDate: "2026-06-08T11:00:00Z",
         downloads: {
-            x64: "https://schmgtportal.app/downloads/schmgtportal-cbt-setup-x64.exe",
-            x86: "https://schmgtportal.app/downloads/schmgtportal-cbt-setup-x86.exe",
+            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64.exe",
+            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86.exe",
         }
     });
 });
