@@ -332,7 +332,7 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
                     select: {
                         name: true,
                         schoolId: true,
-                        password: true,           // needed for bcrypt verification
+                        hashedPassword: true,           // needed for bcrypt verification
                         school: { select: { name: true } }
                     }
                 },
@@ -346,7 +346,8 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
         }
 
         // 2. Verify PIN/password against stored bcrypt hash
-        const hashedPassword = (student.user as any).password;
+        const user = student.user as any;
+        const hashedPassword = user.hashedPassword;
         if (!hashedPassword) {
             return res.status(401).json({ error: "Account not set up. Please contact your school admin." });
         }
@@ -363,10 +364,10 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
             token: "cbt_session_" + Date.now(),
             student: {
                 id: student.id,
-                name: student.user.name,
+                name: user.name,
                 admissionNumber: student.admissionNumber,
-                schoolName: student.user.school?.name || "Unknown School",
-                schoolId: (student.user as any).schoolId || "",
+                schoolName: user.school?.name || "Unknown School",
+                schoolId: user.schoolId || "",
                 classId: student.classId,
                 classArmId: student.classArmId ?? null,
                 class: className
