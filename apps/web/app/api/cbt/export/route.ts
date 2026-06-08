@@ -27,6 +27,8 @@ export async function GET(req: NextRequest) {
     });
     if (!exam) return NextResponse.json({ error: "Exam not found" }, { status: 404 });
 
+    const classArmId = searchParams.get("classArmId");
+
     // Teacher scope check
     let submissionWhere: any = { examId, syncStatus: "SYNCED" };
     if (user.role === "TEACHER") {
@@ -36,6 +38,14 @@ export async function GET(req: NextRequest) {
         });
         if (!assignments || assignments.length === 0) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
+        const isAssigned = assignments.some((a: any) => {
+            if (!a.classArmId) return true;
+            if (exam.targetArmIds && exam.targetArmIds.length > 0) return exam.targetArmIds.includes(a.classArmId);
+            if (exam.classArmId) return exam.classArmId === a.classArmId;
+            return true;
+        });
+        if (!isAssigned) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
         const hasFullClassAccess = assignments.some((a: any) => !a.classArmId);
         const assignedArmIds = assignments.map((a: any) => a.classArmId).filter(Boolean);
 
@@ -44,6 +54,13 @@ export async function GET(req: NextRequest) {
                 classArmId: { in: assignedArmIds }
             };
         }
+    }
+
+    if (classArmId) {
+        if (!submissionWhere.student) {
+            submissionWhere.student = {};
+        }
+        submissionWhere.student.classArmId = classArmId;
     }
 
     const submissions = await (prisma as any).examSubmission.findMany({

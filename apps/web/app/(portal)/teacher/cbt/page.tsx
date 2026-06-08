@@ -50,7 +50,7 @@ export default async function TeacherCBTPage({ searchParams }: { searchParams: P
         whereClause.classId = classId;
     }
 
-    const exams = await (prisma as any).exam.findMany({
+    const allExams = await (prisma as any).exam.findMany({
         where: whereClause,
         include: {
             subject: { select: { name: true } },
@@ -59,6 +59,21 @@ export default async function TeacherCBTPage({ searchParams }: { searchParams: P
             _count: { select: { questions: true, submissions: true } },
         },
         orderBy: { createdAt: "desc" },
+    });
+
+    const exams = allExams.filter((exam: any) => {
+        return teacherProfile.subjectAssignments.some((a: any) => {
+            if (a.subjectId !== exam.subjectId || a.classId !== exam.classId) return false;
+            if (!a.classArmId) return true; // Assigned to whole class
+            
+            if (exam.targetArmIds && exam.targetArmIds.length > 0) {
+                return exam.targetArmIds.includes(a.classArmId);
+            }
+            if (exam.classArmId) {
+                return exam.classArmId === a.classArmId;
+            }
+            return true;
+        });
     });
 
     return (

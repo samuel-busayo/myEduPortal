@@ -35,7 +35,7 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
                     admissionNumber: true,
                     firstName: true,
                     lastName: true,
-                    classArm: { select: { name: true } },
+                    classArm: { select: { id: true, name: true } },
                 },
             },
         },

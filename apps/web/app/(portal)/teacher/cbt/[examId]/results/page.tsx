@@ -36,6 +36,18 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
     });
     if (assignments.length === 0) redirect("/teacher/cbt");
 
+    const isAssigned = assignments.some((a: any) => {
+        if (!a.classArmId) return true; // Assigned to whole class
+        if (exam.targetArmIds && exam.targetArmIds.length > 0) {
+            return exam.targetArmIds.includes(a.classArmId);
+        }
+        if (exam.classArmId) {
+            return exam.classArmId === a.classArmId;
+        }
+        return true; 
+    });
+    if (!isAssigned) redirect("/teacher/cbt");
+
     const hasFullClassAccess = assignments.some((a: any) => !a.classArmId);
     const assignedArmIds = assignments.map((a: any) => a.classArmId).filter(Boolean);
 
@@ -53,7 +65,7 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
                 select: {
                     id: true, admissionNumber: true,
                     firstName: true, lastName: true,
-                    classArm: { select: { name: true } },
+                    classArm: { select: { id: true, name: true } },
                 },
             },
         },

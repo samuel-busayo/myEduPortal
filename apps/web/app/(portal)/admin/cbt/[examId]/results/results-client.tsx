@@ -16,7 +16,7 @@ import { ConfirmModal } from "@/components/modals/confirm-modal";
 /* ... existing interfaces & constants ... */
 interface Student {
     id: string; admissionNumber: string; firstName: string; lastName: string;
-    classArm?: { name: string } | null;
+    classArm?: { id: string; name: string } | null;
 }
 interface Submission {
     id: string; score: number; percentage: number; grade: string;
@@ -70,7 +70,14 @@ export function ResultsClient({
 
     const backHref = role === "TEACHER" ? `/teacher/cbt/${exam.id}` : `/admin/cbt/${exam.id}`;
 
-    const sorted = [...submissions].sort((a, b) => {
+    const uniqueArms = Array.from(new Set(submissions.map(s => s.student.classArm?.name || "Unassigned"))).sort();
+    const [selectedArm, setSelectedArm] = useState<string>("All Arms");
+
+    const filteredSubmissions = selectedArm === "All Arms" 
+        ? submissions 
+        : submissions.filter(s => (s.student.classArm?.name || "Unassigned") === selectedArm);
+
+    const sorted = [...filteredSubmissions].sort((a, b) => {
         let cmp = 0;
         if (sortBy === "score") cmp = a.score - b.score;
         else if (sortBy === "name") cmp = `${a.student.lastName}${a.student.firstName}`.localeCompare(`${b.student.lastName}${b.student.firstName}`);
@@ -91,13 +98,20 @@ export function ResultsClient({
     const handleExportCSV = async () => {
         setIsExporting(true);
         try {
-            const res = await fetch(`/api/cbt/export?examId=${exam.id}`, { method: "GET" });
+            let query = `?examId=${exam.id}`;
+            if (selectedArm !== "All Arms" && selectedArm !== "Unassigned") {
+                const armId = submissions.find(s => s.student.classArm?.name === selectedArm)?.student.classArm?.id;
+                if (armId) query += `&classArmId=${armId}`;
+            }
+
+            const res = await fetch(`/api/cbt/export${query}`, { method: "GET" });
             if (!res.ok) throw new Error("Export failed");
             const blob = await res.blob();
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `${exam.title.replace(/\s+/g, "_")}_results.csv`;
+            const armSuffix = selectedArm === "All Arms" ? "" : `_${selectedArm.replace(/\s+/g, "")}`;
+            a.download = `${exam.title.replace(/\s+/g, "_")}${armSuffix}_results.csv`;
             a.click();
             URL.revokeObjectURL(url);
             toast.success("Results exported.");
@@ -131,6 +145,18 @@ export function ResultsClient({
 
     const passMark = exam.passMark ?? 50;
 
+    const scores = filteredSubmissions.map((s: any) => s.score ?? 0);
+    const localStats = {
+        total: filteredSubmissions.length,
+        passed: filteredSubmissions.filter((s: any) => s.percentage >= passMark).length,
+        failed: filteredSubmissions.filter((s: any) => s.percentage < passMark).length,
+        avgScore: scores.length
+            ? parseFloat((scores.reduce((a: number, b: number) => a + b, 0) / scores.length).toFixed(2))
+            : 0,
+        highestScore: scores.length ? Math.max(...scores) : 0,
+        lowestScore: scores.length ? Math.min(...scores) : 0,
+    };
+
     return (
         <div className="space-y-5">
             <button 
@@ -161,15 +187,44 @@ export function ResultsClient({
                 </div>
             </div>
 
+            {/* Tabs for Class Arms */}
+            {uniqueArms.length > 0 && (
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 hide-scrollbar">
+                    <button
+                        onClick={() => setSelectedArm("All Arms")}
+                        className={`shrink-0 px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-all ${
+                            selectedArm === "All Arms"
+                                ? "bg-slate-900 text-white shadow-sm"
+                                : "bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900 border border-slate-200"
+                        }`}
+                    >
+                        All Arms
+                    </button>
+                    {uniqueArms.map(arm => (
+                        <button
+                            key={arm}
+                            onClick={() => setSelectedArm(arm)}
+                            className={`shrink-0 px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-all ${
+                                selectedArm === arm
+                                    ? "bg-primary text-white shadow-sm"
+                                    : "bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900 border border-slate-200"
+                            }`}
+                        >
+                            {arm}
+                        </button>
+                    ))}
+                </div>
+            )}
+
             {/* Stats Row */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 {[
-                    { label: "Submitted", value: stats.total, icon: Users, color: "bg-primary/10 text-primary" },
-                    { label: "Passed", value: stats.passed, icon: CheckCircle2, color: "bg-emerald-50 text-emerald-600" },
-                    { label: "Failed", value: stats.failed, icon: XCircle, color: "bg-rose-50 text-rose-500" },
-                    { label: "Avg Score", value: `${stats.avgScore.toFixed(1)}`, icon: BarChart3, color: "bg-blue-50 text-blue-600" },
-                    { label: "Highest", value: `${stats.highestScore.toFixed(1)}`, icon: Trophy, color: "bg-amber-50 text-amber-600" },
-                    { label: "Lowest", value: `${stats.lowestScore.toFixed(1)}`, icon: Target, color: "bg-slate-50 text-slate-500" },
+                    { label: "Submitted", value: localStats.total, icon: Users, color: "bg-primary/10 text-primary" },
+                    { label: "Passed", value: localStats.passed, icon: CheckCircle2, color: "bg-emerald-50 text-emerald-600" },
+                    { label: "Failed", value: localStats.failed, icon: XCircle, color: "bg-rose-50 text-rose-500" },
+                    { label: "Avg Score", value: `${localStats.avgScore.toFixed(1)}`, icon: BarChart3, color: "bg-blue-50 text-blue-600" },
+                    { label: "Highest", value: `${localStats.highestScore.toFixed(1)}`, icon: Trophy, color: "bg-amber-50 text-amber-600" },
+                    { label: "Lowest", value: `${localStats.lowestScore.toFixed(1)}`, icon: Target, color: "bg-slate-50 text-slate-500" },
                 ].map(({ label, value, icon: Icon, color }) => (
                     <Card key={label} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 flex items-center gap-3">
                         <div className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
@@ -184,7 +239,7 @@ export function ResultsClient({
             </div>
 
             {/* Results Table */}
-            {submissions.length === 0 ? (
+            {filteredSubmissions.length === 0 ? (
                 <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center">
                     <div className="h-14 w-14 bg-slate-100 text-slate-300 rounded-2xl flex items-center justify-center mx-auto mb-3">
                         <Users className="h-7 w-7" />

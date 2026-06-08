@@ -31,11 +31,26 @@ export default async function TeacherExamDetailPage({ params }: { params: Promis
 
     if (!exam) notFound();
 
-    // Verify the teacher is actually assigned to this exam's subject
-    const teacherProfile = await (prisma as any).teacherProfile.findUnique({ where: { userId: user.id } });
-    const isAssigned = await (prisma as any).teacherSubject.findFirst({
-        where: { teacherId: teacherProfile?.id, subjectId: exam.subjectId, classId: exam.classId },
+    // Verify the teacher is actually assigned to this exam's subject and arm
+    const teacherProfile = await (prisma as any).teacherProfile.findUnique({ 
+        where: { userId: user.id },
+        include: { subjectAssignments: true }
     });
+    if (!teacherProfile) redirect("/teacher/cbt");
+
+    const isAssigned = teacherProfile.subjectAssignments.some((a: any) => {
+        if (a.subjectId !== exam.subjectId || a.classId !== exam.classId) return false;
+        if (!a.classArmId) return true; // Assigned to whole class
+        
+        if (exam.targetArmIds && exam.targetArmIds.length > 0) {
+            return exam.targetArmIds.includes(a.classArmId);
+        }
+        if (exam.classArmId) {
+            return exam.classArmId === a.classArmId;
+        }
+        return true; // Exam is for whole class, teacher is assigned to an arm
+    });
+
     if (!isAssigned) redirect("/teacher/cbt");
 
     const classes = await (prisma as any).class.findMany({
