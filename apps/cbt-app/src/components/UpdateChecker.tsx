@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { fetch } from "@tauri-apps/plugin-http";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { ENDPOINTS } from "../lib/config";
 
@@ -60,12 +60,9 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
     const handleDownload = async () => {
         setIsDownloading(true);
         try {
-            // Open the installer download in the system browser
-            // User downloads and runs it — NSIS installer handles the upgrade
-            await openUrl(downloadUrl);
+            await invoke("download_and_install_update", { url: downloadUrl });
         } catch (e) {
-            console.error("[CBT] Failed to open download URL:", e);
-        } finally {
+            console.error("[CBT] Update failed:", e);
             setIsDownloading(false);
         }
     };
@@ -98,10 +95,6 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
 
                 {/* Body */}
                 <div className="p-5 space-y-4">
-                    <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                        {versionInfo.releaseNotes}
-                    </p>
-
                     {/* Arch selector */}
                     <div className="flex items-center gap-2 bg-slate-50 rounded-xl p-1">
                         {(["x64", "x86"] as const).map((a) => (
@@ -131,21 +124,17 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
                                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                                 </svg>
-                                Opening Download...
+                                Downloading Update... Please wait
                             </>
                         ) : (
                             <>
                                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                                 </svg>
-                                Download v{versionInfo.version} ({arch})
+                                Download & Update
                             </>
                         )}
                     </button>
-
-                    <p className="text-[10px] text-slate-400 text-center font-medium">
-                        The installer will launch automatically after download. Close this app first.
-                    </p>
                 </div>
             </div>
         </div>

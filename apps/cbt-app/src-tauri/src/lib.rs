@@ -4,6 +4,48 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+#[tauri::command]
+async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    use std::io::Write;
+    use std::process::Command;
+
+    // 1. Download installer
+    let response = reqwest::get(&url).await.map_err(|e| e.to_string())?;
+    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+
+    let temp_dir = std::env::temp_dir();
+    let installer_path = temp_dir.join("schmgtportal-cbt-update.exe");
+    std::fs::write(&installer_path, bytes).map_err(|e| e.to_string())?;
+
+    // 2. Get current executable path
+    let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    
+    // 3. Create a batch script
+    let bat_path = temp_dir.join("schmgtportal-cbt-updater.bat");
+    let bat_content = format!(
+        "@echo off\r\n\
+        echo Updating SchMgtPortal CBT...\r\n\
+        timeout /t 3 /nobreak > nul\r\n\
+        \"{}\" /S\r\n\
+        start \"\" \"{}\"\r\n\
+        del \"%~f0\"\r\n",
+        installer_path.display(),
+        current_exe.display()
+    );
+    std::fs::write(&bat_path, bat_content).map_err(|e| e.to_string())?;
+
+    // 4. Execute the batch script detached
+    Command::new("cmd")
+        .args(["/C", bat_path.to_str().unwrap()])
+        .spawn()
+        .map_err(|e| e.to_string())?;
+
+    // 5. Exit current app cleanly
+    app.exit(0);
+
+    Ok(())
+}
+
 // ── Windows-Key Blocking via Low-Level Keyboard Hook ──────────────────────────
 // Uses raw Win32 FFI (no external crates required).
 // WH_KEYBOARD_LL lets us intercept every keypress before the OS acts on it.
@@ -97,7 +139,7 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_process::init())
-        .invoke_handler(tauri::generate_handler![greet])
+        .invoke_handler(tauri::generate_handler![greet, download_and_install_update])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
