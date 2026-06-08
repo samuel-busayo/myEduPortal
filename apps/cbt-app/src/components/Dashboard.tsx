@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { DownloadCloud, BookOpen, Play, History, Power, AlertTriangle, LogOut, HelpCircle } from "lucide-react";
+import { DownloadCloud, BookOpen, Play, History, Power, AlertTriangle, LogOut } from "lucide-react";
 import { cbtDb } from "../lib/db";
 import { syncAvailableExams } from "../lib/sync";
 import { API_BASE_URL } from "../lib/config";
