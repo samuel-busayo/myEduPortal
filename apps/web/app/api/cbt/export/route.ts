@@ -78,6 +78,24 @@ export async function GET(req: NextRequest) {
         orderBy: { score: "desc" },
     });
 
+    // Calculate ranks while sorted by score desc
+    const submissionsWithRank = submissions.map((s: any, index: number) => ({
+        ...s,
+        rank: index + 1
+    }));
+
+    // Sort alphabetically by last name (A - Z)
+    submissionsWithRank.sort((a: any, b: any) => {
+        const lastNameA = (a.student?.lastName || "").trim().toLowerCase();
+        const lastNameB = (b.student?.lastName || "").trim().toLowerCase();
+        if (lastNameA !== lastNameB) {
+            return lastNameA.localeCompare(lastNameB);
+        }
+        const firstNameA = (a.student?.firstName || "").trim().toLowerCase();
+        const firstNameB = (b.student?.firstName || "").trim().toLowerCase();
+        return firstNameA.localeCompare(firstNameB);
+    });
+
     // Build CSV
     const headers = [
         "Rank", "Last Name", "First Name", "Admission No.",
@@ -85,8 +103,8 @@ export async function GET(req: NextRequest) {
     ];
 
     const passMark = exam.passMark ?? 50;
-    const rows = submissions.map((s: any, i: number) => [
-        i + 1,
+    const rows = submissionsWithRank.map((s: any) => [
+        s.rank,
         s.student.lastName,
         s.student.firstName,
         s.student.admissionNumber ?? "",
