@@ -11,8 +11,9 @@ import { syncAvailableExams } from "./lib/sync";
 function App() {
   const [student, setStudent] = useState<Student | null>(null);
   const [schoolConfig, setSchoolConfig] = useState<SchoolConfig | null>(null);
-  const [appState, setAppState] = useState<"loading" | "auth" | "dashboard" | "exam" | "settings">("loading");
+  const [appState, setAppState] = useState<"loading" | "auth" | "syncing" | "dashboard" | "exam" | "settings">("loading");
   const [activeExam, setActiveExam] = useState<any>(null);
+  const [syncMessage, setSyncMessage] = useState("Syncing your exams...");
 
   useEffect(() => {
     // Process any pending data on launch
@@ -120,16 +121,31 @@ function App() {
   const handleLoginSuccess = async (loggedInStudent: Student) => {
     setStudent(loggedInStudent);
     getSchoolConfig().then(config => setSchoolConfig(config));
-    setAppState("dashboard");
 
-    // Auto-sync in background after login (non-blocking)
     if (navigator.onLine) {
+      // Bug 5: Show blocking syncing screen so student sees exams immediately on dashboard
+      setAppState("syncing");
+      setSyncMessage("Syncing your exams from the portal...");
+
+      // 15s safety timeout — if offline or server is slow, proceed anyway
+      const timeout = setTimeout(() => {
+        setAppState("dashboard");
+      }, 15000);
+
       try {
         SyncQueue.processQueue();
+        setSyncMessage("Downloading exam papers...");
         await syncAvailableExams(loggedInStudent.id);
+        setSyncMessage("Done! Opening dashboard...");
       } catch (e) {
         console.warn("[CBT] Auto-sync on login failed:", e);
+        setSyncMessage("Sync failed. Proceeding offline.");
+      } finally {
+        clearTimeout(timeout);
+        setAppState("dashboard");
       }
+    } else {
+      setAppState("dashboard");
     }
   };
 
@@ -164,7 +180,25 @@ function App() {
         </div>
       )}
 
-      {appState === "auth" && (
+
+      {/* Bug 5: Syncing overlay — blocks UI until exam data is downloaded */}
+      {appState === "syncing" && (
+        <div className="h-full w-full flex flex-col items-center justify-center bg-white space-y-8 px-8">
+          <div className="flex flex-col items-center space-y-6 max-w-sm text-center">
+            <div className="relative h-20 w-20 flex items-center justify-center">
+              <div className="absolute h-20 w-20 animate-spin rounded-full border-4 border-slate-100 border-t-primary" />
+              <img src="/schmgt_logo.png" alt="" className="h-8 w-8 object-contain opacity-60" />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-xl font-black text-slate-800">Preparing Your Exams</h2>
+              <p className="text-sm font-medium text-primary animate-pulse">{syncMessage}</p>
+              <p className="text-[11px] text-slate-400 font-medium">Please wait — do not close the application.</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+            {appState === "auth" && (
         <Login onLoginSuccess={handleLoginSuccess} />
       )}
 

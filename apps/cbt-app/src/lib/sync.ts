@@ -18,6 +18,8 @@ export async function syncAvailableExams(studentId: string): Promise<{ success: 
     const exams = await response.json();
     console.log(`[CBT] Sync found ${exams.length} exams`);
 
+    let savedCount = 0;
+
     // Deep sync each exam (fetch full question sets)
     for (const exam of exams) {
         try {
@@ -28,17 +30,28 @@ export async function syncAvailableExams(studentId: string): Promise<{ success: 
 
             if (detailRes.ok) {
                 const fullData = await detailRes.json();
+
+                // Bug 7 fix: Validate question data before saving.
+                // A partial response (e.g. timeout mid-stream) can return 0 questions.
+                // Saving that would wipe all locally-stored questions for this exam.
+                if (!fullData.questions || fullData.questions.length === 0) {
+                    console.warn(`[CBT] Skipping exam "${exam.title}" — server returned 0 questions. This may indicate a partial response. Will retry on next sync.`);
+                    continue;
+                }
+
                 console.log(`[CBT] Saving Exam Data: ${exam.title} (${fullData.questions.length} questions)`);
                 await cbtDb.saveExam(fullData.exam, fullData.questions);
+                savedCount++;
             } else {
                 console.warn(`[CBT] Failed to fetch exam details for ${exam.id}: ${detailRes.status}`);
             }
         } catch (examErr) {
+            // Log the error but continue syncing remaining exams
             console.error(`[CBT] Error syncing exam ${exam.id}:`, examErr);
         }
     }
 
-    return { success: true, count: exams.length };
+    return { success: true, count: savedCount };
   } catch (error: any) {
     console.error("Sync Error:", error);
     return { success: false, count: 0, error: error.message };

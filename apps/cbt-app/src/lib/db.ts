@@ -106,6 +106,14 @@ class CBTDatabase {
     } catch {
       // Column already exists — safe to ignore
     }
+
+    // Bug 6 fix: Add classArmId so arm-specific exam isolation works locally.
+    // Without this, all arms on the same machine share the same exam pool.
+    try {
+      await this.db.execute("ALTER TABLE exams ADD COLUMN classArmId TEXT");
+    } catch {
+      // Column already exists — safe to ignore
+    }
   }
 
   async queueSubmission(submission: any) {
@@ -211,48 +219,97 @@ class CBTDatabase {
     const db = await this.getDb();
     const subjectName = exam.subjectName || exam.subject?.name || "General";
 
-    console.log(`[CBT] DB: Saving exam "${exam.title}" with subjectName="${subjectName}", classId="${exam.classId}"`);
+    console.log(`[CBT] DB: Saving exam "${exam.title}" with subjectName="${subjectName}", classId="${exam.classId}", classArmId="${exam.classArmId}"`);
 
-    await db.execute(
-      "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, schoolId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [exam.id, exam.title, subjectName, exam.duration, exam.totalScore, exam.startAt ?? null, exam.endAt ?? null, exam.shuffleItems ? 1 : 0, exam.classId ?? null, exam.schoolId ?? null]
-    );
-
-    console.log(`[CBT] DB: Exam saved. Now saving ${questions.length} questions...`);
-
-    for (const q of questions) {
+    // Bug 7: Wrap entire save in a transaction — either everything saves or nothing.
+    // Prevents partial exam states (e.g. exam row saved but questions truncated).
+    await db.execute("BEGIN");
+    try {
       await db.execute(
-        "INSERT OR REPLACE INTO questions (id, examId, body, imageUrl, orderIndex, scoreValue) VALUES (?, ?, ?, ?, ?, ?)",
-        [q.id, exam.id, q.body, q.imageUrl ?? null, q.orderIndex, q.scoreValue]
+        "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, classArmId, schoolId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+          exam.id,
+          exam.title,
+          subjectName,
+          exam.duration,
+          exam.totalScore,
+          exam.startAt ?? null,
+          exam.endAt ?? null,
+          exam.shuffleItems ? 1 : 0,
+          exam.classId ?? null,
+          exam.classArmId ?? null,
+          exam.schoolId ?? null,
+        ]
       );
 
-      for (const opt of q.options) {
-        await db.execute(
-          "INSERT OR REPLACE INTO options (id, questionId, body, imageUrl, label, isCorrect) VALUES (?, ?, ?, ?, ?, ?)",
-          [opt.id, q.id, opt.body, opt.imageUrl ?? null, opt.label, opt.isCorrect ? 1 : 0]
-        );
-      }
-    }
+      // First delete old questions/options (handles re-sync updates cleanly)
+      await db.execute("DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ?)", [exam.id]);
+      await db.execute("DELETE FROM questions WHERE examId = ?", [exam.id]);
 
-    console.log(`[CBT] DB: All data saved for exam "${exam.title}".`);
+      console.log(`[CBT] DB: Saving ${questions.length} questions for exam "${exam.title}"...`);
+
+      for (const q of questions) {
+        await db.execute(
+          "INSERT OR REPLACE INTO questions (id, examId, body, imageUrl, orderIndex, scoreValue) VALUES (?, ?, ?, ?, ?, ?)",
+          [q.id, exam.id, q.body, q.imageUrl ?? null, q.orderIndex, q.scoreValue]
+        );
+
+        for (const opt of q.options) {
+          await db.execute(
+            "INSERT OR REPLACE INTO options (id, questionId, body, imageUrl, label, isCorrect) VALUES (?, ?, ?, ?, ?, ?)",
+            [opt.id, q.id, opt.body, opt.imageUrl ?? null, opt.label, opt.isCorrect ? 1 : 0]
+          );
+        }
+      }
+
+      await db.execute("COMMIT");
+      console.log(`[CBT] DB: Transaction committed for exam "${exam.title}".`);
+    } catch (err) {
+      await db.execute("ROLLBACK");
+      console.error(`[CBT] DB: Transaction rolled back for exam "${exam.title}".`, err);
+      throw err;
+    }
   }
 
   /**
-   * Returns only exams for the student's class — prevents cross-class exam leakage
-   * on shared machines where multiple classes of students log in.
-   * Falls back to returning all exams if classId is not provided (backwards compat).
+   * Returns only exams for the student's class and arm — prevents cross-class/arm
+   * exam leakage on shared machines.
+   *
+   * Arm logic (mirrors the portal & API fix):
+   *   - classArmId provided → show exams for this arm (classArmId match) AND class-wide (classArmId IS NULL)
+   *   - No classArmId        → show class-wide exams only (classArmId IS NULL)
+   *
+   * Bug 2: Also returns questionCount via a subquery for display on exam cards.
    */
-  async getOfflineExams(classId?: string) {
+  async getOfflineExams(classId?: string, classArmId?: string | null) {
     const db = await this.getDb();
     if (classId) {
-      // Primary filter: classId match.
-      // Also show exams where classId is NULL (legacy records saved before this fix).
-      return db.select(
-        "SELECT * FROM exams WHERE classId = ? OR classId IS NULL ORDER BY syncAt DESC",
-        [classId]
-      );
+      if (classArmId) {
+        // Student is in a specific arm: show their arm's exams + class-wide exams
+        return db.select(
+          `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) as questionCount
+           FROM exams e
+           WHERE (e.classId = ? OR e.classId IS NULL)
+             AND (e.classArmId = ? OR e.classArmId IS NULL)
+           ORDER BY e.syncAt DESC`,
+          [classId, classArmId]
+        );
+      } else {
+        // Student has no arm: only show class-wide exams
+        return db.select(
+          `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) as questionCount
+           FROM exams e
+           WHERE (e.classId = ? OR e.classId IS NULL)
+             AND e.classArmId IS NULL
+           ORDER BY e.syncAt DESC`,
+          [classId]
+        );
+      }
     }
-    return db.select("SELECT * FROM exams ORDER BY syncAt DESC");
+    return db.select(
+      `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) as questionCount
+       FROM exams e ORDER BY e.syncAt DESC`
+    );
   }
 
   async getExamDetails(examId: string) {

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { DownloadCloud, BookOpen, Play, History, Power, AlertTriangle, LogOut } from "lucide-react";
+import { DownloadCloud, BookOpen, Play, History, Power, AlertTriangle, LogOut, HelpCircle } from "lucide-react";
 import { cbtDb } from "../lib/db";
 import { syncAvailableExams } from "../lib/sync";
 import { API_BASE_URL } from "../lib/config";
@@ -7,6 +7,7 @@ import { ConnectivityStatus } from "./ConnectivityStatus";
 import { UpdateChecker } from "./UpdateChecker";
 import { useNetwork } from "../hooks/useNetwork";
 import { logSecurityEvent } from "../lib/auth";
+import { SyncQueue } from "../lib/syncQueue";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 interface DashboardProps {
@@ -35,8 +36,8 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   };
 
   const loadExams = async () => {
-    // Pass classId to prevent cross-class exam leakage on shared machines
-    const localExams = await cbtDb.getOfflineExams(student.classId);
+    // Bug 6 fix: Pass both classId AND classArmId for arm-level isolation
+    const localExams = await cbtDb.getOfflineExams(student.classId, student.classArmId);
     setExams(localExams as any[]);
   };
 
@@ -48,6 +49,12 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   useEffect(() => {
     loadExams();
     loadSubmissions();
+
+    // Bug 3 fix: Auto-sync in background whenever the dashboard mounts.
+    // No manual button click required.
+    if (isOnline) {
+      handleSync();
+    }
   }, []);
 
   const handleSync = async () => {
@@ -229,10 +236,14 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                     </div>
 
                     {/* Meta */}
-                    <div className="grid grid-cols-2 gap-4 py-6 border-y border-slate-50">
+                    <div className="grid grid-cols-3 gap-3 py-6 border-y border-slate-50">
                       <div className="space-y-1">
                         <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Timer</p>
-                        <p className="text-sm font-bold text-slate-600">{exam.duration} Minutes</p>
+                        <p className="text-sm font-bold text-slate-600">{exam.duration} mins</p>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Questions</p>
+                        <p className="text-sm font-bold text-slate-600">{exam.questionCount > 0 ? exam.questionCount : '—'}</p>
                       </div>
                       <div className="space-y-1">
                         <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Total</p>
@@ -400,9 +411,10 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
               <button
                 onClick={async () => {
                   setShowSignOutModal(false);
-                  // Attempt a final sync before signing out
+                  // Bug 4 fix: Only push pending submissions (fast), NOT re-pull all exams.
+                  // The full syncAvailableExams was causing 10-30s delays on sign-out.
                   if (isOnline) {
-                    try { await syncAvailableExams(student.id); } catch {}
+                    try { await SyncQueue.processQueue(); } catch {}
                   }
                   onSignOut();
                 }}

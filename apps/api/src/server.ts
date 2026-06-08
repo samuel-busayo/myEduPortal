@@ -1,6 +1,7 @@
 import express, { Request, Response } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import bcrypt from "bcryptjs";
 
 dotenv.config();
 
@@ -315,31 +316,51 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
     try {
         const { subdomain, admissionNumber, pin } = req.body;
 
+        if (!subdomain || !admissionNumber || !pin) {
+            return res.status(400).json({ error: "Missing required fields." });
+        }
+
         // 1. Resolve student by admission number + school subdomain
+        //    Also fetch hashedPassword from the User record for verification.
         const student = await prisma.studentProfile.findFirst({
             where: {
                 admissionNumber,
                 user: { school: { subdomain } }
             },
             include: {
-                user: { select: { name: true, schoolId: true, school: { select: { name: true } } } },
+                user: {
+                    select: {
+                        name: true,
+                        schoolId: true,
+                        password: true,           // needed for bcrypt verification
+                        school: { select: { name: true } }
+                    }
+                },
                 class: { select: { name: true } },
                 classArm: { select: { name: true } }
             }
         });
 
         if (!student) {
-            return res.status(401).json({ error: "Invalid credentials or school mismatch." });
+            return res.status(401).json({ error: "Invalid admission number or school." });
         }
-        
-        // Note: For actual production, verify PIN/Hash here
-        
+
+        // 2. Verify PIN/password against stored bcrypt hash
+        const hashedPassword = (student.user as any).password;
+        if (!hashedPassword) {
+            return res.status(401).json({ error: "Account not set up. Please contact your school admin." });
+        }
+        const passwordValid = await bcrypt.compare(pin, hashedPassword);
+        if (!passwordValid) {
+            return res.status(401).json({ error: "Incorrect password. Please try again." });
+        }
+
         const className = student.classArm
             ? `${student.class?.name || ""} ${student.classArm.name}`
             : student.class?.name || "Unassigned";
 
         return res.json({
-            token: "mock_jwt_token_for_phase2",
+            token: "cbt_session_" + Date.now(),
             student: {
                 id: student.id,
                 name: student.user.name,
@@ -352,6 +373,7 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
             }
         });
     } catch (error) {
+        console.error("[CBT] Auth error:", error);
         return res.status(500).json({ error: "Server error during login." });
     }
 });
