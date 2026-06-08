@@ -6,8 +6,11 @@ set -o errexit
 # 170MB Chromium binary — we install Google Chrome Stable below instead.
 export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 
-echo "Installing npm dependencies (postinstall runs prisma generate)..."
-npm install
+echo "Installing npm dependencies..."
+npm install --no-audit --no-fund
+
+echo "Generating Prisma Client..."
+npx prisma generate --schema=packages/db/prisma/schema.prisma || true
 
 # ── Install Playwright Chromium ────────────────────────────────────────────────
 # On Render, container builds run as non-root users. Installing Chromium via
