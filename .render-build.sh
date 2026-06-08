@@ -12,18 +12,16 @@ npm install --no-audit --no-fund
 echo "Generating Prisma Client..."
 npx prisma generate --schema=packages/db/prisma/schema.prisma || true
 
-# ── Install Playwright Chromium ────────────────────────────────────────────────
-# On Render, container builds run as non-root users. Installing Chromium via
-# apt-get is not permitted. Instead, we use Playwright's own CLI tool to download
-# and install the Chromium binary locally inside node_modules (persisted via cache).
 echo "Checking for existing Playwright Chromium installation..."
-export PLAYWRIGHT_BROWSERS_PATH=0
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/node_modules/.cache/playwright"
+export CI=1
 
-if ls node_modules/playwright-core/.local-browsers/chromium-* 1> /dev/null 2>&1; then
-  echo "Chromium is already installed in node_modules. Skipping download!"
+if ls "$PLAYWRIGHT_BROWSERS_PATH"/chromium-* 1> /dev/null 2>&1; then
+  echo "Chromium is already installed in node_modules/.cache. Skipping download!"
 else
   echo "Installing Playwright Chromium..."
-  npx playwright install chromium
+  # Use NODE_OPTIONS to give the extraction process enough memory, preventing OOM hangs
+  NODE_OPTIONS="--max-old-space-size=4096" npx playwright install chromium
 fi
 
 # ── Build API TypeScript ──────────────────────────────────────────────────────
