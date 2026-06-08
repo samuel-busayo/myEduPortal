@@ -18,6 +18,18 @@ class CBTDatabase {
   private async initSchema() {
     if (!this.db) return;
 
+    // Migrations: Migrate answers table to support studentId isolation
+    try {
+      const answersCols: any[] = await this.db.select("PRAGMA table_info(answers)");
+      const hasStudentId = answersCols.some(col => col.name === "studentId");
+      if (answersCols.length > 0 && !hasStudentId) {
+        console.log("[CBT] Migrating answers table: dropping old schema...");
+        await this.db.execute("DROP TABLE answers");
+      }
+    } catch (e) {
+      console.error("[CBT] Failed to run answers table migration check:", e);
+    }
+
     // Batch all table creation in one transaction — fast on first install
     await this.db.execute(`
       CREATE TABLE IF NOT EXISTS exams (
@@ -55,10 +67,22 @@ class CBTDatabase {
       );
 
       CREATE TABLE IF NOT EXISTS answers (
+        studentId TEXT NOT NULL,
         examId TEXT NOT NULL,
-        questionId TEXT PRIMARY KEY,
+        questionId TEXT NOT NULL,
         selectedOptionId TEXT,
         updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (studentId, questionId),
+        FOREIGN KEY (examId) REFERENCES exams (id) ON DELETE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS exam_sessions (
+        studentId TEXT NOT NULL,
+        examId TEXT NOT NULL,
+        lastActiveIndex INTEGER DEFAULT 0,
+        timeLeftSeconds INTEGER,
+        updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (studentId, examId),
         FOREIGN KEY (examId) REFERENCES exams (id) ON DELETE CASCADE
       );
 
@@ -149,8 +173,17 @@ class CBTDatabase {
    * Returns all submissions (pending + synced) so the UI reflects
    * newly submitted exams immediately without waiting for server sync.
    */
-  async getSubmissions() {
+  async getSubmissions(studentId?: string) {
     const db = await this.getDb();
+    if (studentId) {
+      return db.select(`
+        SELECT s.*, e.title as examTitle, e.subjectName, e.totalScore as maxScore
+        FROM submissions s
+        LEFT JOIN exams e ON s.examId = e.id
+        WHERE s.studentId = ?
+        ORDER BY s.createdAt DESC
+      `, [studentId]);
+    }
     return db.select(`
       SELECT s.*, e.title as examTitle, e.subjectName, e.totalScore as maxScore
       FROM submissions s
@@ -159,11 +192,11 @@ class CBTDatabase {
     `);
   }
 
-  async updateExamSession(examId: string, lastActiveIndex: number, timeLeftSeconds: number) {
+  async updateExamSession(studentId: string, examId: string, lastActiveIndex: number, timeLeftSeconds: number) {
     const db = await this.getDb();
     await db.execute(
-      "UPDATE exams SET lastActiveIndex = ?, timeLeftSeconds = ? WHERE id = ?",
-      [lastActiveIndex, timeLeftSeconds, examId]
+      "INSERT OR REPLACE INTO exam_sessions (studentId, examId, lastActiveIndex, timeLeftSeconds) VALUES (?, ?, ?, ?)",
+      [studentId, examId, lastActiveIndex, timeLeftSeconds]
     );
   }
 
@@ -312,9 +345,27 @@ class CBTDatabase {
     );
   }
 
-  async getExamDetails(examId: string) {
+  async getExamDetails(examId: string, studentId?: string) {
     const db = await this.getDb();
     const exam = await db.select("SELECT * FROM exams WHERE id = ?", [examId]);
+    
+    let lastActiveIndex = 0;
+    let timeLeftSeconds = null;
+
+    if (studentId) {
+      const sessionRows: any[] = await db.select(
+        "SELECT lastActiveIndex, timeLeftSeconds FROM exam_sessions WHERE studentId = ? AND examId = ?",
+        [studentId, examId]
+      );
+      if (sessionRows[0]) {
+        lastActiveIndex = sessionRows[0].lastActiveIndex ?? 0;
+        timeLeftSeconds = sessionRows[0].timeLeftSeconds ?? null;
+      }
+    } else {
+      lastActiveIndex = (exam as any[])[0]?.lastActiveIndex ?? 0;
+      timeLeftSeconds = (exam as any[])[0]?.timeLeftSeconds ?? null;
+    }
+
     const questions = await db.select(
       `SELECT q.*,
         (SELECT json_group_array(json_object('id', o.id, 'label', o.label, 'body', o.body, 'imageUrl', o.imageUrl, 'isCorrect', o.isCorrect))
@@ -326,7 +377,11 @@ class CBTDatabase {
     );
 
     return {
-      exam: (exam as any[])[0],
+      exam: {
+        ...(exam as any[])[0],
+        lastActiveIndex,
+        timeLeftSeconds,
+      },
       questions: (questions as any[]).map((q) => ({
         ...q,
         options: JSON.parse(q.options_json),
@@ -338,20 +393,33 @@ class CBTDatabase {
    * Removes a local submission + saved answers when an admin resets the exam.
    * After clearing, the exam card becomes "Ready" again so the student can retake.
    */
-  async clearSubmission(examId: string) {
+  async clearSubmission(examId: string, studentId?: string) {
     const db = await this.getDb();
-    await db.execute("DELETE FROM submissions WHERE examId = ?", [examId]);
-    await db.execute("DELETE FROM answers WHERE examId = ?", [examId]);
-    // Reset any in-progress session state on the exam itself
-    await db.execute(
-      "UPDATE exams SET lastActiveIndex = 0, timeLeftSeconds = NULL WHERE id = ?",
-      [examId]
-    );
+    if (studentId) {
+      await db.execute("DELETE FROM submissions WHERE examId = ? AND studentId = ?", [examId, studentId]);
+      await db.execute("DELETE FROM answers WHERE examId = ? AND studentId = ?", [examId, studentId]);
+      await db.execute("DELETE FROM exam_sessions WHERE examId = ? AND studentId = ?", [examId, studentId]);
+    } else {
+      await db.execute("DELETE FROM submissions WHERE examId = ?", [examId]);
+      await db.execute("DELETE FROM answers WHERE examId = ?", [examId]);
+      await db.execute("DELETE FROM exam_sessions WHERE examId = ?", [examId]);
+      await db.execute(
+        "UPDATE exams SET lastActiveIndex = 0, timeLeftSeconds = NULL WHERE id = ?",
+        [examId]
+      );
+    }
   }
 
   /** Returns the set of examIds the student has a local submission for. */
-  async getSubmittedExamIds(): Promise<string[]> {
+  async getSubmittedExamIds(studentId?: string): Promise<string[]> {
     const db = await this.getDb();
+    if (studentId) {
+      const rows: any[] = await db.select(
+        "SELECT DISTINCT examId FROM submissions WHERE studentId = ?",
+        [studentId]
+      );
+      return rows.map((r) => r.examId);
+    }
     const rows: any[] = await db.select(
       "SELECT DISTINCT examId FROM submissions"
     );

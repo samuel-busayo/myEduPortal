@@ -107,25 +107,25 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
   // Heartbeat — saves position & time every 5s
   useEffect(() => {
     const heartbeat = setInterval(() => {
-      cbtDb.updateExamSession(exam.id, currentIndex, timeLeft);
+      cbtDb.updateExamSession(student.id, exam.id, currentIndex, timeLeft);
     }, 5000);
     return () => clearInterval(heartbeat);
-  }, [exam.id, currentIndex, timeLeft]);
+  }, [exam.id, currentIndex, timeLeft, student.id]);
 
   // Load existing answers on mount (resume support)
   useEffect(() => {
     const loadAnswers = async () => {
       const db = await cbtDb.getDb();
       const existing: any[] = await db.select(
-        "SELECT questionId, selectedOptionId FROM answers WHERE examId = ?",
-        [exam.id]
+        "SELECT questionId, selectedOptionId FROM answers WHERE examId = ? AND studentId = ?",
+        [exam.id, student.id]
       );
       const map: Record<string, string> = {};
       existing.forEach((row) => { map[row.questionId] = row.selectedOptionId; });
       setAnswers(map);
     };
     loadAnswers();
-  }, [exam.id]);
+  }, [exam.id, student.id]);
 
   // Countdown timer — auto-submit when time is up
   useEffect(() => {
@@ -143,8 +143,8 @@ export function ExamPlayer({ exam, questions, student, onFinish }: ExamPlayerPro
     try {
       const db = await cbtDb.getDb();
       await db.execute(
-        "INSERT OR REPLACE INTO answers (examId, questionId, selectedOptionId) VALUES (?, ?, ?)",
-        [exam.id, questionId, optionId]
+        "INSERT OR REPLACE INTO answers (studentId, examId, questionId, selectedOptionId) VALUES (?, ?, ?, ?)",
+        [student.id, exam.id, questionId, optionId]
       );
     } catch (e) {
       console.error("Auto-save failed:", e);

@@ -42,7 +42,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   };
 
   const loadSubmissions = async () => {
-    const subs = await cbtDb.getSubmissions();
+    const subs = await cbtDb.getSubmissions(student.id);
     setSubmissions(subs as any[]);
   };
 
@@ -65,7 +65,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
       await syncAvailableExams(student.id);
 
       // 2. Pull reset info — clear local submissions for exams reset by admin
-      const submittedIds = await cbtDb.getSubmittedExamIds();
+      const submittedIds = await cbtDb.getSubmittedExamIds(student.id);
       if (submittedIds.length > 0) {
         const res = await fetch(`${API_BASE_URL}/api/cbt/resets/${student.id}`, {
           method: "POST",
@@ -75,7 +75,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
         if (res.ok) {
           const { resetExamIds } = await res.json();
           for (const examId of resetExamIds) {
-            await cbtDb.clearSubmission(examId);
+            await cbtDb.clearSubmission(examId, student.id);
             console.log(`[CBT] Exam ${examId} reset by admin — local record cleared.`);
           }
         }
@@ -194,9 +194,11 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
         {/* Exam Grid */}
         {activeTab === "available" ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {exams.length > 0 ? exams.map((exam) => {
-              const alreadySubmitted = submissions.some((s: any) => s.examId === exam.id);
-              const now = new Date();
+            {exams.length > 0 ? exams
+              .filter((exam) => !submissions.some((s: any) => s.examId === exam.id))
+              .map((exam) => {
+                const alreadySubmitted = false;
+                const now = new Date();
               const isExpired = exam.endTime ? new Date(exam.endTime) < now : false;
 
               return (

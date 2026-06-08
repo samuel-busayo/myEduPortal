@@ -553,8 +553,8 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/version", (_req: Request, res: Response) => {
     res.json({
-        version: "1.0.3",
-        releaseNotes: "Bug fixes: fixed student exam visibility and class arm targeting.",
+        version: "1.0.4",
+        releaseNotes: "Bug fixes: isolated student exam progress and hid taken exams from the available list.",
         pubDate: new Date().toISOString(),
         downloads: {
             x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64.exe",

@@ -150,7 +150,7 @@ function App() {
   };
 
   const handleStartExam = async (examId: string) => {
-    const details = await cbtDb.getExamDetails(examId);
+    const details = await cbtDb.getExamDetails(examId, student?.id);
     setActiveExam(details);
     setAppState("exam");
   };
