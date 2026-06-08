@@ -46,7 +46,7 @@ const getBrowser = async (): Promise<any> => {
         const { execSync } = await import("child_process");
         let executablePath: string | undefined;
         try {
-            const which = execSync("which chromium-browser || which chromium || which google-chrome || which google-chrome-stable", { encoding: "utf8" }).trim().split("\n")[0];
+            const which = execSync("which google-chrome-stable || which google-chrome || which chromium-browser || which chromium", { encoding: "utf8" }).trim().split("\n")[0];
             if (which) {
                 executablePath = which;
                 console.log(`[playwright] Using system browser: ${executablePath}`);
@@ -516,3 +516,4 @@ app.get("/api/cbt/version", (_req: Request, res: Response) => {
 app.listen(PORT, () => {
     console.log(`🚀 Heavy Processing Backend running at http://localhost:${PORT}`);
 });
+
