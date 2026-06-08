@@ -5,11 +5,9 @@ import bcrypt from "bcryptjs";
 
 dotenv.config();
 
-// On Render, we install Playwright browsers inside node_modules/.cache/playwright
-// to persist it between builds without npm install wiping it out.
-if (process.env.RENDER) {
-    process.env.PLAYWRIGHT_BROWSERS_PATH = require('path').join(process.cwd(), "node_modules", ".cache", "playwright");
-}
+// On Render, we manually download Chromium to node_modules/.cache/chromium
+// to bypass the Playwright installer's memory limits. We will pass this
+// path explicitly to chromium.launch() below.
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -59,7 +57,14 @@ const getBrowser = async (): Promise<any> => {
                 console.log(`[playwright] Using system browser: ${executablePath}`);
             }
         } catch {
-            console.log("[playwright] System chromium not found, using Playwright bundled binary.");
+            // If system chrome isn't found, check if we manually downloaded it during build
+            const manualPath = require("path").join(process.cwd(), "node_modules", ".cache", "chromium", "chrome-linux64", "chrome");
+            if (require("fs").existsSync(manualPath)) {
+                executablePath = manualPath;
+                console.log(`[playwright] Using manually downloaded browser: ${executablePath}`);
+            } else {
+                console.log("[playwright] System chromium not found, using Playwright bundled binary.");
+            }
         }
 
         globalBrowser = await chromium.launch({

@@ -12,16 +12,22 @@ npm install --no-audit --no-fund
 echo "Generating Prisma Client..."
 npx prisma generate --schema=packages/db/prisma/schema.prisma || true
 
-echo "Checking for existing Playwright Chromium installation..."
-export PLAYWRIGHT_BROWSERS_PATH="$PWD/node_modules/.cache/playwright"
-export CI=1
+echo "Installing Chromium manually (bypassing Node.js memory limits)..."
+export CHROMIUM_DIR="$PWD/node_modules/.cache/chromium"
+export CHROMIUM_EXEC="$CHROMIUM_DIR/chrome-linux64/chrome"
 
-if ls "$PLAYWRIGHT_BROWSERS_PATH"/chromium-* 1> /dev/null 2>&1; then
-  echo "Chromium is already installed in node_modules/.cache. Skipping download!"
+if [ -f "$CHROMIUM_EXEC" ]; then
+  echo "Chromium is already installed at $CHROMIUM_EXEC. Skipping download!"
 else
-  echo "Installing Playwright Chromium..."
-  # Use NODE_OPTIONS to give the extraction process enough memory, preventing OOM hangs
-  NODE_OPTIONS="--max-old-space-size=4096" npx playwright install chromium
+  echo "Downloading Chromium directly..."
+  mkdir -p "$CHROMIUM_DIR"
+  # Using the exact URL from the Playwright 1.50 logs
+  wget -q -O /tmp/chrome.zip "https://cdn.playwright.dev/builds/cft/147.0.7727.15/linux64/chrome-linux64.zip"
+  
+  echo "Extracting Chromium (using system unzip to avoid Node OOM)..."
+  unzip -q /tmp/chrome.zip -d "$CHROMIUM_DIR"
+  rm /tmp/chrome.zip
+  echo "Chromium installed successfully!"
 fi
 
 # ── Build API TypeScript ──────────────────────────────────────────────────────
