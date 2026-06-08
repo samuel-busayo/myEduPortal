@@ -5,6 +5,12 @@ import bcrypt from "bcryptjs";
 
 dotenv.config();
 
+// On Render, we install Playwright browsers inside node_modules (PLAYWRIGHT_BROWSERS_PATH=0)
+// to persist it between builds. We must instruct Playwright to look there at runtime.
+if (process.env.RENDER) {
+    process.env.PLAYWRIGHT_BROWSERS_PATH = "0";
+}
+
 const app = express();
 const PORT = process.env.PORT || 3001;
 

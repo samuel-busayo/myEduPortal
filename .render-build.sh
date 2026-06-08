@@ -9,16 +9,13 @@ export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 echo "Installing npm dependencies (postinstall runs prisma generate)..."
 npm install
 
-# ── Install Google Chrome Stable ─────────────────────────────────────────────
-# Render runs Ubuntu. The 'chromium'/'chromium-browser' apt packages are
-# Snap wrappers on Ubuntu 22.04 and cannot be installed in container builds.
-# Google Chrome Stable is a proper .deb that works in any Debian/Ubuntu env.
-echo "Installing Google Chrome Stable..."
-wget -q -O /tmp/google-chrome.deb \
-  https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-apt-get install -y --no-install-recommends /tmp/google-chrome.deb
-rm -f /tmp/google-chrome.deb
-echo "Google Chrome installed at: $(which google-chrome-stable || which google-chrome)"
+# ── Install Playwright Chromium ────────────────────────────────────────────────
+# On Render, container builds run as non-root users. Installing Chromium via
+# apt-get is not permitted. Instead, we use Playwright's own CLI tool to download
+# and install the Chromium binary locally inside node_modules (persisted via cache).
+echo "Installing Playwright Chromium..."
+export PLAYWRIGHT_BROWSERS_PATH=0
+npx playwright install chromium
 
 # ── Build API TypeScript ──────────────────────────────────────────────────────
 echo "Building API TypeScript..."
