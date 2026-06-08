@@ -526,9 +526,9 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/version", (_req: Request, res: Response) => {
     res.json({
-        version: "1.0.1",
-        releaseNotes: "Bug fixes: fixed cross-class and cross-arm exam leakage on shared machines.",
-        pubDate: "2026-06-06T00:00:00Z",
+        version: "1.0.2",
+        releaseNotes: "Bug fixes: fixed PIN validation, question counts, auto-sync, faster logout, and arm filtering.",
+        pubDate: "2026-06-08T11:00:00Z",
         downloads: {
             x64: "https://schmgtportal.app/downloads/schmgtportal-cbt-setup-x64.exe",
             x86: "https://schmgtportal.app/downloads/schmgtportal-cbt-setup-x86.exe",
