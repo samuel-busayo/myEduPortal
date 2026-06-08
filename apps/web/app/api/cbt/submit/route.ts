@@ -40,10 +40,32 @@ export async function POST(req: NextRequest) {
         }
 
         // ── Validate exam is accessible ──────────────────────────────────────
+        const armFilter = payload.classArmId
+            ? {
+                OR: [
+                    { targetArmIds: { has: payload.classArmId } },
+                    {
+                        AND: [
+                            { targetArmIds: { equals: [] } },
+                            { classArmId: null }
+                        ]
+                    },
+                    { classArmId: payload.classArmId }
+                ]
+              }
+            : {
+                AND: [
+                    { targetArmIds: { equals: [] } },
+                    { classArmId: null }
+                ]
+              };
+
         const exam = await (prisma as any).exam.findFirst({
             where: {
                 id: examId,
                 schoolId: payload.schoolId,
+                classId: payload.classId,
+                ...armFilter,
                 status: { in: ["PUBLISHED", "ACTIVE", "CLOSED"] },
             },
         });

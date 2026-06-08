@@ -418,8 +418,24 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
         //  - Student has no arm → show class-wide exams only
         // This mirrors the web portal fix and prevents arm-leak (arm-B students seeing arm-A-only exams).
         const armFilter = student.classArmId
-            ? { OR: [{ classArmId: null }, { classArmId: student.classArmId }] }
-            : { classArmId: null };
+            ? {
+                OR: [
+                    { targetArmIds: { has: student.classArmId } },
+                    {
+                        AND: [
+                            { targetArmIds: { equals: [] } },
+                            { classArmId: null }
+                        ]
+                    },
+                    { classArmId: student.classArmId }
+                ]
+              }
+            : {
+                AND: [
+                    { targetArmIds: { equals: [] } },
+                    { classArmId: null }
+                ]
+              };
 
         const exams = await prisma.exam.findMany({
             where: {

@@ -22,14 +22,31 @@ export async function GET(req: NextRequest) {
     const now = new Date();
 
     try {
+        const armFilter = payload.classArmId
+            ? {
+                OR: [
+                    { targetArmIds: { has: payload.classArmId } },
+                    {
+                        AND: [
+                            { targetArmIds: { equals: [] } },
+                            { classArmId: null }
+                        ]
+                    },
+                    { classArmId: payload.classArmId }
+                ]
+              }
+            : {
+                AND: [
+                    { targetArmIds: { equals: [] } },
+                    { classArmId: null }
+                ]
+              };
+
         const exams = await (prisma as any).exam.findMany({
             where: {
                 schoolId: payload.schoolId,
                 classId: payload.classId,
-                OR: [
-                    { classArmId: null },
-                    { classArmId: payload.classArmId }
-                ],
+                ...armFilter,
                 status: { in: ["PUBLISHED", "ACTIVE"] },
                 endAt: { gte: now }, // Only exams that haven't ended
             },

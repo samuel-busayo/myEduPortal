@@ -94,7 +94,7 @@ export async function createExam(data: {
         const exam = await (prisma as any).exam.create({
             data: {
                 ...data,
-                classArmId: data.classArmId ?? null,
+                classArmId: data.classArmId ?? (data.targetArmIds && data.targetArmIds.length === 1 ? data.targetArmIds[0] : null),
                 targetArmIds: data.targetArmIds ?? [],
                 schoolId: user.schoolId,
                 createdBy: user.id,
@@ -164,7 +164,10 @@ export async function updateExam(examId: string, data: Partial<{
                 ...(data.endAt && { endAt: new Date(data.endAt) }),
                 ...(data.classId && { classId: data.classId }),
                 ...(data.classArmId !== undefined && { classArmId: data.classArmId }),
-                ...(data.targetArmIds && { targetArmIds: data.targetArmIds }),
+                ...(data.targetArmIds && { 
+                    targetArmIds: data.targetArmIds,
+                    classArmId: data.targetArmIds.length === 1 ? data.targetArmIds[0] : null
+                }),
             },
         });
         revalidatePath(`/admin/cbt/${examId}`);

@@ -28,8 +28,24 @@ export default async function StudentCBTPage() {
     //      was using a plain equality filter (classArmId: studentProfile.classArmId ?? null) which matched
     //      null on both sides when the student had no arm, showing all exams regardless of target arm.
     const armFilter = studentProfile.classArmId
-        ? { OR: [{ classArmId: null }, { classArmId: studentProfile.classArmId }] }
-        : { classArmId: null }; // no arm assigned → only class-wide exams
+        ? {
+            OR: [
+                { targetArmIds: { has: studentProfile.classArmId } },
+                {
+                    AND: [
+                        { targetArmIds: { equals: [] } },
+                        { classArmId: null }
+                    ]
+                },
+                { classArmId: studentProfile.classArmId }
+            ]
+          }
+        : {
+            AND: [
+                { targetArmIds: { equals: [] } },
+                { classArmId: null }
+            ]
+          };
 
     const exams = await (prisma as any).exam.findMany({
         where: {

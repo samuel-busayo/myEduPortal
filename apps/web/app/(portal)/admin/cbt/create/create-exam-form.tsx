@@ -57,7 +57,7 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
                 title: title,
                 subjectId: selectedSubjectId,
                 classId: selectedClassId,
-                classArmId: null,
+                classArmId: targetArmIds.length === 1 ? targetArmIds[0] : null,
                 targetArmIds: targetArmIds,
                 totalScore: parseFloat(form.get("totalScore") as string),
                 duration: parseInt(form.get("duration") as string),
