@@ -36,6 +36,10 @@ export default async function TeacherCBTResultsPage() {
 
     // Build per-assignment OR conditions so we only show exams matching the
     // teacher's exact subject+class (and arm if arm-specific).
+    // An exam is visible to an arm-specific teacher if:
+    //   (a) exam.classArmId matches their arm, OR
+    //   (b) exam.targetArmIds array contains their arm, OR
+    //   (c) exam is truly class-wide: classArmId IS NULL AND targetArmIds is empty
     const examOrConditions = assignments.map((a: any) => {
         const condition: any = {
             schoolId: user.schoolId,
@@ -43,10 +47,10 @@ export default async function TeacherCBTResultsPage() {
             classId: a.classId,
         };
         if (a.classArmId) {
-            // Arm-specific assignment: match exams targeting this arm OR class-wide exams (no arm filter)
             condition.OR = [
                 { classArmId: a.classArmId },
-                { classArmId: null },
+                { targetArmIds: { has: a.classArmId } },
+                { classArmId: null, targetArmIds: { isEmpty: true } },
             ];
         }
         return condition;
