@@ -290,8 +290,8 @@ export function ReportSheetTemplate({
                     <tbody><tr style={{ verticalAlign: "top" }}>
 
                         {/* Cognitive Domain */}
-                        <td style={{ width: "63%", paddingRight: 4, height: "100%" }}>
-                            <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+                        <td style={{ width: "63%", paddingRight: 4, verticalAlign: "top" }}>
+                            <div>
                             <div style={{ backgroundColor: primary, color: "#fff", fontWeight: 900, textAlign: "center", fontSize: 8, border: `1.5px solid ${primary}`, borderBottom: "none", padding: "2px 0" }}>COGNITIVE DOMAIN</div>
                             <table style={{ width: "100%", borderCollapse: "collapse", border: `1.5px solid ${primary}` }}>
                                 <thead>
@@ -332,16 +332,16 @@ export function ReportSheetTemplate({
                                 const totalW = subjectScores.length * (barW + gap) + gap;
                                 const svgH = topPad + chartH + labelH;
                                 return (
-                                    <div style={{ marginTop: 6, border: `1.5px solid ${primary}`, padding: "4px 6px 3px", flex: 1, display: "flex", flexDirection: "column" }}>
+                                    <div style={{ marginTop: 6, border: `1.5px solid ${primary}`, padding: "4px 6px 3px" }}>
                                         <div style={{ backgroundColor: primaryLight, color: primary, fontWeight: 900, textAlign: "center", fontSize: 7, padding: "2px 0", marginBottom: 3, textTransform: "uppercase" }}>
                                             Subject Performance Analysis
                                         </div>
                                         <svg
                                             xmlns="http://www.w3.org/2000/svg"
                                             width="100%"
-                                            style={{ flex: 1, display: "block" }}
+                                            height={svgH * 2}
                                             viewBox={`0 0 ${totalW} ${svgH}`}
-                                            preserveAspectRatio="none"
+                                            preserveAspectRatio="xMidYMid meet"
                                         >
                                             {/* Baseline */}
                                             <line x1={0} y1={topPad + chartH} x2={totalW} y2={topPad + chartH} stroke="#ccc" strokeWidth={0.5} />
@@ -377,12 +377,12 @@ export function ReportSheetTemplate({
                                     </div>
                                 );
                             })()}
-                            </div>{/* /flex column */}
+                            </div>
                         </td>
 
                         {/* Right Column: Affective, Psychomotor, Grade Scale, Rating Indices */}
-                        <td style={{ width: "37%", paddingLeft: 4, verticalAlign: "top", height: "100%" }}>
-                            <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+                        <td style={{ width: "37%", paddingLeft: 4, verticalAlign: "top" }}>
+                            <div>
 
                             {/* Affective Domain */}
                             <div style={{ backgroundColor: primary, color: "#fff", fontWeight: 900, textAlign: "center", fontSize: 8, border: `1.5px solid ${primary}`, borderBottom: "none", padding: "2px 0" }}>AFFECTIVE DOMAIN</div>
@@ -431,7 +431,7 @@ export function ReportSheetTemplate({
                             </table>
 
                             {/* Rating Indices */}
-                            <div style={{ background: primaryLight, border: `1px solid ${primary}33`, padding: "8px 5px", flex: 1 }}>
+                            <div style={{ background: primaryLight, border: `1px solid ${primary}33`, padding: "8px 5px" }}>
                                 <div style={{ fontWeight: 900, color: primary, fontSize: 7.5, marginBottom: 2 }}>Rating Indices</div>
                                 {ratingIndices.map(r => (
                                     <div key={r.n} style={{ fontSize: 7, color: "#444", lineHeight: 2.1 }}>
@@ -439,7 +439,7 @@ export function ReportSheetTemplate({
                                     </div>
                                 ))}
                             </div>
-                            </div>{/* /flex column */}
+                            </div>
                         </td>
                     </tr></tbody>
                 </table>
