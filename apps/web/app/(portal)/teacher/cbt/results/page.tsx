@@ -21,15 +21,39 @@ export default async function TeacherCBTResultsPage() {
 
     if (!teacherProfile) redirect("/teacher");
 
-    const subjectIds = teacherProfile.subjectAssignments.map((a: any) => a.subjectId);
-    const classIds = teacherProfile.subjectAssignments.map((a: any) => a.classId);
+    const assignments = teacherProfile.subjectAssignments;
+
+    if (assignments.length === 0) {
+        // Teacher has no assignments — show nothing
+        return (
+            <div className="space-y-6 animate-in fade-in duration-500 pb-10">
+                <div className="col-span-full bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-16 text-center">
+                    <p className="text-slate-400 font-bold italic text-lg">No subject assignments found.</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Build per-assignment OR conditions so we only show exams matching the
+    // teacher's exact subject+class (and arm if arm-specific).
+    const examOrConditions = assignments.map((a: any) => {
+        const condition: any = {
+            schoolId: user.schoolId,
+            subjectId: a.subjectId,
+            classId: a.classId,
+        };
+        if (a.classArmId) {
+            // Arm-specific assignment: match exams targeting this arm OR class-wide exams (no arm filter)
+            condition.OR = [
+                { classArmId: a.classArmId },
+                { classArmId: null },
+            ];
+        }
+        return condition;
+    });
 
     const exams = await (prisma as any).exam.findMany({
-        where: {
-            schoolId: user.schoolId,
-            subjectId: { in: subjectIds },
-            classId: { in: classIds },
-        },
+        where: { OR: examOrConditions },
         include: {
             subject: { select: { name: true } },
             class: { select: { name: true, arms: { select: { id: true, name: true } } } },
