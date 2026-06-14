@@ -7,7 +7,6 @@ import { ConnectivityStatus } from "./ConnectivityStatus";
 import { UpdateChecker } from "./UpdateChecker";
 import { useNetwork } from "../hooks/useNetwork";
 import { logSecurityEvent } from "../lib/auth";
-import { SyncQueue } from "../lib/syncQueue";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 interface DashboardProps {
