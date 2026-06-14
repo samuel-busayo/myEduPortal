@@ -520,7 +520,7 @@ function ReportSheetPage({ data, isFirst }: { data: ReportSheetProps; isFirst?: 
                 {/* Teacher row — full width */}
                 <View style={{ padding: "4pt 6pt", borderBottomWidth: mgtComments.length > 0 ? 0.5 : 0, borderBottomColor: "#bbb" }}>
                     <Text style={{ fontSize: 7, fontFamily: "Inter", fontWeight: 900, color: primary, marginBottom: 2 }}>Class Teacher's Remark</Text>
-                    <Text style={{ fontSize: 7.5, fontFamily: "Inter", fontStyle: "italic", color: "#333" }}>{data.teacherComment || "—"}</Text>
+                    <Text style={{ fontSize: 7.5, fontFamily: "Inter", color: "#333" }}>{data.teacherComment || "—"}</Text>
                 </View>
                 {/* Management comments in pairs */}
                 {Array.from({ length: Math.ceil(mgtComments.length / 2) }, (_, rowIdx) => {
@@ -533,7 +533,7 @@ function ReportSheetPage({ data, isFirst }: { data: ReportSheetProps; isFirst?: 
                                     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
                                         <View style={{ flex: 1 }}>
                                             <Text style={{ fontSize: 7, fontFamily: "Inter", fontWeight: 900, color: primary, marginBottom: 2 }}>{c.name || "Remark"}</Text>
-                                            <Text style={{ fontSize: 7.5, fontFamily: "Inter", fontStyle: "italic", color: "#333" }}>{c.content || "—"}</Text>
+                                            <Text style={{ fontSize: 7.5, fontFamily: "Inter", color: "#333" }}>{c.content || "—"}</Text>
                                         </View>
                                         {(c.commenterName || c.signatureUrl) && (
                                             <View style={{ alignItems: "flex-end", marginLeft: 6, minWidth: 45 }}>
