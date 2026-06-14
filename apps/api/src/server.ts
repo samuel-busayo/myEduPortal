@@ -368,7 +368,7 @@ app.post("/api/cbt/resets/:studentId", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/students/:studentId/history", async (req: Request, res: Response) => {
     try {
-        const { studentId } = req.params;
+        const studentId = req.params.studentId as string;
         const submissions = await prisma.examSubmission.findMany({
             where: { studentId, syncStatus: "SYNCED" },
             include: {
