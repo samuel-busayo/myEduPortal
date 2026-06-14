@@ -18,6 +18,18 @@ export async function syncAvailableExams(studentId: string): Promise<{ success: 
     const exams = await response.json();
     console.log(`[CBT] Sync found ${exams.length} exams`);
 
+    // ── Nuclear cache wipe ──────────────────────────────────────────────────
+    // Before saving anything, delete all old exams so this student never sees
+    // data that belonged to a different student (different class/arm).
+    // This is the authoritative list from the server; stale local data is wrong.
+    // Order matters (FK constraints): options → questions → exams
+    const db = await (await import("./db")).cbtDb.getDb();
+    await db.execute("DELETE FROM options");
+    await db.execute("DELETE FROM questions");
+    await db.execute("DELETE FROM exams");
+    console.log("[CBT] Exam cache cleared — ready for fresh download.");
+    // ────────────────────────────────────────────────────────────────────────
+
     let savedCount = 0;
 
     // Deep sync each exam (fetch full question sets)

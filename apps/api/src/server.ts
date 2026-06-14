@@ -421,12 +421,12 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/version", (_req: Request, res: Response) => {
     res.json({
-        version: "1.0.5",
-        releaseNotes: "Stability release: fixed blank exam screen crash, corrected arm-based exam filtering, improved sign-in/sign-out data handling.",
+        version: "1.0.6",
+        releaseNotes: "Critical fix: exam cache is now fully wiped on sign-out and sign-in sync, so students on shared machines never see exams from a different class or arm.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.0.5.exe",
-            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.0.5.exe",
+            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.0.6.exe",
+            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.0.6.exe",
         }
     });
 });

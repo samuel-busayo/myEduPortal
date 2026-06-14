@@ -415,16 +415,26 @@ class CBTDatabase {
   }
 
   /**
-   * Clears all per-student local data (answers, sessions, submissions).
-   * Called on sign-out so the next student starts with a clean slate.
-   * Does NOT remove exam questions/options — those are shared across students.
+   * Clears ALL local data on sign-out — student records AND all cached exams.
+   * This is the nuclear option, but it's the only way to guarantee that
+   * Student B never sees Student A's exams, regardless of class/arm differences.
+   *
+   * The next student's exams are re-downloaded fresh during the sign-in sync.
+   * Pending submissions are pushed BEFORE this is called (in handleLogout),
+   * so we safely delete everything here.
    */
   async clearStudentData(studentId: string): Promise<void> {
     const db = await this.getDb();
+    // Clear student-specific records first
     await db.execute("DELETE FROM answers WHERE studentId = ?", [studentId]);
     await db.execute("DELETE FROM exam_sessions WHERE studentId = ?", [studentId]);
     await db.execute("DELETE FROM submissions WHERE studentId = ?", [studentId]);
-    console.log(`[CBT] Cleared all local data for student ${studentId}`);
+    // Wipe the entire exam cache so the next student sees only their own exams.
+    // Order matters: options → questions → exams (FK constraints)
+    await db.execute("DELETE FROM options");
+    await db.execute("DELETE FROM questions");
+    await db.execute("DELETE FROM exams");
+    console.log(`[CBT] Sign-out: cleared all local data and exam cache for student ${studentId}`);
   }
 
   /**
