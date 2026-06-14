@@ -12,22 +12,16 @@ import {
     Font,
 } from "@react-pdf/renderer";
 
-// ── Register Inter font (embedded subset via Google Fonts CDN) ────────────────
+import path from "path";
+
+// ── Register Inter font (local TTF files bundled in /public/fonts/inter/) ────
+const FONT_DIR = path.join(process.cwd(), "public", "fonts", "inter");
 Font.register({
     family: "Inter",
     fonts: [
-        {
-            src: "https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZ9hiJ-Ek-_EeA.woff",
-            fontWeight: 400,
-        },
-        {
-            src: "https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuFuYAZ9hiJ-Ek-_EeA.woff",
-            fontWeight: 700,
-        },
-        {
-            src: "https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuDyfAZ9hiJ-Ek-_EeA.woff",
-            fontWeight: 900,
-        },
+        { src: path.join(FONT_DIR, "Inter-Regular.ttf"), fontWeight: 400 },
+        { src: path.join(FONT_DIR, "Inter-Bold.ttf"),    fontWeight: 700 },
+        { src: path.join(FONT_DIR, "Inter-Black.ttf"),   fontWeight: 900 },
     ],
 });
 
