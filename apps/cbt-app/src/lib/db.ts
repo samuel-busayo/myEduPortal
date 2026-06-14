@@ -316,33 +316,37 @@ class CBTDatabase {
    */
   async getOfflineExams(classId?: string, classArmId?: string | null) {
     const db = await this.getDb();
-    if (classId) {
+
+    // All rows from the exams table (filtered by classId if provided)
+    // then apply the same arm-visibility logic as the server:
+    //   arm student  → exam.classArmId = arm  OR  targetArmIds contains arm  OR  (classArmId IS NULL AND targetArmIds is empty)
+    //   no-arm student → classArmId IS NULL AND targetArmIds is empty
+    const rows: any[] = await db.select(
+      `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) as questionCount
+       FROM exams e
+       WHERE (e.classId = ? OR e.classId IS NULL)
+       ORDER BY e.syncAt DESC`,
+      [classId ?? ""]
+    );
+
+    return rows.filter((e: any) => {
+      const targetArmIds: string[] = e.targetArmIds
+        ? (typeof e.targetArmIds === "string" ? JSON.parse(e.targetArmIds) : e.targetArmIds)
+        : [];
+      const isClassWide = !e.classArmId && targetArmIds.length === 0;
+
       if (classArmId) {
-        // Student is in a specific arm: show their arm's exams + class-wide exams
-        return db.select(
-          `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) as questionCount
-           FROM exams e
-           WHERE (e.classId = ? OR e.classId IS NULL)
-             AND (e.classArmId = ? OR e.classArmId IS NULL)
-           ORDER BY e.syncAt DESC`,
-          [classId, classArmId]
+        // Arm-specific student: see their arm's exam, multi-arm exams that include them, or class-wide
+        return (
+          e.classArmId === classArmId ||
+          targetArmIds.includes(classArmId) ||
+          isClassWide
         );
       } else {
-        // Student has no arm: only show class-wide exams
-        return db.select(
-          `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) as questionCount
-           FROM exams e
-           WHERE (e.classId = ? OR e.classId IS NULL)
-             AND e.classArmId IS NULL
-           ORDER BY e.syncAt DESC`,
-          [classId]
-        );
+        // No-arm student: only truly class-wide exams
+        return isClassWide;
       }
-    }
-    return db.select(
-      `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) as questionCount
-       FROM exams e ORDER BY e.syncAt DESC`
-    );
+    });
   }
 
   async getExamDetails(examId: string, studentId?: string) {
@@ -408,6 +412,60 @@ class CBTDatabase {
         [examId]
       );
     }
+  }
+
+  /**
+   * Clears all per-student local data (answers, sessions, submissions).
+   * Called on sign-out so the next student starts with a clean slate.
+   * Does NOT remove exam questions/options — those are shared across students.
+   */
+  async clearStudentData(studentId: string): Promise<void> {
+    const db = await this.getDb();
+    await db.execute("DELETE FROM answers WHERE studentId = ?", [studentId]);
+    await db.execute("DELETE FROM exam_sessions WHERE studentId = ?", [studentId]);
+    await db.execute("DELETE FROM submissions WHERE studentId = ?", [studentId]);
+    console.log(`[CBT] Cleared all local data for student ${studentId}`);
+  }
+
+  /**
+   * Upserts submission records fetched from the server so the student's
+   * history tab is populated immediately after sign-in (even for older exams).
+   */
+  async importSubmissions(submissions: {
+    id: string;
+    examId: string;
+    studentId: string;
+    examTitle: string;
+    subjectName: string;
+    score: number | null;
+    maxScore: number | null;
+    percentage: number | null;
+    submittedAt: string;
+  }[]): Promise<void> {
+    const db = await this.getDb();
+    for (const sub of submissions) {
+      try {
+        // Only insert if not already present (avoid overwriting pending_sync records)
+        await db.execute(
+          `INSERT OR IGNORE INTO submissions
+           (id, examId, studentId, status, submissionMethod, answers_json, score, maxScore, percentage, syncedAt, createdAt)
+           VALUES (?, ?, ?, 'synced', 'NORMAL', '[]', ?, ?, ?, ?, ?)`,
+          [
+            sub.id,
+            sub.examId,
+            sub.studentId,
+            sub.score ?? null,
+            sub.maxScore ?? null,
+            sub.percentage ?? null,
+            sub.submittedAt,
+            sub.submittedAt,
+          ]
+        );
+      } catch (e) {
+        console.warn(`[CBT] importSubmissions: skipped ${sub.id}`, e);
+      }
+    }
+    console.log(`[CBT] Imported ${submissions.length} submission(s) from server.`);
   }
 
   /** Returns the set of examIds the student has a local submission for. */

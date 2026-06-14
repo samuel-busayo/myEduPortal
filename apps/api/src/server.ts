@@ -362,6 +362,40 @@ app.post("/api/cbt/resets/:studentId", async (req: Request, res: Response) => {
 });
 
 /**
+ * CBT APP: Student Submission History
+ * Returns a student's synced submission history so the app can pre-populate
+ * the history tab immediately after sign-in.
+ */
+app.get("/api/cbt/students/:studentId/history", async (req: Request, res: Response) => {
+    try {
+        const { studentId } = req.params;
+        const submissions = await prisma.examSubmission.findMany({
+            where: { studentId, syncStatus: "SYNCED" },
+            include: {
+                exam: { select: { title: true, subject: { select: { name: true } }, totalScore: true } },
+            },
+            orderBy: { submittedAt: "desc" },
+            take: 50, // cap at last 50 to keep payload small
+        });
+
+        return res.json(submissions.map((s: any) => ({
+            id: s.id,
+            examId: s.examId,
+            studentId: s.studentId,
+            examTitle: s.exam?.title ?? "Unknown Exam",
+            subjectName: s.exam?.subject?.name ?? "Unknown Subject",
+            score: s.score ?? null,
+            maxScore: s.exam?.totalScore ?? null,
+            percentage: s.percentage ?? null,
+            submittedAt: s.submittedAt?.toISOString() ?? s.createdAt?.toISOString(),
+        })));
+    } catch (error) {
+        console.error("[CBT] History fetch error:", error);
+        return res.status(500).json({ error: "Failed to fetch submission history." });
+    }
+});
+
+/**
  * CBT APP: Security & Diagnostics Logging
  */
 app.post("/api/cbt/logs", async (req: Request, res: Response) => {

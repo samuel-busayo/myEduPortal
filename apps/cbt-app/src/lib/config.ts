@@ -29,13 +29,14 @@ export const PORTAL_BASE_URL: string =
 
 /** Pre-built endpoint constants */
 export const ENDPOINTS = {
-    auth:         `${API_BASE_URL}/api/cbt/auth`,
-    provision:    (subdomain: string) => `${API_BASE_URL}/api/cbt/provision/${subdomain}`,
-    exams:        `${API_BASE_URL}/api/cbt/exams`,
-    examDetail:   (examId: string)    => `${API_BASE_URL}/api/cbt/exams/${examId}/full`,
-    submissions:  `${API_BASE_URL}/api/cbt/submissions`,
-    logs:         `${API_BASE_URL}/api/cbt/logs`,
-    version:      `${API_BASE_URL}/api/cbt/version`,
+    auth:           `${API_BASE_URL}/api/cbt/auth`,
+    provision:      (subdomain: string) => `${API_BASE_URL}/api/cbt/provision/${subdomain}`,
+    exams:          `${API_BASE_URL}/api/cbt/exams`,
+    examDetail:     (examId: string)    => `${API_BASE_URL}/api/cbt/exams/${examId}/full`,
+    submissions:    `${API_BASE_URL}/api/cbt/submissions`,
+    studentHistory: (studentId: string) => `${API_BASE_URL}/api/cbt/students/${studentId}/history`,
+    logs:           `${API_BASE_URL}/api/cbt/logs`,
+    version:        `${API_BASE_URL}/api/cbt/version`,
 } as const;
 
 if (import.meta.env.DEV) {

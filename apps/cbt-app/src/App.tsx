@@ -6,7 +6,7 @@ import { Settings } from "./components/Settings";
 import { Student, SchoolConfig, getStoredAuth, getSchoolConfig, fetchSchoolMetadata, saveSchoolConfig } from "./lib/auth";
 import { cbtDb } from "./lib/db";
 import { SyncQueue } from "./lib/syncQueue";
-import { syncAvailableExams } from "./lib/sync";
+import { syncAvailableExams, syncStudentHistory } from "./lib/sync";
 
 function App() {
   const [student, setStudent] = useState<Student | null>(null);
@@ -135,7 +135,11 @@ function App() {
       try {
         SyncQueue.processQueue();
         setSyncMessage("Downloading exam papers...");
-        await syncAvailableExams(loggedInStudent.id);
+        // Run both in parallel: pull new exams + pull existing submission history
+        await Promise.all([
+          syncAvailableExams(loggedInStudent.id),
+          syncStudentHistory(loggedInStudent.id),
+        ]);
         setSyncMessage("Done! Opening dashboard...");
       } catch (e) {
         console.warn("[CBT] Auto-sync on login failed:", e);
@@ -161,9 +165,17 @@ function App() {
   };
 
   const handleLogout = async () => {
+    // 1. Push any pending results to the server
+    if (navigator.onLine) {
+      try { await SyncQueue.processQueue(); } catch {}
+    }
+    // 2. Clear all local records for this student (answers, sessions, submissions)
+    if (student) {
+      try { await cbtDb.clearStudentData(student.id); } catch {}
+    }
+    // 3. Clear auth tokens from persistent store
     const { Store } = await import("@tauri-apps/plugin-store");
     const store = await Store.load("settings.json");
-    // Clear student tokens but keep schoolConfig!
     await store.delete("student");
     await store.delete("token");
     await store.save();

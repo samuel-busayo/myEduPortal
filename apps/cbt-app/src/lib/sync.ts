@@ -31,11 +31,11 @@ export async function syncAvailableExams(studentId: string): Promise<{ success: 
             if (detailRes.ok) {
                 const fullData = await detailRes.json();
 
-                // Bug 7 fix: Validate question data before saving.
-                // A partial response (e.g. timeout mid-stream) can return 0 questions.
-                // Saving that would wipe all locally-stored questions for this exam.
+                // Validate question data before saving — a partial response (e.g. timeout
+                // mid-stream) can return 0 questions, which would wipe all locally-stored
+                // questions for this exam.
                 if (!fullData.questions || fullData.questions.length === 0) {
-                    console.warn(`[CBT] Skipping exam "${exam.title}" — server returned 0 questions. This may indicate a partial response. Will retry on next sync.`);
+                    console.warn(`[CBT] Skipping exam "${exam.title}" — server returned 0 questions. Will retry on next sync.`);
                     continue;
                 }
 
@@ -57,3 +57,28 @@ export async function syncAvailableExams(studentId: string): Promise<{ success: 
     return { success: false, count: 0, error: error.message };
   }
 }
+
+/**
+ * Pulls the student's already-submitted exam history from the server and
+ * imports it into the local SQLite DB. Called during the sign-in sync phase
+ * so the Submission History tab is populated even for first-time logins on
+ * a new machine.
+ */
+export async function syncStudentHistory(studentId: string): Promise<void> {
+  try {
+    const url = ENDPOINTS.studentHistory(studentId);
+    console.log(`[CBT] Fetching submission history from: ${url}`);
+    const response = await fetch(url);
+    if (!response.ok) {
+      console.warn(`[CBT] History sync returned ${response.status} — skipping.`);
+      return;
+    }
+    const submissions: any[] = await response.json();
+    console.log(`[CBT] History sync: ${submissions.length} submission(s) from server.`);
+    await cbtDb.importSubmissions(submissions);
+  } catch (e) {
+    // Non-fatal — history will populate on next successful sync
+    console.warn("[CBT] syncStudentHistory failed:", e);
+  }
+}
+

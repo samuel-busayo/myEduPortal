@@ -413,12 +413,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
               <button
                 onClick={async () => {
                   setShowSignOutModal(false);
-                  // Bug 4 fix: Only push pending submissions (fast), NOT re-pull all exams.
-                  // The full syncAvailableExams was causing 10-30s delays on sign-out.
-                  if (isOnline) {
-                    try { await SyncQueue.processQueue(); } catch {}
-                  }
-                  onSignOut();
+                  onSignOut(); // App.tsx handleLogout handles: submit pending → clear data → clear store
                 }}
                 className="flex-1 h-12 bg-amber-500 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-amber-600 transition-colors shadow-lg shadow-amber-200"
               >
