@@ -112,6 +112,32 @@ export async function sendSchoolSuspensionEmail({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// School Un-Suspension (Reactivation) Notice
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendSchoolUnsuspendEmail({
+    adminName,
+    adminEmail,
+    schoolName,
+    loginUrl,
+}: {
+    adminName: string;
+    adminEmail: string;
+    schoolName: string;
+    loginUrl: string;
+}) {
+    try {
+        await resend.emails.send({
+            from: FROM,
+            to: [adminEmail],
+            subject: `Good News: ${schoolName} Portal Reactivated`,
+            html: buildSchoolUnsuspendHtml({ adminName, schoolName, loginUrl }),
+        });
+    } catch (err) {
+        console.error("[Email] sendSchoolUnsuspendEmail failed:", err);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // School Deletion Notice
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendSchoolDeletionEmail({
@@ -355,6 +381,48 @@ function buildSchoolSuspensionHtml({
           <p style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 24px;">During this time, you, your staff, and your students will not be able to log in. Please contact our support team immediately to resolve this issue and restore access to your portal.</p>
 
           <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">Contact Support: genalphaedtechltd@gmail.com</p>
+        </td></tr>
+        <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildSchoolUnsuspendHtml({
+    adminName,
+    schoolName,
+    loginUrl,
+}: {
+    adminName: string;
+    schoolName: string;
+    loginUrl: string;
+}) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Portal Reactivated</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <tr><td style="background:linear-gradient(135deg,#059669,#047857);padding:40px 48px;text-align:center;">
+          <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">Portal Reactivated</h1>
+          <p style="color:#a7f3d0;margin:6px 0 0;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">Service Restored</p>
+        </td></tr>
+        <tr><td style="padding:48px;">
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Your access has been restored 🎉</h2>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${adminName}</strong>, the suspension on the SchMgtPortal for <strong>${schoolName}</strong> has been officially lifted.</p>
+
+          <p style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 24px;">You and your staff can now log in and resume using the portal normally. All of your data has been safely preserved during the suspension period.</p>
+
+          <div style="text-align:center;margin:0 0 28px;">
+            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#059669,#047857);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Log In Now →</a>
+          </div>
+
+          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you have any questions, please contact our support team at genalphaedtechltd@gmail.com</p>
         </td></tr>
         <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
           <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal</p>

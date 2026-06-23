@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { sendSchoolSuspensionEmail, sendSchoolDeletionEmail, sendNewsletterEmail } from "@/lib/email";
+import { sendSchoolSuspensionEmail, sendSchoolUnsuspendEmail, sendSchoolDeletionEmail, sendNewsletterEmail } from "@/lib/email";
 
 async function checkSuperAdmin() {
     const session = await getServerSession(authOptions);
@@ -54,6 +54,13 @@ export async function unsuspendSchool(schoolId: string) {
     try {
         await checkSuperAdmin();
         
+        const school = await prisma.school.findUnique({
+            where: { id: schoolId },
+            include: { users: { where: { role: "ADMIN" } } }
+        });
+
+        if (!school) return { success: false, error: "School not found" };
+
         await prisma.school.update({
             where: { id: schoolId },
             data: {
@@ -62,6 +69,19 @@ export async function unsuspendSchool(schoolId: string) {
             }
         });
         
+        const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
+        const loginUrl = `https://${school.subdomain}.${ROOT_DOMAIN}/login`;
+
+        // Fire unsuspend email to all admins of this school
+        for (const admin of school.users) {
+            await sendSchoolUnsuspendEmail({
+                adminName: admin.name || "Administrator",
+                adminEmail: admin.email,
+                schoolName: school.name,
+                loginUrl,
+            });
+        }
+
         revalidatePath("/control-room/dashboard");
         return { success: true };
     } catch (error: any) {
