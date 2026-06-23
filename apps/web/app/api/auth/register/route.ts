@@ -63,14 +63,14 @@ export async function POST(req: NextRequest) {
         ? `http://${subdomain}.localhost:3000/login`
         : `https://${subdomain}.${rootDomain}/login`;
 
-    // 5. Fire welcome email (non-blocking)
-    sendSchoolWelcomeEmail({
+    // 5. Fire welcome email (blocking to ensure it sends on Vercel)
+    await sendSchoolWelcomeEmail({
         adminName,
         adminEmail: email,
         schoolName,
         subdomain,
         loginUrl: portalUrl,
-    }).catch((err) => console.error("[Email] School welcome email failed:", err));
+    });
 
     return NextResponse.json({
         message: "School Portal successfully provisioned!",

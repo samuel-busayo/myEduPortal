@@ -452,17 +452,17 @@ export async function addTeacher(formData: FormData) {
 
         revalidatePath("/admin/teachers");
 
-        // Fire welcome email with temp password (non-blocking)
+        // Fire welcome email with temp password (blocking to ensure it sends on Vercel)
         if (school) {
             const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
             const subdomain = school.subdomain;
-            sendTeacherWelcomeEmail({
+            await sendTeacherWelcomeEmail({
                 teacherName: `${firstName} ${lastName}`,
                 teacherEmail: email,
                 schoolName: school.name,
                 subdomain,
                 tempPassword,
-            }).catch((err) => console.error("[Email] Teacher welcome email failed:", err));
+            });
         }
 
         return { 
