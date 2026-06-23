@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
+import { sendProfileUpdateEmail } from "@/lib/email";
 
 export async function updateUserProfile(data: { name: string; email: string; password?: string }) {
     try {
@@ -70,6 +71,19 @@ export async function updateUserProfile(data: { name: string; email: string; pas
             where: { id: userId },
             data: updatePayload
         });
+
+        // Fire profile update email
+        const emailChanged = data.email.trim() !== session.user.email;
+        const passwordChanged = !!(data.password && data.password.trim().length > 0);
+        
+        if (emailChanged || passwordChanged) {
+            await sendProfileUpdateEmail({
+                userName: data.name.trim(),
+                userEmail: data.email.trim(),
+                emailChanged,
+                passwordChanged,
+            });
+        }
 
         revalidatePath("/", "layout");
         revalidatePath("/profile");

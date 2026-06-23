@@ -138,6 +138,41 @@ export async function sendSchoolUnsuspendEmail({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Profile Update Notice
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendProfileUpdateEmail({
+    userName,
+    userEmail,
+    emailChanged,
+    passwordChanged,
+}: {
+    userName: string;
+    userEmail: string;
+    emailChanged: boolean;
+    passwordChanged: boolean;
+}) {
+    try {
+        let updateSubject = "Security Alert: Your Profile was Updated";
+        if (emailChanged && passwordChanged) {
+            updateSubject = "Security Alert: Your Email & Password were Updated";
+        } else if (emailChanged) {
+            updateSubject = "Security Alert: Your Email was Updated";
+        } else if (passwordChanged) {
+            updateSubject = "Security Alert: Your Password was Updated";
+        }
+
+        await resend.emails.send({
+            from: FROM,
+            to: [userEmail],
+            subject: updateSubject,
+            html: buildProfileUpdateHtml({ userName, emailChanged, passwordChanged }),
+        });
+    } catch (err) {
+        console.error("[Email] sendProfileUpdateEmail failed:", err);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // School Deletion Notice
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendSchoolDeletionEmail({
@@ -498,6 +533,55 @@ function buildNewsletterHtml({
         </td></tr>
         <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
           <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · All rights reserved</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildProfileUpdateHtml({
+    userName,
+    emailChanged,
+    passwordChanged,
+}: {
+    userName: string;
+    emailChanged: boolean;
+    passwordChanged: boolean;
+}) {
+    const changes: string[] = [];
+    if (emailChanged) changes.push("Email Address");
+    if (passwordChanged) changes.push("Password");
+    
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Profile Updated</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <tr><td style="background:linear-gradient(135deg,#3b82f6,#2563eb);padding:40px 48px;text-align:center;">
+          <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">Security Notice</h1>
+          <p style="color:#bfdbfe;margin:6px 0 0;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">Account Update</p>
+        </td></tr>
+        <tr><td style="padding:48px;">
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Your profile was recently updated</h2>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${userName}</strong>, this is an automated security notice to let you know that changes were recently made to your SchMgtPortal account.</p>
+
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:24px;margin:0 0 28px;">
+            <p style="color:#1e3a8a;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 12px;">What was changed:</p>
+            <ul style="color:#1e40af;font-size:14px;margin:0;padding-left:20px;">
+              ${changes.map(change => `<li><strong>${change}</strong></li>`).join('')}
+            </ul>
+          </div>
+
+          <p style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 24px;">If you made these changes, you can safely ignore this email. If you did <strong>not</strong> authorize these changes, please reset your password and contact your school administrator or our support team immediately.</p>
+
+          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">Contact Support: genalphaedtechltd@gmail.com</p>
+        </td></tr>
+        <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal</p>
         </td></tr>
       </table>
     </td></tr>
