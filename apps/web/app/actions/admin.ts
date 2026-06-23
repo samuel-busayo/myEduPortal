@@ -8,6 +8,7 @@ import bcrypt from "bcryptjs";
 import { mkdir, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
+import { sendTeacherWelcomeEmail } from "@/lib/email";
 
 /**
  * Validates the current user is an Admin/SuperAdmin and returns their associated schoolId.
@@ -447,7 +448,23 @@ export async function addTeacher(formData: FormData) {
             return { userId: newUser.id, teacherProfileId: profile.id };
         });
 
+        const school = await db.school.findUnique({ where: { id: schoolId } });
+
         revalidatePath("/admin/teachers");
+
+        // Fire welcome email with temp password (non-blocking)
+        if (school) {
+            const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
+            const subdomain = school.subdomain;
+            sendTeacherWelcomeEmail({
+                teacherName: `${firstName} ${lastName}`,
+                teacherEmail: email,
+                schoolName: school.name,
+                subdomain,
+                tempPassword,
+            }).catch((err) => console.error("[Email] Teacher welcome email failed:", err));
+        }
+
         return { 
             success: true, 
             tempPassword, 
