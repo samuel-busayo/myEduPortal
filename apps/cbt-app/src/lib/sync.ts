@@ -16,18 +16,29 @@ export async function syncAvailableExams(studentId: string): Promise<{ success: 
     if (!response.ok) throw new Error(`Server returned ${response.status}`);
 
     const exams = await response.json();
-    console.log(`[CBT] Sync found ${exams.length} exams`);
+    console.log(`[CBT] Sync found ${exams.length} exams for student ${studentId}`);
 
-    // ── Nuclear cache wipe ──────────────────────────────────────────────────
-    // Before saving anything, delete all old exams so this student never sees
-    // data that belonged to a different student (different class/arm).
-    // This is the authoritative list from the server; stale local data is wrong.
-    // Order matters (FK constraints): options → questions → exams
+    // ── Targeted cache wipe ─────────────────────────────────────────────────
+    // Delete ONLY this student's previously cached exams before re-downloading.
+    // We no longer wipe the ENTIRE table because that caused a race condition:
+    //   1. Student A logs out → their clear runs → deletes all exams
+    //   2. Student B logs in → their sync starts → saves exams to DB
+    //   3. RACE: if Student A's clear ran AFTER Student B's save, B's exams vanish
+    //
+    // By tagging each exam with studentId, each student owns their own rows.
+    // Student B's login-sync deletes Student B's old rows, then re-adds fresh ones.
+    // Student A's logout-clear deletes Student A's rows — they never overlap.
     const db = await (await import("./db")).cbtDb.getDb();
-    await db.execute("DELETE FROM options");
-    await db.execute("DELETE FROM questions");
-    await db.execute("DELETE FROM exams");
-    console.log("[CBT] Exam cache cleared — ready for fresh download.");
+    await db.execute(
+      "DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId IN (SELECT id FROM exams WHERE studentId = ?))",
+      [studentId]
+    );
+    await db.execute(
+      "DELETE FROM questions WHERE examId IN (SELECT id FROM exams WHERE studentId = ?)",
+      [studentId]
+    );
+    await db.execute("DELETE FROM exams WHERE studentId = ?", [studentId]);
+    console.log(`[CBT] Cleared old exam cache for student ${studentId} — ready for fresh download.`);
     // ────────────────────────────────────────────────────────────────────────
 
     let savedCount = 0;
@@ -52,7 +63,9 @@ export async function syncAvailableExams(studentId: string): Promise<{ success: 
                 }
 
                 console.log(`[CBT] Saving Exam Data: ${exam.title} (${fullData.questions.length} questions)`);
-                await cbtDb.saveExam(fullData.exam, fullData.questions);
+                // CRITICAL: Pass studentId so the exam row is tagged to this student only.
+                // This is the primary isolation guarantee — prevents cross-student exam leakage.
+                await cbtDb.saveExam(fullData.exam, fullData.questions, studentId);
                 savedCount++;
             } else {
                 console.warn(`[CBT] Failed to fetch exam details for ${exam.id}: ${detailRes.status}`);

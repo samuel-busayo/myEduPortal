@@ -35,8 +35,9 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   };
 
   const loadExams = async () => {
-    // Bug 6 fix: Pass both classId AND classArmId for arm-level isolation
-    const localExams = await cbtDb.getOfflineExams(student.classId, student.classArmId);
+    // PRIMARY KEY: pass student.id first so only THIS student's exams are returned.
+    // The studentId tag on each exam row is the hard isolation boundary.
+    const localExams = await cbtDb.getOfflineExams(student.id, student.classId, student.classArmId);
     setExams(localExams as any[]);
   };
 
@@ -48,12 +49,13 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   useEffect(() => {
     loadExams();
     loadSubmissions();
-
-    // Bug 3 fix: Auto-sync in background whenever the dashboard mounts.
-    // No manual button click required.
-    if (isOnline) {
-      handleSync();
-    }
+    // NOTE: We do NOT auto-sync here anymore.
+    // The login flow in App.tsx (handleLoginSuccess) already runs a full sync
+    // (syncAvailableExams + syncStudentHistory) before the dashboard mounts.
+    // A second sync here was redundant and caused a race condition where:
+    //   - the login sync was mid-save when the dashboard's sync nuked the table
+    //   - or the dashboard sync ran with stale state from the previous student
+    // Students can still trigger a manual sync via the "Sync New Exams" button.
   }, []);
 
   const handleSync = async () => {

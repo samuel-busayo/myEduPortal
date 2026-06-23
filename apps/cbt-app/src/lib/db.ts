@@ -43,7 +43,9 @@ class CBTDatabase {
         shuffleItems INTEGER DEFAULT 0,
         lastActiveIndex INTEGER DEFAULT 0,
         timeLeftSeconds INTEGER,
-        syncAt DATETIME DEFAULT CURRENT_TIMESTAMP
+        syncAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+        studentId TEXT,
+        subjectId TEXT
       );
 
       CREATE TABLE IF NOT EXISTS questions (
@@ -135,6 +137,25 @@ class CBTDatabase {
     // Without this, all arms on the same machine share the same exam pool.
     try {
       await this.db.execute("ALTER TABLE exams ADD COLUMN classArmId TEXT");
+    } catch {
+      // Column already exists — safe to ignore
+    }
+
+    // CRITICAL FIX: Add studentId so every cached exam is tagged to the student
+    // who downloaded it. This guarantees Student B never sees Student A's exams
+    // even on shared machines where logout/login happens rapidly.
+    try {
+      await this.db.execute("ALTER TABLE exams ADD COLUMN studentId TEXT");
+    } catch {
+      // Column already exists — safe to ignore
+    }
+
+    // CRITICAL FIX: Add subjectId so exams can be filtered by the student's
+    // enrolled subjects, preventing students from seeing exams for subjects
+    // they don't take (e.g. a student who doesn't do Fine Art shouldn't see
+    // Fine Art exam papers even if they're in the same class/arm).
+    try {
+      await this.db.execute("ALTER TABLE exams ADD COLUMN subjectId TEXT");
     } catch {
       // Column already exists — safe to ignore
     }
@@ -248,18 +269,20 @@ class CBTDatabase {
     );
   }
 
-  async saveExam(exam: any, questions: any[]) {
+  async saveExam(exam: any, questions: any[], studentId?: string) {
     const db = await this.getDb();
     const subjectName = exam.subjectName || exam.subject?.name || "General";
+    const subjectId = exam.subjectId || exam.subject?.id || null;
+    const ownerStudentId = studentId ?? exam.studentId ?? null;
 
-    console.log(`[CBT] DB: Saving exam "${exam.title}" with subjectName="${subjectName}", classId="${exam.classId}", classArmId="${exam.classArmId}"`);
+    console.log(`[CBT] DB: Saving exam "${exam.title}" | student="${ownerStudentId}" | subject="${subjectName}" | classId="${exam.classId}" | classArmId="${exam.classArmId}"`);
 
     // Bug 7: Wrap entire save in a transaction — either everything saves or nothing.
     // Prevents partial exam states (e.g. exam row saved but questions truncated).
     await db.execute("BEGIN");
     try {
       await db.execute(
-        "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, classArmId, schoolId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, classArmId, schoolId, studentId, subjectId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
           exam.id,
           exam.title,
@@ -272,6 +295,8 @@ class CBTDatabase {
           exam.classId ?? null,
           exam.classArmId ?? null,
           exam.schoolId ?? null,
+          ownerStudentId,
+          subjectId,
         ]
       );
 
@@ -305,45 +330,45 @@ class CBTDatabase {
   }
 
   /**
-   * Returns only exams for the student's class and arm — prevents cross-class/arm
-   * exam leakage on shared machines.
+   * Returns ONLY the exams that belong to this specific student.
    *
-   * Arm logic (mirrors the portal & API fix):
-   *   - classArmId provided → show exams for this arm (classArmId match) AND class-wide (classArmId IS NULL)
-   *   - No classArmId        → show class-wide exams only (classArmId IS NULL)
+   * ISOLATION GUARANTEE: Every exam row is tagged with the `studentId` of the
+   * student who downloaded it (set during syncAvailableExams). This means
+   * Student B on a shared café machine will NEVER see Student A's exam papers,
+   * regardless of whether logout/clear ran correctly.
    *
-   * Bug 2: Also returns questionCount via a subquery for display on exam cards.
+   * Secondary arm-level filter is still applied as a belt-and-suspenders check.
    */
-  async getOfflineExams(classId?: string, classArmId?: string | null) {
+  async getOfflineExams(studentId: string, classId?: string, classArmId?: string | null) {
     const db = await this.getDb();
 
-    // All rows from the exams table (filtered by classId if provided)
-    // then apply the same arm-visibility logic as the server:
-    //   arm student  → exam.classArmId = arm  OR  targetArmIds contains arm  OR  (classArmId IS NULL AND targetArmIds is empty)
-    //   no-arm student → classArmId IS NULL AND targetArmIds is empty
+    // PRIMARY FILTER: Only exams tagged with this student's ID.
+    // This is the hard isolation boundary — no other student's exams can appear.
     const rows: any[] = await db.select(
       `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) as questionCount
        FROM exams e
-       WHERE (e.classId = ? OR e.classId IS NULL)
+       WHERE e.studentId = ?
        ORDER BY e.syncAt DESC`,
-      [classId ?? ""]
+      [studentId]
     );
 
+    // SECONDARY FILTER: arm-visibility as a belt-and-suspenders check
+    // (mirrors the server-side arm logic)
     return rows.filter((e: any) => {
+      if (classId && e.classId && e.classId !== classId) return false;
+
       const targetArmIds: string[] = e.targetArmIds
         ? (typeof e.targetArmIds === "string" ? JSON.parse(e.targetArmIds) : e.targetArmIds)
         : [];
       const isClassWide = !e.classArmId && targetArmIds.length === 0;
 
       if (classArmId) {
-        // Arm-specific student: see their arm's exam, multi-arm exams that include them, or class-wide
         return (
           e.classArmId === classArmId ||
           targetArmIds.includes(classArmId) ||
           isClassWide
         );
       } else {
-        // No-arm student: only truly class-wide exams
         return isClassWide;
       }
     });
@@ -415,25 +440,36 @@ class CBTDatabase {
   }
 
   /**
-   * Clears ALL local data on sign-out — student records AND all cached exams.
-   * This is the nuclear option, but it's the only way to guarantee that
-   * Student B never sees Student A's exams, regardless of class/arm differences.
+   * Clears ALL local data for this student on sign-out.
    *
-   * The next student's exams are re-downloaded fresh during the sign-in sync.
+   * IMPORTANT: We now only delete THIS student's exams (tagged with their studentId),
+   * not the entire exam table. This avoids a race condition where the next student's
+   * login-sync downloads their exams, and then a stale clear call wipes them out.
+   *
+   * Isolation is guaranteed by the studentId tag on every exam row — Student B's
+   * exams are physically separate rows from Student A's, so this targeted delete
+   * is safe and sufficient.
+   *
    * Pending submissions are pushed BEFORE this is called (in handleLogout),
    * so we safely delete everything here.
    */
   async clearStudentData(studentId: string): Promise<void> {
     const db = await this.getDb();
-    // Clear student-specific records first
+    // 1. Clear all student-specific interaction records
     await db.execute("DELETE FROM answers WHERE studentId = ?", [studentId]);
     await db.execute("DELETE FROM exam_sessions WHERE studentId = ?", [studentId]);
     await db.execute("DELETE FROM submissions WHERE studentId = ?", [studentId]);
-    // Wipe the entire exam cache so the next student sees only their own exams.
-    // Order matters: options → questions → exams (FK constraints)
-    await db.execute("DELETE FROM options");
-    await db.execute("DELETE FROM questions");
-    await db.execute("DELETE FROM exams");
+    // 2. Delete ONLY this student's cached exam papers (questions/options cascade via FK)
+    //    We do NOT wipe the whole table to avoid race conditions with concurrent syncs.
+    await db.execute(
+      "DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId IN (SELECT id FROM exams WHERE studentId = ?))",
+      [studentId]
+    );
+    await db.execute(
+      "DELETE FROM questions WHERE examId IN (SELECT id FROM exams WHERE studentId = ?)",
+      [studentId]
+    );
+    await db.execute("DELETE FROM exams WHERE studentId = ?", [studentId]);
     console.log(`[CBT] Sign-out: cleared all local data and exam cache for student ${studentId}`);
   }
 

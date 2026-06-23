@@ -13,7 +13,7 @@ export function Settings({ student, onLogout }: SettingsProps) {
 
   useEffect(() => {
     const loadStats = async () => {
-        const exams = await cbtDb.getOfflineExams() as any[];
+        const exams = await cbtDb.getOfflineExams(student.id) as any[];
         const pending = await cbtDb.getPendingSubmissions() as any[];
         setStats({
             exams: exams.length,

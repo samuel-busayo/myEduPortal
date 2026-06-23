@@ -223,16 +223,18 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
         return res.status(500).json({ error: "Server error during login." });
     }
 });
-
 /**
  * CBT APP: Fetch Available Exams
+ * Returns only exams for:
+ *   1. The student's class and arm (existing filter)
+ *   2. Subjects the student is enrolled in (NEW: prevents seeing exams
+ *      for subjects they don't take, e.g. Fine Art for a student not in Fine Art)
  */
 app.get("/api/cbt/exams", async (req: Request, res: Response) => {
     try {
         const { studentId } = req.query;
         console.log(`[CBT] Fetching exams for student ID: ${studentId}`);
         if (!studentId) return res.status(400).json({ error: "Student ID required." });
-
 
         // Find the student and their class
         const student = await prisma.studentProfile.findUnique({
@@ -247,10 +249,42 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
 
         console.log(`[CBT] Student found. ClassId: ${student.classId}, SchoolId: ${student.schoolId}, ClassArmId: ${student.classArmId}`);
 
+        // ── Subject Enrollment Filter ────────────────────────────────────────
+        // Fetch all active subjects for this student's class/arm, then subtract
+        // any the student has opted out of via StudentSubjectExclusion.
+        // This ensures we ONLY return exams for subjects the student actually takes.
+        const allClassSubjects = await prisma.subject.findMany({
+            where: {
+                classId: student.classId,
+                status: "ACTIVE",
+                OR: [
+                    { classArmId: null },
+                    ...(student.classArmId ? [{ classArmId: student.classArmId }] : [])
+                ]
+            },
+            select: { id: true }
+        });
+
+        const exclusions = await prisma.studentSubjectExclusion.findMany({
+            where: { studentId: studentId as string },
+            select: { subjectId: true }
+        });
+        const excludedSubjectIds = new Set(exclusions.map((e: any) => e.subjectId));
+
+        const enrolledSubjectIds = allClassSubjects
+            .map((s: any) => s.id)
+            .filter((id: string) => !excludedSubjectIds.has(id));
+
+        console.log(`[CBT] Student enrolled in ${enrolledSubjectIds.length}/${allClassSubjects.length} subject(s).`);
+
+        if (enrolledSubjectIds.length === 0) {
+            return res.json([]);
+        }
+        // ────────────────────────────────────────────────────────────────────
+
         // Build arm filter:
         //  - Student has an arm → show class-wide (classArmId=null) + their specific arm's exams
         //  - Student has no arm → show class-wide exams only
-        // This mirrors the web portal fix and prevents arm-leak (arm-B students seeing arm-A-only exams).
         const armFilter = student.classArmId
             ? {
                 OR: [
@@ -276,20 +310,22 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
                 classId: student.classId,
                 schoolId: student.schoolId,
                 status: { in: ["PUBLISHED", "ACTIVE"] },
+                subjectId: { in: enrolledSubjectIds },
                 ...armFilter,
             },
             include: {
-                subject: { select: { name: true } }
+                subject: { select: { id: true, name: true } }
             }
         });
 
-        console.log(`[CBT] Found ${exams.length} exams.`);
+        console.log(`[CBT] Found ${exams.length} exam(s) after subject enrollment filter.`);
         return res.json(exams);
     } catch (error) {
         console.error("[CBT] Exam List Error:", error);
         return res.status(500).json({ error: "Failed to fetch exams." });
     }
 });
+
 
 /**
  * CBT APP: Fetch Full Exam Content
@@ -421,12 +457,12 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/version", (_req: Request, res: Response) => {
     res.json({
-        version: "1.0.6",
-        releaseNotes: "Critical fix: exam cache is now fully wiped on sign-out and sign-in sync, so students on shared machines never see exams from a different class or arm.",
+        version: "1.0.7",
+        releaseNotes: "Critical security fix: each student's exams are now isolated by student ID in the local database — Student B on a shared machine can never see Student A's exam papers. Subject enrollment filter added: students only see exams for subjects they are enrolled in. Race condition on logout fixed.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.0.6.exe",
-            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.0.6.exe",
+            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.0.7.exe",
+            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.0.7.exe",
         }
     });
 });
