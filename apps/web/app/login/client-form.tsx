@@ -67,7 +67,7 @@ export function LoginClientForm({ isControlRoom = false, subdomain = "" }: { isC
                     </div>
                     <PasswordInput id="password" name="password" required className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                     <div className="flex justify-end pt-0.5">
-                        <Link href="#" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary hover:text-secondary transition-colors">Forgot Password?</Link>
+                        <Link href="/forgot-password" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary hover:text-secondary transition-colors">Forgot Password?</Link>
                     </div>
                 </div>
             </div>

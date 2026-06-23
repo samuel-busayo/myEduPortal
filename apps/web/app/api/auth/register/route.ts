@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
+import { sendSchoolWelcomeEmail } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   try {
@@ -61,6 +62,15 @@ export async function POST(req: NextRequest) {
     const portalUrl = process.env.NODE_ENV === "development" 
         ? `http://${subdomain}.localhost:3000/login`
         : `https://${subdomain}.${rootDomain}/login`;
+
+    // 5. Fire welcome email (non-blocking)
+    sendSchoolWelcomeEmail({
+        adminName,
+        adminEmail: email,
+        schoolName,
+        subdomain,
+        loginUrl: portalUrl,
+    }).catch((err) => console.error("[Email] School welcome email failed:", err));
 
     return NextResponse.json({
         message: "School Portal successfully provisioned!",

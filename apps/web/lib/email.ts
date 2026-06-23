@@ -1,0 +1,248 @@
+import { Resend } from "resend";
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+const FROM = "SchMgtPortal <noreply@schmgtportal.com>";
+const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Welcome email for a newly registered School Admin (self-service signup)
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendSchoolWelcomeEmail({
+    adminName,
+    adminEmail,
+    schoolName,
+    subdomain,
+    loginUrl,
+}: {
+    adminName: string;
+    adminEmail: string;
+    schoolName: string;
+    subdomain: string;
+    loginUrl: string;
+}) {
+    try {
+        await resend.emails.send({
+            from: FROM,
+            to: [adminEmail],
+            subject: `🎉 Your ${schoolName} Portal is Ready!`,
+            html: buildSchoolWelcomeHtml({ adminName, schoolName, subdomain, loginUrl }),
+        });
+    } catch (err) {
+        console.error("[Email] sendSchoolWelcomeEmail failed:", err);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Welcome email for a new Teacher added by admin
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendTeacherWelcomeEmail({
+    teacherName,
+    teacherEmail,
+    schoolName,
+    subdomain,
+    tempPassword,
+}: {
+    teacherName: string;
+    teacherEmail: string;
+    schoolName: string;
+    subdomain: string;
+    tempPassword: string;
+}) {
+    const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
+    try {
+        await resend.emails.send({
+            from: FROM,
+            to: [teacherEmail],
+            subject: `Welcome to ${schoolName} – Your Login Details`,
+            html: buildTeacherWelcomeHtml({ teacherName, schoolName, loginUrl, tempPassword }),
+        });
+    } catch (err) {
+        console.error("[Email] sendTeacherWelcomeEmail failed:", err);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Password reset email (applies to Admins & Teachers)
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendPasswordResetEmail({
+    recipientEmail,
+    recipientName,
+    resetLink,
+}: {
+    recipientEmail: string;
+    recipientName: string;
+    resetLink: string;
+}) {
+    try {
+        await resend.emails.send({
+            from: FROM,
+            to: [recipientEmail],
+            subject: "Reset Your SchMgtPortal Password",
+            html: buildPasswordResetHtml({ recipientName, resetLink }),
+        });
+    } catch (err) {
+        console.error("[Email] sendPasswordResetEmail failed:", err);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HTML templates
+// ─────────────────────────────────────────────────────────────────────────────
+
+function buildSchoolWelcomeHtml({
+    adminName,
+    schoolName,
+    subdomain,
+    loginUrl,
+}: {
+    adminName: string;
+    schoolName: string;
+    subdomain: string;
+    loginUrl: string;
+}) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Welcome to ${schoolName} Portal</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <!-- Header -->
+        <tr><td style="background:linear-gradient(135deg,#6d28d9,#4f46e5);padding:40px 48px;text-align:center;">
+          <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">SchMgtPortal</h1>
+          <p style="color:#c4b5fd;margin:6px 0 0;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">School Management System</p>
+        </td></tr>
+        <!-- Body -->
+        <tr><td style="padding:48px;">
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">🎉 Your portal is live!</h2>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${adminName}</strong>, congratulations! <strong>${schoolName}</strong>'s school management portal has been successfully provisioned and is ready to use.</p>
+          
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:24px;margin:0 0 28px;">
+            <p style="color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 12px;">Your Portal Details</p>
+            <table width="100%" cellpadding="0" cellspacing="0">
+              <tr><td style="padding:6px 0;color:#94a3b8;font-size:13px;width:120px;">School Name</td><td style="padding:6px 0;color:#1e293b;font-size:13px;font-weight:600;">${schoolName}</td></tr>
+              <tr><td style="padding:6px 0;color:#94a3b8;font-size:13px;">Subdomain</td><td style="padding:6px 0;color:#6d28d9;font-size:13px;font-weight:600;">${subdomain}.${ROOT_DOMAIN}</td></tr>
+            </table>
+          </div>
+
+          <div style="text-align:center;margin:0 0 28px;">
+            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Access Your Portal →</a>
+          </div>
+
+          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you did not create this account, please disregard this email. For support, contact us at support@schmgtportal.com</p>
+        </td></tr>
+        <!-- Footer -->
+        <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · All rights reserved</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildTeacherWelcomeHtml({
+    teacherName,
+    schoolName,
+    loginUrl,
+    tempPassword,
+}: {
+    teacherName: string;
+    schoolName: string;
+    loginUrl: string;
+    tempPassword: string;
+}) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Welcome to ${schoolName}</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <!-- Header -->
+        <tr><td style="background:linear-gradient(135deg,#6d28d9,#4f46e5);padding:40px 48px;text-align:center;">
+          <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">${schoolName}</h1>
+          <p style="color:#c4b5fd;margin:6px 0 0;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">Staff Onboarding</p>
+        </td></tr>
+        <!-- Body -->
+        <tr><td style="padding:48px;">
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Welcome aboard, ${teacherName}! 👋</h2>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Your account on <strong>${schoolName}'s</strong> school management portal has been created. Use the credentials below to sign in for the first time.</p>
+
+          <div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:24px;margin:0 0 28px;">
+            <p style="color:#6d28d9;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 16px;">🔑 Your Login Credentials</p>
+            <table width="100%" cellpadding="0" cellspacing="0">
+              <tr><td style="padding:8px 0;color:#94a3b8;font-size:13px;width:140px;">Temporary Password</td>
+                  <td style="padding:8px 0;">
+                    <code style="background:#ffffff;border:1px solid #e9d5ff;border-radius:6px;padding:4px 10px;font-size:14px;font-weight:700;color:#6d28d9;letter-spacing:0.05em;">${tempPassword}</code>
+                  </td>
+              </tr>
+            </table>
+          </div>
+
+          <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;padding:16px 20px;margin:0 0 28px;">
+            <p style="color:#92400e;font-size:13px;margin:0;font-weight:600;">⚠️ You will be prompted to change this password after your first login.</p>
+          </div>
+
+          <div style="text-align:center;margin:0 0 28px;">
+            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Sign In Now →</a>
+          </div>
+
+          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you believe this email was sent in error, please contact your school administrator immediately.</p>
+        </td></tr>
+        <!-- Footer -->
+        <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · Powered by SchMgtPortal Engine</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildPasswordResetHtml({
+    recipientName,
+    resetLink,
+}: {
+    recipientName: string;
+    resetLink: string;
+}) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Reset Your Password</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <!-- Header -->
+        <tr><td style="background:linear-gradient(135deg,#6d28d9,#4f46e5);padding:40px 48px;text-align:center;">
+          <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">SchMgtPortal</h1>
+          <p style="color:#c4b5fd;margin:6px 0 0;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">Password Reset Request</p>
+        </td></tr>
+        <!-- Body -->
+        <tr><td style="padding:48px;">
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Reset your password 🔐</h2>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${recipientName}</strong>, we received a request to reset the password for your SchMgtPortal account. Click the button below to choose a new password.</p>
+
+          <div style="text-align:center;margin:0 0 28px;">
+            <a href="${resetLink}" style="display:inline-block;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Reset My Password →</a>
+          </div>
+
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px 20px;margin:0 0 24px;">
+            <p style="color:#64748b;font-size:13px;margin:0;">⏱️ This link is valid for <strong>1 hour</strong>. After that, you'll need to request a new one.</p>
+          </div>
+
+          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you didn't request a password reset, you can safely ignore this email. Your password will not be changed.</p>
+        </td></tr>
+        <!-- Footer -->
+        <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · All rights reserved</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
