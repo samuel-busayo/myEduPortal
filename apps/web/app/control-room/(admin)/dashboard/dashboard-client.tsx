@@ -15,7 +15,10 @@ import {
     Clock,
     FileDown,
     AlertOctagon,
+    AlertOctagon,
     Loader2,
+    Mail,
+    Send
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -25,7 +28,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { suspendSchool, unsuspendSchool, softDeleteSchool, purgeSchool } from "@/app/actions/control-room";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { suspendSchool, unsuspendSchool, softDeleteSchool, purgeSchool, sendBulkEmail } from "@/app/actions/control-room";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 
@@ -56,6 +60,12 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
     const [purgeConfirmText, setPurgeConfirmText] = useState("");
     const [isProcessing, setIsProcessing] = useState(false);
     const [exportingId, setExportingId] = useState<string | null>(null);
+
+    // Newsletter State
+    const [newsletterModalOpen, setNewsletterModalOpen] = useState(false);
+    const [newsletterSubject, setNewsletterSubject] = useState("");
+    const [newsletterContent, setNewsletterContent] = useState("");
+    const [newsletterAudience, setNewsletterAudience] = useState<"ALL" | "ACTIVE" | "SUSPENDED">("ALL");
 
     const handleSuspendClick = (school: SchoolData) => {
         setSelectedSchool(school);
@@ -142,13 +152,34 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
         }
     };
 
+    const handleSendNewsletter = async () => {
+        if (!newsletterSubject.trim() || !newsletterContent.trim()) return;
+        setIsProcessing(true);
+        const res = await sendBulkEmail(newsletterSubject, newsletterContent, newsletterAudience);
+        setIsProcessing(false);
+        if (res.success) {
+            toast.success(`Newsletter dispatched to ${(res as any).count} school admins!`);
+            setNewsletterModalOpen(false);
+            setNewsletterSubject("");
+            setNewsletterContent("");
+        } else {
+            toast.error(res.error || "Failed to send newsletter.");
+        }
+    };
+
     return (
         <div className="space-y-8 animate-in fade-in duration-500 pb-10">
-            <div>
-                <h1 className="text-3xl font-black tracking-tight text-slate-900">
-                    <span className="text-primary">SaaS</span> Overview
-                </h1>
-                <p className="text-slate-500 mt-1 font-medium italic">Monitor global system usage and manage distinct school instances.</p>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h1 className="text-3xl font-black tracking-tight text-slate-900">
+                        <span className="text-primary">SaaS</span> Overview
+                    </h1>
+                    <p className="text-slate-500 mt-1 font-medium italic">Monitor global system usage and manage distinct school instances.</p>
+                </div>
+                <Button onClick={() => setNewsletterModalOpen(true)} className="bg-primary hover:bg-primary/90 text-white font-bold shadow-lg shadow-primary/20 transition-all rounded-xl h-11 px-5">
+                    <Mail className="h-5 w-5 mr-2" />
+                    Send Newsletter
+                </Button>
             </div>
 
             {/* Metrics */}
@@ -465,6 +496,76 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {/* ── Newsletter Modal ──────────────────────────────────────────────────── */}
+            <Dialog open={newsletterModalOpen} onOpenChange={setNewsletterModalOpen}>
+                <DialogContent className="sm:max-w-[600px]">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2 text-xl font-black text-slate-900">
+                            <Mail className="h-6 w-6 text-primary" />
+                            Send Global Newsletter
+                        </DialogTitle>
+                        <DialogDescription className="text-slate-500 font-medium pt-1">
+                            Send a bulk email to School Admins. This will not be sent to teachers or students.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                                Target Audience
+                            </Label>
+                            <Select value={newsletterAudience} onValueChange={(v: any) => setNewsletterAudience(v)} disabled={isProcessing}>
+                                <SelectTrigger className="w-full">
+                                    <SelectValue placeholder="Select audience" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="ALL" className="font-semibold text-slate-800">All Registered Schools</SelectItem>
+                                    <SelectItem value="ACTIVE" className="font-semibold text-emerald-700">Active Schools Only</SelectItem>
+                                    <SelectItem value="SUSPENDED" className="font-semibold text-amber-700">Suspended Schools Only</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="subject" className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                                Email Subject
+                            </Label>
+                            <Input
+                                id="subject"
+                                placeholder="e.g. Major Platform Update 🚀"
+                                value={newsletterSubject}
+                                onChange={(e) => setNewsletterSubject(e.target.value)}
+                                disabled={isProcessing}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="content" className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                                Email Message
+                            </Label>
+                            <Textarea
+                                id="content"
+                                placeholder="Write your newsletter here... (Line breaks will be preserved)"
+                                className="resize-none h-40 bg-slate-50 border-slate-200"
+                                value={newsletterContent}
+                                onChange={(e) => setNewsletterContent(e.target.value)}
+                                disabled={isProcessing}
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setNewsletterModalOpen(false)} disabled={isProcessing}>
+                            Cancel
+                        </Button>
+                        <Button onClick={handleSendNewsletter} disabled={!newsletterSubject.trim() || !newsletterContent.trim() || isProcessing} className="font-bold">
+                            {isProcessing ? (
+                                <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Sending...</>
+                            ) : (
+                                <><Send className="h-4 w-4 mr-2" /> Dispatch Email</>
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
         </div>
     );
 }

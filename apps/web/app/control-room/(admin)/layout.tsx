@@ -16,7 +16,7 @@ export default async function ControlRoomLayout({
     const session = await getServerSession(authOptions);
 
     if (!session || !session.user) {
-        redirect("/control-login");
+        redirect("/control-room");
     }
 
     const user = session.user as any;

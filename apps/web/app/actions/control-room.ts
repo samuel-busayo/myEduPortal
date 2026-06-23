@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { sendSchoolSuspensionEmail, sendSchoolDeletionEmail, sendNewsletterEmail } from "@/lib/email";
 
 async function checkSuperAdmin() {
     const session = await getServerSession(authOptions);
@@ -16,6 +17,13 @@ export async function suspendSchool(schoolId: string, reason: string) {
     try {
         await checkSuperAdmin();
         
+        const school = await prisma.school.findUnique({
+            where: { id: schoolId },
+            include: { users: { where: { role: "ADMIN" } } }
+        });
+
+        if (!school) return { success: false, error: "School not found" };
+
         await prisma.school.update({
             where: { id: schoolId },
             data: {
@@ -24,6 +32,16 @@ export async function suspendSchool(schoolId: string, reason: string) {
                 suspensionCount: { increment: 1 }
             }
         });
+
+        // Fire suspension email to all admins of this school
+        for (const admin of school.users) {
+            await sendSchoolSuspensionEmail({
+                adminName: admin.name || "Administrator",
+                adminEmail: admin.email,
+                schoolName: school.name,
+                reason,
+            });
+        }
         
         revalidatePath("/control-room/dashboard");
         return { success: true };
@@ -99,14 +117,79 @@ export async function purgeSchool(schoolId: string) {
         //   ExamSubmissions > ExamAnswers
         //   AcademicSessions > AcademicTerms > Scores
         //   ENote, GradingSystem, ReportSettings, etc.
+
+        // Get admin users before we delete them
+        const adminUsers = await prisma.user.findMany({
+            where: { schoolId, role: "ADMIN" }
+        });
+
         await prisma.school.delete({ where: { id: schoolId } });
 
         console.log(`[control-room] PURGE: School "${school.name}" (${school.subdomain}) permanently deleted.`);
+
+        // Notify admins of permanent deletion
+        for (const admin of adminUsers) {
+            await sendSchoolDeletionEmail({
+                adminName: admin.name || "Administrator",
+                adminEmail: admin.email,
+                schoolName: school.name,
+            });
+        }
 
         revalidatePath("/control-room/dashboard");
         return { success: true, schoolName: school.name };
     } catch (error: any) {
         console.error("[control-room] PURGE ERROR:", error);
+        return { success: false, error: error.message };
+    }
+}
+
+export async function sendBulkEmail(subject: string, htmlContent: string, audience: "ALL" | "ACTIVE" | "SUSPENDED") {
+    try {
+        await checkSuperAdmin();
+
+        // 1. Determine which schools to target based on audience
+        const schoolFilter: any = {};
+        if (audience === "ACTIVE") {
+            schoolFilter.status = "ACTIVE";
+        } else if (audience === "SUSPENDED") {
+            schoolFilter.status = "SUSPENDED";
+        }
+
+        // 2. Query all admins belonging to those schools
+        const admins = await prisma.user.findMany({
+            where: {
+                role: "ADMIN",
+                school: schoolFilter
+            },
+            select: {
+                email: true,
+                name: true,
+                school: {
+                    select: { name: true }
+                }
+            }
+        });
+
+        if (admins.length === 0) {
+            return { success: false, error: "No school administrators found matching this audience." };
+        }
+
+        // 3. Dispatch emails
+        const emailPromises = admins.map(admin => 
+            sendNewsletterEmail({
+                recipientEmail: admin.email,
+                recipientName: admin.name || "Administrator",
+                subject,
+                htmlContent
+            })
+        );
+
+        await Promise.allSettled(emailPromises);
+
+        return { success: true, count: admins.length };
+    } catch (error: any) {
+        console.error("[control-room] BULK EMAIL ERROR:", error);
         return { success: false, error: error.message };
     }
 }

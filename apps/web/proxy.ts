@@ -57,8 +57,7 @@ export async function proxy(req: NextRequest) {
     // Public root-domain pages — always allow
     if (
       path === "/" ||
-      path.startsWith("/register") ||
-      path.startsWith("/control-login") ||
+      path.startsWith("/super") ||
       path.startsWith("/demo") ||
       path.startsWith("/demo-login")
     ) {
@@ -67,15 +66,21 @@ export async function proxy(req: NextRequest) {
 
     // Protected root-domain pages — auth gate, then allow Next.js to render
     if (path.startsWith("/control-room")) {
+      // Allow access to the login page itself
+      if (path === "/control-room") {
+        return NextResponse.next();
+      }
+      
+      // Check auth for protected control routes
       const token = await getToken({
         req,
         secret: process.env.NEXTAUTH_SECRET || "fallback_secret_for_local_dev_12345",
       });
       if (!token) {
-        return NextResponse.redirect(new URL("/control-login", req.url));
+        return NextResponse.redirect(new URL("/control-room", req.url));
       }
       if (token.role !== "SUPERADMIN") {
-        return NextResponse.redirect(new URL("/control-login", req.url));
+        return NextResponse.redirect(new URL("/control-room", req.url));
       }
       // Authenticated superadmin — let it through
       return NextResponse.next({ request: { headers: requestHeaders } });

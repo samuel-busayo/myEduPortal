@@ -86,6 +86,82 @@ export async function sendPasswordResetEmail({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// School Suspension Notification
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendSchoolSuspensionEmail({
+    adminName,
+    adminEmail,
+    schoolName,
+    reason,
+}: {
+    adminName: string;
+    adminEmail: string;
+    schoolName: string;
+    reason: string;
+}) {
+    try {
+        await resend.emails.send({
+            from: FROM,
+            to: [adminEmail],
+            subject: `Action Required: ${schoolName} Portal Suspended`,
+            html: buildSchoolSuspensionHtml({ adminName, schoolName, reason }),
+        });
+    } catch (err) {
+        console.error("[Email] sendSchoolSuspensionEmail failed:", err);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// School Deletion Notice
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendSchoolDeletionEmail({
+    adminName,
+    adminEmail,
+    schoolName,
+}: {
+    adminName: string;
+    adminEmail: string;
+    schoolName: string;
+}) {
+    try {
+        await resend.emails.send({
+            from: FROM,
+            to: [adminEmail],
+            subject: `Notice: ${schoolName} Portal Deleted`,
+            html: buildSchoolDeletionHtml({ adminName, schoolName }),
+        });
+    } catch (err) {
+        console.error("[Email] sendSchoolDeletionEmail failed:", err);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Bulk Newsletter / Announcement
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendNewsletterEmail({
+    recipientEmail,
+    recipientName,
+    subject,
+    htmlContent,
+}: {
+    recipientEmail: string;
+    recipientName: string;
+    subject: string;
+    htmlContent: string;
+}) {
+    try {
+        await resend.emails.send({
+            from: FROM,
+            to: [recipientEmail],
+            subject: subject,
+            html: buildNewsletterHtml({ recipientName, htmlContent }),
+        });
+    } catch (err) {
+        console.error("[Email] sendNewsletterEmail failed:", err);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // HTML templates
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -237,6 +313,121 @@ function buildPasswordResetHtml({
           <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you didn't request a password reset, you can safely ignore this email. Your password will not be changed.</p>
         </td></tr>
         <!-- Footer -->
+        <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · All rights reserved</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildSchoolSuspensionHtml({
+    adminName,
+    schoolName,
+    reason,
+}: {
+    adminName: string;
+    schoolName: string;
+    reason: string;
+}) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Portal Suspended</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <tr><td style="background:linear-gradient(135deg,#b91c1c,#991b1b);padding:40px 48px;text-align:center;">
+          <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">Action Required</h1>
+          <p style="color:#fca5a5;margin:6px 0 0;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">Service Suspension</p>
+        </td></tr>
+        <tr><td style="padding:48px;">
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Your portal has been suspended ⚠️</h2>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${adminName}</strong>, this is an automated notice that the SchMgtPortal for <strong>${schoolName}</strong> has been temporarily suspended.</p>
+
+          <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:24px;margin:0 0 28px;">
+            <p style="color:#991b1b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 12px;">Reason for Suspension</p>
+            <p style="color:#7f1d1d;font-size:14px;margin:0;font-style:italic;">"${reason}"</p>
+          </div>
+
+          <p style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 24px;">During this time, you, your staff, and your students will not be able to log in. Please contact our support team immediately to resolve this issue and restore access to your portal.</p>
+
+          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">Contact Support: genalphaedtechltd@gmail.com</p>
+        </td></tr>
+        <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildSchoolDeletionHtml({
+    adminName,
+    schoolName,
+}: {
+    adminName: string;
+    schoolName: string;
+}) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Portal Deleted</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <tr><td style="background:#0f172a;padding:40px 48px;text-align:center;">
+          <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">Service Terminated</h1>
+        </td></tr>
+        <tr><td style="padding:48px;">
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Portal permanently deleted</h2>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${adminName}</strong>, this is an automated notice that the SchMgtPortal for <strong>${schoolName}</strong> has been permanently purged from our systems.</p>
+
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px 20px;margin:0 0 24px;">
+            <p style="color:#64748b;font-size:13px;margin:0;">All data including student records, exams, and staff profiles have been securely erased and cannot be recovered.</p>
+          </div>
+
+          <p style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 24px;">If you believe this action was taken in error or if you wish to register a new school in the future, please reach out to our team.</p>
+          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">Contact: genalphaedtechltd@gmail.com</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildNewsletterHtml({
+    recipientName,
+    htmlContent,
+}: {
+    recipientName: string;
+    htmlContent: string;
+}) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>SchMgtPortal Update</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <tr><td style="background:linear-gradient(135deg,#6d28d9,#4f46e5);padding:30px 48px;text-align:left;">
+          <h1 style="color:#ffffff;margin:0;font-size:20px;font-weight:800;letter-spacing:-0.5px;">SchMgtPortal Update</h1>
+        </td></tr>
+        <tr><td style="padding:40px 48px;">
+          <p style="color:#1e293b;font-size:15px;line-height:1.7;margin:0 0 24px;font-weight:600;">Hi ${recipientName},</p>
+          
+          <div style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">
+            ${htmlContent.replace(/\n/g, '<br/>')}
+          </div>
+
+          <hr style="border:0;border-top:1px solid #e2e8f0;margin:32px 0;" />
+          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">This email was sent to you because you are an administrator of a registered school on SchMgtPortal.</p>
+        </td></tr>
         <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
           <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · All rights reserved</p>
         </td></tr>
