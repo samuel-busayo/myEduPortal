@@ -1,11 +1,35 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { resetPassword, validateResetToken } from "@/app/actions/auth";
 
+// Suspense fallback — shown while Next.js resolves search params
+function LoadingSpinner() {
+    return (
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-purple-50 to-indigo-50">
+            <div className="flex flex-col items-center gap-4">
+                <svg className="animate-spin h-10 w-10 text-purple-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                <p className="text-sm font-medium text-slate-500">Loading...</p>
+            </div>
+        </div>
+    );
+}
+
+// Page wrapper — provides Suspense boundary required by useSearchParams()
 export default function ResetPasswordPage() {
+    return (
+        <Suspense fallback={<LoadingSpinner />}>
+            <ResetPasswordContent />
+        </Suspense>
+    );
+}
+
+function ResetPasswordContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const token = searchParams.get("token") ?? "";
