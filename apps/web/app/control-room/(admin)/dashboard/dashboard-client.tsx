@@ -15,7 +15,6 @@ import {
     Clock,
     FileDown,
     AlertOctagon,
-    AlertOctagon,
     Loader2,
     Mail,
     Send
