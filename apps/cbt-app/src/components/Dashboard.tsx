@@ -196,7 +196,11 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
         {activeTab === "available" ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {exams.length > 0 ? exams
-              .filter((exam) => !submissions.some((s: any) => s.examId === exam.id))
+              .filter((exam) => {
+                const now = new Date();
+                const isExpired = exam.endTime ? new Date(exam.endTime) < now : false;
+                return !isExpired && !submissions.some((s: any) => s.examId === exam.id);
+              })
               .map((exam) => {
                 const alreadySubmitted = false;
                 const now = new Date();
