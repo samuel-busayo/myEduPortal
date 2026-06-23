@@ -457,12 +457,12 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/version", (_req: Request, res: Response) => {
     res.json({
-        version: "1.0.7",
-        releaseNotes: "Critical security fix: each student's exams are now isolated by student ID in the local database — Student B on a shared machine can never see Student A's exam papers. Subject enrollment filter added: students only see exams for subjects they are enrolled in. Race condition on logout fixed.",
+        version: "1.0.8",
+        releaseNotes: "Critical fix: completely removed expired exams from the available exams list. Students will no longer see exams that have passed their deadline.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.0.7.exe",
-            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.0.7.exe",
+            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.0.8.exe",
+            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.0.8.exe",
         }
     });
 });
