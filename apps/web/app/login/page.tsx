@@ -5,6 +5,16 @@ import { prisma } from "@/lib/db";
 import { LoginClientForm } from "./client-form";
 import { DemoCredentialsModal } from "./demo-credentials-modal";
 
+import { Metadata } from "next";
+
+export const metadata: Metadata = {
+    title: "Login to your Portal",
+    description: "Access your school portal to manage students, classes, and academic reports.",
+    alternates: {
+        canonical: "/login",
+    },
+};
+
 export default async function LoginPage() {
     const headersList = await headers();
     const subdomain = headersList.get("x-subdomain");
