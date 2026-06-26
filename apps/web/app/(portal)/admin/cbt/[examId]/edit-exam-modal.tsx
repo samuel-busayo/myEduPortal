@@ -33,11 +33,12 @@ interface EditExamModalProps {
 export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalProps) {
     const [isPending, startTransition] = useTransition();
     const [formData, setFormData] = useState<{
-        title: string; duration: number; passMark: number; startAt: string; endAt: string; instructions: string; classId: string; targetArmIds: string[]; shuffleItems: boolean;
+        title: string; duration: number; passMark: number; totalScore: number; startAt: string; endAt: string; instructions: string; classId: string; targetArmIds: string[]; shuffleItems: boolean;
     }>({
         title: "",
         duration: 0,
         passMark: 50,
+        totalScore: 100,
         startAt: "",
         endAt: "",
         instructions: "",
@@ -60,6 +61,7 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
                 title: exam.title || "",
                 duration: exam.duration || 0,
                 passMark: exam.passMark ?? 50,
+                totalScore: exam.totalScore ?? 100,
                 startAt: toLocalInput(exam.startAt),
                 endAt: toLocalInput(exam.endAt),
                 instructions: exam.instructions || "",
@@ -79,6 +81,7 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
                 title: formData.title,
                 duration: Number(formData.duration),
                 passMark: Number(formData.passMark),
+                totalScore: Number(formData.totalScore),
                 startAt: new Date(formData.startAt).toISOString(),
                 endAt: new Date(formData.endAt).toISOString(),
                 instructions: formData.instructions,
@@ -157,6 +160,17 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
                             <div className="space-y-1.5">
                                 <Label>Pass Mark (%)</Label>
                                 <Input type="number" value={formData.passMark} onChange={e => setFormData({...formData, passMark: Number(e.target.value)})} min={0} max={100} required />
+                            </div>
+                            <div className="space-y-1.5 col-span-2">
+                                <Label>Allocated Score <span className="text-[10px] font-bold text-slate-400 normal-case tracking-normal ml-1">(Total marks for this exam — redistributes per question)</span></Label>
+                                <Input
+                                    type="number"
+                                    value={formData.totalScore}
+                                    onChange={e => setFormData({...formData, totalScore: Number(e.target.value)})}
+                                    min={1}
+                                    required
+                                    placeholder="e.g. 100"
+                                />
                             </div>
                         </div>
                         <div className="grid grid-cols-2 gap-4">

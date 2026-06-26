@@ -170,6 +170,12 @@ export async function updateExam(examId: string, data: Partial<{
                 }),
             },
         });
+
+        // If the allocated score changed, rebalance all question scoreValues
+        if (data.totalScore !== undefined) {
+            await rebalanceQuestionScores(examId, data.totalScore);
+        }
+
         revalidatePath(`/admin/cbt/${examId}`);
         revalidatePath(`/teacher/cbt/${examId}`);
         return { success: true, exam: updated };
