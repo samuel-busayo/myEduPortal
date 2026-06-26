@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { LoginClientForm } from "./client-form";
 import { DemoCredentialsModal } from "./demo-credentials-modal";
@@ -35,14 +36,17 @@ export default async function LoginPage() {
             select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true }
         });
         
-        if (school) {
-            schoolName = school.name;
-            title = `Welcome to ${schoolName}`;
-            subtitle = "Everything you need for school, just a sign-in away.";
-            schoolLogoUrl = school.logoUrl;
-            themePrimary = school.themePrimary;
-            themeSecondary = school.themeSecondary;
+        if (!school) {
+            // Subdomain does not map to any registered school — show 404 portal page
+            redirect("/portal-not-found");
         }
+
+        schoolName = school.name;
+        title = `Welcome to ${schoolName}`;
+        subtitle = "Everything you need for school, just a sign-in away.";
+        schoolLogoUrl = school.logoUrl;
+        themePrimary = school.themePrimary;
+        themeSecondary = school.themeSecondary;
     }
 
     const getThemeStyles = () => {
