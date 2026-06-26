@@ -54,12 +54,15 @@ export async function proxy(req: NextRequest) {
   // /control-room and /register only live on the root domain.
   // Pass them through so Next.js can render them and apply auth checks below.
   if (onRootDomain) {
+    // Block /login on root domain — login only exists on school subdomains
+    if (path === "/login" || path.startsWith("/login/")) {
+      return NextResponse.redirect(new URL("/", req.url));
+    }
+
     // Public root-domain pages — always allow
     if (
       path === "/" ||
-      path.startsWith("/super") ||
-      path.startsWith("/demo") ||
-      path.startsWith("/demo-login")
+      path.startsWith("/super")
     ) {
       return NextResponse.next({ request: { headers: requestHeaders } });
     }

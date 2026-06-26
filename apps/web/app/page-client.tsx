@@ -112,7 +112,7 @@ export default function MarketingPage() {
                   <Link href="/register">Create Your Free School Portal <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
                 <Button variant="outline" size="lg" className="h-12 px-6 py-3 rounded-lg text-base bg-white/5 border-white/20 text-white hover:bg-white/10 hover:text-white backdrop-blur-sm transition-all hover:-translate-y-0.5" asChild>
-                  <Link href="/demo">View Demo</Link>
+                  <a href="https://demo.schmgtportal.com" target="_blank" rel="noopener noreferrer">View Demo</a>
                 </Button>
               </div>
             </div>

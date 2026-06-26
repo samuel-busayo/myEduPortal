@@ -25,7 +25,6 @@ export async function GET(req: NextRequest) {
     const body = `User-agent: *
 Allow: /
 Allow: /register
-Allow: /login
 Disallow: /admin/
 Disallow: /teacher/
 Disallow: /student/
