@@ -73,6 +73,95 @@ export default async function LoginPage() {
         <div className="h-screen w-full bg-white overflow-hidden flex">
             {getThemeStyles()}
             {subdomain === "demo" && <DemoCredentialsModal />}
+
+            {/* JSON-LD: Rich structured data for the demo subdomain — helps GEO/AI crawlers */}
+            {subdomain === "demo" && (
+                <script
+                    type="application/ld+json"
+                    dangerouslySetInnerHTML={{
+                        __html: JSON.stringify({
+                            "@context": "https://schema.org",
+                            "@graph": [
+                                {
+                                    "@type": "WebPage",
+                                    "@id": "https://demo.schmgtportal.com/login",
+                                    "url": "https://demo.schmgtportal.com/login",
+                                    "name": "SchMgtPortal Live Demo — School Management System",
+                                    "description": "A fully functional live demo of SchMgtPortal, the instant school management platform by GenAlpha EdTech Solution LTD. Explore the Admin, Teacher, and Student dashboards with pre-loaded sample data — no registration required.",
+                                    "inLanguage": "en-US",
+                                    "isPartOf": { "@id": "https://schmgtportal.com" },
+                                    "about": {
+                                        "@type": "SoftwareApplication",
+                                        "name": "SchMgtPortal",
+                                        "applicationCategory": "EducationalApplication",
+                                        "operatingSystem": "Web",
+                                        "description": "SchMgtPortal is a SaaS school management platform that instantly provisions private, branded portals for schools. Features include student and teacher management, automated digital report sheet generation (PDF), and a downloadable offline-capable CBT (Computer-Based Test) desktop application for secure exam sessions.",
+                                        "featureList": [
+                                            "Instant school portal provisioning (subdomain-based multi-tenancy)",
+                                            "Role-based access: Admin, Teacher, Student",
+                                            "Student enrollment and profile management",
+                                            "Teacher onboarding and subject assignment",
+                                            "Automated digital report sheet generation with PDF export",
+                                            "CA (Continuous Assessment) and Exam score uploads via spreadsheet",
+                                            "CBT (Computer-Based Test) exam engine — offline-capable desktop app",
+                                            "School branding: custom logo and theme colours per portal",
+                                            "e-Notes management for teachers"
+                                        ],
+                                        "offers": {
+                                            "@type": "Offer",
+                                            "price": "0",
+                                            "priceCurrency": "NGN",
+                                            "description": "Free 1-month trial for all registered schools. Per-term billing based on number of active students thereafter."
+                                        },
+                                        "creator": {
+                                            "@type": "Organization",
+                                            "name": "GenAlpha EdTech Solution LTD",
+                                            "url": "https://schmgtportal.com",
+                                            "contactPoint": {
+                                                "@type": "ContactPoint",
+                                                "email": "genalphaedtechltd@gmail.com",
+                                                "contactType": "customer support"
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "@type": "HowTo",
+                                    "name": "How to explore the SchMgtPortal demo",
+                                    "description": "Use any of the following demo credentials to log into the live SchMgtPortal demo portal and explore the platform as an Admin, Teacher, or Student.",
+                                    "step": [
+                                        {
+                                            "@type": "HowToStep",
+                                            "position": 1,
+                                            "name": "Login as School Admin (Principal)",
+                                            "text": "Enter email: admin@demo.com and password: Demo@1234. You will access the full school management dashboard including student management, teacher management, report generation, and settings."
+                                        },
+                                        {
+                                            "@type": "HowToStep",
+                                            "position": 2,
+                                            "name": "Login as Teacher",
+                                            "text": "Enter email: teacher@demo.com and password: Demo@1234. You will access the teacher dashboard for uploading CA and exam scores, managing e-Notes, and viewing CBT results."
+                                        },
+                                        {
+                                            "@type": "HowToStep",
+                                            "position": 3,
+                                            "name": "Login as Student",
+                                            "text": "Enter a student admission number and password: Demo@1234. You will access the student portal to view grades, download report sheets as PDF, and participate in CBT exams."
+                                        },
+                                        {
+                                            "@type": "HowToStep",
+                                            "position": 4,
+                                            "name": "Register your own school",
+                                            "text": "Visit https://schmgtportal.com/register to instantly provision your own private school portal with a free 1-month trial. No technical setup required."
+                                        }
+                                    ]
+                                }
+                            ]
+                        })
+                    }}
+                />
+            )}
+
             {/* Left side: Form */}
             <div className="flex w-full flex-col justify-center px-6 sm:px-12 lg:flex-none lg:w-[450px] xl:w-[500px] lg:px-12 xl:px-20 bg-white z-20 relative shadow-2xl lg:shadow-[20px_0_60px_-15px_rgba(0,0,0,0.05)]">
                 <div className="mx-auto w-full max-w-sm sm:max-w-md animate-in fade-in slide-in-from-left-8 duration-700 delay-150 fill-mode-both flex flex-col items-center text-center">

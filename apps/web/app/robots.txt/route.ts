@@ -31,6 +31,8 @@ Disallow: /student/
 Disallow: /control-room/
 
 Sitemap: ${baseUrl}/sitemap.xml
+Sitemap: ${baseUrl}/sitemap-main.xml
+Sitemap: https://demo.schmgtportal.com/sitemap-demo.xml
 `;
     return new NextResponse(body, {
       headers: { "Content-Type": "text/plain" }
