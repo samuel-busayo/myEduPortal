@@ -159,6 +159,14 @@ class CBTDatabase {
     } catch {
       // Column already exists — safe to ignore
     }
+
+    // Bug fix: Add scoreValue column to questions table for existing users
+    // Without this, saving questions fails with "no column named scoreValue"
+    try {
+      await this.db.execute("ALTER TABLE questions ADD COLUMN scoreValue REAL DEFAULT 1");
+    } catch {
+      // Column already exists — safe to ignore
+    }
   }
 
   async queueSubmission(submission: any) {
