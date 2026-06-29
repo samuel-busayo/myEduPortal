@@ -457,12 +457,12 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/version", (_req: Request, res: Response) => {
     res.json({
-        version: "1.0.9",
-        releaseNotes: "Critical fix: Added database migration for missing scoreValue column that caused the 'No Questions Found' bug when starting exams.",
+        version: "1.1.0",
+        releaseNotes: "Critical fix: Fixed SQLite transaction lockup issues causing the 'No Questions Found' bug on exam startup.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.0.9.exe",
-            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.0.9.exe",
+            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.1.0.exe",
+            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.1.0.exe",
         }
     });
 });

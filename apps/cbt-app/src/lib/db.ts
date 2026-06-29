@@ -287,7 +287,6 @@ class CBTDatabase {
 
     // Bug 7: Wrap entire save in a transaction — either everything saves or nothing.
     // Prevents partial exam states (e.g. exam row saved but questions truncated).
-    await db.execute("BEGIN");
     try {
       await db.execute(
         "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, classArmId, schoolId, studentId, subjectId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -328,11 +327,9 @@ class CBTDatabase {
         }
       }
 
-      await db.execute("COMMIT");
-      console.log(`[CBT] DB: Transaction committed for exam "${exam.title}".`);
+      console.log(`[CBT] DB: Successfully saved exam "${exam.title}" and its ${questions.length} questions.`);
     } catch (err) {
-      await db.execute("ROLLBACK");
-      console.error(`[CBT] DB: Transaction rolled back for exam "${exam.title}".`, err);
+      console.error(`[CBT] DB: Failed to save exam "${exam.title}":`, err);
       throw err;
     }
   }
