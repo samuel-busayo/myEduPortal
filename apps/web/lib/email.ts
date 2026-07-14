@@ -589,3 +589,84 @@ function buildProfileUpdateHtml({
 </body>
 </html>`;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Welcome email for a newly registered Parent
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendParentWelcomeEmail({
+    parentName,
+    parentEmail,
+    schoolName,
+    subdomain,
+    childrenNames,
+}: {
+    parentName: string;
+    parentEmail: string;
+    schoolName: string;
+    subdomain: string;
+    childrenNames: string[];
+}) {
+    const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
+    try {
+        await resend.emails.send({
+            from: FROM,
+            to: [parentEmail],
+            subject: `👨‍👩‍👧‍👦 Welcome to ${schoolName} Parent Portal!`,
+            html: buildParentWelcomeHtml({ parentName, schoolName, loginUrl, childrenNames }),
+        });
+    } catch (err) {
+        console.error("[Email] sendParentWelcomeEmail failed:", err);
+    }
+}
+
+function buildParentWelcomeHtml({
+    parentName,
+    schoolName,
+    loginUrl,
+    childrenNames,
+}: {
+    parentName: string;
+    schoolName: string;
+    loginUrl: string;
+    childrenNames: string[];
+}) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Welcome to ${schoolName} Parent Portal</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <!-- Header -->
+        <tr><td style="background:linear-gradient(135deg,#6d28d9,#4f46e5);padding:40px 48px;text-align:center;">
+          <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">${schoolName}</h1>
+          <p style="color:#c4b5fd;margin:6px 0 0;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">Parent Portal Onboarding</p>
+        </td></tr>
+        <!-- Body -->
+        <tr><td style="padding:48px;">
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Registration Confirmed! 🎉</h2>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${parentName}</strong>, welcome! Your parent account has been successfully registered and linked to your children's profiles on <strong>${schoolName}'s</strong> portal.</p>
+ 
+          <div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:24px;margin:0 0 28px;">
+            <p style="color:#6d28d9;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 12px;">🔗 Linked Children Profiles</p>
+            <ul style="color:#475569;font-size:14px;margin:0;padding-left:20px;line-height:1.6;">
+              ${childrenNames.map(name => `<li><strong>${name}</strong></li>`).join('')}
+            </ul>
+          </div>
+
+          <div style="text-align:center;margin:0 0 28px;">
+            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Access Parent Portal →</a>
+          </div>
+ 
+          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you did not authorize this registration, please contact the school administration immediately.</p>
+        </td></tr>
+        <!-- Footer -->
+        <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · Powered by SchMgtPortal Engine</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}

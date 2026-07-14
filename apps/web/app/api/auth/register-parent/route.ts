@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
+import { sendParentWelcomeEmail } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
     try {
@@ -99,6 +100,18 @@ export async function POST(req: NextRequest) {
                 where: { id: { in: students.map(s => s.id) } },
                 data: { parentId: parent.id }
             });
+        });
+
+        // Send parent welcome confirmation email asynchronously (fire-and-forget)
+        const childrenNames = students.map(s => `${s.firstName} ${s.lastName}`);
+        sendParentWelcomeEmail({
+            parentName,
+            parentEmail: email,
+            schoolName: school.name,
+            subdomain: subdomain,
+            childrenNames
+        }).catch(err => {
+            console.error("[Email] sendParentWelcomeEmail fire failed:", err);
         });
 
         return NextResponse.json({
