@@ -120,6 +120,18 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   const startedAt = useRef(new Date().toISOString());
   const hasSubmitted = useRef(false); // guard against double-submit
 
+  // Refs to keep track of current state without re-triggering useEffect
+  const currentIndexRef = useRef(currentIndex);
+  const timeLeftRef = useRef(timeLeft);
+
+  useEffect(() => {
+    currentIndexRef.current = currentIndex;
+  }, [currentIndex]);
+
+  useEffect(() => {
+    timeLeftRef.current = timeLeft;
+  }, [timeLeft]);
+
   // Safe current question — never undefined
   const currentQuestion = activeQuestions[currentIndex] ?? null;
 
@@ -176,10 +188,10 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   // Heartbeat — saves position & time every 5s
   useEffect(() => {
     const heartbeat = setInterval(() => {
-      cbtDb.updateExamSession(student.id, exam.id, currentIndex, timeLeft);
+      cbtDb.updateExamSession(student.id, exam.id, currentIndexRef.current, timeLeftRef.current);
     }, 5000);
     return () => clearInterval(heartbeat);
-  }, [exam.id, currentIndex, timeLeft, student.id]);
+  }, [exam.id, student.id]);
 
   // Load saved answers on mount (resume support)
   useEffect(() => {

@@ -119,19 +119,19 @@ export default async function PortalLayout({
             </div>
             <div className="flex flex-col flex-1 overflow-hidden min-w-0">
                 <header className="flex h-14 items-center justify-between border-b bg-white px-3 md:px-5 shrink-0 transition-all min-w-0">
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2 sm:gap-4">
                         <MobileSidebar role={userRole} schoolLogoUrl={schoolLogoUrl} />
                         <div className="flex items-center gap-2 hidden sm:flex">
                             <span className="font-black text-primary text-xl tracking-tight">{schoolName}</span>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-3 sm:gap-6">
                         <button className="text-slate-400 hover:text-slate-600 relative">
                             <Bell className="h-5 w-5" />
                             <span className="absolute top-0 right-0 h-2 w-2 rounded-full bg-rose-500"></span>
                         </button>
-                        <div className="flex items-center gap-3 border-l pl-6">
+                        <div className="flex items-center gap-2 sm:gap-3 border-l pl-3 sm:pl-6">
                             <div className="flex flex-col items-end hidden sm:flex">
                                 <span className="text-sm font-semibold text-slate-900">{user.name}</span>
                                 <span className="text-xs font-medium text-slate-500 uppercase tracking-widest">{userRole}</span>

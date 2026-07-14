@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Users, GraduationCap, FileText, Plus, BookOpen, Clock, ChevronRight, TrendingUp } from "lucide-react";
+import { Users, GraduationCap, FileText, Plus, BookOpen, Clock, ChevronRight, TrendingUp, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
@@ -26,10 +26,11 @@ export default async function AdminDashboardPage() {
     const schoolId = user.schoolId;
 
     // Fetch real stats
-    const [studentCount, teacherCount, classCount, latestStudents, activeSessionData, pendingReportsCount] = await Promise.all([
+    const [studentCount, teacherCount, classCount, parentCount, latestStudents, activeSessionData, pendingReportsCount] = await Promise.all([
         db.studentProfile.count({ where: { user: { schoolId } } }),
         db.teacherProfile.count({ where: { user: { schoolId } } }),
         db.class.count({ where: { schoolId } }),
+        db.parentProfile.count({ where: { schoolId } }),
         db.studentProfile.findMany({
             where: { user: { schoolId } },
             take: 4,
@@ -79,6 +80,9 @@ export default async function AdminDashboardPage() {
                             <div className="px-2.5 py-1 md:px-3 rounded-full bg-purple-50 text-purple-700 text-[10px] md:text-xs font-bold uppercase tracking-widest border border-purple-200 flex items-center shadow-sm shrink-0">
                                 Classes: {classCount}
                             </div>
+                            <div className="px-2.5 py-1 md:px-3 rounded-full bg-sky-50 text-sky-700 text-[10px] md:text-xs font-bold uppercase tracking-widest border border-sky-200 flex items-center shadow-sm shrink-0">
+                                Parents: {parentCount}
+                            </div>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
@@ -93,11 +97,11 @@ export default async function AdminDashboardPage() {
             </div>
 
             {/* Stats Overview */}
-            <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
                 <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
                     <CardContent className="p-4 sm:p-5">
                         <div className="flex items-center justify-between space-y-0 pb-3 gap-2">
-                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider truncate min-w-0">Total Students</CardTitle>
+                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider leading-tight">Total Students</CardTitle>
                             <div className="p-2 bg-blue-50 group-hover:bg-blue-100 transition-colors text-blue-600 rounded-lg shrink-0">
                                 <GraduationCap className="h-4 w-4" />
                             </div>
@@ -112,7 +116,7 @@ export default async function AdminDashboardPage() {
                 <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
                     <CardContent className="p-4 sm:p-5">
                         <div className="flex items-center justify-between space-y-0 pb-3 gap-2">
-                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider truncate min-w-0">Total Teachers</CardTitle>
+                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider leading-tight">Total Teachers</CardTitle>
                             <div className="p-2 bg-emerald-50 group-hover:bg-emerald-100 transition-colors text-emerald-600 rounded-lg shrink-0">
                                 <Users className="h-4 w-4" />
                             </div>
@@ -127,7 +131,7 @@ export default async function AdminDashboardPage() {
                 <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
                     <CardContent className="p-4 sm:p-5">
                         <div className="flex items-center justify-between space-y-0 pb-3 gap-2">
-                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider truncate min-w-0">Total Classes</CardTitle>
+                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider leading-tight">Total Classes</CardTitle>
                             <div className="p-2 bg-purple-50 group-hover:bg-purple-100 transition-colors text-purple-600 rounded-lg shrink-0">
                                 <BookOpen className="h-4 w-4" />
                             </div>
@@ -142,7 +146,22 @@ export default async function AdminDashboardPage() {
                 <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
                     <CardContent className="p-4 sm:p-5">
                         <div className="flex items-center justify-between space-y-0 pb-3 gap-2">
-                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider truncate min-w-0">Score Approvals</CardTitle>
+                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider leading-tight">Total Parents</CardTitle>
+                            <div className="p-2 bg-sky-50 group-hover:bg-sky-100 transition-colors text-sky-600 rounded-lg shrink-0">
+                                <UserCheck className="h-4 w-4" />
+                            </div>
+                        </div>
+                        <div className="text-2xl md:text-3xl lg:text-2xl xl:text-3xl font-bold text-slate-900 tracking-tight truncate min-w-0">{parentCount.toLocaleString()}</div>
+                        <div className="flex items-center mt-2 sm:mt-3 text-[11px] sm:text-xs md:text-sm font-medium text-slate-500 truncate min-w-0">
+                            Registered guardians
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card className="shadow-sm border-slate-100 hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
+                    <CardContent className="p-4 sm:p-5">
+                        <div className="flex items-center justify-between space-y-0 pb-3 gap-2">
+                            <CardTitle className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider leading-tight">Score Approvals</CardTitle>
                             <div className="p-2 bg-amber-50 group-hover:bg-amber-100 transition-colors text-amber-600 rounded-lg shrink-0">
                                 <FileText className="h-4 w-4" />
                             </div>

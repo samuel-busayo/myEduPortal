@@ -113,13 +113,17 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             {/* Sidebar / Quick Info */}
             <div className="lg:col-span-4 space-y-6">
-                <div className="bg-slate-900 text-white p-8 rounded-[2rem] relative overflow-hidden shadow-2xl">
+                <div className="bg-slate-900 text-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2rem] relative overflow-hidden shadow-2xl">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16" />
                     <div className="absolute bottom-0 left-0 w-32 h-32 bg-indigo-400/10 rounded-full blur-3xl -ml-16 -mb-16" />
                     
                     <div className="relative z-10 flex flex-col items-center text-center">
-                        <div className="h-24 w-24 bg-primary rounded-3xl flex items-center justify-center text-3xl font-black mb-4 border-2 border-white/20 shadow-xl">
-                            {student.firstName[0]}{student.lastName[0]}
+                        <div className="h-24 w-24 bg-primary rounded-3xl flex items-center justify-center text-3xl font-black mb-4 border-2 border-white/20 shadow-xl overflow-hidden relative shrink-0">
+                            {student.passportPhoto ? (
+                                <img src={student.passportPhoto} alt={`${student.firstName} ${student.lastName} Passport`} className="h-full w-full object-cover" />
+                            ) : (
+                                <span>{student.firstName[0]}{student.lastName[0]}</span>
+                            )}
                         </div>
                         <h2 className="text-2xl font-black">{student.firstName} {student.lastName}</h2>
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/10 rounded-full text-[10px] font-bold uppercase tracking-widest mt-2 border border-white/5">
@@ -195,7 +199,7 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
                     )}
 
                     {/* Section 1: Core Identity */}
-                    <div className="bg-slate-50/50 p-8 rounded-[2rem] border border-slate-200/60 shadow-inner">
+                    <div className="bg-slate-50/50 p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2rem] border border-slate-200/60 shadow-inner">
                         <SectionHeader icon={Users} title="Core Identity" desc="Primary Personal Details" />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
@@ -241,7 +245,7 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
                     </div>
 
                     {/* Section 2: Academic Placement (READ ONLY ID) */}
-                    <div className="bg-slate-50/50 p-8 rounded-[2rem] border border-slate-200/60 shadow-inner">
+                    <div className="bg-slate-50/50 p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2rem] border border-slate-200/60 shadow-inner">
                         <SectionHeader icon={GraduationCap} title="Academic Placement" desc="Course & Systematic Assignment" />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
@@ -289,7 +293,7 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
                     </div>
 
                     {/* Section 3: Contact Details */}
-                    <div className="bg-slate-50/50 p-8 rounded-[2rem] border border-slate-200/60 shadow-inner">
+                    <div className="bg-slate-50/50 p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2rem] border border-slate-200/60 shadow-inner">
                         <SectionHeader icon={Info} title="Contact & Guardian" desc="Residential & Support Info" />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">

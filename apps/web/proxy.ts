@@ -97,7 +97,8 @@ export async function proxy(req: NextRequest) {
   const isProtectedPath =
     path.startsWith("/admin") ||
     path.startsWith("/teacher") ||
-    path.startsWith("/student");
+    path.startsWith("/student") ||
+    path.startsWith("/parent/dashboard");
 
   if (isProtectedPath) {
     const token = await getToken({
@@ -115,6 +116,9 @@ export async function proxy(req: NextRequest) {
       return NextResponse.redirect(new URL("/login", req.url));
     }
     if (path.startsWith("/student") && token.role !== "STUDENT" && token.role !== "SUPERADMIN") {
+      return NextResponse.redirect(new URL("/login", req.url));
+    }
+    if (path.startsWith("/parent/dashboard") && token.role !== "PARENT" && token.role !== "SUPERADMIN") {
       return NextResponse.redirect(new URL("/login", req.url));
     }
   }

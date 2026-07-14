@@ -25,9 +25,10 @@ import {
     Settings2,
     Monitor,
     BookOpenText,
+    UserCheck,
 } from "lucide-react";
 
-export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest", schoolLogoUrl?: string | null }) {
+export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest" | "parent", schoolLogoUrl?: string | null }) {
     const pathname = usePathname();
     const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -37,6 +38,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "Academics", href: "/admin/academics", icon: BookOpen },
             { name: "Students", href: "/admin/students", icon: GraduationCap },
             { name: "Teachers", href: "/admin/teachers", icon: Users },
+            { name: "Parent Management", href: "/admin/parents", icon: UserCheck },
             { name: "Score Submission", href: "/admin/submissions", icon: UploadCloud },
             { name: "CBT Exams", href: "/admin/cbt", icon: Monitor },
             { name: "E-Notes", href: "/admin/e-notes", icon: BookOpenText },
@@ -68,6 +70,12 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "My Reports", href: "/student/reports", icon: FileText },
             { name: "CBT Exams", href: "/student/cbt", icon: Monitor },
             { name: "E-Notes", href: "/student/e-notes", icon: BookOpenText },
+        ],
+        parent: [
+            { name: "Dashboard", href: "/parent/dashboard", icon: LayoutDashboard },
+            { name: "E-Notes", href: "/parent/dashboard/e-notes", icon: BookOpenText },
+            { name: "Academic Performance", href: "/parent/dashboard/performance", icon: BarChart3 },
+            { name: "Report Sheets", href: "/parent/dashboard/reports", icon: FileText },
         ],
         super: [
             { name: "Dashboard", href: "/control-room/dashboard", icon: LayoutDashboard },
@@ -121,7 +129,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
                 <nav className="grid gap-1 px-3">
                     {currentNav.map((item, index) => {
                         const Icon = item.icon;
-                        const isActive = item.href === `/${role}` || item.href === "/class" || item.href === "/teacher" || item.href === "/admin" || item.href === "/student" || item.href === "/control-room/dashboard"
+                        const isActive = item.href === `/${role}` || item.href === "/class" || item.href === "/teacher" || item.href === "/admin" || item.href === "/student" || item.href === "/control-room/dashboard" || item.href === "/parent/dashboard"
                             ? pathname === item.href 
                             : pathname === item.href || pathname?.startsWith(`${item.href}/`);
                         return (

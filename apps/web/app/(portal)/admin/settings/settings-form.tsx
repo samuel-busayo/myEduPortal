@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { updateSchoolName, uploadSchoolLogo } from "@/app/actions/admin";
 import { CheckCircle2, Loader2, AlertCircle, UploadCloud, Trash2, Building2 } from "lucide-react";
 
-import { Palette } from "lucide-react";
+import { Palette, Pipette } from "lucide-react";
 
 const PRIMARY_COLORS = [
     { name: "Navy Blue", value: "#141f52" },
@@ -199,6 +199,25 @@ export function SettingsForm({ school }: { school: { name: string; subdomain: st
                                     style={{ backgroundColor: c.value }}
                                 />
                             ))}
+                            <div className="relative h-8 w-8 flex items-center justify-center hover:scale-110 transition-all cursor-pointer">
+                                <input
+                                    type="color"
+                                    value={themePrimary}
+                                    onChange={(e) => setThemePrimary(e.target.value)}
+                                    title="Choose Custom Color"
+                                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                                />
+                                <Pipette 
+                                    className={`h-6 w-6 transition-all ${
+                                        !PRIMARY_COLORS.some(c => c.value === themePrimary) 
+                                            ? 'scale-110 drop-shadow-sm' 
+                                            : 'text-slate-400 hover:text-slate-600'
+                                    }`} 
+                                    style={{
+                                        color: !PRIMARY_COLORS.some(c => c.value === themePrimary) ? themePrimary : undefined
+                                    }}
+                                />
+                            </div>
                         </div>
                     </div>
                     
@@ -218,6 +237,25 @@ export function SettingsForm({ school }: { school: { name: string; subdomain: st
                                     style={{ backgroundColor: c.value }}
                                 />
                             ))}
+                            <div className="relative h-8 w-8 flex items-center justify-center hover:scale-110 transition-all cursor-pointer">
+                                <input
+                                    type="color"
+                                    value={themeSecondary}
+                                    onChange={(e) => setThemeSecondary(e.target.value)}
+                                    title="Choose Custom Color"
+                                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                                />
+                                <Pipette 
+                                    className={`h-6 w-6 transition-all ${
+                                        !SECONDARY_COLORS.some(c => c.value === themeSecondary) 
+                                            ? 'scale-110 drop-shadow-sm' 
+                                            : 'text-slate-400 hover:text-slate-600'
+                                    }`} 
+                                    style={{
+                                        color: !SECONDARY_COLORS.some(c => c.value === themeSecondary) ? themeSecondary : undefined
+                                    }}
+                                />
+                            </div>
                         </div>
                     </div>
                 </div>

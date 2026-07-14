@@ -58,7 +58,6 @@ export default async function SettingsPage() {
                                 <h4 className="font-bold text-slate-900">Current Plan</h4>
                                 <p className="text-sm font-medium text-emerald-600">Enterprise Edition (Active)</p>
                             </div>
-                            <Button variant="outline" className="font-bold">Manage Subscription</Button>
                         </div>
                     </CardContent>
                 </Card>

@@ -13,6 +13,7 @@ export async function getPortalRole(userId: string, baseRole: string) {
     if (role === "SUPERADMIN") return "super";
     if (role === "ADMIN") return "admin";
     if (role === "STUDENT") return "student";
+    if (role === "PARENT") return "parent";
     
     if (role === "TEACHER") {
         try {
@@ -49,7 +50,8 @@ export async function getUserDashboardRedirect(userId: string, baseRole: string)
         "admin": "/admin",
         "class-teacher": "/class",
         "teacher": "/teacher",
-        "student": "/student"
+        "student": "/student",
+        "parent": "/parent/dashboard"
     };
 
     const target = paths[role] || "/login";
