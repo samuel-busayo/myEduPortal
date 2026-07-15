@@ -55,7 +55,7 @@ export async function proxy(req: NextRequest) {
   // Pass them through so Next.js can render them and apply auth checks below.
   if (onRootDomain) {
     // Block /login on root domain — login only exists on school subdomains
-    if (path === "/login" || path.startsWith("/login/")) {
+    if ((path === "/login" || path.startsWith("/login/")) && path !== "/login/callback") {
       return NextResponse.redirect(new URL("/", req.url));
     }
 
