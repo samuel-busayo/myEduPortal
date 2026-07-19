@@ -30,18 +30,42 @@ export default async function BillDetailPage({ params }: BillDetailPageProps) {
 
     const schoolId = user.schoolId;
 
-    // Fetch the bill details with all relations and items
-    const bill = await db.schoolBill.findFirst({
-        where: { id, schoolId },
-        include: {
-            class: { select: { id: true, name: true } },
-            classArm: { select: { id: true, name: true } },
-            term: { select: { name: true } },
-            session: { select: { name: true } },
-            items: { select: { id: true, name: true, amount: true }, orderBy: { createdAt: "asc" } },
-            school: { select: { name: true, themePrimary: true, themeSecondary: true, logoUrl: true } }
-        }
-    });
+    // Fetch the bill details, suggestions, target classes, and class arms
+    const [bill, previouslyUsedItems, classes, classArms] = await Promise.all([
+        db.schoolBill.findFirst({
+            where: { id, schoolId },
+            include: {
+                class: { select: { id: true, name: true } },
+                classArm: { select: { id: true, name: true } },
+                term: { select: { name: true } },
+                session: { select: { name: true } },
+                items: { select: { id: true, name: true, amount: true }, orderBy: { createdAt: "asc" } },
+                school: {
+                    select: {
+                        name: true,
+                        themePrimary: true,
+                        themeSecondary: true,
+                        logoUrl: true,
+                        email: true,
+                        reportSettings: {
+                            select: {
+                                address: true,
+                                telephone: true,
+                                email: true
+                            }
+                        }
+                    }
+                }
+            }
+        }),
+        db.billItem.findMany({
+            where: { bill: { schoolId } },
+            select: { name: true },
+            distinct: ["name"]
+        }),
+        db.class.findMany({ where: { schoolId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
+        db.classArm.findMany({ where: { class: { schoolId } }, orderBy: { name: "asc" } })
+    ]);
 
     if (!bill) {
         return (
@@ -53,6 +77,8 @@ export default async function BillDetailPage({ params }: BillDetailPageProps) {
             </div>
         );
     }
+
+    const previousItemSuggestions = previouslyUsedItems.map(item => item.name);
 
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-10">
@@ -119,7 +145,12 @@ export default async function BillDetailPage({ params }: BillDetailPageProps) {
             {/* Bill Editor / Detail Manager */}
             <div className="grid gap-8 lg:grid-cols-3">
                 <div className="lg:col-span-3">
-                    <BillEditor bill={bill} />
+                    <BillEditor 
+                        bill={bill} 
+                        previousItemSuggestions={previousItemSuggestions}
+                        classes={classes}
+                        classArms={classArms}
+                    />
                 </div>
             </div>
         </div>

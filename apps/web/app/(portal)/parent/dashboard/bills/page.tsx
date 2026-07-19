@@ -61,7 +61,22 @@ export default async function ParentBillsPage() {
                     term: { select: { name: true } },
                     session: { select: { name: true } },
                     items: { select: { name: true, amount: true }, orderBy: { createdAt: "asc" } },
-                    school: { select: { name: true, themePrimary: true, themeSecondary: true, logoUrl: true } }
+                    school: {
+                        select: {
+                            name: true,
+                            themePrimary: true,
+                            themeSecondary: true,
+                            logoUrl: true,
+                            email: true,
+                            reportSettings: {
+                                select: {
+                                    address: true,
+                                    telephone: true,
+                                    email: true
+                                }
+                            }
+                        }
+                    }
                 },
                 orderBy: { createdAt: "desc" }
             });

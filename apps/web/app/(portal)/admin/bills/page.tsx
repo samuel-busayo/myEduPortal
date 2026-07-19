@@ -9,7 +9,11 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { CreateBillDialog } from "./create-bill-dialog";
 
-export default async function AdminBillsPage() {
+interface AdminBillsPageProps {
+    searchParams: Promise<{ status?: string }>;
+}
+
+export default async function AdminBillsPage({ searchParams }: AdminBillsPageProps) {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
         redirect("/login");
@@ -25,6 +29,8 @@ export default async function AdminBillsPage() {
     }
 
     const schoolId = user.schoolId;
+    const resolvedParams = await searchParams;
+    const activeTab = resolvedParams.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT";
 
     // Fetch active session and term to use as defaults in creation dialog
     const [sessions, terms, classes, classArms, bills] = await Promise.all([
@@ -45,6 +51,11 @@ export default async function AdminBillsPage() {
         })
     ]);
 
+    // Split bills by status
+    const draftBills = bills.filter(b => b.status === "DRAFT");
+    const publishedBills = bills.filter(b => b.status === "PUBLISHED");
+    const displayedBills = activeTab === "PUBLISHED" ? publishedBills : draftBills;
+
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-10">
             {/* Header Section */}
@@ -63,11 +74,51 @@ export default async function AdminBillsPage() {
                 />
             </div>
 
+            {/* Tabs Selector */}
+            <div className="flex items-center gap-2 border-b border-slate-200 pb-px">
+                <Link
+                    href="/admin/bills?status=DRAFT"
+                    className={`pb-4 px-6 font-black uppercase tracking-widest text-[11px] border-b-2 transition-all flex items-center gap-2 ${
+                        activeTab === "DRAFT"
+                            ? "border-primary text-primary"
+                            : "border-transparent text-slate-400 hover:text-slate-600"
+                    }`}
+                >
+                    Draft Templates
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        activeTab === "DRAFT" ? "bg-primary/10 text-primary" : "bg-slate-100 text-slate-500"
+                    }`}>
+                        {draftBills.length}
+                    </span>
+                </Link>
+                <Link
+                    href="/admin/bills?status=PUBLISHED"
+                    className={`pb-4 px-6 font-black uppercase tracking-widest text-[11px] border-b-2 transition-all flex items-center gap-2 ${
+                        activeTab === "PUBLISHED"
+                            ? "border-primary text-primary"
+                            : "border-transparent text-slate-400 hover:text-slate-600"
+                    }`}
+                >
+                    Published Invoices
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        activeTab === "PUBLISHED" ? "bg-primary/10 text-primary" : "bg-slate-100 text-slate-500"
+                    }`}>
+                        {publishedBills.length}
+                    </span>
+                </Link>
+            </div>
+
             {/* Bills List Card */}
             <Card className="rounded-3xl border-slate-100 shadow-sm overflow-hidden text-slate-900">
                 <CardHeader className="bg-white border-b px-8 py-6">
-                    <CardTitle className="text-xl font-black">Fee Templates</CardTitle>
-                    <CardDescription className="font-semibold text-slate-500 italic">Configure standard fee itemizations before publishing to parent portals.</CardDescription>
+                    <CardTitle className="text-xl font-black">
+                        {activeTab === "DRAFT" ? "Draft Fee Schedules" : "Published Fee Schedules"}
+                    </CardTitle>
+                    <CardDescription className="font-semibold text-slate-500 italic">
+                        {activeTab === "DRAFT" 
+                            ? "Configure, add fee items, and prepare templates before publishing." 
+                            : "Published schedules are active and viewable by parents."}
+                    </CardDescription>
                 </CardHeader>
                 <CardContent className="p-0">
                     <Table>
@@ -82,8 +133,8 @@ export default async function AdminBillsPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {bills.length > 0 ? (
-                                bills.map((bill) => {
+                            {displayedBills.length > 0 ? (
+                                displayedBills.map((bill) => {
                                     const totalAmount = bill.items.reduce((sum, item) => sum + item.amount, 0);
 
                                     return (
@@ -139,8 +190,14 @@ export default async function AdminBillsPage() {
                                         <div className="flex flex-col items-center justify-center space-y-3">
                                             <Receipt className="h-10 w-10 text-slate-300" />
                                             <div>
-                                                <p className="font-bold text-slate-700">No Bills Configured Yet</p>
-                                                <p className="text-xs text-slate-400 font-medium">Click "Create Bill" to define a new fee schedule for your classes.</p>
+                                                <p className="font-bold text-slate-700">
+                                                    No {activeTab === "DRAFT" ? "Drafts" : "Published Bills"} Found
+                                                </p>
+                                                <p className="text-xs text-slate-400 font-medium">
+                                                    {activeTab === "DRAFT" 
+                                                        ? 'Click "Create Bill Template" to configure a draft fee schedule.' 
+                                                        : 'Publish your draft templates to view them here.'}
+                                                </p>
                                             </div>
                                         </div>
                                     </TableCell>

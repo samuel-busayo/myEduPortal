@@ -15,7 +15,18 @@ interface ExportBillPdfProps {
         term: { name: string };
         session: { name: string };
         items: { name: string; amount: number }[];
-        school: { name: string; themePrimary: string | null; themeSecondary: string | null; logoUrl: string | null };
+        school: {
+            name: string;
+            themePrimary: string | null;
+            themeSecondary: string | null;
+            logoUrl: string | null;
+            email: string | null;
+            reportSettings?: {
+                address: string | null;
+                telephone: string | null;
+                email: string | null;
+            } | null;
+        };
     };
 }
 
@@ -38,6 +49,21 @@ export function ExportBillPdf({ bill }: ExportBillPdfProps) {
             script.onerror = reject;
             document.head.appendChild(script);
         });
+    };
+
+    const getBase64Image = async (url: string): Promise<string | null> => {
+        try {
+            const res = await fetch(url);
+            const blob = await res.blob();
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result as string);
+                reader.onerror = () => resolve(null);
+                reader.readAsDataURL(blob);
+            });
+        } catch {
+            return null;
+        }
     };
 
     const exportToPdf = async () => {
@@ -64,40 +90,103 @@ export function ExportBillPdf({ bill }: ExportBillPdfProps) {
             };
             const primaryRGB = hexToRgb(themeColor);
 
-            // Document Header / Banner
+            // Fetch school logo base64 if it exists
+            let logoBase64: string | null = null;
+            if (bill.school.logoUrl) {
+                logoBase64 = await getBase64Image(bill.school.logoUrl);
+            }
+
+            // Header Banner
             doc.setFillColor(...primaryRGB);
-            doc.rect(0, 0, 210, 40, "F");
+            doc.rect(0, 0, 210, 48, "F");
 
-            // Header text
-            doc.setTextColor(255, 255, 255);
-            doc.setFontSize(22);
-            doc.setFont("helvetica", "bold");
-            doc.text(bill.school.name.toUpperCase(), 15, 20);
+            // Render Logo Image if available, otherwise draw a text logo placeholder
+            if (logoBase64) {
+                try {
+                    doc.addImage(logoBase64, "PNG", 15, 8, 32, 32);
+                    doc.setTextColor(255, 255, 255);
+                    doc.setFontSize(20);
+                    doc.setFont("helvetica", "bold");
+                    doc.text(bill.school.name.toUpperCase(), 52, 22);
+                } catch {
+                    // Fallback if rendering fails
+                    doc.setTextColor(255, 255, 255);
+                    doc.setFontSize(22);
+                    doc.setFont("helvetica", "bold");
+                    doc.text(bill.school.name.toUpperCase(), 15, 22);
+                }
+            } else {
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(22);
+                doc.setFont("helvetica", "bold");
+                doc.text(bill.school.name.toUpperCase(), 15, 22);
+            }
 
+            // Render invoice label on banner
             doc.setFontSize(10);
             doc.setFont("helvetica", "normal");
-            doc.text("Official Invoice / School Bill Schedule", 15, 28);
-            doc.text(`Date: ${date}`, 160, 28);
+            doc.text("Official Invoice / School Bill Schedule", logoBase64 ? 52 : 15, 32);
+            doc.text(`Generated: ${date}`, 160, 32);
+
+            // School Address and Contact Details (Right-aligned in white space under header)
+            doc.setTextColor(100, 116, 139);
+            doc.setFontSize(8.5);
+            doc.setFont("helvetica", "bold");
+            
+            const contactEmail = bill.school.reportSettings?.email || bill.school.email || "";
+            const contactPhone = bill.school.reportSettings?.telephone || "";
+            const contactAddress = bill.school.reportSettings?.address || "";
+
+            let addressY = 56;
+            if (contactAddress) {
+                doc.text("SCHOOL ADDRESS:", 125, addressY);
+                doc.setFont("helvetica", "normal");
+                const addressLines = doc.splitTextToSize(contactAddress.toUpperCase(), 70);
+                addressLines.forEach((line: string, index: number) => {
+                    doc.text(line, 125, addressY + 4 + index * 4);
+                });
+                addressY += 4 + addressLines.length * 4;
+            }
+
+            if (contactPhone || contactEmail) {
+                doc.setFont("helvetica", "bold");
+                doc.text("CONTACT DETAILS:", 125, addressY + 2);
+                doc.setFont("helvetica", "normal");
+                let lineOffset = addressY + 6;
+                if (contactPhone) {
+                    doc.text(`Tel: ${contactPhone}`, 125, lineOffset);
+                    lineOffset += 4;
+                }
+                if (contactEmail) {
+                    doc.text(`Email: ${contactEmail}`, 125, lineOffset);
+                }
+            }
 
             // Bill metadata section
-            doc.setTextColor(40, 40, 40);
-            doc.setFontSize(12);
+            doc.setTextColor(30, 41, 59);
+            doc.setFontSize(11);
             doc.setFont("helvetica", "bold");
-            doc.text("BILL INFORMATION", 15, 55);
+            doc.text("BILL TEMPLATE INFORMATION", 15, 56);
 
-            doc.setFontSize(10);
+            doc.setFontSize(9.5);
             doc.setFont("helvetica", "normal");
-            doc.text(`Title: ${bill.title}`, 15, 63);
-            doc.text(`Target Class: ${bill.class.name} ${bill.classArm ? `(${bill.classArm.name})` : ""}`, 15, 70);
-            doc.text(`Session / Term: ${bill.session.name} - ${bill.term.name}`, 15, 77);
+            doc.text(`Title: ${bill.title}`, 15, 64);
+            doc.text(`Target Class: ${bill.class.name} ${bill.classArm ? `(${bill.classArm.name})` : ""}`, 15, 71);
+            doc.text(`Academic Session: ${bill.session.name}`, 15, 78);
+            doc.text(`Academic Term: ${bill.term.name}`, 15, 85);
 
             if (bill.description) {
                 doc.setFont("helvetica", "oblique");
-                doc.text(`Instructions: ${bill.description}`, 15, 84);
-                doc.setFont("helvetica", "normal");
+                doc.setFontSize(9);
+                doc.setTextColor(100, 116, 139);
+                const descLines = doc.splitTextToSize(`Instructions: ${bill.description}`, 100);
+                descLines.forEach((line: string, index: number) => {
+                    doc.text(line, 15, 92 + index * 4);
+                });
+                doc.setTextColor(30, 41, 59);
             }
 
-            // Line items header and row matrix
+            // Table matrix
             const head = [["S/N", "ITEM DESCRIPTION", "AMOUNT"]];
             const tableRows = bill.items.map((item, index) => [
                 index + 1,
@@ -105,28 +194,38 @@ export function ExportBillPdf({ bill }: ExportBillPdfProps) {
                 `N ${item.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
             ]);
 
-            // Add totals row
+            // Total sum
             const totalAmount = bill.items.reduce((sum, item) => sum + item.amount, 0);
             tableRows.push([
                 "",
-                "TOTAL AMOUNT PAYABLE",
+                "TOTAL AMOUNT DUE",
                 `N ${totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
             ]);
 
-            // Render table using autoTable
+            // Table positioning (adjust starting Y based on description size)
+            let startY = 94;
+            if (bill.description) {
+                const descLinesCount = doc.splitTextToSize(`Instructions: ${bill.description}`, 100).length;
+                startY = 92 + descLinesCount * 4 + 4;
+            }
+            if (startY < 112) {
+                startY = 112; // Enforce minimum spacing
+            }
+
+            // Render items table
             (doc as any).autoTable({
-                startY: bill.description ? 95 : 88,
+                startY: startY,
                 head: head,
                 body: tableRows,
                 headStyles: {
                     fillColor: primaryRGB,
                     textColor: [255, 255, 255],
-                    fontSize: 10,
+                    fontSize: 9.5,
                     fontStyle: "bold",
                     halign: "left"
                 },
                 bodyStyles: {
-                    fontSize: 9,
+                    fontSize: 8.5,
                     textColor: [50, 50, 50]
                 },
                 alternateRowStyles: {
@@ -139,11 +238,10 @@ export function ExportBillPdf({ bill }: ExportBillPdfProps) {
                 },
                 margin: { left: 15, right: 15 },
                 didParseCell: (data: any) => {
-                    // Make the total row highlighted
                     if (data.row.index === tableRows.length - 1) {
                         data.cell.styles.fillColor = [240, 245, 255];
                         data.cell.styles.textColor = primaryRGB;
-                        data.cell.styles.fontSize = 10;
+                        data.cell.styles.fontSize = 9.5;
                     }
                 },
                 didDrawPage: (data: any) => {
@@ -151,11 +249,11 @@ export function ExportBillPdf({ bill }: ExportBillPdfProps) {
                     doc.setFontSize(8);
                     doc.setTextColor(150, 150, 150);
                     doc.text(str, data.settings.margin.left, doc.internal.pageSize.height - 10);
-                    doc.text("This is a system-generated document. No signature required.", 100, doc.internal.pageSize.height - 10);
+                    doc.text("This is an official invoice from the portal billing system.", 100, doc.internal.pageSize.height - 10);
                 }
             });
 
-            // Save PDF
+            // Save PDF file
             const fileName = `Bill_${bill.class.name.replace(/\s+/g, "_")}_${bill.term.name.replace(/\s+/g, "_")}.pdf`;
             doc.save(fileName);
 

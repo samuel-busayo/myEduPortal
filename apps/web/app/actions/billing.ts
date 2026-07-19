@@ -15,12 +15,12 @@ async function authenticateAdmin() {
 }
 
 /**
- * Creates a new school bill (in DRAFT state initially)
+ * Creates new school bills in a batch (in DRAFT state initially)
  */
 export async function createSchoolBill(data: {
     title: string;
-    classId: string;
-    classArmId?: string | null;
+    classIds: string[];
+    classArmIds: string[];
     termId: string;
     sessionId: string;
     description?: string;
@@ -28,45 +28,90 @@ export async function createSchoolBill(data: {
     try {
         const { schoolId } = await authenticateAdmin();
 
-        if (!data.title?.trim() || !data.classId || !data.termId || !data.sessionId) {
-            return { error: "Required fields are missing (Title, Class, Term, Session)" };
+        if (!data.title?.trim() || !data.classIds || data.classIds.length === 0 || !data.termId || !data.sessionId) {
+            return { error: "Required fields are missing (Title, Target Class, Term, Session)" };
         }
 
-        const classArmId = data.classArmId === "NONE" || !data.classArmId ? null : data.classArmId;
-
-        // Check if a bill with this title already exists for this class/arm/term/session
-        const existing = await db.schoolBill.findFirst({
+        const classArms = await db.classArm.findMany({
             where: {
-                title: data.title.trim(),
-                classId: data.classId,
-                classArmId,
-                termId: data.termId,
-                sessionId: data.sessionId,
-                schoolId
+                id: { in: data.classArmIds.filter(id => id !== "NONE") },
+                class: { schoolId }
             }
         });
 
-        if (existing) {
-            return { error: "A bill with this title already exists for the selected class/arm, term, and session." };
-        }
+        const createdBillIds: string[] = [];
 
-        const bill = await db.schoolBill.create({
-            data: {
-                title: data.title.trim(),
-                description: data.description?.trim() || null,
-                classId: data.classId,
-                classArmId,
-                termId: data.termId,
-                sessionId: data.sessionId,
-                schoolId,
-                status: "DRAFT"
+        await db.$transaction(async (tx) => {
+            for (const classId of data.classIds) {
+                // Find arms checked for this specific class
+                const armsForThisClass = classArms.filter(arm => arm.classId === classId);
+
+                if (armsForThisClass.length === 0) {
+                    // Create one bill with All Arms (null)
+                    const existing = await tx.schoolBill.findFirst({
+                        where: {
+                            title: data.title.trim(),
+                            classId,
+                            classArmId: null,
+                            termId: data.termId,
+                            sessionId: data.sessionId,
+                            schoolId
+                        }
+                    });
+
+                    if (!existing) {
+                        const bill = await tx.schoolBill.create({
+                            data: {
+                                title: data.title.trim(),
+                                description: data.description?.trim() || null,
+                                classId,
+                                classArmId: null,
+                                termId: data.termId,
+                                sessionId: data.sessionId,
+                                schoolId,
+                                status: "DRAFT"
+                            }
+                        });
+                        createdBillIds.push(bill.id);
+                    }
+                } else {
+                    // Create a separate bill for each selected arm
+                    for (const arm of armsForThisClass) {
+                        const existing = await tx.schoolBill.findFirst({
+                            where: {
+                                title: data.title.trim(),
+                                classId,
+                                classArmId: arm.id,
+                                termId: data.termId,
+                                sessionId: data.sessionId,
+                                schoolId
+                            }
+                        });
+
+                        if (!existing) {
+                            const bill = await tx.schoolBill.create({
+                                data: {
+                                    title: data.title.trim(),
+                                    description: data.description?.trim() || null,
+                                    classId,
+                                    classArmId: arm.id,
+                                    termId: data.termId,
+                                    sessionId: data.sessionId,
+                                    schoolId,
+                                    status: "DRAFT"
+                                }
+                            });
+                            createdBillIds.push(bill.id);
+                        }
+                    }
+                }
             }
         });
 
         revalidatePath("/admin/bills");
-        return { success: true, billId: bill.id };
+        return { success: true, countCreated: createdBillIds.length };
     } catch (e: any) {
-        return { error: e.message || "Failed to create bill." };
+        return { error: e.message || "Failed to create bills." };
     }
 }
 
@@ -190,5 +235,131 @@ export async function publishSchoolBill(billId: string) {
         return { success: true };
     } catch (e: any) {
         return { error: e.message || "Failed to publish bill." };
+    }
+}
+
+/**
+ * Duplicates an existing bill and its line items for a new set of classes/arms
+ */
+export async function duplicateSchoolBill(
+    sourceBillId: string,
+    data: {
+        targetClassIds: string[];
+        targetClassArmIds: string[];
+    }
+) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+
+        const sourceBill = await db.schoolBill.findFirst({
+            where: { id: sourceBillId, schoolId },
+            include: { items: true }
+        });
+
+        if (!sourceBill) {
+            return { error: "Source bill template not found." };
+        }
+
+        if (!data.targetClassIds || data.targetClassIds.length === 0) {
+            return { error: "Please select at least one target class." };
+        }
+
+        const classArms = await db.classArm.findMany({
+            where: {
+                id: { in: data.targetClassArmIds.filter(id => id !== "NONE") },
+                class: { schoolId }
+            }
+        });
+
+        let duplicateCount = 0;
+
+        await db.$transaction(async (tx) => {
+            for (const classId of data.targetClassIds) {
+                const armsForThisClass = classArms.filter(arm => arm.classId === classId);
+
+                if (armsForThisClass.length === 0) {
+                    const existing = await tx.schoolBill.findFirst({
+                        where: {
+                            title: sourceBill.title,
+                            classId,
+                            classArmId: null,
+                            termId: sourceBill.termId,
+                            sessionId: sourceBill.sessionId,
+                            schoolId
+                        }
+                    });
+
+                    if (!existing) {
+                        const newBill = await tx.schoolBill.create({
+                            data: {
+                                title: sourceBill.title,
+                                description: sourceBill.description,
+                                classId,
+                                classArmId: null,
+                                termId: sourceBill.termId,
+                                sessionId: sourceBill.sessionId,
+                                schoolId,
+                                status: "DRAFT"
+                            }
+                        });
+
+                        if (sourceBill.items.length > 0) {
+                            await tx.billItem.createMany({
+                                data: sourceBill.items.map(item => ({
+                                    billId: newBill.id,
+                                    name: item.name,
+                                    amount: item.amount
+                                }))
+                            });
+                        }
+                        duplicateCount++;
+                    }
+                } else {
+                    for (const arm of armsForThisClass) {
+                        const existing = await tx.schoolBill.findFirst({
+                            where: {
+                                title: sourceBill.title,
+                                classId,
+                                classArmId: arm.id,
+                                termId: sourceBill.termId,
+                                sessionId: sourceBill.sessionId,
+                                schoolId
+                            }
+                        });
+
+                        if (!existing) {
+                            const newBill = await tx.schoolBill.create({
+                                data: {
+                                    title: sourceBill.title,
+                                    description: sourceBill.description,
+                                    classId,
+                                    classArmId: arm.id,
+                                    termId: sourceBill.termId,
+                                    sessionId: sourceBill.sessionId,
+                                    schoolId,
+                                    status: "DRAFT"
+                                }
+                            });
+
+                            if (sourceBill.items.length > 0) {
+                                await tx.billItem.createMany({
+                                    data: sourceBill.items.map(item => ({
+                                        billId: newBill.id,
+                                        name: item.name,
+                                        amount: item.amount
+                                    }))
+                                });
+                            }
+                            duplicateCount++;
+                        }
+                    }
+                }
+            }
+        });
+
+        revalidatePath("/admin/bills");
+        return { success: true, countDuplicated: duplicateCount };
+    } catch (e: any) {
+        return { error: e.message || "Failed to duplicate bill." };
     }
 }
