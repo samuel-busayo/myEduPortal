@@ -8,8 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Calendar, Award, Lock, Loader2, Eye, Download, User, Printer } from "lucide-react";
 import { format } from "date-fns";
-import { generateTermlyReportPDF } from "@/lib/report-export-utils";
 import Link from "next/link";
+import { toast } from "sonner";
 
 interface ParentReportsClientProps {
     students: any[];
@@ -36,6 +36,7 @@ export function ParentReportsClient({ students, activeStudentId, reports }: Pare
             setIsViewModalOpen(true);
         } catch (error) {
             console.error("Failed to fetch report details", error);
+            toast.error("Failed to fetch report card details.");
         } finally {
             setIsFetching(false);
         }
@@ -48,9 +49,35 @@ export function ParentReportsClient({ students, activeStudentId, reports }: Pare
             const url = `/api/student/reports/details?studentId=${activeStudent.id}&termId=${report.termId}&sessionId=${report.sessionId}`;
             const res = await fetch(url);
             const data = await res.json();
-            await generateTermlyReportPDF(data);
-        } catch (error) {
+            
+            const studentName = `${activeStudent.lastName}_${activeStudent.firstName}`;
+            const filename = `${studentName}_Report_Sheet.pdf`;
+            
+            const exportRes = await fetch("/api/export/report-pdf", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ reports: [data], filename }),
+            });
+            
+            if (!exportRes.ok) {
+                const err = await exportRes.json().catch(() => ({}));
+                throw new Error(err?.message ?? "Failed to generate PDF");
+            }
+            
+            const blob = await exportRes.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const anchor = document.createElement("a");
+            anchor.href = blobUrl;
+            anchor.download = filename;
+            document.body.appendChild(anchor);
+            anchor.click();
+            document.body.removeChild(anchor);
+            URL.revokeObjectURL(blobUrl);
+            
+            toast.success("Report Sheet downloaded successfully!");
+        } catch (error: any) {
             console.error("Failed to download PDF", error);
+            toast.error(`Failed to download report sheet: ${error?.message ?? "Unknown error"}`);
         } finally {
             setIsFetching(false);
         }
