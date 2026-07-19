@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
         });
 
         // Send parent welcome confirmation email asynchronously (fire-and-forget)
-        const childrenNames = students.map(s => `${s.firstName} ${s.lastName}`);
+        const childrenNames = students.map(s => `${s.firstName} ${s.lastName} (Admission ID: ${s.admissionNumber})`);
         sendParentWelcomeEmail({
             parentName,
             parentEmail: email,
