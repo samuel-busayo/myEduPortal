@@ -670,3 +670,97 @@ function buildParentWelcomeHtml({
 </body>
 </html>`;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Welcome email for a new Admin added by another admin
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendAdminWelcomeEmail({
+    adminName,
+    adminEmail,
+    schoolName,
+    subdomain,
+    onboarderName,
+    onboarderRole,
+    tempPassword,
+}: {
+    adminName: string;
+    adminEmail: string;
+    schoolName: string;
+    subdomain: string;
+    onboarderName: string;
+    onboarderRole: string;
+    tempPassword: string;
+}) {
+    const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
+    try {
+        await resend.emails.send({
+            from: FROM,
+            to: [adminEmail],
+            subject: `🛡️ Welcome to ${schoolName} Admin Portal!`,
+            html: buildAdminWelcomeHtml({ adminName, schoolName, loginUrl, onboarderName, onboarderRole, tempPassword }),
+        });
+    } catch (err) {
+        console.error("[Email] sendAdminWelcomeEmail failed:", err);
+    }
+}
+
+function buildAdminWelcomeHtml({
+    adminName,
+    schoolName,
+    loginUrl,
+    onboarderName,
+    onboarderRole,
+    tempPassword,
+}: {
+    adminName: string;
+    schoolName: string;
+    loginUrl: string;
+    onboarderName: string;
+    onboarderRole: string;
+    tempPassword: string;
+}) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Welcome to ${schoolName} Admin Portal</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <!-- Header -->
+        <tr><td style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);padding:40px 48px;text-align:center;">
+          <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">${schoolName}</h1>
+          <p style="color:#93c5fd;margin:6px 0 0;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">Administrative Portal Onboarding</p>
+        </td></tr>
+        <!-- Body -->
+        <tr><td style="padding:48px;">
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Welcome, Administrator! 🛡️</h2>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${adminName}</strong>,</p>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">You have been onboarded as an administrator for <strong>${schoolName}</strong> by <strong>${onboarderName} (${onboarderRole})</strong>.</p>
+          
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:24px;margin:0 0 28px;">
+            <p style="color:#1e3a8a;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 12px;">🔑 Your Portal Login Details</p>
+            <p style="color:#475569;font-size:14px;margin:0 0 8px;"><strong>Login URL:</strong> <a href="${loginUrl}" style="color:#3b82f6;text-decoration:none;font-weight:600;">${loginUrl}</a></p>
+            <p style="color:#475569;font-size:14px;margin:0 0 8px;"><strong>Temporary Password:</strong> <code style="font-family:monospace;font-size:15px;font-weight:700;background:#e0f2fe;padding:2px 6px;border-radius:4px;color:#0369a1;">${tempPassword}</code></p>
+          </div>
+
+          <div style="background:#fff7ed;border:1px solid #ffedd5;border-radius:12px;padding:24px;margin:0 0 28px;">
+            <p style="color:#c2410c;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 6px;">⚠️ Mandatory Security Step</p>
+            <p style="color:#ea580c;font-size:13px;line-height:1.6;margin:0;font-weight:600;">For security purposes, you are required to change this temporary password immediately after your first login.</p>
+          </div>
+
+          <div style="text-align:center;margin:0 0 28px;">
+            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Access Admin Portal →</a>
+          </div>
+  
+          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you did not expect this administrative account setup, please contact the school management or SchMgtPortal support immediately.</p>
+        </td></tr>
+        <!-- Footer -->
+        <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · Powered by SchMgtPortal Engine</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}

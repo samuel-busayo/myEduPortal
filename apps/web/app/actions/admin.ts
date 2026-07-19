@@ -8,7 +8,7 @@ import bcrypt from "bcryptjs";
 import { mkdir, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
-import { sendTeacherWelcomeEmail } from "@/lib/email";
+import { sendTeacherWelcomeEmail, sendAdminWelcomeEmail } from "@/lib/email";
 
 /**
  * Validates the current user is an Admin/SuperAdmin and returns their associated schoolId.
@@ -756,6 +756,31 @@ export async function createAdmin(formData: FormData) {
             return { error: "This email address is already registered." };
         }
 
+        // Fetch onboarder info for email context
+        const session = await getServerSession(authOptions);
+        const onboarderUser = session?.user as any;
+        const onboarderName = onboarderUser?.name || "An Administrator";
+        
+        let onboarderRole = "Administrator";
+        if (onboarderUser?.id) {
+            const profile = await db.adminProfile.findUnique({
+                where: { userId: onboarderUser.id },
+                select: { roleTitle: true }
+            });
+            if (profile?.roleTitle) {
+                onboarderRole = profile.roleTitle;
+            }
+        }
+
+        const school = await db.school.findUnique({
+            where: { id: schoolId },
+            select: { name: true, subdomain: true }
+        });
+
+        if (!school) {
+            return { error: "Associated school not found." };
+        }
+
         const tempPassword = generateTempPassword();
         const hashedPassword = await bcrypt.hash(tempPassword, 10);
 
@@ -778,6 +803,17 @@ export async function createAdmin(formData: FormData) {
                     roleTitle
                 }
             });
+        });
+
+        // Fire admin welcome email
+        await sendAdminWelcomeEmail({
+            adminName: name,
+            adminEmail: email,
+            schoolName: school.name,
+            subdomain: school.subdomain,
+            onboarderName,
+            onboarderRole,
+            tempPassword
         });
 
         revalidatePath("/admin/administrators");
