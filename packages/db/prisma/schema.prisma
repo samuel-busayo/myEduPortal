@@ -44,6 +44,7 @@ model School {
   users                   User[]
   parents                 ParentProfile[]
   adminProfiles           AdminProfile[]
+  schoolBills             SchoolBill[]
 }
 
 model User {
@@ -163,6 +164,7 @@ model AcademicSession {
   studentReportData       StudentReportData[]
   studentReportStatuses   StudentReportStatus[]
   termlyReportSubmissions TermlyReportSubmission[]
+  schoolBills             SchoolBill[]
 
   @@unique([name, schoolId])
 }
@@ -187,6 +189,7 @@ model AcademicTerm {
   studentReportData       StudentReportData[]
   studentReportStatuses   StudentReportStatus[]
   termlyReportSubmissions TermlyReportSubmission[]
+  schoolBills             SchoolBill[]
 
   @@unique([name, sessionId])
 }
@@ -207,6 +210,7 @@ model Class {
   subjects                Subject[]
   subjectAssignments      TeacherSubject[]
   termlyReportSubmissions TermlyReportSubmission[]
+  schoolBills             SchoolBill[]
 
   @@unique([name, schoolId])
 }
@@ -225,6 +229,7 @@ model ClassArm {
   subjects                Subject[]
   subjectAssignments      TeacherSubject[]
   termlyReportSubmissions TermlyReportSubmission[]
+  schoolBills             SchoolBill[]
 
   @@unique([name, classId])
 }
@@ -760,5 +765,44 @@ model AdminProfile {
   
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+enum BillStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model SchoolBill {
+  id          String          @id @default(cuid())
+  title       String
+  description String?
+  schoolId    String
+  classId     String
+  classArmId  String?
+  termId      String
+  sessionId   String
+  status      BillStatus      @default(DRAFT)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  school      School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class       Class           @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classArm    ClassArm?       @relation(fields: [classArmId], references: [id], onDelete: Cascade)
+  term        AcademicTerm    @relation(fields: [termId], references: [id], onDelete: Cascade)
+  session     AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  items       BillItem[]
+
+  @@unique([title, classId, classArmId, termId, sessionId, schoolId])
+}
+
+model BillItem {
+  id          String      @id @default(cuid())
+  billId      String
+  name        String
+  amount      Float
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  bill        SchoolBill  @relation(fields: [billId], references: [id], onDelete: Cascade)
 }
 

@@ -27,6 +27,7 @@ import {
     BookOpenText,
     UserCheck,
     ShieldCheck,
+    Receipt,
 } from "lucide-react";
 
 export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest" | "parent", schoolLogoUrl?: string | null }) {
@@ -47,6 +48,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "Broadsheet", href: "/admin/broadsheet", icon: TableProperties },
             { name: "Report Sheet Management", href: "/admin/report-sheets", icon: Printer },
             { name: "Academic Logic Settings", href: "/admin/reports", icon: Settings2 },
+            { name: "School Bills", href: "/admin/bills", icon: Receipt },
             { name: "Settings", href: "/admin/settings", icon: Settings },
         ],
         teacher: [
@@ -78,6 +80,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "E-Notes", href: "/parent/dashboard/e-notes", icon: BookOpenText },
             { name: "Academic Performance", href: "/parent/dashboard/performance", icon: BarChart3 },
             { name: "Report Sheets", href: "/parent/dashboard/reports", icon: FileText },
+            { name: "School Bills", href: "/parent/dashboard/bills", icon: Receipt },
         ],
         super: [
             { name: "Dashboard", href: "/control-room/dashboard", icon: LayoutDashboard },
