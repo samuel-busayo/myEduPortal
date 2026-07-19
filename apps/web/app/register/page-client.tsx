@@ -166,6 +166,7 @@ export default function RegisterPage() {
             subdomain: formData.get("subdomain"),
             schoolEmail: formData.get("schoolEmail"),
             adminName: formData.get("adminName"),
+            adminRole: formData.get("adminRole"),
             email: formData.get("email"),
             password: formData.get("password"),
         };
@@ -282,6 +283,10 @@ export default function RegisterPage() {
                                     <div className="space-y-1.5">
                                         <Label htmlFor="adminName" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Admin Full Name</Label>
                                         <Input id="adminName" name="adminName" required placeholder="John Doe" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="adminRole" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Admin Role / Designation</Label>
+                                        <Input id="adminRole" name="adminRole" required placeholder="e.g. Principal, Proprietor, Director" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                                     </div>
                                     <div className="space-y-1.5">
                                         <Label htmlFor="email" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Admin Login Email</Label>

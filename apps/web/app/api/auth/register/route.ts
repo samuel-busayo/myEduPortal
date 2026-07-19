@@ -5,7 +5,7 @@ import { sendSchoolWelcomeEmail } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   try {
-    const { schoolName, subdomain, schoolEmail, adminName, email, password } = await req.json();
+    const { schoolName, subdomain, schoolEmail, adminName, adminRole, email, password } = await req.json();
 
     if (!schoolName || !subdomain || !schoolEmail || !adminName || !email || !password) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -56,6 +56,18 @@ export async function POST(req: NextRequest) {
         users: true,
       },
     });
+
+    // 5. Create AdminProfile for the primary admin with their role designation
+    const adminUser = school.users[0];
+    if (adminUser) {
+      await prisma.adminProfile.create({
+        data: {
+          userId: adminUser.id,
+          schoolId: school.id,
+          roleTitle: adminRole || "Admin",
+        },
+      });
+    }
 
     // Determine the dedicated portal URL
     const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.app";
