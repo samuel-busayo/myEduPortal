@@ -17,12 +17,20 @@ export default async function ProfilePage() {
 
     // Detect demo school — disable password changes for demo users
     let isDemo = false;
+    let roleTitle = undefined;
+    
     if (user.id) {
         const dbUser = await (prisma as any).user.findUnique({
             where: { id: user.id },
-            select: { school: { select: { subdomain: true } } }
+            select: { 
+                school: { select: { subdomain: true } },
+                adminProfile: { select: { roleTitle: true } }
+            }
         });
         isDemo = dbUser?.school?.subdomain === "demo";
+        if (dbUser?.adminProfile?.roleTitle) {
+            roleTitle = dbUser.adminProfile.roleTitle;
+        }
     }
 
     return (
@@ -46,7 +54,8 @@ export default async function ProfilePage() {
                         initialData={{
                             name: user.name || "",
                             email: user.email || "",
-                            role: user.role || "STUDENT"
+                            role: user.role || "STUDENT",
+                            roleTitle: roleTitle
                         }}
                         isDemo={isDemo}
                     />

@@ -26,6 +26,7 @@ import {
     Monitor,
     BookOpenText,
     UserCheck,
+    ShieldCheck,
 } from "lucide-react";
 
 export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest" | "parent", schoolLogoUrl?: string | null }) {
@@ -36,6 +37,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
         admin: [
             { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
             { name: "Academics", href: "/admin/academics", icon: BookOpen },
+            { name: "Administrators", href: "/admin/administrators", icon: ShieldCheck },
             { name: "Students", href: "/admin/students", icon: GraduationCap },
             { name: "Teachers", href: "/admin/teachers", icon: Users },
             { name: "Parent Management", href: "/admin/parents", icon: UserCheck },

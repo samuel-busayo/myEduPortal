@@ -11,13 +11,14 @@ import { updateUserProfile } from "@/app/actions/user";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 
-export function ProfileForm({ initialData, isDemo = false }: { initialData: { name: string; email: string, role: string }; isDemo?: boolean }) {
+export function ProfileForm({ initialData, isDemo = false }: { initialData: { name: string; email: string, role: string, roleTitle?: string }; isDemo?: boolean }) {
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState<{ type: "success" | "error" | null, message: string }>({ type: null, message: "" });
     
     const [formData, setFormData] = useState({
         name: initialData.name,
         email: initialData.email,
+        roleTitle: initialData.roleTitle || "",
         password: "",
         confirmPassword: ""
     });
@@ -82,6 +83,7 @@ export function ProfileForm({ initialData, isDemo = false }: { initialData: { na
         const res = await updateUserProfile({
             name: formData.name,
             email: formData.email,
+            roleTitle: formData.roleTitle,
             password: formData.password
         });
 
@@ -136,6 +138,20 @@ export function ProfileForm({ initialData, isDemo = false }: { initialData: { na
                         />
                     </div>
                 </div>
+
+                {initialData.role === "ADMIN" && (
+                    <div className="space-y-2">
+                        <Label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">Role Designation</Label>
+                        <Input 
+                            name="roleTitle"
+                            value={formData.roleTitle}
+                            onChange={handleChange}
+                            className="h-12 rounded-2xl bg-white border-slate-200 focus:ring-primary shadow-sm"
+                            placeholder="e.g. Principal, Vice Principal, Proprietor"
+                        />
+                        <p className="text-xs text-slate-400 font-medium ml-1">This designation will be displayed on your admin dashboard.</p>
+                    </div>
+                )}
 
                 {/* Password section — hidden in demo mode */}
                 {isDemo ? (

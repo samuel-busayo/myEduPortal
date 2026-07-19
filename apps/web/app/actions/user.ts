@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { sendProfileUpdateEmail } from "@/lib/email";
 
-export async function updateUserProfile(data: { name: string; email: string; password?: string }) {
+export async function updateUserProfile(data: { name: string; email: string; password?: string, roleTitle?: string }) {
     try {
         const session = await getServerSession(authOptions);
         if (!session || !session.user) {
@@ -67,9 +67,28 @@ export async function updateUserProfile(data: { name: string; email: string; pas
             updatePayload.mustChangePassword = false;
         }
 
-        await db.user.update({
-            where: { id: userId },
-            data: updatePayload
+        await db.$transaction(async (tx) => {
+            await tx.user.update({
+                where: { id: userId },
+                data: updatePayload
+            });
+
+            if (data.roleTitle !== undefined && (session.user as any).role === "ADMIN") {
+                const schoolId = (session.user as any).schoolId;
+                if (schoolId) {
+                    await tx.adminProfile.upsert({
+                        where: { userId },
+                        create: {
+                            userId,
+                            schoolId,
+                            roleTitle: data.roleTitle
+                        },
+                        update: {
+                            roleTitle: data.roleTitle
+                        }
+                    });
+                }
+            }
         });
 
         // Fire profile update email

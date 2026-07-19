@@ -735,3 +735,60 @@ export async function bulkHireTeachers(teachersData: any[]) {
         };
     }
 }
+
+/**
+ * Creates a new Administrator with a specified role title.
+ */
+export async function createAdmin(formData: FormData) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+
+        const name = formData.get("name") as string;
+        const email = formData.get("email") as string;
+        const roleTitle = formData.get("roleTitle") as string;
+
+        if (!name || !email || !roleTitle) {
+            return { error: "Name, Email, and Role Title are required." };
+        }
+
+        const existingUser = await db.user.findUnique({ where: { email } });
+        if (existingUser) {
+            return { error: "This email address is already registered." };
+        }
+
+        const tempPassword = generateTempPassword();
+        const hashedPassword = await bcrypt.hash(tempPassword, 10);
+
+        await db.$transaction(async (tx: any) => {
+            const newUser = await tx.user.create({
+                data: {
+                    name,
+                    email,
+                    hashedPassword,
+                    role: "ADMIN",
+                    schoolId,
+                    mustChangePassword: true
+                }
+            });
+
+            await tx.adminProfile.create({
+                data: {
+                    userId: newUser.id,
+                    schoolId,
+                    roleTitle
+                }
+            });
+        });
+
+        revalidatePath("/admin/administrators");
+        
+        return { 
+            success: true, 
+            tempPassword 
+        };
+
+    } catch (e: any) {
+        console.error("Failed to create admin:", e);
+        return { error: e.message || "An unexpected error occurred." };
+    }
+}

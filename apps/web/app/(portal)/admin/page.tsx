@@ -26,7 +26,7 @@ export default async function AdminDashboardPage() {
     const schoolId = user.schoolId;
 
     // Fetch real stats
-    const [studentCount, teacherCount, classCount, parentCount, latestStudents, activeSessionData, pendingReportsCount] = await Promise.all([
+    const [studentCount, teacherCount, classCount, parentCount, latestStudents, activeSessionData, pendingReportsCount, dbUser] = await Promise.all([
         db.studentProfile.count({ where: { user: { schoolId } } }),
         db.teacherProfile.count({ where: { user: { schoolId } } }),
         db.class.count({ where: { schoolId } }),
@@ -49,11 +49,18 @@ export default async function AdminDashboardPage() {
                 schoolId,
                 status: "PENDING"
             }
+        }),
+        db.user.findUnique({
+            where: { id: user.id },
+            select: { adminProfile: { select: { roleTitle: true } } }
         })
     ]);
 
     const activeSession = activeSessionData ? activeSessionData.name : "Not Set";
     const activeTerm = activeSessionData?.terms?.[0] ? activeSessionData.terms[0].name : "Not Set";
+    
+    // Fallback to "Admin" if no specific role is designated
+    const roleTitle = dbUser?.adminProfile?.roleTitle || "Admin";
 
     return (
         <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-10">
@@ -62,7 +69,7 @@ export default async function AdminDashboardPage() {
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                     <div>
                         <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-                            Welcome Back, Admin!
+                            Welcome Back, {roleTitle}!
                         </h1>
                         <p className="text-slate-600 mt-2 text-lg font-medium max-w-xl">
                             Here is what's happening in your school today.
