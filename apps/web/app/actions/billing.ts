@@ -363,3 +363,32 @@ export async function duplicateSchoolBill(
         return { error: e.message || "Failed to duplicate bill." };
     }
 }
+
+/**
+ * Unpublishes a school bill (reverts it to DRAFT state)
+ */
+export async function unpublishSchoolBill(billId: string) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+
+        const bill = await db.schoolBill.findFirst({
+            where: { id: billId, schoolId }
+        });
+
+        if (!bill) {
+            return { error: "Bill not found or unauthorized." };
+        }
+
+        await db.schoolBill.update({
+            where: { id: billId },
+            data: { status: "DRAFT" }
+        });
+
+        revalidatePath("/admin/bills");
+        revalidatePath(`/admin/bills/${billId}`);
+        revalidatePath("/parent/dashboard/bills");
+        return { success: true };
+    } catch (e: any) {
+        return { error: e.message || "Failed to unpublish bill." };
+    }
+}

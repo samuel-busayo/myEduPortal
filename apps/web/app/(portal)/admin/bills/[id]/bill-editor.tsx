@@ -6,8 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Trash2, Plus, Save, Send, AlertCircle, FileText, CheckCircle2, Loader2, Copy, CheckSquare, Square } from "lucide-react";
-import { updateSchoolBill, publishSchoolBill, deleteSchoolBill, duplicateSchoolBill } from "@/app/actions/billing";
+import { Trash2, Plus, Save, Send, AlertCircle, FileText, CheckCircle2, Loader2, Copy, CheckSquare, Square, Undo } from "lucide-react";
+import { updateSchoolBill, publishSchoolBill, deleteSchoolBill, duplicateSchoolBill, unpublishSchoolBill } from "@/app/actions/billing";
 import { toast } from "sonner";
 import { ExportBillPdf } from "./export-bill-pdf";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
@@ -51,10 +51,12 @@ export function BillEditor({ bill, previousItemSuggestions = [], classes, classA
     );
     const [isSaving, setIsSaving] = useState(false);
     const [isPublishing, setIsPublishing] = useState(false);
+    const [isUnpublishing, setIsUnpublishing] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
 
     // Confirmation Modals State
     const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
+    const [isUnpublishModalOpen, setIsUnpublishModalOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
     // Duplication Dialog State
@@ -131,6 +133,20 @@ export function BillEditor({ bill, previousItemSuggestions = [], classes, classA
             router.refresh();
         }
         setIsPublishing(false);
+    };
+
+    const handleConfirmUnpublish = async () => {
+        setIsUnpublishing(true);
+        const res = await unpublishSchoolBill(bill.id);
+        setIsUnpublishModalOpen(false);
+
+        if (res.error) {
+            toast.error(res.error);
+        } else {
+            toast.success("Bill unpublished successfully and reverted to draft.");
+            router.refresh();
+        }
+        setIsUnpublishing(false);
     };
 
     const handleConfirmDelete = async () => {
@@ -223,6 +239,18 @@ export function BillEditor({ bill, previousItemSuggestions = [], classes, classA
                 confirmText="Publish Invoice"
                 variant="success"
                 isLoading={isPublishing}
+            />
+
+            {/* Custom Confirm Modal for Unpublishing */}
+            <ConfirmModal
+                isOpen={isUnpublishModalOpen}
+                onOpenChange={setIsUnpublishModalOpen}
+                onConfirm={handleConfirmUnpublish}
+                title="Unpublish Fee Bill Template"
+                description="Are you sure you want to unpublish this bill? This will revert the template status to a DRAFT, letting you edit/delete line items. Parents will not be able to see this invoice on their dashboards until you publish again."
+                confirmText="Unpublish Bill"
+                variant="default"
+                isLoading={isUnpublishing}
             />
 
             {/* Custom Confirm Modal for Deletion */}
@@ -402,7 +430,17 @@ export function BillEditor({ bill, previousItemSuggestions = [], classes, classA
                             </DialogContent>
                         </Dialog>
 
-                        {!isPublished && (
+                        {isPublished ? (
+                            <Button
+                                onClick={() => setIsUnpublishModalOpen(true)}
+                                disabled={isUnpublishing}
+                                variant="secondary"
+                                className="w-full h-11 font-bold rounded-2xl gap-2 shadow-sm bg-amber-600 hover:bg-amber-700 text-white"
+                            >
+                                {isUnpublishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo className="h-4 w-4" />}
+                                Unpublish Bill Schedule
+                            </Button>
+                        ) : (
                             <>
                                 <Button
                                     onClick={handleSave}
