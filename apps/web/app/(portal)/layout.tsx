@@ -1,6 +1,6 @@
 import { Sidebar } from "@/components/sidebar";
 import { MobileSidebar } from "@/components/mobile-sidebar";
-import { ChevronDown, Bell, ShieldAlert } from "lucide-react";
+import { ChevronDown, ShieldAlert } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -9,6 +9,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { getPortalRole } from "@/app/actions/user-role";
 import { CbtDownloadButton } from "@/components/cbt-download-button";
+import { NotificationBell } from "@/components/notification-bell";
+import { NewMessagePopup } from "@/components/new-message-popup";
 
 export default async function PortalLayout({
     children,
@@ -114,6 +116,7 @@ export default async function PortalLayout({
     return (
         <div className="flex h-screen overflow-hidden bg-slate-50">
             {getThemeStyles()}
+            <NewMessagePopup role={userRole} />
             <div className="hidden md:flex">
                 <Sidebar role={userRole} schoolLogoUrl={schoolLogoUrl} />
             </div>
@@ -127,10 +130,7 @@ export default async function PortalLayout({
                     </div>
 
                     <div className="flex items-center gap-3 sm:gap-6">
-                        <button className="text-slate-400 hover:text-slate-600 relative">
-                            <Bell className="h-5 w-5" />
-                            <span className="absolute top-0 right-0 h-2 w-2 rounded-full bg-rose-500"></span>
-                        </button>
+                        <NotificationBell role={userRole} />
                         <div className="flex items-center gap-2 sm:gap-3 border-l pl-3 sm:pl-6">
                             <div className="flex flex-col items-end hidden sm:flex">
                                 <span className="text-sm font-semibold text-slate-900">{user.name}</span>

@@ -45,6 +45,7 @@ model School {
   parents                 ParentProfile[]
   adminProfiles           AdminProfile[]
   schoolBills             SchoolBill[]
+  parentMessages          ParentMessage[]
 }
 
 model User {
@@ -753,6 +754,7 @@ model ParentProfile {
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   school    School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   students  StudentProfile[]
+  messageReads ParentMessageRead[]
 }
 
 model AdminProfile {
@@ -804,5 +806,29 @@ model BillItem {
   updatedAt   DateTime    @updatedAt
 
   bill        SchoolBill  @relation(fields: [billId], references: [id], onDelete: Cascade)
+}
+
+model ParentMessage {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  schoolId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  reads     ParentMessageRead[]
+}
+
+model ParentMessageRead {
+  id              String   @id @default(cuid())
+  parentMessageId String
+  parentId        String
+  readAt          DateTime @default(now())
+
+  parentMessage   ParentMessage @relation(fields: [parentMessageId], references: [id], onDelete: Cascade)
+  parent          ParentProfile @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+  @@unique([parentMessageId, parentId])
 }
 
