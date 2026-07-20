@@ -1,6 +1,4 @@
-"use client";
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { updateStudent, resetStudentPassword } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
@@ -21,7 +19,9 @@ import {
     Phone,
     MapPin,
     Calendar,
-    Save
+    Save,
+    Camera,
+    X
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +41,11 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
     const [error, setError] = useState<string | null>(null);
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
+    // Photo upload states
+    const [photoPreview, setPhotoPreview] = useState<string | null>(student.passportPhoto || null);
+    const [photoMessage, setPhotoMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
     // Form State (initialized from student data)
     const [selectedClassId, setSelectedClassId] = useState(student.classId);
     const [selectedArmId, setSelectedArmId] = useState(student.classArmId || "NONE");
@@ -52,6 +57,53 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
     const firstInitial = student.firstName.charAt(0).toLowerCase();
     const defaultPwdHint = `${firstInitial}.${student.lastName.toLowerCase().replace(/\s+/g, '')}`;
 
+    const hasNewPhoto = photoPreview && photoPreview !== student.passportPhoto;
+    const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
+
+    function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) {
+            setPhotoMessage({ type: "error", text: "Only image files are allowed." });
+            return;
+        }
+        if (file.size > MAX_PHOTO_BYTES) {
+            setPhotoMessage({ type: "error", text: "Image exceeds 2 MB limit." });
+            return;
+        }
+
+        const img = new window.Image();
+        const objectUrl = URL.createObjectURL(file);
+        img.onload = () => {
+            const MAX = 800;
+            let { width, height } = img;
+            if (width > MAX || height > MAX) {
+                if (width > height) { height = Math.round((height * MAX) / width); width = MAX; }
+                else { width = Math.round((width * MAX) / height); height = MAX; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext("2d")!.drawImage(img, 0, 0, width, height);
+            const compressed = canvas.toDataURL("image/jpeg", 0.75);
+            URL.revokeObjectURL(objectUrl);
+            setPhotoPreview(compressed);
+            setPhotoMessage(null);
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            setPhotoMessage({ type: "error", text: "Failed to load image." });
+        };
+        img.src = objectUrl;
+    }
+
+    function handleClearPhoto() {
+        setPhotoPreview(student.passportPhoto || null);
+        setPhotoMessage(null);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         setLoading(true);
@@ -59,6 +111,9 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
         setMessage(null);
 
         const formData = new FormData(e.currentTarget);
+        if (hasNewPhoto && photoPreview) {
+            formData.append("passportPhoto", photoPreview);
+        }
         
         try {
             const res = await updateStudent(student.id, formData);
@@ -197,6 +252,86 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
                             <span className="font-bold text-sm">{error}</span>
                         </div>
                     )}
+
+                    {/* Passport Photograph Section */}
+                    <div className="bg-white border border-slate-200/60 shadow-sm rounded-3xl p-6 sm:p-8">
+                        <SectionHeader icon={Camera} title="Passport Photograph" desc="Max 2MB · JPG, PNG, WEBP accepted" />
+
+                        <div className="flex flex-col sm:flex-row items-center gap-6">
+                            {/* Photo Preview */}
+                            <div className="relative shrink-0">
+                                <div className="relative h-28 w-28 rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-100 shadow-inner flex items-center justify-center">
+                                    {photoPreview ? (
+                                        <img
+                                            src={photoPreview}
+                                            alt="Passport preview"
+                                            className="h-full w-full object-cover"
+                                        />
+                                    ) : (
+                                        <UserCircle className="h-16 w-16 text-slate-300" />
+                                    )}
+                                </div>
+                                {photoPreview && (
+                                    <div className={cn(
+                                        "absolute -top-1 -right-1 h-4 w-4 rounded-full border-2 border-white",
+                                        hasNewPhoto ? "bg-amber-400" : "bg-emerald-400"
+                                    )} />
+                                )}
+                            </div>
+
+                            {/* Upload Controls */}
+                            <div className="flex-1 w-full space-y-3">
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={handleFileSelect}
+                                    id="photo-upload-input"
+                                />
+
+                                <div className="flex flex-wrap gap-2">
+                                    <label
+                                        htmlFor="photo-upload-input"
+                                        className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-primary transition-colors"
+                                    >
+                                        <Camera className="h-3.5 w-3.5" /> Choose Photo
+                                    </label>
+
+                                    {hasNewPhoto && (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={handleClearPhoto}
+                                            className="h-9 px-3 rounded-xl text-slate-400 hover:text-rose-500"
+                                        >
+                                            <X className="h-4 w-4" /> Reset
+                                        </Button>
+                                    )}
+                                </div>
+
+                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest leading-normal">
+                                    {hasNewPhoto
+                                        ? "New photo selected. It will be uploaded and synced when you click Update Profile."
+                                        : "Select a new photograph file to replace the current student passport."
+                                    }
+                                </p>
+
+                                {photoMessage && (
+                                    <div className={cn(
+                                        "flex items-center gap-2 text-xs font-bold rounded-xl px-3 py-2",
+                                        photoMessage.type === "success"
+                                            ? "bg-emerald-50 text-emerald-700"
+                                            : "bg-rose-50 text-rose-650"
+                                    )}>
+                                        <AlertCircle className="h-4 w-4 shrink-0" />
+                                        {photoMessage.text}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
 
                     {/* Section 1: Core Identity */}
                     <div className="bg-slate-50/50 p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2rem] border border-slate-200/60 shadow-inner">

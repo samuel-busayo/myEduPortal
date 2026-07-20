@@ -180,6 +180,7 @@ export async function updateStudent(studentProfileId: string, formData: FormData
         const parentAddress = formData.get("parentAddress") as string || "";
         const address = formData.get("address") as string || "";
         const status = formData.get("status") as string || "ACTIVE";
+        const passportPhoto = formData.get("passportPhoto") as string || "";
 
         if (!firstName || !lastName || !gender || !classId || !parentName || !parentPhone) {
             return { error: "Required core fields are missing" };
@@ -190,6 +191,41 @@ export async function updateStudent(studentProfileId: string, formData: FormData
         });
 
         if (!student) return { error: "Student not found or unauthorized" };
+
+        // Server-side photo validation & upload if provided
+        let uploadedPhotoUrl: string | null = null;
+        if (passportPhoto && passportPhoto.startsWith("data:image/")) {
+            const parts = passportPhoto.split(",");
+            const base64Data = parts[1] || "";
+            const header = parts[0] || "";
+            const mimeType = header.split(":")[1]?.split(";")[0] || "image/png";
+            
+            const sizeInBytes = Math.ceil(base64Data.length * 0.75);
+            if (sizeInBytes > 2 * 1024 * 1024) {
+                return { error: "Image file is too large (Max 2MB)." };
+            }
+
+            const { supabase } = await import("@/lib/supabase");
+            const buffer = Buffer.from(base64Data, 'base64');
+            const fileName = `${studentProfileId}-${Date.now()}.${mimeType.split('/')[1] || 'png'}`;
+
+            const { data, error: uploadError } = await supabase.storage
+                .from('student-passports')
+                .upload(fileName, buffer, {
+                    contentType: mimeType,
+                    upsert: true
+                });
+
+            if (uploadError) {
+                throw new Error(`Supabase upload failed: ${uploadError.message}`);
+            }
+
+            const { data: { publicUrl } } = supabase.storage
+                .from('student-passports')
+                .getPublicUrl(fileName);
+
+            uploadedPhotoUrl = publicUrl;
+        }
 
         const school = await db.school.findUnique({ where: { id: schoolId } });
         const emailPrefix = student.admissionNumber.toLowerCase().replace(/\//g, '');
@@ -223,6 +259,7 @@ export async function updateStudent(studentProfileId: string, formData: FormData
                     parentEmail: parentEmail || null,
                     parentAddress: parentAddress || null,
                     address: address || null,
+                    ...(uploadedPhotoUrl ? { passportPhoto: uploadedPhotoUrl } : {})
                 }
             });
         });
