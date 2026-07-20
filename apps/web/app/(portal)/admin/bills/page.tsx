@@ -8,6 +8,8 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { CreateBillDialog } from "./create-bill-dialog";
+import { BillRowActions } from "./bill-row-actions";
+import { PublishAllButton } from "./publish-all-button";
 
 interface AdminBillsPageProps {
     searchParams: Promise<{ status?: string }>;
@@ -66,12 +68,17 @@ export default async function AdminBillsPage({ searchParams }: AdminBillsPagePro
                     </h1>
                     <p className="text-slate-500 mt-2 font-medium italic">Configure, publish and manage fee breakdown templates for different classes.</p>
                 </div>
-                <CreateBillDialog
-                    sessions={sessions}
-                    terms={terms}
-                    classes={classes}
-                    classArms={classArms}
-                />
+                <div className="flex items-center gap-3">
+                    {activeTab === "DRAFT" && (
+                        <PublishAllButton draftsCount={draftBills.length} />
+                    )}
+                    <CreateBillDialog
+                        sessions={sessions}
+                        terms={terms}
+                        classes={classes}
+                        classArms={classArms}
+                    />
+                </div>
             </div>
 
             {/* Tabs Selector */}
@@ -175,11 +182,7 @@ export default async function AdminBillsPage({ searchParams }: AdminBillsPagePro
                                                 </span>
                                             </TableCell>
                                             <TableCell className="text-right px-8 py-5">
-                                                <Button size="sm" variant="outline" className="h-9 px-4 rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50 transition-all font-bold gap-1.5" asChild>
-                                                    <Link href={`/admin/bills/${bill.id}`}>
-                                                        <Eye className="h-4 w-4" /> Manage
-                                                    </Link>
-                                                </Button>
+                                                <BillRowActions bill={bill} classes={classes} classArms={classArms} />
                                             </TableCell>
                                         </TableRow>
                                     );

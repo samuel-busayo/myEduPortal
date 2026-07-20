@@ -392,3 +392,48 @@ export async function unpublishSchoolBill(billId: string) {
         return { error: e.message || "Failed to unpublish bill." };
     }
 }
+
+/**
+ * Publishes all school bills that are in DRAFT state
+ */
+export async function publishAllSchoolBills() {
+    try {
+        const { schoolId } = await authenticateAdmin();
+
+        // Fetch all drafts that have items
+        const drafts = await db.schoolBill.findMany({
+            where: { schoolId, status: "DRAFT" },
+            include: { items: true }
+        });
+
+        if (drafts.length === 0) {
+            return { error: "No draft bills found to publish." };
+        }
+
+        const publishableDrafts = drafts.filter(d => d.items.length > 0);
+
+        if (publishableDrafts.length === 0) {
+            return { error: "None of the draft templates have fee items configured. Cannot publish empty bills." };
+        }
+
+        await db.schoolBill.updateMany({
+            where: {
+                id: { in: publishableDrafts.map(d => d.id) }
+            },
+            data: { status: "PUBLISHED" }
+        });
+
+        revalidatePath("/admin/bills");
+        revalidatePath("/parent/dashboard/bills");
+        
+        const skipped = drafts.length - publishableDrafts.length;
+        return {
+            success: true,
+            publishedCount: publishableDrafts.length,
+            skippedCount: skipped
+        };
+    } catch (e: any) {
+        return { error: e.message || "Failed to publish all bills." };
+    }
+}
+
