@@ -1,3 +1,5 @@
+"use client";
+
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { updateStudent, resetStudentPassword } from "@/app/actions/admin";
