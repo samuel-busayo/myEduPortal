@@ -2,9 +2,9 @@ import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GraduationCap, BarChart3, BookOpenText, FileText, UserCheck } from "lucide-react";
+import { GraduationCap, BarChart3, BookOpenText, FileText, UserCheck, UserCog } from "lucide-react";
 import Link from "next/link";
 import { LinkChildSelfWidget } from "./link-child-widget";
 
@@ -19,8 +19,23 @@ export default async function ParentDashboardPage() {
         include: {
             students: {
                 include: {
-                    class: true,
-                    classArm: true
+                    class: {
+                        include: {
+                            classTeachers: {
+                                include: { teacher: true },
+                                where: { classArmId: null },
+                                take: 1,
+                            }
+                        }
+                    },
+                    classArm: {
+                        include: {
+                            classTeachers: {
+                                include: { teacher: true },
+                                take: 1,
+                            }
+                        }
+                    },
                 }
             }
         }
@@ -34,7 +49,7 @@ export default async function ParentDashboardPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
                 <div>
                     <h1 className="text-3xl font-black tracking-tight text-slate-900">Parent Hub</h1>
-                    <p className="text-slate-500 mt-1 font-medium">Welcome back! Manage and monitor your children's academic activities and progress.</p>
+                    <p className="text-slate-500 mt-1 font-medium">Welcome back! Manage and monitor your children&apos;s academic activities and progress.</p>
                 </div>
                 {students.length > 0 && (
                     <div className="shrink-0">
@@ -70,6 +85,14 @@ export default async function ParentDashboardPage() {
                                 ? `${student.class.name} ${student.classArm.name}`
                                 : student.class.name;
 
+                            // Resolve class teacher: prefer arm-specific, fall back to class-level
+                            const armTeacher = (student.classArm as any)?.classTeachers?.[0]?.teacher;
+                            const classLevelTeacher = (student.class as any)?.classTeachers?.[0]?.teacher;
+                            const classTeacher = armTeacher ?? classLevelTeacher;
+                            const classTeacherName = classTeacher
+                                ? `${classTeacher.firstName} ${classTeacher.lastName}`.trim()
+                                : null;
+
                             return (
                                 <Card key={student.id} className="shadow-lg border-slate-100 hover:border-primary/20 hover:shadow-xl transition-all rounded-3xl bg-white overflow-hidden text-slate-900 flex flex-col justify-between">
                                     <CardHeader className="bg-slate-50/50 border-b p-6">
@@ -99,6 +122,19 @@ export default async function ParentDashboardPage() {
                                             <div className="bg-slate-50/50 border rounded-xl p-3">
                                                 <span>Gender</span>
                                                 <p className="text-sm font-black text-slate-800 mt-1 capitalize">{student.gender.toLowerCase()}</p>
+                                            </div>
+                                        </div>
+
+                                        {/* Class Teacher Badge */}
+                                        <div className={`flex items-center gap-3 rounded-2xl px-4 py-3 border ${classTeacherName ? "bg-indigo-50/60 border-indigo-100" : "bg-slate-50 border-slate-200"}`}>
+                                            <div className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${classTeacherName ? "bg-indigo-100 text-indigo-600" : "bg-slate-100 text-slate-400"}`}>
+                                                <UserCog className="h-4 w-4" />
+                                            </div>
+                                            <div>
+                                                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 leading-none mb-0.5">Class Teacher</p>
+                                                <p className={`text-sm font-black leading-tight ${classTeacherName ? "text-indigo-700" : "text-slate-400 italic font-medium"}`}>
+                                                    {classTeacherName ?? "Not assigned yet"}
+                                                </p>
                                             </div>
                                         </div>
 
