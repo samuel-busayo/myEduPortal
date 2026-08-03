@@ -84,7 +84,7 @@ export default async function ClassTeacherDashboardPage() {
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
             {/* Hero Section - Refined Density */}
-            <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm text-slate-900 p-5 md:p-6">
+            <div className="relative rounded-2xl bg-white border border-slate-200 shadow-sm text-slate-900 p-5 md:p-6">
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
                         <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none mb-1">

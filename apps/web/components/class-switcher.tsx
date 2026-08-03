@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useRef, useEffect } from "react";
 import { switchActiveClass } from "@/app/actions/switch-class";
 import { ChevronDown, GraduationCap, Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -21,8 +21,10 @@ export function ClassSwitcher({ assignments, activeId }: ClassSwitcherProps) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
     const [isPending, startTransition] = useTransition();
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const [dropdownStyle, setDropdownStyle] = useState<{ top: number; right: number } | null>(null);
 
-    if (assignments.length <= 1) return null; // Only show if 2+ classes
+    if (assignments.length <= 1) return null; // Only render for 2+ classes
 
     const active = assignments.find((a) => a.id === activeId) ?? assignments[0];
     if (!active) return null;
@@ -30,6 +32,17 @@ export function ClassSwitcher({ assignments, activeId }: ClassSwitcherProps) {
     const activeLabel = active.classArm
         ? `${active.class.name} ${active.classArm.name}`
         : active.class.name;
+
+    function openDropdown() {
+        if (!buttonRef.current) return;
+        const rect = buttonRef.current.getBoundingClientRect();
+        // Position dropdown below the button, aligned to its right edge
+        setDropdownStyle({
+            top: rect.bottom + window.scrollY + 8,
+            right: window.innerWidth - rect.right,
+        });
+        setOpen(true);
+    }
 
     function handleSwitch(id: string) {
         if (id === activeId) { setOpen(false); return; }
@@ -41,9 +54,10 @@ export function ClassSwitcher({ assignments, activeId }: ClassSwitcherProps) {
     }
 
     return (
-        <div className="relative">
+        <>
             <button
-                onClick={() => setOpen((v) => !v)}
+                ref={buttonRef}
+                onClick={() => open ? setOpen(false) : openDropdown()}
                 className="flex items-center gap-2 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-xl text-xs font-black uppercase tracking-wider transition-colors"
                 aria-haspopup="listbox"
                 aria-expanded={open}
@@ -57,15 +71,24 @@ export function ClassSwitcher({ assignments, activeId }: ClassSwitcherProps) {
                 }
             </button>
 
-            {open && (
+            {open && dropdownStyle && (
                 <>
-                    {/* Backdrop */}
+                    {/* Full-screen backdrop */}
                     <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
 
-                    {/* Dropdown */}
-                    <div className="absolute right-0 top-full mt-2 z-50 min-w-[220px] bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
-                        <div className="px-4 py-3 border-b border-slate-100">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Your Class Assignments</p>
+                    {/* Dropdown rendered at fixed position — escapes ALL overflow:hidden ancestors */}
+                    <div
+                        style={{
+                            position: "fixed",
+                            top: dropdownStyle.top,
+                            right: dropdownStyle.right,
+                        }}
+                        className="z-50 min-w-[240px] bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
+                    >
+                        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/50">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                Your Class Assignments
+                            </p>
                         </div>
                         <ul role="listbox" className="py-2">
                             {assignments.map((a) => {
@@ -98,6 +121,6 @@ export function ClassSwitcher({ assignments, activeId }: ClassSwitcherProps) {
                     </div>
                 </>
             )}
-        </div>
+        </>
     );
 }
