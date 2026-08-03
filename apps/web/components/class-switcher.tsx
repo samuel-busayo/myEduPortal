@@ -25,6 +25,8 @@ export function ClassSwitcher({ assignments, activeId }: ClassSwitcherProps) {
     if (assignments.length <= 1) return null; // Only show if 2+ classes
 
     const active = assignments.find((a) => a.id === activeId) ?? assignments[0];
+    if (!active) return null;
+
     const activeLabel = active.classArm
         ? `${active.class.name} ${active.classArm.name}`
         : active.class.name;
