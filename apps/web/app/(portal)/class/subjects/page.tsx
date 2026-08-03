@@ -4,20 +4,19 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { BarChart3 } from "lucide-react";
 import { ClassSubjectClient } from "./client";
+import { resolveActiveClassTeacher } from "@/lib/active-class";
 
 export default async function ClassSubjectManagementPage() {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
 
-    // Verify class teacher assignment
-    const classTeacherRole = await (prisma as any).classTeacher.findFirst({
-        where: { teacher: { userId: user.id } },
-        include: { class: true, classArm: true },
-    });
+    // Verify class teacher assignment (respects class switcher cookie)
+    const { active: classTeacherRole } = await resolveActiveClassTeacher(user.id);
     if (!classTeacherRole) redirect("/class");
 
     const { classId, classArmId, class: assignedClass, classArm } = classTeacherRole;
+
 
     // Active session & term
     const [activeSession, activeTerm] = await Promise.all([

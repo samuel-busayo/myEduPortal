@@ -6,20 +6,16 @@ import { Card } from "@/components/ui/card";
 import { Users, GraduationCap, CheckCircle2, AlertCircle, FileText, ChevronRight, PartyPopper, Gift, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { resolveActiveClassTeacher } from "@/lib/active-class";
+import { ClassSwitcher } from "@/components/class-switcher";
 
 export default async function ClassTeacherDashboardPage() {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
     
-    // Auth Check: Must be a TEACHER role AND have a ClassTeacher assignment
-    const classTeacherRole = await (prisma as any).classTeacher.findFirst({
-        where: { teacher: { userId: user.id } },
-        include: {
-            class: { include: { subjects: true } },
-            classArm: true
-        }
-    });
+    // Resolve active class — respects cookie preference for multi-class teachers
+    const { active: classTeacherRole, allAssignments } = await resolveActiveClassTeacher(user.id);
 
     if (!classTeacherRole) {
         redirect("/teacher"); // Fallback to standard teacher dashboard
@@ -27,6 +23,7 @@ export default async function ClassTeacherDashboardPage() {
 
     const { class: assignedClass, classArm } = classTeacherRole;
     const totalSubjects = assignedClass.subjects.length;
+
 
     // Fetch Active Session & Term
     const [activeSession, activeTerm] = await Promise.all([
@@ -100,7 +97,11 @@ export default async function ClassTeacherDashboardPage() {
                             Academic overview for <span className="text-slate-900 font-bold">{students.length} active students</span>.
                         </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 flex-wrap">
+                        <ClassSwitcher
+                            assignments={allAssignments}
+                            activeId={classTeacherRole.id}
+                        />
                         <Button className="shadow-sm border-none font-semibold transition-all hover:-translate-y-0.5 px-6 rounded-lg h-9 uppercase tracking-wider text-[10px]" asChild>
                             <Link href="/class/students">Manage Roster</Link>
                         </Button>

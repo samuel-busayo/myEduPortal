@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ReportSheetWizard } from "./report-sheet-wizard";
+import { resolveActiveClassTeacher } from "@/lib/active-class";
 
 export const dynamic = "force-dynamic";
 
@@ -13,11 +14,9 @@ export default async function StudentReportSheetPage({ params }: { params: { stu
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
 
-    const classTeacherRole = await (prisma as any).classTeacher.findFirst({
-        where: { teacher: { userId: user.id } },
-        include: { class: true, classArm: true },
-    });
+    const { active: classTeacherRole } = await resolveActiveClassTeacher(user.id);
     if (!classTeacherRole) redirect("/class");
+
 
     const student = await (prisma as any).studentProfile.findFirst({
         where: { id: studentId },

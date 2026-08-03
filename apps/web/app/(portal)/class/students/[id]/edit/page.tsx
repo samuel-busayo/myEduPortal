@@ -6,6 +6,7 @@ import { ArrowLeft, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { StudentEditForm } from "./edit-form";
+import { resolveActiveClassTeacher } from "@/lib/active-class";
 
 export const dynamic = "force-dynamic";
 
@@ -15,13 +16,10 @@ export default async function StudentEditPage({ params }: { params: Promise<{ id
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
 
-    // Verify class teacher assignment
-    const classTeacherRole = await (prisma as any).classTeacher.findFirst({
-        where: { teacher: { userId: user.id } },
-        include: { class: true, classArm: true },
-    });
-
+    // Verify class teacher assignment (respects switcher cookie)
+    const { active: classTeacherRole } = await resolveActiveClassTeacher(user.id);
     if (!classTeacherRole) redirect("/class");
+
 
     // Fetch the student — must belong to teacher's class/arm
     const student = await (prisma as any).studentProfile.findFirst({

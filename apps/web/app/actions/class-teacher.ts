@@ -4,9 +4,11 @@ import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { resolveActiveClassTeacher } from "@/lib/active-class";
 
 /**
- * Validates that the current user is a CLASS_TEACHER and returns their teacher profile + class assignment.
+ * Validates that the current user is a CLASS_TEACHER and returns their teacher profile + active class assignment.
+ * Respects the active-class cookie so teachers with multiple assignments use the currently selected one.
  */
 async function authenticateClassTeacher() {
     const session = await getServerSession(authOptions);
@@ -24,10 +26,7 @@ async function authenticateClassTeacher() {
 
     if (!teacherProfile) throw new Error("Teacher profile not found");
 
-    const classAssignment = await (db as any).classTeacher.findFirst({
-        where: { teacherId: teacherProfile.id },
-        include: { class: true, classArm: true },
-    });
+    const { active: classAssignment } = await resolveActiveClassTeacher(user.id);
 
     if (!classAssignment) throw new Error("No class assignment found for this teacher");
 

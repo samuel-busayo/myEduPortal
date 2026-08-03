@@ -8,6 +8,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { StudentSearchInput } from "./student-search-input";
+import { resolveActiveClassTeacher } from "@/lib/active-class";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +17,10 @@ export default async function ClassScoresStudentsPage() {
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
 
-    const classTeacherRole = await (prisma as any).classTeacher.findFirst({
-        where: { teacher: { userId: user.id } },
-        include: { class: true, classArm: true },
-    });
+    const { active: classTeacherRole } = await resolveActiveClassTeacher(user.id);
 
     if (!classTeacherRole) redirect("/class");
+
 
     const [activeSession, activeTerm] = await Promise.all([
         (prisma as any).academicSession.findFirst({

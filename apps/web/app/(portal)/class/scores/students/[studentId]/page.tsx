@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { ArrowLeft, User, FileText, CheckCircle2, Clock, Trophy, Medal, Award, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { resolveActiveClassTeacher } from "@/lib/active-class";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +18,9 @@ export default async function IndividualStudentBroadsheetPage({ params }: { para
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
 
-    const classTeacherRole = await (prisma as any).classTeacher.findFirst({
-        where: { teacher: { userId: user.id } },
-        include: { class: true, classArm: true },
-    });
-
+    const { active: classTeacherRole } = await resolveActiveClassTeacher(user.id);
     if (!classTeacherRole) redirect("/class");
+
 
     const student = await (prisma as any).studentProfile.findFirst({
         where: { id: studentId },

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import { resolveActiveClassTeacher } from "@/lib/active-class";
 
 function ScoreBadge({ score, max = 100 }: { score: number | null; max?: number }) {
     if (score === null || score === undefined) {
@@ -45,14 +46,12 @@ export default async function SubjectScoresPage({ params }: { params: { subjectI
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
 
-    // Verify class teacher assignment
-    const classTeacherRole = await (prisma as any).classTeacher.findFirst({
-        where: { teacher: { userId: user.id } },
-        include: { class: true, classArm: true },
-    });
+    // Verify class teacher assignment (respects switcher cookie)
+    const { active: classTeacherRole } = await resolveActiveClassTeacher(user.id);
     if (!classTeacherRole) redirect("/class");
 
     const { classId, classArmId, class: assignedClass, classArm } = classTeacherRole;
+
 
     // Fetch the subject — verify it belongs to this class/arm category
     const subject = await (prisma as any).subject.findFirst({

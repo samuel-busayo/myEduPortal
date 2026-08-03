@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,19 +26,8 @@ export default async function ClassManagementPage() {
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
 
-    // Fetch class teacher assignment
-    const classTeacherRole = await (prisma as any).classTeacher.findFirst({
-        where: { teacher: { userId: user.id } },
-        include: {
-            class: {
-                include: {
-                    subjects: { include: { classArm: true } },
-                    arms: true,
-                },
-            },
-            classArm: true,
-        },
-    });
+    // Fetch active class teacher assignment (respects class switcher cookie)
+    const { active: classTeacherRole } = await resolveActiveClassTeacher(user.id);
 
     if (!classTeacherRole) redirect("/class");
 
