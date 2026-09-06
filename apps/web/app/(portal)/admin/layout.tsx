@@ -2,6 +2,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getPortalRole } from "@/app/actions/user-role";
+import { checkExpiry } from "@/app/actions/expiry-check";
+import { ExpiryAlertProvider } from "@/components/expiry-alert-provider";
 
 export default async function AdminLayout({
     children,
@@ -23,5 +25,13 @@ export default async function AdminLayout({
         redirect("/login");
     }
 
-    return <>{children}</>;
+    // Check if any active term/session has elapsed — never throws
+    const expiryData = await checkExpiry();
+
+    return (
+        <>
+            {children}
+            <ExpiryAlertProvider expiryData={expiryData} />
+        </>
+    );
 }

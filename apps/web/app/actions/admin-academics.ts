@@ -26,11 +26,9 @@ export async function createSession(name: string, startDate: Date, endDate: Date
                 data: { isActive: false } 
             });
         }
-        await (db as any).academicSession.create({ 
-            data: { name, startDate, endDate, isActive, schoolId } 
-        });
+        const newSession = await (db as any).academicSession.create({ data: { name, startDate, endDate, isActive, schoolId } });
         revalidatePath("/admin/academics");
-        return { success: true };
+        return { success: true, id: newSession.id };
     } catch (e: any) {
         return { error: e.message };
     }
@@ -541,3 +539,4 @@ export async function updateReportSheetInfo(formData: FormData) {
         return { error: e.message || "Failed to save settings." };
     }
 }
+
