@@ -18,45 +18,98 @@ export async function checkExpiry(): Promise<SerializedExpiry> {
         const user = session.user as any;
         if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") return null;
         if (!user.schoolId) return null;
-        const schoolId = user.schoolId;
+        const schoolId = user.schoolId as string;
         const now = new Date();
         const cookieStore = await cookies();
 
-        // 1. Check for an in-progress wizard first (highest priority - must be completed)
+        // --- Helper: is there already a valid (non-expired) session for this school? ---
+        const hasValidSession = async () => {
+            const s = await (db as any).academicSession.findFirst({
+                where: { schoolId, endDate: { gt: now } },
+            });
+            return s !== null;
+        };
+
+        // -----------------------------------------------------------------------
+        // 1. In-progress wizard (highest priority - admin must finish it)
+        // -----------------------------------------------------------------------
         const wizardRecord = await (db as any).wizardProgress.findUnique({ where: { schoolId } });
         if (wizardRecord && wizardRecord.step < 4) {
-            // Get the expiring session details for the wizard header
-            const expiringSession = wizardRecord.expiringSessionId
-                ? await (db as any).academicSession.findUnique({ where: { id: wizardRecord.expiringSessionId } })
-                : null;
-            const sessionName = wizardRecord.sessionName ?? expiringSession?.name ?? "Previous Session";
-            const sessionEndDate = expiringSession?.endDate?.toISOString() ?? new Date().toISOString();
-            return {
-                type: "WIZARD_RESUME",
-                step: wizardRecord.step,
-                newSessionId: wizardRecord.newSessionId ?? null,
-                decisions: wizardRecord.decisions ? JSON.parse(wizardRecord.decisions) : {},
-                session: {
-                    id: wizardRecord.expiringSessionId ?? "",
-                    name: sessionName,
-                    endDate: sessionEndDate,
-                },
-            };
+            // Validate: if newSessionId was set, make sure that session still exists
+            if (wizardRecord.newSessionId) {
+                const newSess = await (db as any).academicSession.findUnique({
+                    where: { id: wizardRecord.newSessionId },
+                });
+                if (!newSess) {
+                    // Admin deleted the new session - clear stale wizard and fall through
+                    await (db as any).wizardProgress.deleteMany({ where: { schoolId } });
+                    // Fall through to SESSION check below
+                } else {
+                    // New session still exists - resume wizard from saved step
+                    const expiringSession = wizardRecord.expiringSessionId
+                        ? await (db as any).academicSession.findUnique({ where: { id: wizardRecord.expiringSessionId } })
+                        : null;
+                    return {
+                        type: "WIZARD_RESUME",
+                        step: wizardRecord.step,
+                        newSessionId: wizardRecord.newSessionId,
+                        decisions: wizardRecord.decisions ? JSON.parse(wizardRecord.decisions) : {},
+                        session: {
+                            id: wizardRecord.expiringSessionId ?? "",
+                            name: wizardRecord.sessionName ?? expiringSession?.name ?? "Previous Session",
+                            endDate: expiringSession?.endDate?.toISOString() ?? now.toISOString(),
+                        },
+                    };
+                }
+            } else {
+                // newSessionId not set yet (still at step 1/2 before creation)
+                // Check if a valid session was somehow created already
+                if (await hasValidSession()) {
+                    // A valid session already exists - stale wizard, clear it
+                    await (db as any).wizardProgress.deleteMany({ where: { schoolId } });
+                } else {
+                    // No valid session yet - resume wizard at step 1
+                    return {
+                        type: "WIZARD_RESUME",
+                        step: wizardRecord.step,
+                        newSessionId: null,
+                        decisions: {},
+                        session: {
+                            id: wizardRecord.expiringSessionId ?? "",
+                            name: wizardRecord.sessionName ?? "Previous Session",
+                            endDate: now.toISOString(),
+                        },
+                    };
+                }
+            }
         }
 
-        // 2. Check for expired active SESSION
-        // NOTE: if a session has expired its terms have also expired, so we suppress the TERM check
+        // -----------------------------------------------------------------------
+        // 2. Expired active session check
+        // Only retrigger if there is NO valid (non-expired) session already in DB
+        // This handles: admin deleted new session & reactivated old expired one
+        // -----------------------------------------------------------------------
         const activeSession = await (db as any).academicSession.findFirst({ where: { schoolId, isActive: true } });
         if (activeSession && new Date(activeSession.endDate) < now) {
+            // Check: is there already a valid non-expired session for this school?
+            if (await hasValidSession()) {
+                // A valid new session exists (just not activated yet) - do not retrigger
+                return null;
+            }
             const snoozeKey = "expiry_snoozed_session_" + activeSession.id;
             if (!cookieStore.get(snoozeKey)?.value) {
-                return { type: "SESSION", session: { id: activeSession.id, name: activeSession.name, endDate: activeSession.endDate.toISOString() } };
+                return {
+                    type: "SESSION",
+                    session: { id: activeSession.id, name: activeSession.name, endDate: activeSession.endDate.toISOString() },
+                };
             }
-            // Session snoozed - skip term check too (same event)
+            // Snoozed - also skip term check (same event)
             return null;
         }
 
-        // 3. Only check term expiry if the session itself has NOT expired
+        // -----------------------------------------------------------------------
+        // 3. Term expiry - only fires when the active SESSION itself has NOT expired
+        // -----------------------------------------------------------------------
         const activeTerm = await (db as any).academicTerm.findFirst({
             where: { schoolId, isActive: true },
             include: { session: { select: { id: true, name: true } } },
@@ -64,7 +117,11 @@ export async function checkExpiry(): Promise<SerializedExpiry> {
         if (activeTerm && new Date(activeTerm.endDate) < now) {
             const snoozeKey = "expiry_snoozed_term_" + activeTerm.id;
             if (!cookieStore.get(snoozeKey)?.value) {
-                return { type: "TERM", term: { id: activeTerm.id, name: activeTerm.name, endDate: activeTerm.endDate.toISOString() }, session: { id: activeTerm.session.id, name: activeTerm.session.name } };
+                return {
+                    type: "TERM",
+                    term: { id: activeTerm.id, name: activeTerm.name, endDate: activeTerm.endDate.toISOString() },
+                    session: { id: activeTerm.session.id, name: activeTerm.session.name },
+                };
             }
         }
 
