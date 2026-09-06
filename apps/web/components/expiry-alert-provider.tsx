@@ -461,7 +461,7 @@ function Step3PromotionExercise({
         const map: Record<string, { className: string; classId: string; students: StudentEntry[] }> = {};
         for (const s of students) {
             if (!map[s.classId]) map[s.classId] = { className: s.className, classId: s.classId, students: [] };
-            map[s.classId].students.push(s);
+            map[s.classId]!.students.push(s);
         }
         return Object.values(map).sort((a, b) => a.className.localeCompare(b.className));
     }, [students]);
