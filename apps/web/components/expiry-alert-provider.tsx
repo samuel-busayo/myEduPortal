@@ -100,7 +100,7 @@ function TermExpiryModal({ data, onDismiss }: { data: Extract<SerializedExpiry, 
                             <h2 className="text-white font-black text-xl leading-tight">{data.term.name}</h2>
                         </div>
                     </div>
-                    <p className="text-white/80 text-sm mt-2 font-medium">Ended on {endDateFormatted} · {data.session.name}</p>
+                    <p className="text-white/80 text-sm mt-2 font-medium">Ended on {endDateFormatted} - {data.session.name}</p>
                 </div>
 
                 {view === "main" ? (
@@ -482,7 +482,7 @@ function Step3PromotionExercise({
                 <div className="flex items-center justify-between">
                     <div>
                         <h3 className="font-black text-slate-900 text-base">Promotion Exercise</h3>
-                        <p className="text-[11px] text-slate-400 font-medium">{expiringSessionName} · {decided}/{total} students actioned</p>
+                        <p className="text-[11px] text-slate-400 font-medium">{expiringSessionName} - {decided}/{total} students actioned</p>
                     </div>
                     <div className="flex items-center gap-2">
                         <div className={cn("text-sm font-black px-3 py-1.5 rounded-xl border",
@@ -564,7 +564,7 @@ function Step3PromotionExercise({
                 </Button>
                 {pct < 100 && decided > 0 && (
                     <p className="text-center text-[11px] text-amber-600 font-bold mt-2">
-                        {total - decided} student{total - decided > 1 ? "s" : ""} still pending — you can complete with partial decisions
+                        {total - decided} student{total - decided > 1 ? "s" : ""} still pending - you can complete with partial decisions
                     </p>
                 )}
             </div>
@@ -745,13 +745,13 @@ function StudentRow({
                         {student.lastName}, {student.firstName}
                     </p>
                     <p className="text-[10px] text-slate-400 font-bold truncate">
-                        {student.admissionNumber}{showClass ? ` · ${student.className}${student.classArmName ? " " + student.classArmName : ""}` : ""}
+                        {student.admissionNumber}{showClass ? ` - ${student.className}${student.classArmName ? " " + student.classArmName : ""}` : ""}
                     </p>
                 </div>
                 {/* Score badge */}
                 <div className={cn("flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-black shrink-0", scoreColor)}>
                     <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", dotColor)} />
-                    {student.sessionAverage !== null ? `${student.sessionAverage}%` : "—"}
+                    {student.sessionAverage !== null ? `${student.sessionAverage}%` : "-"}
                 </div>
                 {/* Action buttons */}
                 {action === "PENDING" ? (

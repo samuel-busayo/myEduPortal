@@ -448,7 +448,7 @@ export async function createMock(termId: string, sessionId: string) {
 export async function toggleMockStatus(id: string, isActive: boolean) {
     try {
         await authenticateAdmin();
-        // Mocks are independent — multiple can be active at once
+        // Mocks are independent --- multiple can be active at once
         await (db as any).mockExam.update({ where: { id }, data: { isActive } });
         revalidatePath("/admin/academics");
         return { success: true };

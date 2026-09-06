@@ -14,7 +14,7 @@ export default async function ClassTeacherDashboardPage() {
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
     
-    // Resolve active class — respects cookie preference for multi-class teachers
+    // Resolve active class --- respects cookie preference for multi-class teachers
     const { active: classTeacherRole, allAssignments } = await resolveActiveClassTeacher(user.id);
 
     if (!classTeacherRole) {

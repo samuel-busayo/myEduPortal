@@ -76,7 +76,7 @@ export function ClassSwitcher({ assignments, activeId }: ClassSwitcherProps) {
                     {/* Full-screen backdrop */}
                     <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
 
-                    {/* Dropdown rendered at fixed position — escapes ALL overflow:hidden ancestors */}
+                    {/* Dropdown rendered at fixed position --- escapes ALL overflow:hidden ancestors */}
                     <div
                         style={{
                             position: "fixed",
