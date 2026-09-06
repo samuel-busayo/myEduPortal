@@ -17,7 +17,8 @@ import { cn } from "@/lib/utils";
 import type { SerializedExpiry } from "@/app/actions/expiry-check";
 import { snoozeExpiry } from "@/app/actions/expiry-check";
 import { createSession, createTerm, toggleSessionStatus } from "@/app/actions/admin-academics";
-import { getPromotionData, savePromotion, suggestNextClassId } from "@/app/actions/promotion";
+import { getPromotionData, savePromotion } from "@/app/actions/promotion";
+import { suggestNextClassId } from "@/lib/class-utils";
 import type { PromotionDecision } from "@/app/actions/promotion";
 
 // --- Types -------------------------------------------------------------------
