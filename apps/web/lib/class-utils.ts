@@ -1,15 +1,12 @@
-/**
- * Utility: suggests the next class in the academic hierarchy.
- * Hierarchy: Nursery/KG/Prep -> Basic/Primary -> JSS/Junior/Year -> SS/Senior
- * This is a pure client-safe utility (not a server action).
- */
-
 const TIERS = [
     { level: 0, re: /\b(NURSERY|CRECHE|TODDLER|KG|KINDERGARTEN|PREP|PREPARATORY|RECEPTION)\b/ },
     { level: 1, re: /\b(BASIC|PRIMARY|PRI|GRADE)\b/ },
     { level: 2, re: /\b(JSS|J\.S\.S|JNR|JUNIOR|YEAR|YR)\b/ },
     { level: 3, re: /\b(SSS|SS|SNR|SENIOR)\b/ },
-];
+] as const;
+
+type TierEntry = { readonly level: number; readonly re: RegExp };
+const TIER_LIST: TierEntry[] = TIERS as unknown as TierEntry[];
 
 export function suggestNextClassId(
     currentClassName: string,
@@ -17,31 +14,35 @@ export function suggestNextClassId(
 ): string | null {
     const up = currentClassName.toUpperCase().trim();
     let curLevel = -1;
-    for (const t of TIERS) {
+    for (const t of TIER_LIST) {
         if (t.re.test(up)) { curLevel = t.level; break; }
     }
     const numMatch = up.match(/\d+/);
-    const curNum = numMatch ? parseInt(numMatch[0]) : 0;
-    if (curLevel === -1 || curNum === 0) return null;
+    const curNum = numMatch ? parseInt(numMatch[0], 10) : 0;
+    if (curLevel < 0 || curNum === 0) return null;
+
+    const curTier = TIER_LIST[curLevel];
+    if (!curTier) return null;
 
     // Same tier, next number
     const sameNext = allClasses.find((c) => {
         const cn = c.name.toUpperCase().trim();
-        if (!TIERS[curLevel].re.test(cn)) return false;
+        if (!curTier.re.test(cn)) return false;
         const nm = cn.match(/\d+/);
-        return nm && parseInt(nm[0]) === curNum + 1;
+        return nm != null && parseInt(nm[0], 10) === curNum + 1;
     });
     if (sameNext) return sameNext.id;
 
     // Try next tier starting from 1
-    if (curLevel < 3) {
-        const nextTier = allClasses.find((c) => {
+    const nextTier = TIER_LIST[curLevel + 1];
+    if (nextTier) {
+        const nextTierClass = allClasses.find((c) => {
             const cn = c.name.toUpperCase().trim();
-            if (!TIERS[curLevel + 1].re.test(cn)) return false;
+            if (!nextTier.re.test(cn)) return false;
             const nm = cn.match(/\d+/);
-            return nm && parseInt(nm[0]) === 1;
+            return nm != null && parseInt(nm[0], 10) === 1;
         });
-        if (nextTier) return nextTier.id;
+        if (nextTierClass) return nextTierClass.id;
     }
     return null;
 }
