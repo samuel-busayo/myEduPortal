@@ -20,6 +20,7 @@ import { createSession, createTerm, toggleSessionStatus } from "@/app/actions/ad
 import { getPromotionData, savePromotion } from "@/app/actions/promotion";
 import { suggestNextClassId } from "@/lib/class-utils";
 import type { PromotionDecision } from "@/app/actions/promotion";
+import { saveWizardProgress, clearWizardProgress } from "@/app/actions/wizard-progress";
 
 // --- Types -------------------------------------------------------------------
 
@@ -60,6 +61,15 @@ export function ExpiryAlertProvider({ expiryData }: { expiryData: SerializedExpi
     if (!expiryData || dismissed) return null;
     if (expiryData.type === "TERM") {
         return <TermExpiryModal data={expiryData} onDismiss={() => setDismissed(true)} />;
+    }
+    if (expiryData.type === "WIZARD_RESUME") {
+        return <SessionExpiryWizard
+            data={{ type: "SESSION", session: expiryData.session }}
+            resumeStep={expiryData.step as 1 | 2 | 3 | 4}
+            resumeSessionId={expiryData.newSessionId}
+            resumeDecisions={expiryData.decisions as Decisions}
+            onDismiss={() => setDismissed(true)}
+        />;
     }
     return <SessionExpiryWizard data={expiryData} onDismiss={() => setDismissed(true)} />;
 }
@@ -156,13 +166,44 @@ function TermExpiryModal({ data, onDismiss }: { data: Extract<SerializedExpiry, 
 
 type WizardStep = 1 | 2 | 3 | 4;
 
-function SessionExpiryWizard({ data, onDismiss }: { data: Extract<SerializedExpiry, { type: "SESSION" }>; onDismiss: () => void }) {
-    const [step, setStep] = useState<WizardStep>(1);
-    const [newSessionId, setNewSessionId] = useState<string | null>(null);
+function SessionExpiryWizard({
+    data, onDismiss, resumeStep, resumeSessionId, resumeDecisions,
+}: {
+    data: Extract<SerializedExpiry, { type: "SESSION" }>;
+    onDismiss: () => void;
+    resumeStep?: 1 | 2 | 3 | 4;
+    resumeSessionId?: string | null;
+    resumeDecisions?: Decisions;
+}) {
+    const [step, setStep] = useState<WizardStep>(resumeStep ?? 1);
+    const [newSessionId, setNewSessionId] = useState<string | null>(resumeSessionId ?? null);
     const [promotionData, setPromotionData] = useState<{ students: StudentEntry[]; allClasses: ClassData[]; threshold: number } | null>(null);
-    const [decisions, setDecisions] = useState<Decisions>({});
+    const [decisions, setDecisions] = useState<Decisions>(resumeDecisions ?? {});
     const [summary, setSummary] = useState<{ promoted: number; repeated: number; graduated: number } | null>(null);
     const [isPending, startTransition] = useTransition();
+
+    // Auto-save decisions to DB whenever they change while on step 3
+    useEffect(() => {
+        if (step === 3 && newSessionId && Object.keys(decisions).length > 0) {
+            const t = setTimeout(() => {
+                saveWizardProgress({
+                    step: 3,
+                    newSessionId,
+                    decisions: decisions as Record<string, unknown>,
+                    sessionName: data.session.name,
+                    expiringSessionId: data.session.id,
+                });
+            }, 1500); // debounce 1.5s
+            return () => clearTimeout(t);
+        }
+    }, [decisions, step, newSessionId, data.session.id, data.session.name]);
+
+    // Auto-load promotion data if resuming at step 3
+    useEffect(() => {
+        if ((resumeStep === 3) && !promotionData) {
+            handlePromotionDataLoad();
+        }
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     const handleSnooze = () => {
         startTransition(async () => {
@@ -192,6 +233,7 @@ function SessionExpiryWizard({ data, onDismiss }: { data: Extract<SerializedExpi
         const graduated = dec.filter(d => d.action === "GRADUATED").length;
         startTransition(async () => {
             await savePromotion(dec, data.session.id);
+            await clearWizardProgress();
             setSummary({ promoted, repeated, graduated });
             setStep(4);
         });
@@ -246,8 +288,20 @@ function SessionExpiryWizard({ data, onDismiss }: { data: Extract<SerializedExpi
 
                 {/* Step content */}
                 <div className="flex-1 overflow-y-auto">
-                    {step === 1 && <Step1CreateSession expiringSessionId={data.session.id} expiringSessionName={data.session.name} onCreated={(id) => { setNewSessionId(id); setStep(2); }} />}
-                    {step === 2 && newSessionId && <Step2CreateTerms sessionId={newSessionId} onNext={() => { setStep(3); handlePromotionDataLoad(); }} onSkip={() => { setStep(3); handlePromotionDataLoad(); }} />}
+                    {step === 1 && <Step1CreateSession expiringSessionId={data.session.id} expiringSessionName={data.session.name} onCreated={(id) => {
+                        setNewSessionId(id);
+                        setStep(2);
+                        saveWizardProgress({ step: 2, newSessionId: id, sessionName: data.session.name, expiringSessionId: data.session.id });
+                    }} />}
+                    {step === 2 && newSessionId && <Step2CreateTerms sessionId={newSessionId} onNext={() => {
+                        setStep(3);
+                        handlePromotionDataLoad();
+                        saveWizardProgress({ step: 3, newSessionId, sessionName: data.session.name, expiringSessionId: data.session.id });
+                    }} onSkip={() => {
+                        setStep(3);
+                        handlePromotionDataLoad();
+                        saveWizardProgress({ step: 3, newSessionId, sessionName: data.session.name, expiringSessionId: data.session.id });
+                    }} />}
                     {step === 3 && (
                         promotionData
                             ? <Step3PromotionExercise

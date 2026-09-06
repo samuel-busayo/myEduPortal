@@ -47,6 +47,7 @@ model School {
   schoolBills             SchoolBill[]
   parentMessages          ParentMessage[]
   promotionRecords        PromotionRecord[]
+  wizardProgress          WizardProgress?
 }
 
 model User {
@@ -851,3 +852,19 @@ model PromotionRecord {
   student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
   school  School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 }
+
+/// Persists in-progress session rollover wizard state so admin can resume after refresh/re-login
+model WizardProgress {
+  id           String   @id @default(cuid())
+  schoolId     String   @unique
+  step         Int      @default(1)   // 1=CreateSession, 2=CreateTerms, 3=Promotion, 4=Summary
+  newSessionId String?                // set after step 1 completes
+  decisions    String?                // JSON snapshot of promotion decisions (step 3)
+  sessionName  String?                // expiring session name (for header display on resume)
+  expiringSessionId String?           // original expiring session id
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
