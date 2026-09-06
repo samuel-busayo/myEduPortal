@@ -21,11 +21,11 @@ export default async function AdminLayout({
 
     // Access Control Guard: Only admins and superadmins belong in the /admin domain
     if (portalRole !== "admin" && portalRole !== "super") {
-        console.log(`[GUARD-ADMIN] Unauthorized access attempt by ${portalRole}. Revoking access.`);
+        console.log("[GUARD-ADMIN] Unauthorized access by " + portalRole);
         redirect("/login");
     }
 
-    // Check if any active term/session has elapsed — never throws
+    // Check if any active term/session has elapsed
     const expiryData = await checkExpiry();
 
     return (
