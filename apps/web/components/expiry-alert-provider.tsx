@@ -510,14 +510,19 @@ function Step3PromotionExercise({
         });
     }, [setDecisions]);
 
-    // Group students by class
+    // Group students by class + arm (arm-aware grouping)
     const byClass = useMemo(() => {
-        const map: Record<string, { className: string; classId: string; students: StudentEntry[] }> = {};
+        const map: Record<string, { className: string; classId: string; armId: string | null; armName: string | null; students: StudentEntry[] }> = {};
         for (const s of students) {
-            if (!map[s.classId]) map[s.classId] = { className: s.className, classId: s.classId, students: [] };
-            map[s.classId]!.students.push(s);
+            const key = s.classId + "||" + (s.classArmId ?? "__none__");
+            if (!map[key]) map[key] = { className: s.className, classId: s.classId, armId: s.classArmId ?? null, armName: s.classArmName ?? null, students: [] };
+            map[key]!.students.push(s);
         }
-        return Object.values(map).sort((a, b) => a.className.localeCompare(b.className));
+        return Object.values(map).sort((a, b) => {
+            const cn = a.className.localeCompare(b.className);
+            if (cn !== 0) return cn;
+            return (a.armName ?? "").localeCompare(b.armName ?? "");
+        });
     }, [students]);
 
     const filteredStudents = useMemo(() => {
@@ -582,7 +587,7 @@ function Step3PromotionExercise({
             <div className="flex-1 px-6 py-4 space-y-3 overflow-y-auto">
                 {view === "byClass" && byClass.map(group => (
                     <ClassGroup
-                        key={group.classId}
+                        key={group.classId + "||" + (group.armId ?? "__none__")}
                         group={group}
                         allClasses={allClasses}
                         decisions={decisions}
@@ -632,12 +637,14 @@ function Step3PromotionExercise({
 function ClassGroup({
     group, allClasses, decisions, setDecision, batchDecide,
 }: {
-    group: { className: string; classId: string; students: StudentEntry[] };
+    group: { className: string; classId: string; armId: string | null; armName: string | null; students: StudentEntry[] };
     allClasses: ClassData[];
     decisions: Decisions;
     setDecision: (id: string, d: Decision) => void;
     batchDecide: (ids: string[], action: "PROMOTED" | "REPEATED" | "GRADUATED", toClassId?: string, toClassArmId?: string | null) => void;
 }) {
+    // Display label: "Year 8 — Arm A" when arm exists, otherwise just "Year 8"
+    const groupLabel = group.armName ? group.className + " - " + group.armName : group.className;
     const [open, setOpen] = useState(true);
     const [batchTarget, setBatchTarget] = useState<"PROMOTED" | "REPEATED" | "GRADUATED" | null>(null);
     const [batchClassId, setBatchClassId] = useState("");
@@ -649,11 +656,20 @@ function ClassGroup({
     const suggestedClassId = suggestNextClassId(group.className, allClasses) ?? "";
     const batchArms = allClasses.find(c => c.id === batchClassId)?.arms ?? [];
 
+    // Pre-select the matching arm in the destination class (same arm name as source)
+    const suggestMatchingArmId = (targetClassId: string) => {
+        if (!group.armName) return "";
+        const targetArms = allClasses.find(c => c.id === targetClassId)?.arms ?? [];
+        const match = targetArms.find(a => a.name.trim().toLowerCase() === group.armName!.trim().toLowerCase());
+        return match?.id ?? "";
+    };
+
     const applyBatch = (action: "PROMOTED" | "REPEATED" | "GRADUATED") => {
         if (action === "PROMOTED") {
             setBatchTarget("PROMOTED");
             setBatchClassId(suggestedClassId);
-            setBatchArmId("");
+            // Pre-select the arm with the same name in the destination class
+            setBatchArmId(suggestedClassId ? suggestMatchingArmId(suggestedClassId) : "");
         } else {
             batchDecide(ids, action);
         }
@@ -672,7 +688,7 @@ function ClassGroup({
             {/* Header row */}
             <div className="px-4 py-3 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
                 <button className="flex items-center gap-2 flex-1 min-w-0" onClick={() => setOpen(v => !v)}>
-                    <span className="font-black text-slate-900 text-sm truncate">{group.className}</span>
+                    <span className="font-black text-slate-900 text-sm truncate">{groupLabel}</span>
                     <Badge variant="secondary" className="text-[10px] font-black rounded-lg px-2 py-0.5 bg-slate-100 text-slate-500 shrink-0">
                         {decidedCount}/{group.students.length}
                     </Badge>
@@ -699,8 +715,8 @@ function ClassGroup({
             {batchTarget === "PROMOTED" && (
                 <div className="px-4 py-3 bg-primary/5 border-b border-primary/10 flex items-end gap-3 flex-wrap">
                     <div className="flex-1 min-w-[140px] space-y-1">
-                        <Label className="text-[10px] font-black uppercase text-primary/70">Promote All To (Class)</Label>
-                        <select value={batchClassId} onChange={e => { setBatchClassId(e.target.value); setBatchArmId(""); }}
+                        <Label className="text-[10px] font-black uppercase text-primary/70">Promote {groupLabel} To (Class)</Label>
+                        <select value={batchClassId} onChange={e => { setBatchClassId(e.target.value); setBatchArmId(suggestMatchingArmId(e.target.value)); }}
                             className="w-full h-9 rounded-xl border border-primary/20 bg-white text-sm font-bold px-3 focus:outline-none focus:ring-2 focus:ring-primary/30">
                             <option value="">Select class...</option>
                             {allClasses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
