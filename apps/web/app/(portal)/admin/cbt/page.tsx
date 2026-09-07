@@ -7,10 +7,10 @@ import { BookOpen, Users, ArrowRight, PlusCircle, Eye, FileText, Clock, CheckCir
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-import { CBTClassFilter } from "./cbt-class-filter";
+import { CBTFilters } from "./cbt-filters";
 
-export default async function AdminCBTPage({ searchParams }: { searchParams: Promise<{ classId?: string }> }) {
-    const { classId } = await searchParams;
+export default async function AdminCBTPage({ searchParams }: { searchParams: Promise<{ classId?: string, startDate?: string, endDate?: string, sessionId?: string, termId?: string }> }) {
+    const { classId, startDate, endDate, sessionId, termId } = await searchParams;
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
@@ -23,11 +23,32 @@ export default async function AdminCBTPage({ searchParams }: { searchParams: Pro
     if (classId) {
         whereClause.classId = classId;
     }
+    if (startDate || endDate) {
+        whereClause.startAt = {};
+        if (startDate) whereClause.startAt.gte = new Date(startDate);
+        if (endDate) {
+            const end = new Date(endDate);
+            end.setHours(23, 59, 59, 999);
+            whereClause.startAt.lte = end;
+        }
+    }
 
     const classesForFilter = await (prisma as any).class.findMany({
         where: { schoolId: user.schoolId, status: "ACTIVE" },
         select: { id: true, name: true },
         orderBy: { name: "asc" }
+    });
+
+    const sessions = await (prisma as any).academicSession.findMany({
+        where: { schoolId: user.schoolId },
+        select: { id: true, name: true, startDate: true, endDate: true },
+        orderBy: { startDate: "desc" }
+    });
+
+    const terms = await (prisma as any).academicTerm.findMany({
+        where: { schoolId: user.schoolId },
+        select: { id: true, name: true, sessionId: true, startDate: true, endDate: true },
+        orderBy: { startDate: "desc" }
     });
 
     const exams = await (prisma as any).exam.findMany({
@@ -70,7 +91,7 @@ export default async function AdminCBTPage({ searchParams }: { searchParams: Pro
                     </Link>
                 </div>
 
-                <CBTClassFilter classes={classesForFilter} baseUrl="/admin/cbt" />
+                <CBTFilters classes={classesForFilter} sessions={sessions} terms={terms} baseUrl="/admin/cbt" />
             </div>
 
             {/* Exam List */}
