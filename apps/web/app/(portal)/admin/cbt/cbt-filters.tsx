@@ -61,8 +61,8 @@ export function CBTFilters({ classes, sessions, terms, baseUrl }: CBTFiltersProp
                 updateFilters({ 
                     sessionId: val, 
                     termId: null, 
-                    startDate: new Date(session.startDate).toISOString().split("T")[0], 
-                    endDate: new Date(session.endDate).toISOString().split("T")[0] 
+                    startDate: new Date(session.startDate).toISOString().split("T")[0] || "", 
+                    endDate: new Date(session.endDate).toISOString().split("T")[0] || "" 
                 });
             } else {
                 updateFilters({ sessionId: val, termId: null });
@@ -78,8 +78,8 @@ export function CBTFilters({ classes, sessions, terms, baseUrl }: CBTFiltersProp
                 if (session) {
                     updateFilters({ 
                         termId: null,
-                        startDate: new Date(session.startDate).toISOString().split("T")[0], 
-                        endDate: new Date(session.endDate).toISOString().split("T")[0] 
+                        startDate: new Date(session.startDate).toISOString().split("T")[0] || "", 
+                        endDate: new Date(session.endDate).toISOString().split("T")[0] || "" 
                     });
                     return;
                 }
@@ -90,8 +90,8 @@ export function CBTFilters({ classes, sessions, terms, baseUrl }: CBTFiltersProp
             if (term) {
                 updateFilters({ 
                     termId: val, 
-                    startDate: new Date(term.startDate).toISOString().split("T")[0], 
-                    endDate: new Date(term.endDate).toISOString().split("T")[0] 
+                    startDate: new Date(term.startDate).toISOString().split("T")[0] || "", 
+                    endDate: new Date(term.endDate).toISOString().split("T")[0] || "" 
                 });
             } else {
                 updateFilters({ termId: val });
