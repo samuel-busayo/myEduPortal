@@ -117,7 +117,7 @@ export default async function AdminCBTPage({ searchParams }: { searchParams: Pro
                                             </p>
                                             <div className="h-1 w-1 rounded-full bg-slate-200" />
                                             <span className="text-[10px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
-                                                {exam._count.questions} Qs · {exam.duration} mins · {exam.totalScore} pts
+                                                {exam._count.questions} Qs -- {exam.duration} mins -- {exam.totalScore} pts
                                             </span>
                                             {exam._count.submissions > 0 && (
                                                 <>
