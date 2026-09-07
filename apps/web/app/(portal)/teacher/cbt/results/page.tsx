@@ -24,7 +24,7 @@ export default async function TeacherCBTResultsPage() {
     const assignments = teacherProfile.subjectAssignments;
 
     if (assignments.length === 0) {
-        // Teacher has no assignments — show nothing
+        // Teacher has no assignments --- show nothing
         return (
             <div className="space-y-6 animate-in fade-in duration-500 pb-10">
                 <div className="col-span-full bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-16 text-center">
