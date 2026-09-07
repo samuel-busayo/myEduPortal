@@ -643,7 +643,7 @@ function ClassGroup({
     setDecision: (id: string, d: Decision) => void;
     batchDecide: (ids: string[], action: "PROMOTED" | "REPEATED" | "GRADUATED", toClassId?: string, toClassArmId?: string | null) => void;
 }) {
-    // Display label: "Year 8 — Arm A" when arm exists, otherwise just "Year 8"
+    // Display label: "Year 8 --- Arm A" when arm exists, otherwise just "Year 8"
     const groupLabel = group.armName ? group.className + " - " + group.armName : group.className;
     const [open, setOpen] = useState(true);
     const [batchTarget, setBatchTarget] = useState<"PROMOTED" | "REPEATED" | "GRADUATED" | null>(null);
