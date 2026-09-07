@@ -131,7 +131,7 @@ export default async function TeacherCBTResultsPage({ searchParams }: { searchPa
             </div>
 
             {/* CBT Navigation Tabs */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 mb-6 pb-2">
+            <div className="flex flex-col gap-4 border-b border-slate-100 mb-6 pb-4">
                 <div className="flex items-center gap-1">
                     <Link href="/teacher/cbt" className="px-5 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-all">
                         Manage Exams

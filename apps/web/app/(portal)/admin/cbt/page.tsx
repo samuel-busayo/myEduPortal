@@ -81,7 +81,7 @@ export default async function AdminCBTPage({ searchParams }: { searchParams: Pro
             </div>
 
             {/* CBT Navigation Tabs */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 mb-6 pb-2">
+            <div className="flex flex-col gap-4 border-b border-slate-100 mb-6 pb-4">
                 <div className="flex items-center gap-1">
                     <Link href="/admin/cbt" className="px-5 py-2 text-xs font-black uppercase tracking-widest rounded-full transition-all bg-primary text-white shadow-sm border border-primary">
                         Manage Exams
