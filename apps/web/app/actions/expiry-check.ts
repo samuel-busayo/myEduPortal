@@ -98,11 +98,24 @@ export async function checkExpiry(): Promise<SerializedExpiry> {
         // -----------------------------------------------------------------------
         // 3. Term expiry (only if active session has NOT expired)
         // -----------------------------------------------------------------------
+        
+        const hasValidTerm = async () => {
+            try {
+                const t = await (db as any).academicTerm.findFirst({
+                    where: { schoolId, endDate: { gt: now } },
+                });
+                return t !== null;
+            } catch { return false; }
+        };
+
         const activeTerm = await (db as any).academicTerm.findFirst({
+
             where: { schoolId, isActive: true },
+            orderBy: { endDate: "desc" },
             include: { session: { select: { id: true, name: true } } },
         });
         if (activeTerm && new Date(activeTerm.endDate) < now) {
+            if (await hasValidTerm()) return null;
             const snoozeKey = "expiry_snoozed_term_" + activeTerm.id;
             if (!cookieStore.get(snoozeKey)?.value) {
                 return { type: "TERM", term: { id: activeTerm.id, name: activeTerm.name, endDate: activeTerm.endDate.toISOString() }, session: { id: activeTerm.session.id, name: activeTerm.session.name } };
