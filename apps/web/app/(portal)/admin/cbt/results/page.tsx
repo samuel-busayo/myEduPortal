@@ -7,7 +7,10 @@ import { Monitor, PlusCircle, BarChart3, Users, Clock, History } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-export default async function AdminCBTResultsPage() {
+import { CBTFilters } from "../cbt-filters";
+
+export default async function AdminCBTResultsPage({ searchParams }: { searchParams: Promise<{ classId?: string, startDate?: string, endDate?: string, sessionId?: string, termId?: string }> }) {
+    const { classId, startDate, endDate, sessionId, termId } = await searchParams;
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
@@ -17,6 +20,36 @@ export default async function AdminCBTResultsPage() {
     if (user.role !== "SUPERADMIN") {
         whereClause.schoolId = user.schoolId;
     }
+    if (classId) {
+        whereClause.classId = classId;
+    }
+    if (startDate || endDate) {
+        whereClause.startAt = {};
+        if (startDate) whereClause.startAt.gte = new Date(startDate);
+        if (endDate) {
+            const end = new Date(endDate);
+            end.setHours(23, 59, 59, 999);
+            whereClause.startAt.lte = end;
+        }
+    }
+
+    const classesForFilter = await (prisma as any).class.findMany({
+        where: { schoolId: user.schoolId, status: "ACTIVE" },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" }
+    });
+
+    const sessions = await (prisma as any).academicSession.findMany({
+        where: { schoolId: user.schoolId },
+        select: { id: true, name: true, startDate: true, endDate: true },
+        orderBy: { startDate: "desc" }
+    });
+
+    const terms = await (prisma as any).academicTerm.findMany({
+        where: { schoolId: user.schoolId },
+        select: { id: true, name: true, sessionId: true, startDate: true, endDate: true },
+        orderBy: { startDate: "desc" }
+    });
 
     const exams = await (prisma as any).exam.findMany({
         where: whereClause,
@@ -62,13 +95,17 @@ export default async function AdminCBTResultsPage() {
             </div>
 
             {/* CBT Navigation Tabs */}
-            <div className="flex items-center gap-1 border-b border-slate-100 mb-6 pb-2">
-                <Link href="/admin/cbt" className="px-5 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-all">
-                    Manage Exams
-                </Link>
-                <Link href="/admin/cbt/results" className="px-5 py-2 text-xs font-black uppercase tracking-widest rounded-full transition-all bg-primary text-white shadow-sm border border-primary">
-                    Results Analytics
-                </Link>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 mb-6 pb-2">
+                <div className="flex items-center gap-1">
+                    <Link href="/admin/cbt" className="px-5 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-all">
+                        Manage Exams
+                    </Link>
+                    <Link href="/admin/cbt/results" className="px-5 py-2 text-xs font-black uppercase tracking-widest rounded-full transition-all bg-primary text-white shadow-sm border border-primary">
+                        Results Analytics
+                    </Link>
+                </div>
+
+                <CBTFilters classes={classesForFilter} sessions={sessions} terms={terms} baseUrl="/admin/cbt/results" />
             </div>
 
             {/* Results List */}

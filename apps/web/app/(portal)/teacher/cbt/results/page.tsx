@@ -7,7 +7,10 @@ import { Monitor, BarChart3, Users, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-export default async function TeacherCBTResultsPage() {
+import { CBTFilters } from "@/app/(portal)/admin/cbt/cbt-filters";
+
+export default async function TeacherCBTResultsPage({ searchParams }: { searchParams: Promise<{ classId?: string, startDate?: string, endDate?: string, sessionId?: string, termId?: string }> }) {
+    const { classId, startDate, endDate, sessionId, termId } = await searchParams;
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
@@ -40,6 +43,22 @@ export default async function TeacherCBTResultsPage() {
     //   (a) exam.classArmId matches their arm, OR
     //   (b) exam.targetArmIds array contains their arm, OR
     //   (c) exam is truly class-wide: classArmId IS NULL AND targetArmIds is empty
+    const classesForFilter = Array.from(new Map<string, { id: string, name: string }>(
+        teacherProfile.subjectAssignments.map((a: any) => [a.class.id, { id: a.class.id, name: a.class.name }])
+    ).values()).sort((a, b) => a.name.localeCompare(b.name));
+
+    const sessions = await (prisma as any).academicSession.findMany({
+        where: { schoolId: user.schoolId },
+        select: { id: true, name: true, startDate: true, endDate: true },
+        orderBy: { startDate: "desc" }
+    });
+
+    const terms = await (prisma as any).academicTerm.findMany({
+        where: { schoolId: user.schoolId },
+        select: { id: true, name: true, sessionId: true, startDate: true, endDate: true },
+        orderBy: { startDate: "desc" }
+    });
+
     const examOrConditions = assignments.map((a: any) => {
         const condition: any = {
             schoolId: user.schoolId,
@@ -56,8 +75,22 @@ export default async function TeacherCBTResultsPage() {
         return condition;
     });
 
+    const examWhereClause: any = { OR: examOrConditions };
+    if (classId) {
+        examWhereClause.classId = classId;
+    }
+    if (startDate || endDate) {
+        examWhereClause.startAt = {};
+        if (startDate) examWhereClause.startAt.gte = new Date(startDate);
+        if (endDate) {
+            const end = new Date(endDate);
+            end.setHours(23, 59, 59, 999);
+            examWhereClause.startAt.lte = end;
+        }
+    }
+
     const exams = await (prisma as any).exam.findMany({
-        where: { OR: examOrConditions },
+        where: examWhereClause,
         include: {
             subject: { select: { name: true } },
             class: { select: { name: true, arms: { select: { id: true, name: true } } } },
@@ -98,13 +131,17 @@ export default async function TeacherCBTResultsPage() {
             </div>
 
             {/* CBT Navigation Tabs */}
-            <div className="flex items-center gap-1 border-b border-slate-100 mb-6 pb-2">
-                <Link href="/teacher/cbt" className="px-5 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-all">
-                    Manage Exams
-                </Link>
-                <Link href="/teacher/cbt/results" className="px-5 py-2 text-xs font-black uppercase tracking-widest rounded-full transition-all bg-primary text-white shadow-sm border border-primary">
-                    Results Analytics
-                </Link>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 mb-6 pb-2">
+                <div className="flex items-center gap-1">
+                    <Link href="/teacher/cbt" className="px-5 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-all">
+                        Manage Exams
+                    </Link>
+                    <Link href="/teacher/cbt/results" className="px-5 py-2 text-xs font-black uppercase tracking-widest rounded-full transition-all bg-primary text-white shadow-sm border border-primary">
+                        Results Analytics
+                    </Link>
+                </div>
+
+                <CBTFilters classes={classesForFilter} sessions={sessions} terms={terms} baseUrl="/teacher/cbt/results" />
             </div>
 
             <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-2 items-start">
