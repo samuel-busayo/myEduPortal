@@ -67,8 +67,17 @@ export async function getPromotionData(sessionId: string) {
     return { students: enriched, allClasses, threshold };
 }
 
+/** Process items in chunks to avoid overwhelming the DB connection pool */
+async function runInChunks<T>(items: T[], chunkSize: number, fn: (chunk: T[]) => Promise<void>) {
+    for (let i = 0; i < items.length; i += chunkSize) {
+        await fn(items.slice(i, i + chunkSize));
+    }
+}
+
 export async function savePromotion(decisions: PromotionDecision[], sessionId: string) {
     const { user, schoolId } = await authenticateAdmin();
+    if (decisions.length === 0) return { success: true };
+
     const studentIds = decisions.map((d) => d.studentId);
     const currentStudents = await (db as any).studentProfile.findMany({
         where: { id: { in: studentIds } },
@@ -76,32 +85,49 @@ export async function savePromotion(decisions: PromotionDecision[], sessionId: s
     });
     const currentMap: Record<string, any> = {};
     for (const s of currentStudents) currentMap[s.id] = s;
-    await (db as any).$transaction(async (tx: any) => {
-        for (const d of decisions) {
-            const current = currentMap[d.studentId];
-            if (!current) continue;
-            if (d.action === "PROMOTED") {
-                await tx.studentProfile.update({ where: { id: d.studentId }, data: { classId: d.toClassId!, classArmId: d.toClassArmId ?? null } });
-            } else if (d.action === "GRADUATED") {
-                await tx.studentProfile.update({ where: { id: d.studentId }, data: { status: "GRADUATED", classArmId: null } });
-            }
-            await tx.promotionRecord.create({
-                data: {
-                    studentId: d.studentId,
-                    fromClassId: current.classId,
-                    fromClassArmId: current.classArmId,
-                    toClassId: d.action === "PROMOTED" ? d.toClassId! : null,
-                    toClassArmId: d.action === "PROMOTED" ? (d.toClassArmId ?? null) : null,
-                    sessionId,
-                    action: d.action,
-                    promotedBy: user.id,
-                    schoolId,
-                },
-            });
+
+    // Build flat lists of operations to avoid sequential awaits inside a transaction
+    const profileUpdates: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const auditRecords: Array<Record<string, unknown>> = [];
+
+    for (const d of decisions) {
+        const current = currentMap[d.studentId];
+        if (!current) continue;
+
+        if (d.action === "PROMOTED") {
+            profileUpdates.push({ id: d.studentId, data: { classId: d.toClassId!, classArmId: d.toClassArmId ?? null } });
+        } else if (d.action === "GRADUATED") {
+            profileUpdates.push({ id: d.studentId, data: { status: "GRADUATED", classArmId: null } });
         }
+        // REPEATED: no profile change, just audit
+
+        auditRecords.push({
+            studentId: d.studentId,
+            fromClassId: current.classId,
+            fromClassArmId: current.classArmId ?? null,
+            toClassId: d.action === "PROMOTED" ? d.toClassId! : null,
+            toClassArmId: d.action === "PROMOTED" ? (d.toClassArmId ?? null) : null,
+            sessionId,
+            action: d.action,
+            promotedBy: user.id,
+            schoolId,
+        });
+    }
+
+    // Run profile updates in chunks of 20 (parallel within each chunk)
+    // No transaction needed - updates are idempotent and audit is separate
+    await runInChunks(profileUpdates, 20, async (chunk) => {
+        await Promise.all(
+            chunk.map((u) => (db as any).studentProfile.update({ where: { id: u.id }, data: u.data }))
+        );
     });
+
+    // Bulk-insert audit records in one shot (createMany is a single query - very fast)
+    if (auditRecords.length > 0) {
+        await (db as any).promotionRecord.createMany({ data: auditRecords, skipDuplicates: true });
+    }
+
     revalidatePath("/admin");
     revalidatePath("/admin/students");
     return { success: true };
 }
-
