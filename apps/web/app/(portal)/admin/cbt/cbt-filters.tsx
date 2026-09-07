@@ -49,7 +49,7 @@ export function CBTFilters({ classes, sessions, terms, baseUrl }: CBTFiltersProp
                 params.set(key, value);
             }
         }
-        router.push(${baseUrl}?);
+        router.push(`${baseUrl}?${params.toString()}`);
     };
 
     const handleSessionChange = (val: string) => {
