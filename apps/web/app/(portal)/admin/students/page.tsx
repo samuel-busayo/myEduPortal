@@ -1,4 +1,4 @@
-import { prisma as db } from "@/lib/db";
+﻿import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -10,6 +10,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { StudentRowActions } from "./student-actions";
 import { BulkUploadButton } from "./bulk-upload";
+import { BulkRemoveButton } from "./bulk-remove";
 import { StudentDirectoryFilters } from "./directory-filters";
 import { StudentExportPdf } from "./student-export-pdf";
 import { Input } from "@/components/ui/input";
@@ -87,6 +88,7 @@ export default async function StudentsDirectoryPage({
                 </div>
                 <div className="flex items-center gap-3">
                     <StudentExportPdf students={students} schoolName={school?.name || "School Portal"} themePrimary={school?.themePrimary || "#3f51b5"} />
+                    <BulkRemoveButton classes={classes} arms={allArms} />
                     <BulkUploadButton />
                     <Button asChild className="bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 font-bold rounded-xl h-11 px-6 active:scale-95 transition-all">
                         <Link href="/admin/students/new"><Plus className="mr-2 h-4 w-4" /> Enroll Student</Link>

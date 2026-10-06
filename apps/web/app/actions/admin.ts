@@ -430,6 +430,50 @@ export async function bulkEnrollStudents(studentsData: any[]) {
 }
 
 /**
+ * Bulk removes students matching class/arm filter.
+ * Deletes both StudentProfile and the associated User account.
+ * Requires at least a classId to be specified for safety.
+ */
+export async function bulkRemoveStudents(classId: string, classArmId?: string | null) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+
+        if (!classId) {
+            return { error: "A class filter is required for bulk removal." };
+        }
+
+        // Find matching student profiles
+        const where: any = { schoolId, classId };
+        if (classArmId) {
+            where.classArmId = classArmId;
+        }
+
+        const profiles = await db.studentProfile.findMany({
+            where,
+            select: { id: true, userId: true }
+        });
+
+        if (profiles.length === 0) {
+            return { success: true, count: 0 };
+        }
+
+        const userIds = profiles.map(p => p.userId).filter(Boolean) as string[];
+
+        // Delete student profiles first (FK constraint), then user accounts
+        await db.studentProfile.deleteMany({ where });
+        if (userIds.length > 0) {
+            await db.user.deleteMany({ where: { id: { in: userIds } } });
+        }
+
+        revalidatePath("/admin/students");
+        return { success: true, count: profiles.length };
+
+    } catch (e: any) {
+        return { error: e.message || "Bulk removal failed" };
+    }
+}
+
+/**
  * Adds a new Teacher to the platform with profile details and auto-generated password
  */
 export async function addTeacher(formData: FormData) {
