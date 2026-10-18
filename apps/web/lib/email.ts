@@ -1,12 +1,19 @@
-import { Resend } from "resend";
+﻿import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Lazy-loaded so the Resend client is never instantiated at build time
+function getResend() {
+    if (!process.env.RESEND_API_KEY) {
+        console.warn("[Email] RESEND_API_KEY is not set — emails will be skipped.");
+        return null;
+    }
+    return new Resend(process.env.RESEND_API_KEY);
+}
 const FROM = "SchMgtPortal <noreply@schmgtportal.com>";
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Welcome email for a newly registered School Admin (self-service signup)
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export async function sendSchoolWelcomeEmail({
     adminName,
     adminEmail,
@@ -21,10 +28,10 @@ export async function sendSchoolWelcomeEmail({
     loginUrl: string;
 }) {
     try {
-        await resend.emails.send({
+        await getResend()?.emails.send({
             from: FROM,
             to: [adminEmail],
-            subject: `🎉 Your ${schoolName} Portal is Ready!`,
+            subject: `ðŸŽ‰ Your ${schoolName} Portal is Ready!`,
             html: buildSchoolWelcomeHtml({ adminName, schoolName, subdomain, loginUrl }),
         });
     } catch (err) {
@@ -32,9 +39,9 @@ export async function sendSchoolWelcomeEmail({
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Welcome email for a new Teacher added by admin
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export async function sendTeacherWelcomeEmail({
     teacherName,
     teacherEmail,
@@ -50,10 +57,10 @@ export async function sendTeacherWelcomeEmail({
 }) {
     const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
     try {
-        await resend.emails.send({
+        await getResend()?.emails.send({
             from: FROM,
             to: [teacherEmail],
-            subject: `Welcome to ${schoolName} – Your Login Details`,
+            subject: `Welcome to ${schoolName} â€“ Your Login Details`,
             html: buildTeacherWelcomeHtml({ teacherName, schoolName, loginUrl, tempPassword }),
         });
     } catch (err) {
@@ -61,9 +68,9 @@ export async function sendTeacherWelcomeEmail({
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Password reset email (applies to Admins & Teachers)
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export async function sendPasswordResetEmail({
     recipientEmail,
     recipientName,
@@ -74,7 +81,7 @@ export async function sendPasswordResetEmail({
     resetLink: string;
 }) {
     try {
-        await resend.emails.send({
+        await getResend()?.emails.send({
             from: FROM,
             to: [recipientEmail],
             subject: "Reset Your SchMgtPortal Password",
@@ -85,9 +92,9 @@ export async function sendPasswordResetEmail({
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // School Suspension Notification
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export async function sendSchoolSuspensionEmail({
     adminName,
     adminEmail,
@@ -100,7 +107,7 @@ export async function sendSchoolSuspensionEmail({
     reason: string;
 }) {
     try {
-        await resend.emails.send({
+        await getResend()?.emails.send({
             from: FROM,
             to: [adminEmail],
             subject: `Action Required: ${schoolName} Portal Suspended`,
@@ -111,9 +118,9 @@ export async function sendSchoolSuspensionEmail({
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // School Un-Suspension (Reactivation) Notice
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export async function sendSchoolUnsuspendEmail({
     adminName,
     adminEmail,
@@ -126,7 +133,7 @@ export async function sendSchoolUnsuspendEmail({
     loginUrl: string;
 }) {
     try {
-        await resend.emails.send({
+        await getResend()?.emails.send({
             from: FROM,
             to: [adminEmail],
             subject: `Good News: ${schoolName} Portal Reactivated`,
@@ -137,9 +144,9 @@ export async function sendSchoolUnsuspendEmail({
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Profile Update Notice
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export async function sendProfileUpdateEmail({
     userName,
     userEmail,
@@ -161,7 +168,7 @@ export async function sendProfileUpdateEmail({
             updateSubject = "Security Alert: Your Password was Updated";
         }
 
-        await resend.emails.send({
+        await getResend()?.emails.send({
             from: FROM,
             to: [userEmail],
             subject: updateSubject,
@@ -172,9 +179,9 @@ export async function sendProfileUpdateEmail({
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // School Deletion Notice
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export async function sendSchoolDeletionEmail({
     adminName,
     adminEmail,
@@ -185,7 +192,7 @@ export async function sendSchoolDeletionEmail({
     schoolName: string;
 }) {
     try {
-        await resend.emails.send({
+        await getResend()?.emails.send({
             from: FROM,
             to: [adminEmail],
             subject: `Notice: ${schoolName} Portal Deleted`,
@@ -196,9 +203,9 @@ export async function sendSchoolDeletionEmail({
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Bulk Newsletter / Announcement
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export async function sendNewsletterEmail({
     recipientEmail,
     recipientName,
@@ -211,7 +218,7 @@ export async function sendNewsletterEmail({
     htmlContent: string;
 }) {
     try {
-        await resend.emails.send({
+        await getResend()?.emails.send({
             from: FROM,
             to: [recipientEmail],
             subject: subject,
@@ -222,9 +229,9 @@ export async function sendNewsletterEmail({
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // HTML templates
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function buildSchoolWelcomeHtml({
     adminName,
@@ -251,7 +258,7 @@ function buildSchoolWelcomeHtml({
         </td></tr>
         <!-- Body -->
         <tr><td style="padding:48px;">
-          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">🎉 Your portal is live!</h2>
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">ðŸŽ‰ Your portal is live!</h2>
           <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${adminName}</strong>, congratulations! <strong>${schoolName}</strong>'s school management portal has been successfully provisioned and is ready to use.</p>
           
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:24px;margin:0 0 28px;">
@@ -263,14 +270,14 @@ function buildSchoolWelcomeHtml({
           </div>
 
           <div style="text-align:center;margin:0 0 28px;">
-            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Access Your Portal →</a>
+            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Access Your Portal â†’</a>
           </div>
 
           <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you did not create this account, please disregard this email. For support, contact us at support@schmgtportal.com</p>
         </td></tr>
         <!-- Footer -->
         <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
-          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · All rights reserved</p>
+          <p style="color:#94a3b8;font-size:11px;margin:0;">Â© ${new Date().getFullYear()} SchMgtPortal Â· All rights reserved</p>
         </td></tr>
       </table>
     </td></tr>
@@ -304,11 +311,11 @@ function buildTeacherWelcomeHtml({
         </td></tr>
         <!-- Body -->
         <tr><td style="padding:48px;">
-          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Welcome aboard, ${teacherName}! 👋</h2>
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Welcome aboard, ${teacherName}! ðŸ‘‹</h2>
           <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Your account on <strong>${schoolName}'s</strong> school management portal has been created. Use the credentials below to sign in for the first time.</p>
 
           <div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:24px;margin:0 0 28px;">
-            <p style="color:#6d28d9;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 16px;">🔑 Your Login Credentials</p>
+            <p style="color:#6d28d9;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 16px;">ðŸ”‘ Your Login Credentials</p>
             <table width="100%" cellpadding="0" cellspacing="0">
               <tr><td style="padding:8px 0;color:#94a3b8;font-size:13px;width:140px;">Temporary Password</td>
                   <td style="padding:8px 0;">
@@ -319,18 +326,18 @@ function buildTeacherWelcomeHtml({
           </div>
 
           <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;padding:16px 20px;margin:0 0 28px;">
-            <p style="color:#92400e;font-size:13px;margin:0;font-weight:600;">⚠️ You will be prompted to change this password after your first login.</p>
+            <p style="color:#92400e;font-size:13px;margin:0;font-weight:600;">âš ï¸ You will be prompted to change this password after your first login.</p>
           </div>
 
           <div style="text-align:center;margin:0 0 28px;">
-            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Sign In Now →</a>
+            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Sign In Now â†’</a>
           </div>
 
           <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you believe this email was sent in error, please contact your school administrator immediately.</p>
         </td></tr>
         <!-- Footer -->
         <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
-          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · Powered by SchMgtPortal Engine</p>
+          <p style="color:#94a3b8;font-size:11px;margin:0;">Â© ${new Date().getFullYear()} SchMgtPortal Â· Powered by SchMgtPortal Engine</p>
         </td></tr>
       </table>
     </td></tr>
@@ -360,22 +367,22 @@ function buildPasswordResetHtml({
         </td></tr>
         <!-- Body -->
         <tr><td style="padding:48px;">
-          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Reset your password 🔐</h2>
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Reset your password ðŸ”</h2>
           <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${recipientName}</strong>, we received a request to reset the password for your SchMgtPortal account. Click the button below to choose a new password.</p>
 
           <div style="text-align:center;margin:0 0 28px;">
-            <a href="${resetLink}" style="display:inline-block;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Reset My Password →</a>
+            <a href="${resetLink}" style="display:inline-block;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Reset My Password â†’</a>
           </div>
 
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px 20px;margin:0 0 24px;">
-            <p style="color:#64748b;font-size:13px;margin:0;">⏱️ This link is valid for <strong>1 hour</strong>. After that, you'll need to request a new one.</p>
+            <p style="color:#64748b;font-size:13px;margin:0;">â±ï¸ This link is valid for <strong>1 hour</strong>. After that, you'll need to request a new one.</p>
           </div>
 
           <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you didn't request a password reset, you can safely ignore this email. Your password will not be changed.</p>
         </td></tr>
         <!-- Footer -->
         <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
-          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · All rights reserved</p>
+          <p style="color:#94a3b8;font-size:11px;margin:0;">Â© ${new Date().getFullYear()} SchMgtPortal Â· All rights reserved</p>
         </td></tr>
       </table>
     </td></tr>
@@ -405,7 +412,7 @@ function buildSchoolSuspensionHtml({
           <p style="color:#fca5a5;margin:6px 0 0;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">Service Suspension</p>
         </td></tr>
         <tr><td style="padding:48px;">
-          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Your portal has been suspended ⚠️</h2>
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Your portal has been suspended âš ï¸</h2>
           <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${adminName}</strong>, this is an automated notice that the SchMgtPortal for <strong>${schoolName}</strong> has been temporarily suspended.</p>
 
           <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:24px;margin:0 0 28px;">
@@ -418,7 +425,7 @@ function buildSchoolSuspensionHtml({
           <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">Contact Support: genalphaedtechltd@gmail.com</p>
         </td></tr>
         <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
-          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal</p>
+          <p style="color:#94a3b8;font-size:11px;margin:0;">Â© ${new Date().getFullYear()} SchMgtPortal</p>
         </td></tr>
       </table>
     </td></tr>
@@ -448,19 +455,19 @@ function buildSchoolUnsuspendHtml({
           <p style="color:#a7f3d0;margin:6px 0 0;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">Service Restored</p>
         </td></tr>
         <tr><td style="padding:48px;">
-          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Your access has been restored 🎉</h2>
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Your access has been restored ðŸŽ‰</h2>
           <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${adminName}</strong>, the suspension on the SchMgtPortal for <strong>${schoolName}</strong> has been officially lifted.</p>
 
           <p style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 24px;">You and your staff can now log in and resume using the portal normally. All of your data has been safely preserved during the suspension period.</p>
 
           <div style="text-align:center;margin:0 0 28px;">
-            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#059669,#047857);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Log In Now →</a>
+            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#059669,#047857);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Log In Now â†’</a>
           </div>
 
           <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you have any questions, please contact our support team at genalphaedtechltd@gmail.com</p>
         </td></tr>
         <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
-          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal</p>
+          <p style="color:#94a3b8;font-size:11px;margin:0;">Â© ${new Date().getFullYear()} SchMgtPortal</p>
         </td></tr>
       </table>
     </td></tr>
@@ -532,7 +539,7 @@ function buildNewsletterHtml({
           <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">This email was sent to you because you are an administrator of a registered school on SchMgtPortal.</p>
         </td></tr>
         <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
-          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · All rights reserved</p>
+          <p style="color:#94a3b8;font-size:11px;margin:0;">Â© ${new Date().getFullYear()} SchMgtPortal Â· All rights reserved</p>
         </td></tr>
       </table>
     </td></tr>
@@ -581,7 +588,7 @@ function buildProfileUpdateHtml({
           <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">Contact Support: genalphaedtechltd@gmail.com</p>
         </td></tr>
         <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
-          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal</p>
+          <p style="color:#94a3b8;font-size:11px;margin:0;">Â© ${new Date().getFullYear()} SchMgtPortal</p>
         </td></tr>
       </table>
     </td></tr>
@@ -590,9 +597,9 @@ function buildProfileUpdateHtml({
 </html>`;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Welcome email for a newly registered Parent
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export async function sendParentWelcomeEmail({
     parentName,
     parentEmail,
@@ -608,10 +615,10 @@ export async function sendParentWelcomeEmail({
 }) {
     const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
     try {
-        await resend.emails.send({
+        await getResend()?.emails.send({
             from: FROM,
             to: [parentEmail],
-            subject: `👨‍👩‍👧‍👦 Welcome to ${schoolName} Parent Portal!`,
+            subject: `ðŸ‘¨â€ðŸ‘©â€ðŸ‘§â€ðŸ‘¦ Welcome to ${schoolName} Parent Portal!`,
             html: buildParentWelcomeHtml({ parentName, schoolName, loginUrl, childrenNames }),
         });
     } catch (err) {
@@ -644,25 +651,25 @@ function buildParentWelcomeHtml({
         </td></tr>
         <!-- Body -->
         <tr><td style="padding:48px;">
-          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Registration Confirmed! 🎉</h2>
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Registration Confirmed! ðŸŽ‰</h2>
           <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${parentName}</strong>, welcome! Your parent account has been successfully registered and linked to your children's profiles on <strong>${schoolName}'s</strong> portal.</p>
  
           <div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:24px;margin:0 0 28px;">
-            <p style="color:#6d28d9;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 12px;">🔗 Linked Children Profiles</p>
+            <p style="color:#6d28d9;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 12px;">ðŸ”— Linked Children Profiles</p>
             <ul style="color:#475569;font-size:14px;margin:0;padding-left:20px;line-height:1.6;">
               ${childrenNames.map(name => `<li><strong>${name}</strong></li>`).join('')}
             </ul>
           </div>
 
           <div style="text-align:center;margin:0 0 28px;">
-            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Access Parent Portal →</a>
+            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Access Parent Portal â†’</a>
           </div>
  
           <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you did not authorize this registration, please contact the school administration immediately.</p>
         </td></tr>
         <!-- Footer -->
         <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
-          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · Powered by SchMgtPortal Engine</p>
+          <p style="color:#94a3b8;font-size:11px;margin:0;">Â© ${new Date().getFullYear()} SchMgtPortal Â· Powered by SchMgtPortal Engine</p>
         </td></tr>
       </table>
     </td></tr>
@@ -671,9 +678,9 @@ function buildParentWelcomeHtml({
 </html>`;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Welcome email for a new Admin added by another admin
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export async function sendAdminWelcomeEmail({
     adminName,
     adminEmail,
@@ -693,10 +700,10 @@ export async function sendAdminWelcomeEmail({
 }) {
     const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
     try {
-        await resend.emails.send({
+        await getResend()?.emails.send({
             from: FROM,
             to: [adminEmail],
-            subject: `🛡️ Welcome to ${schoolName} Admin Portal!`,
+            subject: `ðŸ›¡ï¸ Welcome to ${schoolName} Admin Portal!`,
             html: buildAdminWelcomeHtml({ adminName, schoolName, loginUrl, onboarderName, onboarderRole, tempPassword }),
         });
     } catch (err) {
@@ -733,30 +740,30 @@ function buildAdminWelcomeHtml({
         </td></tr>
         <!-- Body -->
         <tr><td style="padding:48px;">
-          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Welcome, Administrator! 🛡️</h2>
+          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Welcome, Administrator! ðŸ›¡ï¸</h2>
           <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${adminName}</strong>,</p>
           <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">You have been onboarded as an administrator for <strong>${schoolName}</strong> by <strong>${onboarderName} (${onboarderRole})</strong>.</p>
           
           <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:24px;margin:0 0 28px;">
-            <p style="color:#1e3a8a;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 12px;">🔑 Your Portal Login Details</p>
+            <p style="color:#1e3a8a;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 12px;">ðŸ”‘ Your Portal Login Details</p>
             <p style="color:#475569;font-size:14px;margin:0 0 8px;"><strong>Login URL:</strong> <a href="${loginUrl}" style="color:#3b82f6;text-decoration:none;font-weight:600;">${loginUrl}</a></p>
             <p style="color:#475569;font-size:14px;margin:0 0 8px;"><strong>Temporary Password:</strong> <code style="font-family:monospace;font-size:15px;font-weight:700;background:#e0f2fe;padding:2px 6px;border-radius:4px;color:#0369a1;">${tempPassword}</code></p>
           </div>
 
           <div style="background:#fff7ed;border:1px solid #ffedd5;border-radius:12px;padding:24px;margin:0 0 28px;">
-            <p style="color:#c2410c;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 6px;">⚠️ Mandatory Security Step</p>
+            <p style="color:#c2410c;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 6px;">âš ï¸ Mandatory Security Step</p>
             <p style="color:#ea580c;font-size:13px;line-height:1.6;margin:0;font-weight:600;">For security purposes, you are required to change this temporary password immediately after your first login.</p>
           </div>
 
           <div style="text-align:center;margin:0 0 28px;">
-            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Access Admin Portal →</a>
+            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Access Admin Portal â†’</a>
           </div>
   
           <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you did not expect this administrative account setup, please contact the school management or SchMgtPortal support immediately.</p>
         </td></tr>
         <!-- Footer -->
         <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
-          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · Powered by SchMgtPortal Engine</p>
+          <p style="color:#94a3b8;font-size:11px;margin:0;">Â© ${new Date().getFullYear()} SchMgtPortal Â· Powered by SchMgtPortal Engine</p>
         </td></tr>
       </table>
     </td></tr>
