@@ -1,4 +1,4 @@
-import { getServerSession } from "next-auth";
+﻿import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -22,9 +22,9 @@ export default async function StudentCBTPage() {
     // Exams published/active for student's class.
     // OR logic: show class-wide exams (classArmId=null) AND exams for the student's specific arm.
     // This fixes two bugs:
-    //   1. Students couldn't see PUBLISHED exams — the old exact-match on classArmId excluded class-wide exams
+    //   1. Students couldn't see PUBLISHED exams â€” the old exact-match on classArmId excluded class-wide exams
     //      for students who have an arm assigned, and arm-specific exams for students without an arm.
-    //   2. Arm-leak bug — students in arm-B were seeing exams created only for arm-A, because the query
+    //   2. Arm-leak bug â€” students in arm-B were seeing exams created only for arm-A, because the query
     //      was using a plain equality filter (classArmId: studentProfile.classArmId ?? null) which matched
     //      null on both sides when the student had no arm, showing all exams regardless of target arm.
     const armFilter = studentProfile.classArmId
@@ -107,7 +107,7 @@ export default async function StudentCBTPage() {
                 <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
                     <Monitor className="h-3.5 w-3.5" /> Computer-Based Tests
                 </div>
-                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">CBT Exams</h1>
+                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Assessment Hub</h1>
                 <p className="text-slate-400 font-medium italic text-xs">View your upcoming exams and results.</p>
             </div>
             <StudentCBTClient exams={examsWithStatus} submissions={submissions} studentName={`${studentProfile.firstName} ${studentProfile.lastName}`} />

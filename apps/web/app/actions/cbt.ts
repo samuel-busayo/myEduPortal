@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 async function requireAdminOrTeacher() {
     const session = await getServerSession(authOptions);
@@ -48,7 +48,7 @@ async function checkExamPermission(examId: string, user: any) {
     return { success: true, exam };
 }
 
-// ─── Exam CRUD ────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Exam CRUD â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export async function createExam(data: {
     title: string;
@@ -63,6 +63,8 @@ export async function createExam(data: {
     passMark?: number | null;
     instructions?: string | null;
     shuffleItems?: boolean;
+    assessmentType?: string;
+    allowFileUpload?: boolean;
 }) {
     const user = await requireAdminOrTeacher();
 
@@ -102,6 +104,8 @@ export async function createExam(data: {
                 startAt: new Date(data.startAt),
                 endAt: new Date(data.endAt),
                 shuffleItems: data.shuffleItems ?? false,
+                assessmentType: data.assessmentType ?? "CBT",
+                allowFileUpload: data.allowFileUpload ?? false,
             },
         });
         revalidatePath("/admin/cbt");
@@ -275,7 +279,7 @@ export async function getExamResults(examId: string) {
     return { success: true, submissions, stats, exam };
 }
 
-// ─── Question Management ──────────────────────────────────────────────────────
+// â”€â”€â”€ Question Management â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export async function saveQuestion(data: {
     examId: string;
@@ -428,7 +432,7 @@ export async function reorderQuestions(examId: string, orderedIds: string[]) {
     }
 }
 
-// ─── Bulk Upload (parsing handled separately in lib/cbt-parser.ts) ────────────
+// â”€â”€â”€ Bulk Upload (parsing handled separately in lib/cbt-parser.ts) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export async function bulkCreateQuestions(
     examId: string,
@@ -484,7 +488,7 @@ export async function bulkCreateQuestions(
     }
 }
 
-// ─── Internal Helpers ─────────────────────────────────────────────────────────
+// â”€â”€â”€ Internal Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 async function rebalanceQuestionScores(examId: string, totalScore: number) {
     const questions = await (prisma as any).question.findMany({ where: { examId } });

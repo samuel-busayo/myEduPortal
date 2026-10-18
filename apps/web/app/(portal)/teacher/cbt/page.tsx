@@ -1,4 +1,4 @@
-import { getServerSession } from "next-auth";
+﻿import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -102,9 +102,9 @@ export default async function TeacherCBTPage({ searchParams }: { searchParams: P
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-1.5 text-primary font-bold text-[11px] uppercase tracking-widest mb-0.5">
-                        <Monitor className="h-3.5 w-3.5" /> CBT Management
+                        <Monitor className="h-3.5 w-3.5" /> Computer Based Assessment Management
                     </div>
-                    <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">My CBT Exams</h1>
+                    <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">My Assessments</h1>
                     <p className="text-slate-400 font-medium italic text-xs">Manage exams for your assigned subjects.</p>
                 </div>
                 <Button asChild className="bg-slate-900 hover:bg-primary text-white rounded-xl h-10 px-6 font-bold transition-all uppercase tracking-widest text-[11px] shadow-sm w-fit">

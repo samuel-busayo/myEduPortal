@@ -43,7 +43,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "Teachers", href: "/admin/teachers", icon: Users },
             { name: "Parent Management", href: "/admin/parents", icon: UserCheck },
             { name: "Score Submission", href: "/admin/submissions", icon: UploadCloud },
-            { name: "CBT Exams", href: "/admin/cbt", icon: Monitor },
+            { name: "Assessment Hub", href: "/admin/cbt", icon: Monitor },
             { name: "E-Notes", href: "/admin/e-notes", icon: BookOpenText },
             { name: "Broadsheet", href: "/admin/broadsheet", icon: TableProperties },
             { name: "Report Sheet Management", href: "/admin/report-sheets", icon: Printer },
@@ -55,7 +55,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "Dashboard", href: "/teacher", icon: LayoutDashboard },
             { name: "My Subjects", href: "/teacher/classes", icon: GraduationCap },
             { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
-            { name: "CBT Exams", href: "/teacher/cbt", icon: Monitor },
+            { name: "Assessment Hub", href: "/teacher/cbt", icon: Monitor },
             { name: "E-Notes", href: "/teacher/e-notes", icon: BookOpenText },
         ],
         "class-teacher": [
@@ -66,13 +66,13 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
             { name: "Report Sheet", href: "/class/report-sheet", icon: BookMarked },
             { name: "My Subjects", href: "/teacher/classes", icon: BookOpen },
             { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
-            { name: "CBT Exams", href: "/teacher/cbt", icon: Monitor },
+            { name: "Assessment Hub", href: "/teacher/cbt", icon: Monitor },
             { name: "E-Notes", href: "/teacher/e-notes", icon: BookOpenText },
         ],
         student: [
             { name: "Dashboard", href: "/student", icon: LayoutDashboard },
             { name: "My Reports", href: "/student/reports", icon: FileText },
-            { name: "CBT Exams", href: "/student/cbt", icon: Monitor },
+            { name: "Assessment Hub", href: "/student/cbt", icon: Monitor },
             { name: "E-Notes", href: "/student/e-notes", icon: BookOpenText },
         ],
         parent: [

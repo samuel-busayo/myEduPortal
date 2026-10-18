@@ -474,7 +474,7 @@ model CommentTemplate {
   category   CommentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 }
 
-/// Shared attendance record — one per class/arm/term/session (same for all students)
+/// Shared attendance record â€” one per class/arm/term/session (same for all students)
 model ReportSheetSession {
   id         String          @id @default(cuid())
   classId    String
@@ -494,7 +494,7 @@ model ReportSheetSession {
   @@unique([classId, classArmId, termId, sessionId, schoolId])
 }
 
-/// Per-student report data — all stages stored here
+/// Per-student report data â€” all stages stored here
 model StudentReportData {
   id               String          @id @default(cuid())
   studentId        String
@@ -581,7 +581,9 @@ model Exam {
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
   targetArmIds String[]         @default([])
-  shuffleItems Boolean          @default(false)
+  shuffleItems    Boolean          @default(false)
+  assessmentType  String           @default("CBT")  // CBT | CBP | CBE
+  allowFileUpload Boolean          @default(false)  // CBP/CBE: allow file attachment (max 10MB)
   classArm     ClassArm?        @relation(fields: [classArmId], references: [id])
   class        Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
   creator      User             @relation(fields: [createdBy], references: [id])
@@ -599,12 +601,14 @@ model Question {
   body       String
   imageUrl   String?
   orderIndex Int
-  scoreValue Float
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
-  answers    ExamAnswer[]
-  options    Option[]
-  exam       Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  scoreValue   Float
+  questionType String       @default("MCQ")  // MCQ | PRACTICAL
+  filePrompt   String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  answers      ExamAnswer[]
+  options      Option[]
+  exam         Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
 }
 
 model Option {
@@ -648,6 +652,9 @@ model ExamAnswer {
   questionId       String
   selectedOptionId String?
   isCorrect        Boolean?
+  openAnswer       String?   // CBP/CBE: student rich-text answer
+  fileUploadUrl    String?   // CBP/CBE: uploaded file URL (max 10MB)
+  fileUploadName   String?
   createdAt        DateTime       @default(now())
   question         Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
   selectedOption   Option?        @relation("SelectedOption", fields: [selectedOptionId], references: [id])
