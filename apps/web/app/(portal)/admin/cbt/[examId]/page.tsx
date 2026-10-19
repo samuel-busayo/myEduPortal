@@ -1,4 +1,4 @@
-import { getServerSession } from "next-auth";
+﻿import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -51,7 +51,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
             {/* Breadcrumb */}
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-widest">
                 <Monitor className="h-3 w-3 text-primary" />
-                <Link href="/admin/cbt" className="text-primary hover:underline">CBT Exams</Link>
+                <Link href="/admin/cbt" className="text-primary hover:underline">Assessment Hub</Link>
                 <ChevronRight className="h-3 w-3" />
                 <span className="text-slate-600 truncate max-w-[200px]">{exam.title}</span>
             </div>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useTransition, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,9 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { saveQuestion, updateQuestion } from "@/app/actions/cbt";
 import { RichTextEditor } from "@/components/editor/rich-text-editor";
-import { Check, PlusIcon } from "lucide-react";
+import { Check, FlaskConical, Monitor, FileUp } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 import {
     Dialog,
     DialogContent,

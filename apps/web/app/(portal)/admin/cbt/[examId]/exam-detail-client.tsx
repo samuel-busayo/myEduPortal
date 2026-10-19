@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useTransition, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -28,7 +28,7 @@ import { RichContent } from "@/components/editor/rich-content";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Option { id: string; label: string; body: string; isCorrect: boolean; imageUrl?: string | null; }
-interface Question { id: string; body: string; imageUrl?: string | null; orderIndex: number; scoreValue: number; options: Option[]; }
+interface Question { id: string; body: string; imageUrl?: string | null; orderIndex: number; scoreValue: number; options: Option[]; questionType?: string; filePrompt?: string | null; }
 interface Exam {
     id: string; title: string; status: string; totalScore: number; duration: number;
     passMark?: number | null; instructions?: string | null;
@@ -36,6 +36,8 @@ interface Exam {
     classId: string;
     targetArmIds: string[];
     shuffleItems: boolean;
+    assessmentType: string;
+    allowFileUpload: boolean;
     subject: { name: string }; 
     class: { name: string, arms?: { id: string; name: string }[] }; 
     classArm?: { name: string } | null;
