@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, Component } from "react";
-import { ChevronLeft, ChevronRight, Clock, Save, Monitor, CheckCircle2, AlertTriangle, Power, RefreshCw } from "lucide-react";
+﻿import { useState, useEffect, useRef, Component } from "react";
+import { ChevronLeft, ChevronRight, Clock, Save, Monitor, CheckCircle2, AlertTriangle, Power, RefreshCw, FlaskConical, FileUp } from "lucide-react";
 import { cbtDb } from "../lib/db";
 import { SyncQueue } from "../lib/syncQueue";
 import { ConnectivityStatus } from "./ConnectivityStatus";
@@ -107,7 +107,8 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   );
 
   const [currentIndex, setCurrentIndex] = useState<number>(safeInitialIndex);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>({}); // MCQ: questionId -> optionId
+  const [openAnswers, setOpenAnswers] = useState<Record<string, string>>({}); // PRACTICAL: questionId -> text
   const [timeLeft, setTimeLeft] = useState<number>(
     exam.timeLeftSeconds != null && exam.timeLeftSeconds > 0
       ? exam.timeLeftSeconds
@@ -199,16 +200,17 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
       try {
         const db = await cbtDb.getDb();
         const existing: any[] = await db.select(
-          "SELECT questionId, selectedOptionId FROM answers WHERE examId = ? AND studentId = ?",
+          "SELECT questionId, selectedOptionId, openAnswer FROM answers WHERE examId = ? AND studentId = ?",
           [exam.id, student.id]
         );
-        const map: Record<string, string> = {};
+        const mcqMap: Record<string, string> = {};
+        const openMap: Record<string, string> = {};
         existing.forEach((row) => {
-          if (row.questionId && row.selectedOptionId) {
-            map[row.questionId] = row.selectedOptionId;
-          }
+          if (row.questionId && row.selectedOptionId) mcqMap[row.questionId] = row.selectedOptionId;
+          if (row.questionId && row.openAnswer) openMap[row.questionId] = row.openAnswer;
         });
-        setAnswers(map);
+        setAnswers(mcqMap);
+        setOpenAnswers(openMap);
       } catch (e) {
         console.error("[ExamPlayer] Failed to load saved answers:", e);
         // Non-fatal — student just starts fresh
@@ -247,6 +249,21 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
     }
   };
 
+  const handleOpenAnswer = async (text: string) => {
+    if (!currentQuestion) return;
+    const questionId = currentQuestion.id;
+    setOpenAnswers((prev) => ({ ...prev, [questionId]: text }));
+    try {
+      const db = await cbtDb.getDb();
+      await db.execute(
+        "INSERT OR REPLACE INTO answers (studentId, examId, questionId, openAnswer) VALUES (?, ?, ?, ?)",
+        [student.id, exam.id, questionId, text]
+      );
+    } catch (e) {
+      console.error("[ExamPlayer] Open answer auto-save failed:", e);
+    }
+  };
+
   const handleSubmit = async (
     forceClose: boolean = false,
     isAppExit: boolean = false,
@@ -258,9 +275,12 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
 
     setAppState("submitting");
     try {
-      const answerPayload = Object.entries(answers).map(([questionId, selectedOptionId]) => ({
+      // Build unified payload: MCQ answers + practical open answers
+      const allQuestionIds = new Set([...Object.keys(answers), ...Object.keys(openAnswers)]);
+      const answerPayload = Array.from(allQuestionIds).map((questionId) => ({
         questionId,
-        selectedOptionId,
+        selectedOptionId: answers[questionId] || null,
+        openAnswer: openAnswers[questionId] || null,
       }));
 
       const graded = await cbtDb.gradeExam(exam.id, answers);
@@ -394,7 +414,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
             <div>
               <h2 className="text-xl font-black text-slate-800">Ready to Submit?</h2>
               <p className="text-slate-400 font-medium mt-2 text-sm leading-relaxed">
-                You answered <strong className="text-primary">{Object.keys(answers).length}</strong> of{" "}
+                You answered <strong className="text-primary">{Object.keys(answers).length + Object.keys(openAnswers).length}</strong> of{" "}
                 <strong className="text-primary">{activeQuestions.length}</strong> questions.<br />
                 You cannot change your answers after submitting.
               </p>
@@ -473,7 +493,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
                 className={`h-9 w-9 rounded-lg text-[11px] font-black transition-all ${
                   currentIndex === idx
                     ? "bg-primary text-white scale-110 shadow-lg"
-                    : answers[q.id]
+                    : (answers[q.id] || openAnswers[q.id])
                     ? "bg-emerald-500 text-white"
                     : "bg-white border text-slate-400 hover:border-primary"
                 }`}

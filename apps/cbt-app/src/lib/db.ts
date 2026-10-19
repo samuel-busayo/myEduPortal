@@ -1,4 +1,4 @@
-import Database from "@tauri-apps/plugin-sql";
+﻿import Database from "@tauri-apps/plugin-sql";
 
 /**
  * High-durability SQLite manager for the CBT engine.
@@ -160,6 +160,27 @@ class CBTDatabase {
       // Column already exists — safe to ignore
     }
 
+    // Migration: Add assessmentType + allowFileUpload to exams table
+    try {
+      await this.db.execute("ALTER TABLE exams ADD COLUMN assessmentType TEXT DEFAULT 'CBT'");
+    } catch { /* exists */ }
+    try {
+      await this.db.execute("ALTER TABLE exams ADD COLUMN allowFileUpload INTEGER DEFAULT 0");
+    } catch { /* exists */ }
+
+    // Migration: Add questionType + filePrompt to questions table
+    try {
+      await this.db.execute("ALTER TABLE questions ADD COLUMN questionType TEXT DEFAULT 'MCQ'");
+    } catch { /* exists */ }
+    try {
+      await this.db.execute("ALTER TABLE questions ADD COLUMN filePrompt TEXT");
+    } catch { /* exists */ }
+
+    // Migration: Add openAnswer to answers table
+    try {
+      await this.db.execute("ALTER TABLE answers ADD COLUMN openAnswer TEXT");
+    } catch { /* exists */ }
+
     // Bug fix: Add scoreValue column to questions table for existing users
     // Without this, saving questions fails with "no column named scoreValue"
     try {
@@ -248,6 +269,9 @@ class CBTDatabase {
     let score = 0;
     for (const [questionId, selectedOptionId] of Object.entries(answers)) {
       if (!selectedOptionId) continue;
+      // Skip PRACTICAL questions — they are graded manually by the teacher
+      const qTypeRows: any[] = await db.select("SELECT questionType FROM questions WHERE id = ?", [questionId]);
+      if (qTypeRows[0]?.questionType === "PRACTICAL") continue;
       const rows: any[] = await db.select(
         `SELECT o.isCorrect, q.scoreValue
          FROM options o
@@ -289,7 +313,7 @@ class CBTDatabase {
     // Prevents partial exam states (e.g. exam row saved but questions truncated).
     try {
       await db.execute(
-        "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, classArmId, schoolId, studentId, subjectId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, classArmId, schoolId, studentId, subjectId, assessmentType, allowFileUpload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
           exam.id,
           exam.title,
@@ -315,8 +339,8 @@ class CBTDatabase {
 
       for (const q of questions) {
         await db.execute(
-          "INSERT OR REPLACE INTO questions (id, examId, body, imageUrl, orderIndex, scoreValue) VALUES (?, ?, ?, ?, ?, ?)",
-          [q.id, exam.id, q.body, q.imageUrl ?? null, q.orderIndex, q.scoreValue]
+          "INSERT OR REPLACE INTO questions (id, examId, body, imageUrl, orderIndex, scoreValue, questionType, filePrompt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          [q.id, exam.id, q.body, q.imageUrl ?? null, q.orderIndex, q.scoreValue, q.questionType ?? 'MCQ', q.filePrompt ?? null]
         );
 
         for (const opt of q.options) {
