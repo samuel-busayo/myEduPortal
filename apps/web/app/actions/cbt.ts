@@ -286,7 +286,9 @@ export async function saveQuestion(data: {
     body: string;
     imageUrl?: string | null;
     orderIndex: number;
-    options: { label: string; body: string; isCorrect: boolean; imageUrl?: string | null }[];
+    options?: { label: string; body: string; isCorrect: boolean; imageUrl?: string | null }[];
+    questionType?: string;
+    filePrompt?: string | null;
 }) {
     const user = await requireAdminOrTeacher();
     const perm = await checkExamPermission(data.examId, user);
