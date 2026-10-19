@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import jwt from "jsonwebtoken";
 
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     try {
         const body = await req.json();
         const { examId, startedAt, submittedAt, deviceId, answers, submissionMethod } = body;
-        // answers: { questionId: string; selectedOptionId: string | null }[]
+        // answers: { questionId: string; selectedOptionId: string | null; openAnswer?: string | null }[]
 
         if (!examId || !answers || !Array.isArray(answers)) {
             return NextResponse.json({ error: "examId and answers array are required." }, { status: 400 });

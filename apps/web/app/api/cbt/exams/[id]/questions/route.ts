@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import jwt from "jsonwebtoken";
 
@@ -77,6 +77,8 @@ export async function GET(
                 body: true,
                 imageUrl: true,
                 orderIndex: true,
+                questionType: true,
+                filePrompt: true,
                 scoreValue: true,
                 options: {
                     select: {
