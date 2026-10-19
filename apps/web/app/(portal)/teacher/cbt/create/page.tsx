@@ -1,4 +1,4 @@
-import { getServerSession } from "next-auth";
+﻿import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -60,10 +60,10 @@ export default async function TeacherCreateExamPage() {
         <div className="space-y-6 animate-in fade-in duration-500 pb-10 w-full">
             <div className="flex flex-col gap-1.5">
                 <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
-                    <Monitor className="h-3.5 w-3.5" /> CBT Management
+                    <Monitor className="h-3.5 w-3.5" /> Assessment Hub
                 </div>
-                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Create New Exam</h1>
-                <p className="text-slate-400 font-medium italic text-xs">Create an exam for your subjects. Add questions after saving.</p>
+                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Create New Assessment</h1>
+                <p className="text-slate-400 font-medium italic text-xs">Create a CBT, CBP, or CBE assessment for your subjects. Add questions after saving.</p>
             </div>
             <CreateExamForm classes={classes} role={user.role} />
         </div>
