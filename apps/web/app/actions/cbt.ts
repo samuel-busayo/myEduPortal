@@ -295,8 +295,12 @@ export async function saveQuestion(data: {
     if (!perm.success) return { success: false, error: perm.error };
     const exam = perm.exam;
 
-    const correctCount = data.options.filter(o => o.isCorrect).length;
-    if (correctCount !== 1) return { success: false, error: "Each question must have exactly one correct answer." };
+    const isPractical = data.questionType === "PRACTICAL";
+
+    if (!isPractical) {
+        const correctCount = (data.options ?? []).filter(o => o.isCorrect).length;
+        if (correctCount !== 1) return { success: false, error: "Each question must have exactly one correct answer." };
+    }
 
     // Recalculate scoreValue = totalScore / (numberOfQuestions + 1)
     const newQuestionCount = exam._count.questions + 1;
@@ -312,14 +316,18 @@ export async function saveQuestion(data: {
                 imageUrl: data.imageUrl ?? null,
                 orderIndex: data.orderIndex,
                 scoreValue,
-                options: {
-                    create: data.options.map(opt => ({
-                        label: opt.label,
-                        body: opt.body,
-                        isCorrect: opt.isCorrect,
-                        imageUrl: opt.imageUrl ?? null,
-                    })),
-                },
+                questionType: data.questionType ?? "MCQ",
+                filePrompt: data.filePrompt ?? null,
+                ...(!isPractical && (data.options ?? []).length > 0 ? {
+                    options: {
+                        create: (data.options ?? []).map(opt => ({
+                            label: opt.label,
+                            body: opt.body,
+                            isCorrect: opt.isCorrect,
+                            imageUrl: opt.imageUrl ?? null,
+                        })),
+                    },
+                } : {}),
             },
             include: { options: true },
         });
