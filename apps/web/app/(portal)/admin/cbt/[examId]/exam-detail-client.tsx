@@ -180,19 +180,22 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
             let result;
             if (ext === "txt") {
                 const text = await file.text();
-                const { parseTxtContent } = await import("@/lib/cbt-parser");
-                result = parseTxtContent(text);
+                const { parseTxtContent, parsePracticalTxtContent } = await import("@/lib/cbt-parser");
+                result = exam.assessmentType === "CBP" 
+                    ? parsePracticalTxtContent(text) 
+                    : parseTxtContent(text);
             } else {
                 const arrayBuffer = await file.arrayBuffer();
                 const { parseDocxBuffer } = await import("@/lib/cbt-parser");
-                result = await parseDocxBuffer(arrayBuffer);
+                result = await parseDocxBuffer(arrayBuffer, exam.assessmentType as any);
             }
 
             setUploadPreview(result.questions);
             setUploadErrors(result.errors);
 
             if (result.questions.length > 0) {
-                toast.success(`${result.questions.length} question(s) parsed. Review and confirm.`);
+                const unit = exam.assessmentType === "CBP" ? "practical task(s)" : "question(s)";
+                toast.success(`${result.questions.length} ${unit} parsed. Review, edit, or add below.`);
             } else {
                 toast.error("No valid questions found in the file.");
             }
@@ -202,22 +205,26 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
             setIsUploading(false);
             e.target.value = "";
         }
-    }, []);
+    }, [exam.assessmentType]);
 
-    const handleConfirmUpload = () => {
+    const handleConfirmUpload = (mode: "replace" | "append" = "replace") => {
         if (!uploadPreview?.length) return;
+        const isCbp = exam.assessmentType === "CBP";
+        const unitName = isCbp ? "practical tasks" : "questions";
         setConfirmModal({
             isOpen: true,
-            title: "Import Questions",
-            description: `Replace all existing questions with ${uploadPreview.length} new ones? This action cannot be undone.`,
+            title: mode === "replace" ? `Import ${unitName}` : `Add ${unitName}`,
+            description: mode === "replace" 
+                ? `Replace all existing ${unitName} with ${uploadPreview.length} new ${unitName}? This action cannot be undone.`
+                : `Add ${uploadPreview.length} new ${unitName} to the existing ${questions.length} questions?`,
             variant: "default",
-            confirmText: "Import",
+            confirmText: mode === "replace" ? "Import (Replace)" : "Add to Exam",
             onConfirm: () => {
                 setConfirmModal(prev => ({ ...prev, isOpen: false }));
                 startTransition(async () => {
-                    const result = await bulkCreateQuestions(exam.id, uploadPreview);
+                    const result = await bulkCreateQuestions(exam.id, uploadPreview as any, mode);
                     if (result.success) {
-                        toast.success(`${result.count} questions imported.`);
+                        toast.success(`${result.count} ${unitName} saved.`);
                         setUploadPreview(null);
                         setUploadErrors([]);
                         router.refresh();
@@ -229,8 +236,9 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
 
     const downloadSample = (format: "txt" | "docx") => {
         const a = document.createElement("a");
-        a.href = `/api/cbt/sample-download?format=${format}`;
-        a.download = `sample_questions.${format}`;
+        const typeParam = exam.assessmentType === "CBP" ? "&type=cbp" : "";
+        a.href = `/api/cbt/sample-download?format=${format}${typeParam}`;
+        a.download = exam.assessmentType === "CBP" ? `sample_practical_tasks.${format}` : `sample_questions.${format}`;
         a.click();
     };
 
@@ -306,46 +314,41 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
             </Card>
 
             {/* Bulk Upload */}
-            {exam.assessmentType === "CBP" ? (
-                <Card className="bg-purple-50/50 rounded-2xl border border-purple-100/80 shadow-sm p-5 flex items-start gap-4">
-                    <div className="h-10 w-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
-                        <FlaskConical className="h-5 w-5" />
-                    </div>
+            <Card className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+                {/* Header row */}
+                <div className="flex items-start justify-between gap-4 flex-wrap">
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                            <p className="text-[11px] font-black text-purple-900 uppercase tracking-widest">
-                                Computer-Based Practical (CBP)
+                            <p className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
+                                {exam.assessmentType === "CBP" 
+                                    ? "Bulk Upload Practical Tasks" 
+                                    : exam.assessmentType === "CBE"
+                                    ? "Bulk Upload Questions (CBT / Practical)"
+                                    : "Bulk Upload Questions"}
                             </p>
-                            <span className="text-[10px] font-black tracking-wider text-purple-700 bg-purple-100/70 px-2 py-0.5 rounded-full uppercase">
-                                Practical Tasks Mode
-                            </span>
+                            {exam.assessmentType === "CBP" && (
+                                <span className="text-[10px] font-black tracking-wider text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full uppercase flex items-center gap-1">
+                                    <FlaskConical className="h-3 w-3 text-purple-600" /> CBP Practical Mode
+                                </span>
+                            )}
+                            {exam.assessmentType === "CBE" && (
+                                <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
+                                    Combined Mode
+                                </span>
+                            )}
                         </div>
-                        <p className="text-xs text-purple-800 font-medium mt-1 leading-relaxed">
-                            This assessment consists of practical tasks, exercises, and open-ended student submissions.
-                            Use the <strong className="text-purple-950 font-bold">+ Add Question</strong> button below to create practical task instructions, student answer prompts, and file submission requirements.
+                        <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+                            {exam.assessmentType === "CBP" ? (
+                                <>
+                                    Upload a <span className="font-black text-slate-600">.txt</span> or <span className="font-black text-slate-600">.docx</span> file with numbered practical tasks. Add an optional <span className="font-black text-purple-600">File: ...</span> line to prompt for student file attachments.
+                                </>
+                            ) : (
+                                <>
+                                    Upload a <span className="font-black text-slate-600">.txt</span> or <span className="font-black text-slate-600">.docx</span> file with numbered questions. Each multiple-choice question needs 4 options (A–D) and an Answer line.
+                                </>
+                            )}
                         </p>
                     </div>
-                </Card>
-            ) : (
-                <Card className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
-                    {/* Header row */}
-                    <div className="flex items-start justify-between gap-4 flex-wrap">
-                        <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                                <p className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
-                                    Bulk Upload Questions {exam.assessmentType === "CBE" ? "(MCQ Section)" : ""}
-                                </p>
-                                {exam.assessmentType === "CBE" && (
-                                    <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
-                                        CBT Section Only
-                                    </span>
-                                )}
-                            </div>
-                            <p className="text-[10px] text-slate-400 font-medium mt-0.5">
-                                Upload a <span className="font-black text-slate-600">.txt</span> or <span className="font-black text-slate-600">.docx</span> file with numbered questions.
-                                Each question needs 4 options (A–D) and an Answer line.
-                            </p>
-                        </div>
                     <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
                         {/* Download Sample .txt */}
                         <Button onClick={() => downloadSample("txt")} variant="outline"
@@ -390,29 +393,55 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
 
                     {showFormatGuide && (
                         <div className="p-3 space-y-3 bg-white">
-                            {/* Rules list */}
-                            <ul className="space-y-1.5">
-                                {[
-                                    "Each question must start with a number followed by a period: 1. Question text",
-                                    "Four options are required, labeled A. B. C. D. (with period or closing bracket)",
-                                    "The correct answer MUST appear as: Answer: A (or B, C, D)",
-                                    "Leave a blank line between questions (recommended)",
-                                    "Supported formats: .txt (plain text) and .docx (Word document)",
-                                    "Do NOT include extra headers, instructions or tables in the file",
-                                ].map((rule, i) => (
-                                    <li key={i} className="flex items-start gap-2 text-[11px] text-slate-600 font-medium">
-                                        <span className="h-4 w-4 rounded bg-primary/10 text-primary font-black text-[9px] flex items-center justify-center shrink-0 mt-0.5">
-                                            {i + 1}
-                                        </span>
-                                        {rule}
-                                    </li>
-                                ))}
-                            </ul>
+                            {exam.assessmentType === "CBP" ? (
+                                <>
+                                    <ul className="space-y-1.5">
+                                        {[
+                                            "Each practical task must start with a number followed by a period: 1. Task instructions...",
+                                            "Multi-line instructions, step-by-step procedures, code blocks, and scenarios are fully supported",
+                                            "Optional file attachment: Add a line starting with File: or Attachment: to prompt students to upload a file (e.g. File: Upload your completed spreadsheet as a .xlsx file)",
+                                            "Leave a blank line between tasks (recommended)",
+                                            "Supported formats: .txt (plain text) and .docx (Word document)",
+                                        ].map((rule, i) => (
+                                            <li key={i} className="flex items-start gap-2 text-[11px] text-slate-600 font-medium">
+                                                <span className="h-4 w-4 rounded bg-purple-100 text-purple-700 font-black text-[9px] flex items-center justify-center shrink-0 mt-0.5">
+                                                    {i + 1}
+                                                </span>
+                                                {rule}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <div>
+                                        <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1.5">CBP Practical Example</p>
+                                        <pre className="text-[11px] text-slate-700 font-mono leading-relaxed bg-slate-50 rounded-xl border border-slate-100 px-3 py-2 overflow-x-auto whitespace-pre">{`1. Using Microsoft Excel, create a payroll worksheet for 10 employees calculating Gross Pay, Tax (7.5%), Pension (8%), and Net Pay. Apply conditional formatting to highlight Net Pay above 150,000.
+File: Upload your completed payroll workbook as a .xlsx file
 
-                            {/* Inline example */}
-                            <div>
-                                <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Example</p>
-                                <pre className="text-[11px] text-slate-700 font-mono leading-relaxed bg-slate-50 rounded-xl border border-slate-100 px-3 py-2 overflow-x-auto whitespace-pre">{`1. What is the capital of Nigeria?
+2. Write a Python script that reads a text file, counts the frequency of each word, and outputs the top 5 most common words sorted in descending order.
+File: Upload your solution as word_freq.py`}</pre>
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    <ul className="space-y-1.5">
+                                        {[
+                                            "Each question must start with a number followed by a period: 1. Question text",
+                                            "Four options are required, labeled A. B. C. D. (with period or closing bracket)",
+                                            "The correct answer MUST appear as: Answer: A (or B, C, D)",
+                                            "Leave a blank line between questions (recommended)",
+                                            "Supported formats: .txt (plain text) and .docx (Word document)",
+                                            "Do NOT include extra headers, instructions or tables in the file",
+                                        ].map((rule, i) => (
+                                            <li key={i} className="flex items-start gap-2 text-[11px] text-slate-600 font-medium">
+                                                <span className="h-4 w-4 rounded bg-primary/10 text-primary font-black text-[9px] flex items-center justify-center shrink-0 mt-0.5">
+                                                    {i + 1}
+                                                </span>
+                                                {rule}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <div>
+                                        <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1.5">MCQ Example</p>
+                                        <pre className="text-[11px] text-slate-700 font-mono leading-relaxed bg-slate-50 rounded-xl border border-slate-100 px-3 py-2 overflow-x-auto whitespace-pre">{`1. What is the capital of Nigeria?
 A. Lagos
 B. Abuja
 C. Ibadan
@@ -425,7 +454,9 @@ B. Nitrogen
 C. Carbon Dioxide
 D. Hydrogen
 Answer: C`}</pre>
-                            </div>
+                                    </div>
+                                </>
+                            )}
                         </div>
                     )}
                 </div>
@@ -445,36 +476,59 @@ Answer: C`}</pre>
 
                 {uploadPreview && uploadPreview.length > 0 && (
                     <div className="space-y-4">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                            Preview — {uploadPreview.length} questions parsed
-                        </p>
+                        <div className="flex items-center justify-between">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                Extracted Preview — {uploadPreview.length} {exam.assessmentType === "CBP" ? "practical tasks" : "questions"} parsed
+                            </p>
+                            <span className="text-[10px] text-slate-400 italic">Click Edit on any task to adjust text or file requirement</span>
+                        </div>
                         <div className="max-h-[500px] overflow-y-auto space-y-2 pr-1 scrollbar-thin">
                             {uploadPreview.map((q, i) => (
                                 <div key={i} className="group relative p-4 bg-slate-50 hover:bg-white hover:shadow-md hover:shadow-slate-100 rounded-2xl border border-slate-100 transition-all duration-300">
                                     <div className="flex justify-between gap-4">
                                         <div className="flex-1 min-w-0">
-                                            <RichContent html={`${i + 1}. ${q.body}`} className="text-xs font-bold text-slate-900 leading-snug" />
-                                            <div className="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1">
-                                                {q.options.map(o => (
-                                                    <div key={o.label} className={`flex items-start gap-2 text-[10px] font-medium ${o.isCorrect ? "text-emerald-600 font-black" : "text-slate-500"}`}>
-                                                        <span className={`h-5 w-5 rounded flex items-center justify-center shrink-0 font-black text-[9px] ${o.isCorrect ? "bg-emerald-100" : "bg-white border border-slate-100"}`}>
-                                                            {o.label}
-                                                        </span>
-                                                        <RichContent html={o.body} className="mt-0.5 leading-tight" />
-                                                        {o.isCorrect && <CheckCircle2 className="h-2.5 w-2.5 ml-0.5 mt-1" />}
-                                                    </div>
-                                                ))}
+                                            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                                                {q.questionType === "PRACTICAL" ? (
+                                                    <span className="text-[9px] uppercase font-black tracking-widest text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                                        <FlaskConical className="h-2.5 w-2.5 text-purple-600" /> Practical Task
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-[9px] uppercase font-black tracking-widest text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                                        <CheckCircle2 className="h-2.5 w-2.5 text-blue-600" /> Multiple Choice
+                                                    </span>
+                                                )}
+                                                {q.filePrompt && (
+                                                    <span className="text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                                        <FileUp className="h-2.5 w-2.5 text-amber-600" /> File: {q.filePrompt}
+                                                    </span>
+                                                )}
                                             </div>
+
+                                            <RichContent html={`${i + 1}. ${q.body}`} className="text-xs font-bold text-slate-900 leading-snug" />
+
+                                            {q.questionType !== "PRACTICAL" && q.options && q.options.length > 0 && (
+                                                <div className="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1">
+                                                    {q.options.map(o => (
+                                                        <div key={o.label} className={`flex items-start gap-2 text-[10px] font-medium ${o.isCorrect ? "text-emerald-600 font-black" : "text-slate-500"}`}>
+                                                            <span className={`h-5 w-5 rounded flex items-center justify-center shrink-0 font-black text-[9px] ${o.isCorrect ? "bg-emerald-100" : "bg-white border border-slate-100"}`}>
+                                                                {o.label}
+                                                            </span>
+                                                            <RichContent html={o.body} className="mt-0.5 leading-tight" />
+                                                            {o.isCorrect && <CheckCircle2 className="h-2.5 w-2.5 ml-0.5 mt-1" />}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
-                                        <div className="flex flex-col gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <div className="flex flex-col gap-1 shrink-0">
                                             <Button 
                                                 size="sm" 
-                                                variant="ghost" 
+                                                variant="outline" 
                                                 onClick={() => {
                                                     setPreviewEditIndex(i);
                                                     setEditingQuestion('PREVIEW');
                                                 }}
-                                                className="h-7 px-3 rounded-lg font-black text-[9px] uppercase tracking-widest text-primary hover:bg-primary/5"
+                                                className="h-7 px-3 rounded-lg font-black text-[9px] uppercase tracking-widest text-primary border-primary/20 hover:bg-primary/5"
                                             >
                                                 Edit
                                             </Button>
@@ -495,15 +549,34 @@ Answer: C`}</pre>
                                 </div>
                             ))}
                         </div>
-                        <Button onClick={handleConfirmUpload} disabled={isPending}
-                            className="bg-slate-900 hover:bg-primary text-white rounded-xl h-12 px-5 font-black uppercase tracking-widest text-xs shadow-lg shadow-slate-200 w-full active:scale-[0.98] transition-all">
-                            {isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                            Import {uploadPreview.length} Questions (Replaces Existing)
-                        </Button>
+
+                        {/* Import / Add Actions */}
+                        <div className="flex items-center gap-3 pt-2 flex-wrap">
+                            {questions.length > 0 && (
+                                <Button 
+                                    onClick={() => handleConfirmUpload("append")} 
+                                    disabled={isPending}
+                                    variant="outline"
+                                    className="border-primary text-primary hover:bg-primary/5 rounded-xl h-11 px-5 font-black uppercase tracking-widest text-xs flex-1 min-w-[200px]"
+                                >
+                                    {isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                                    + Add {uploadPreview.length} to Existing Questions
+                                </Button>
+                            )}
+                            <Button 
+                                onClick={() => handleConfirmUpload("replace")} 
+                                disabled={isPending}
+                                className="bg-slate-900 hover:bg-primary text-white rounded-xl h-11 px-5 font-black uppercase tracking-widest text-xs shadow-md shadow-slate-200 flex-1 min-w-[200px] active:scale-[0.98] transition-all"
+                            >
+                                {isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                                {questions.length > 0 
+                                    ? `Replace All with ${uploadPreview.length} Extracted Items` 
+                                    : `Import ${uploadPreview.length} Extracted Items`}
+                            </Button>
+                        </div>
                     </div>
                 )}
             </Card>
-            )}
 
             {/* Questions List */}
             <div className="space-y-3">
@@ -682,7 +755,9 @@ Answer: C`}</pre>
                 examId={exam.id}
                 initialQuestions={questions.map(q => ({
                     body: q.body,
-                    options: q.options.map(o => ({
+                    questionType: q.questionType,
+                    filePrompt: q.filePrompt,
+                    options: (q.options || []).map(o => ({
                         label: o.label,
                         body: o.body,
                         isCorrect: o.isCorrect

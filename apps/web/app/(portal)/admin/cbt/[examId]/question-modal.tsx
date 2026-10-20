@@ -69,7 +69,8 @@ export function QuestionModal({
         if (isOpen) {
             if (existingQuestion) {
                 setBody(existingQuestion.body || "");
-                const qType = existingQuestion.questionType === "PRACTICAL" ? "PRACTICAL" : "MCQ";
+                // If CBP exam, it is ALWAYS practical
+                const qType = isCbp ? "PRACTICAL" : (existingQuestion.questionType === "PRACTICAL" ? "PRACTICAL" : "MCQ");
                 setQuestionType(qType);
                 const fp = existingQuestion.filePrompt || "";
                 setFilePrompt(fp);
@@ -168,7 +169,11 @@ export function QuestionModal({
             }
 
             if (result.success) {
-                toast.success(existingQuestion ? "Question updated." : "Question added.");
+                toast.success(
+                    existingQuestion 
+                        ? (questionType === "PRACTICAL" ? "Practical task updated." : "Question updated.") 
+                        : (questionType === "PRACTICAL" ? "Practical task added." : "Question added.")
+                );
                 if (examStatus === "PUBLISHED") {
                     toast.warning("Exam automatically moved back to Draft due to edits.");
                 }
@@ -186,7 +191,9 @@ export function QuestionModal({
                     <DialogHeader className="pb-3 border-b border-slate-100">
                         <div className="flex items-center justify-between gap-3 flex-wrap">
                             <DialogTitle className="text-lg font-black text-slate-900">
-                                {existingQuestion ? "Edit Question" : "Add New Question"}
+                                {existingQuestion 
+                                    ? (isCbp ? "Edit Practical Task" : "Edit Question") 
+                                    : (isCbp ? "Add Practical Task" : "Add New Question")}
                             </DialogTitle>
                             {isCbp && (
                                 <span className="text-[10px] uppercase font-black tracking-widest text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-full flex items-center gap-1.5">
@@ -207,8 +214,13 @@ export function QuestionModal({
                     </DialogHeader>
                     
                     <div className="grid gap-5 py-4">
-                        {/* Question Type Selector for CBE and CBP */}
-                        {(isCbe || isCbp) && (
+                        {/* 
+                          Question Format Selector:
+                          ONLY active for CBE category (allowing simultaneous use of Practical Task and MCQ).
+                          For CBP category, MCQ is not present (strictly practical).
+                          For CBT category, strictly MCQ.
+                        */}
+                        {isCbe && (
                             <div className="space-y-2">
                                 <Label className="text-slate-500 font-bold tracking-widest uppercase text-[11px]">
                                     Question Format
@@ -259,7 +271,7 @@ export function QuestionModal({
                             </div>
                         )}
 
-                        {/* Practical Task Content */}
+                        {/* Practical Task Content (Active for CBP, or when chosen in CBE) */}
                         {questionType === "PRACTICAL" ? (
                             <div className="space-y-4">
                                 <div className="space-y-2">
@@ -351,7 +363,7 @@ export function QuestionModal({
                                 </div>
                             </div>
                         ) : (
-                            /* Multiple Choice MCQ Content */
+                            /* Multiple Choice MCQ Content (Only in CBE when selected, or in CBT) */
                             <div className="space-y-4">
                                 <div className="space-y-2">
                                     <Label className="text-slate-500 font-bold tracking-widest uppercase text-[11px]">Question Text</Label>
@@ -400,8 +412,10 @@ export function QuestionModal({
                         <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={isPending} className={questionType === "PRACTICAL" ? "bg-purple-600 hover:bg-purple-700" : ""}>
-                            {existingQuestion ? "Save Changes" : questionType === "PRACTICAL" ? "Create Practical Task" : "Create Question"}
+                        <Button type="submit" disabled={isPending} className={questionType === "PRACTICAL" ? "bg-purple-600 hover:bg-purple-700 text-white" : ""}>
+                            {existingQuestion 
+                                ? (questionType === "PRACTICAL" ? "Save Practical Task" : "Save Changes") 
+                                : (questionType === "PRACTICAL" ? "Create Practical Task" : "Create Question")}
                         </Button>
                     </DialogFooter>
                 </form>

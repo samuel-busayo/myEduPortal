@@ -243,6 +243,47 @@ export function RichTextEditor({
 
     const QUICK_SYMBOLS = ["±", "≠", "≤", "≥", "≈", "×", "÷", "∞", "π", "α", "β", "θ", "λ", "∆", "→"];
 
+    const applyFormat = (format: string, formatValue?: any) => {
+        const quill = quillRef.current?.getEditor ? quillRef.current.getEditor() : quillRef.current;
+        if (!quill) return;
+
+        quill.focus();
+        const range = quill.getSelection(true);
+        if (!range) return;
+
+        if (format === "clean") {
+            quill.removeFormat(range.index, range.length, "user");
+            return;
+        }
+
+        if (format === "link") {
+            const currentFormats = quill.getFormat(range);
+            if (currentFormats.link) {
+                quill.format("link", false, "user");
+            } else {
+                const url = window.prompt("Enter web link URL (https://...):");
+                if (url && url.trim()) {
+                    quill.format("link", url.trim(), "user");
+                }
+            }
+            return;
+        }
+
+        const currentFormats = quill.getFormat(range);
+        if (formatValue !== undefined) {
+            // e.g. script: "sub" or "super", list: "ordered" or "bullet"
+            if (currentFormats[format] === formatValue) {
+                quill.format(format, false, "user");
+            } else {
+                quill.format(format, formatValue, "user");
+            }
+        } else {
+            // Boolean formats e.g. bold, italic, underline, strike
+            const isActive = !!currentFormats[format];
+            quill.format(format, !isActive, "user");
+        }
+    };
+
     const ToolbarButton = ({ 
         ql, 
         value, 
@@ -257,24 +298,41 @@ export function RichTextEditor({
         title: string; 
         description: string;
         onClick?: () => void;
-    }) => (
-        <RichTooltip title={title} description={description}>
-            <button 
-                type="button" 
-                onClick={onClick}
-                className={cn(
-                    ql ? `ql-${ql}` : "",
-                    "h-9 w-9 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-900 transition-all pointer-events-auto"
-                )}
-                value={value}
-            >
-                {/* Clone the icon to apply custom stroke width for bold effect */}
-                {React.isValidElement(icon) 
-                    ? React.cloneElement(icon as React.ReactElement<any>, { strokeWidth: 3, className: cn((icon as any).props.className, "w-4 h-4") }) 
-                    : icon}
-            </button>
-        </RichTooltip>
-    );
+    }) => {
+        const handleClick = (e: React.MouseEvent) => {
+            e.preventDefault();
+            if (onClick) {
+                onClick();
+            } else if (ql) {
+                applyFormat(ql, value);
+            }
+        };
+
+        return (
+            <RichTooltip title={title} description={description}>
+                <button 
+                    type="button" 
+                    onMouseDown={(e) => {
+                        // Prevent focus loss so selected text remains active
+                        e.preventDefault();
+                    }}
+                    onClick={handleClick}
+                    className={cn(
+                        ql ? `ql-${ql}` : "",
+                        "h-9 w-9 flex items-center justify-center rounded-lg hover:bg-slate-200/70 text-slate-900 transition-all pointer-events-auto active:scale-95"
+                    )}
+                    value={value}
+                >
+                    {React.isValidElement(icon) 
+                        ? React.cloneElement(icon as React.ReactElement<any>, { 
+                            strokeWidth: 2.5, 
+                            className: cn((icon as any).props.className, "w-4 h-4 pointer-events-none") 
+                          }) 
+                        : icon}
+                </button>
+            </RichTooltip>
+        );
+    };
 
     const Separator = () => <div className="w-px h-5 bg-slate-200 mx-1.5" />;
 
@@ -321,7 +379,45 @@ export function RichTextEditor({
                 <ToolbarButton ql="clean" icon={<Eraser />} title="Clear Formatting" description="Remove all styling from selection." />
             </div>
 
-            <div className="flex-1 min-h-[100px] rounded-b-xl overflow-hidden">
+            <div className="flex-1 min-h-[100px] rounded-b-xl overflow-hidden relative">
+                <style jsx global>{`
+                    .ql-editor strong, .ql-editor b {
+                        font-weight: 700 !important;
+                    }
+                    .ql-editor em, .ql-editor i {
+                        font-style: italic !important;
+                    }
+                    .ql-editor u {
+                        text-decoration: underline !important;
+                    }
+                    .ql-editor s, .ql-editor strike {
+                        text-decoration: line-through !important;
+                    }
+                    .ql-editor sub {
+                        vertical-align: sub !important;
+                        font-size: 0.75em !important;
+                    }
+                    .ql-editor sup {
+                        vertical-align: super !important;
+                        font-size: 0.75em !important;
+                    }
+                    .ql-editor ol {
+                        list-style-type: decimal !important;
+                        padding-left: 1.5rem !important;
+                        margin: 0.5rem 0 !important;
+                    }
+                    .ql-editor ol li {
+                        list-style-type: decimal !important;
+                    }
+                    .ql-editor ul {
+                        list-style-type: disc !important;
+                        padding-left: 1.5rem !important;
+                        margin: 0.5rem 0 !important;
+                    }
+                    .ql-editor ul li {
+                        list-style-type: disc !important;
+                    }
+                `}</style>
                 <ReactQuill 
                     forwardedRef={quillRef}
                     theme="snow" 

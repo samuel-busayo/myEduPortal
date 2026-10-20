@@ -461,8 +461,11 @@ export async function bulkCreateQuestions(
     examId: string,
     questions: {
         body: string;
-        options: { label: string; body: string; isCorrect: boolean }[];
-    }[]
+        options?: { label: string; body: string; isCorrect: boolean }[];
+        questionType?: string;
+        filePrompt?: string | null;
+    }[],
+    mode: "replace" | "append" = "replace"
 ) {
     const user = await requireAdminOrTeacher();
     const perm = await checkExamPermission(examId, user);
@@ -470,37 +473,50 @@ export async function bulkCreateQuestions(
     const exam = perm.exam;
     if (questions.length === 0) return { success: false, error: "No valid questions provided." };
 
-    const scoreValue = parseFloat((exam.totalScore / questions.length).toFixed(4));
-
     try {
         await enforceDraftOnEdit(examId);
 
         await (prisma as any).$transaction(async (tx: any) => {
-            // Clear existing questions first
-            await tx.question.deleteMany({ where: { examId } });
+            let startOrderIndex = 1;
+            if (mode === "replace") {
+                await tx.question.deleteMany({ where: { examId } });
+            } else {
+                const count = await tx.question.count({ where: { examId } });
+                startOrderIndex = count + 1;
+            }
 
             for (let i = 0; i < questions.length; i++) {
                 const q = questions[i];
                 if (!q) continue;
+
+                const isPractical = q.questionType === "PRACTICAL";
+
                 await tx.question.create({
                     data: {
                         examId,
                         body: q.body,
-                        orderIndex: i + 1,
-                        scoreValue,
-                        options: {
-                            create: q.options.map((opt: { label: string; body: string; isCorrect: boolean }) => ({
-                                label: opt.label,
-                                body: opt.body,
-                                isCorrect: opt.isCorrect,
-                            })),
-                        },
+                        orderIndex: startOrderIndex + i,
+                        scoreValue: 1, // Will be rebalanced after loop
+                        questionType: q.questionType ?? "MCQ",
+                        filePrompt: q.filePrompt ?? null,
+                        ...(!isPractical && q.options && q.options.length > 0 ? {
+                            options: {
+                                create: q.options.map((opt: { label: string; body: string; isCorrect: boolean }) => ({
+                                    label: opt.label,
+                                    body: opt.body,
+                                    isCorrect: opt.isCorrect,
+                                })),
+                            },
+                        } : {}),
                     },
                 });
             }
         }, {
             timeout: 30000 // Increased timeout for bulk operations
         });
+
+        // Rebalance scores across all questions in the exam
+        await rebalanceQuestionScores(examId, exam.totalScore);
 
         revalidatePath(`/admin/cbt/${examId}`);
         revalidatePath(`/teacher/cbt/${examId}`);

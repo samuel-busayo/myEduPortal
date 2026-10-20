@@ -1,20 +1,6 @@
 /**
- * CBT Question File Parser
- * Supports .txt and .docx question upload formats.
- *
- * Expected format:
- *   1. Question text here
- *      A. Option A text
- *      B. Option B text
- *      C. Option C text
- *      D. Option D text
- *      Answer: B
- *
- * Rules:
- *  - Question numbers can use ".", ")", or ":"
- *  - Option labels can be A-D (case insensitive), with ".", ")", or ":"
- *  - Answer line must start with "Answer:" (case insensitive)
- *  - Blank lines between questions are allowed
+ * CBT & CBP Question File Parser
+ * Supports .txt and .docx question and practical task upload formats.
  */
 
 export interface ParsedOption {
@@ -25,6 +11,8 @@ export interface ParsedOption {
 
 export interface ParsedQuestion {
     body: string;
+    questionType?: string; // "MCQ" | "PRACTICAL"
+    filePrompt?: string | null;
     options: ParsedOption[];
 }
 
@@ -33,7 +21,7 @@ export interface ParseResult {
     errors: { line: number; message: string }[];
 }
 
-// ─── Core Parser ─────────────────────────────────────────────────────────────
+// ─── Multiple Choice Parser (CBT / CBE MCQ Section) ──────────────────────────
 
 export function parseTxtContent(text: string): ParseResult {
     const lines = text
@@ -85,7 +73,12 @@ export function parseTxtContent(text: string): ParseResult {
             return;
         }
 
-        questions.push({ body, options: optionsWithCorrect });
+        questions.push({ 
+            body, 
+            questionType: "MCQ", 
+            filePrompt: null,
+            options: optionsWithCorrect 
+        });
         currentQuestion = null;
     };
 
@@ -116,25 +109,84 @@ export function parseTxtContent(text: string): ParseResult {
         }
     }
 
-    // Flush the final question
+    // Flush final question
     flushQuestion(lines.length);
+
+    return { questions, errors };
+}
+
+// ─── Practical Tasks Parser (CBP / CBE Practical Section) ─────────────────────
+
+export function parsePracticalTxtContent(text: string): ParseResult {
+    const lines = text
+        .split(/\r?\n/)
+        .map((l, i) => ({ raw: l, trimmed: l.trim(), lineNum: i + 1 }));
+
+    const questions: ParsedQuestion[] = [];
+    const errors: { line: number; message: string }[] = [];
+
+    let currentTask: { bodyLines: string[]; filePrompt?: string | null } | null = null;
+
+    const TASK_RE = /^(\d+|task\s*\d+)[.):\s]+(.+)/i;
+    const FILE_RE = /^(file\s*(requirement|submission|prompt)?|attachment)\s*:\s*(.+)/i;
+
+    const flushTask = (currentLine: number) => {
+        if (!currentTask) return;
+        const body = currentTask.bodyLines.join(" ").trim();
+        if (!body) {
+            errors.push({ line: currentLine, message: "Practical task has no instruction or question body." });
+            currentTask = null;
+            return;
+        }
+
+        questions.push({
+            body,
+            questionType: "PRACTICAL",
+            filePrompt: currentTask.filePrompt || null,
+            options: []
+        });
+        currentTask = null;
+    };
+
+    for (const { raw, trimmed, lineNum } of lines) {
+        if (!trimmed) continue;
+
+        const taskMatch = trimmed.match(TASK_RE);
+        const fileMatch = trimmed.match(FILE_RE);
+
+        if (taskMatch) {
+            flushTask(lineNum);
+            currentTask = {
+                bodyLines: [taskMatch[2]?.trim() || ""],
+                filePrompt: null,
+            };
+        } else if (fileMatch && currentTask) {
+            currentTask.filePrompt = fileMatch[3]?.trim();
+        } else if (currentTask) {
+            currentTask.bodyLines.push(trimmed);
+        }
+    }
+
+    flushTask(lines.length);
 
     return { questions, errors };
 }
 
 // ─── DOCX Support ─────────────────────────────────────────────────────────────
 
-export async function parseDocxBuffer(buffer: ArrayBuffer | Buffer): Promise<ParseResult> {
+export async function parseDocxBuffer(
+    buffer: ArrayBuffer | Buffer,
+    assessmentType: "CBT" | "CBP" | "CBE" = "CBT"
+): Promise<ParseResult> {
     try {
         const mammoth = await import("mammoth");
-        
-        // Mammoth accepts either { buffer: Buffer } or { arrayBuffer: ArrayBuffer }
-        // We ensure compatibility in both Node and Browser.
         const isBuffer = typeof Buffer !== "undefined" && Buffer.isBuffer(buffer);
         const input = isBuffer ? { buffer: buffer as Buffer } : { arrayBuffer: buffer as ArrayBuffer };
         
         const result = await mammoth.extractRawText(input);
-        return parseTxtContent(result.value);
+        return assessmentType === "CBP" 
+            ? parsePracticalTxtContent(result.value) 
+            : parseTxtContent(result.value);
     } catch (error) {
         console.error("DOCX parse error:", error);
         return {
@@ -148,13 +200,14 @@ export async function parseDocxBuffer(buffer: ArrayBuffer | Buffer): Promise<Par
 
 export async function parseQuestionFile(
     content: string | Buffer | ArrayBuffer,
-    format: "txt" | "docx"
+    format: "txt" | "docx",
+    assessmentType: "CBT" | "CBP" | "CBE" = "CBT"
 ): Promise<ParseResult> {
     if (format === "docx") {
         if (typeof content === "string") {
             return { questions: [], errors: [{ line: 0, message: "DOCX requires a Buffer or ArrayBuffer, not a string." }] };
         }
-        return parseDocxBuffer(content);
+        return parseDocxBuffer(content, assessmentType);
     }
 
     let text: string;
@@ -162,5 +215,7 @@ export async function parseQuestionFile(
     else if (content instanceof ArrayBuffer) text = new TextDecoder().decode(content);
     else text = content.toString("utf-8");
 
-    return parseTxtContent(text);
+    return assessmentType === "CBP" 
+        ? parsePracticalTxtContent(text) 
+        : parseTxtContent(text);
 }

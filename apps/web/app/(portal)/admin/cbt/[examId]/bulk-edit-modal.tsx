@@ -3,10 +3,11 @@
 import { useState, useTransition, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { bulkCreateQuestions } from "@/app/actions/cbt";
 import { RichTextEditor } from "@/components/editor/rich-text-editor";
-import { Check, Loader2, AlertTriangle, Info } from "lucide-react";
+import { Check, Loader2, AlertTriangle, Info, FlaskConical, CheckCircle2, FileUp } from "lucide-react";
 import {
     Dialog,
     DialogContent,
@@ -23,6 +24,8 @@ interface OptionProps {
 
 interface QuestionProps {
     body: string;
+    questionType?: string;
+    filePrompt?: string | null;
     options: OptionProps[];
 }
 
@@ -47,6 +50,14 @@ export function BulkEditModal({ isOpen, onClose, examId, initialQuestions }: Bul
         const newQs = [...questions];
         if (newQs[qIdx]) {
             newQs[qIdx].body = newBody;
+            setQuestions(newQs);
+        }
+    };
+
+    const handleFilePromptChange = (qIdx: number, newPrompt: string) => {
+        const newQs = [...questions];
+        if (newQs[qIdx]) {
+            newQs[qIdx].filePrompt = newPrompt;
             setQuestions(newQs);
         }
     };
@@ -79,12 +90,14 @@ export function BulkEditModal({ isOpen, onClose, examId, initialQuestions }: Bul
             const strippedBody = q.body.replace(/<[^>]*>?/gm, '').trim();
             if (!strippedBody) return toast.error(`Question ${i + 1} cannot be empty.`);
             
-            const hasCorrect = q.options.some(o => o.isCorrect);
-            if (!hasCorrect) return toast.error(`Question ${i + 1} must have a correct answer selected.`);
+            if (q.questionType !== "PRACTICAL") {
+                const hasCorrect = q.options.some(o => o.isCorrect);
+                if (!hasCorrect) return toast.error(`Question ${i + 1} must have a correct answer selected.`);
 
-            for (const opt of q.options) {
-                const strippedOpt = opt.body.replace(/<[^>]*>?/gm, '').trim();
-                if (!strippedOpt) return toast.error(`Question ${i + 1}, Option ${opt.label} cannot be empty.`);
+                for (const opt of q.options) {
+                    const strippedOpt = opt.body.replace(/<[^>]*>?/gm, '').trim();
+                    if (!strippedOpt) return toast.error(`Question ${i + 1}, Option ${opt.label} cannot be empty.`);
+                }
             }
         }
 
@@ -105,7 +118,9 @@ export function BulkEditModal({ isOpen, onClose, examId, initialQuestions }: Bul
                 <DialogHeader className="p-6 border-b border-slate-100 bg-white z-10 shrink-0">
                     <div className="flex items-center justify-between gap-4">
                         <div>
-                            <DialogTitle className="text-xl font-black uppercase tracking-tight text-slate-900">Bulk Edit Exam Questions</DialogTitle>
+                            <DialogTitle className="text-xl font-black uppercase tracking-tight text-slate-900">
+                                Bulk Edit Exam Questions
+                            </DialogTitle>
                             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-1">
                                 Managing {questions.length} questions • All changes will overwrite existing data
                             </p>
@@ -118,95 +133,124 @@ export function BulkEditModal({ isOpen, onClose, examId, initialQuestions }: Bul
                     {questions.length === 0 && (
                         <div className="flex flex-col items-center justify-center py-20 text-slate-400 italic">
                             <Info className="h-10 w-10 mb-2 opacity-20" />
-                            <p>No questions loaded.</p>
+                            No questions to edit.
                         </div>
                     )}
 
                     {questions.map((q, qIdx) => (
-                        <div key={qIdx} className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden transition-all duration-300 hover:border-slate-300">
-                            <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-                                <span className="h-8 w-8 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-sm">
-                                    {qIdx + 1}
-                                </span>
-                                <div className="flex items-center gap-2">
-                                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Question Workspace</span>
+                        <div key={qIdx} className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-6">
+                            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                                <div className="flex items-center gap-3">
+                                    <span className="h-7 w-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-black text-xs">
+                                        {qIdx + 1}
+                                    </span>
+                                    <span className="font-black text-sm uppercase tracking-wide text-slate-700">
+                                        Question #{qIdx + 1}
+                                    </span>
+                                    {q.questionType === "PRACTICAL" ? (
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                                            <FlaskConical className="h-3 w-3 text-purple-600" /> Practical Task
+                                        </span>
+                                    ) : (
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                                            <CheckCircle2 className="h-3 w-3 text-blue-600" /> Multiple Choice
+                                        </span>
+                                    )}
                                 </div>
                             </div>
-                            
-                            <div className="p-6 space-y-8">
-                                {/* Question Body */}
-                                <div className="space-y-4">
-                                    <Label className="text-slate-500 font-bold tracking-widest uppercase text-[11px] flex items-center gap-2">
-                                        Question Text
-                                        <div className="h-px flex-1 bg-slate-100" />
-                                    </Label>
-                                    <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-inner bg-white">
-                                        <RichTextEditor 
-                                            value={q.body} 
-                                            onChange={(v) => handleQuestionBodyChange(qIdx, v)} 
-                                            placeholder={`Type question ${qIdx + 1} here...`} 
-                                        />
-                                    </div>
-                                </div>
 
-                                {/* Options */}
-                                <div className="space-y-4">
-                                    <Label className="text-slate-500 font-bold tracking-widest uppercase text-[11px] flex items-center gap-2">
-                                        Answers & Options
-                                        <div className="h-px flex-1 bg-slate-100" />
+                            {/* Question Body */}
+                            <div className="space-y-2">
+                                <Label className="text-slate-400 font-black tracking-widest uppercase text-[10px]">
+                                    {q.questionType === "PRACTICAL" ? "Practical Task Instructions" : "Question Body"}
+                                </Label>
+                                <div className="border border-slate-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                                    <RichTextEditor 
+                                        value={q.body} 
+                                        onChange={(val) => handleQuestionBodyChange(qIdx, val)} 
+                                        placeholder={q.questionType === "PRACTICAL" ? "Type practical task instructions..." : "Type question here..."} 
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Practical Details */}
+                            {q.questionType === "PRACTICAL" ? (
+                                <div className="p-4 bg-purple-50/50 rounded-xl border border-purple-100 space-y-2">
+                                    <Label className="text-[10px] font-black uppercase tracking-widest text-purple-800 flex items-center gap-1.5">
+                                        <FileUp className="h-3 w-3 text-purple-600" /> File Submission Requirement (Optional)
                                     </Label>
-                                    <div className="grid md:grid-cols-2 gap-4">
+                                    <Input
+                                        value={q.filePrompt || ""}
+                                        onChange={(e) => handleFilePromptChange(qIdx, e.target.value)}
+                                        placeholder="e.g. Upload your completed spreadsheet as a .xlsx file"
+                                        className="bg-white rounded-xl text-xs h-9"
+                                    />
+                                    <p className="text-[10px] text-purple-600 font-medium italic">
+                                        Students type answers in the rich-text editor on the desktop app.
+                                    </p>
+                                </div>
+                            ) : (
+                                /* MCQ Options */
+                                <div className="space-y-4">
+                                    <Label className="text-slate-400 font-black tracking-widest uppercase text-[10px]">
+                                        Answers & Options
+                                    </Label>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         {q.options.map((opt, oIdx) => (
-                                            <div key={opt.label} className={`flex flex-col gap-3 p-4 rounded-2xl border transition-all duration-300 ${opt.isCorrect ? 'bg-emerald-50/50 border-emerald-200 ring-4 ring-emerald-500/5' : 'bg-white border-slate-200 hover:border-slate-300'}`}>
+                                            <div 
+                                                key={opt.label} 
+                                                className={`flex flex-col gap-2 p-3 rounded-xl border transition-all ${
+                                                    opt.isCorrect 
+                                                        ? 'bg-emerald-50/50 border-emerald-300 ring-1 ring-emerald-300/30' 
+                                                        : 'bg-slate-50/50 border-slate-200 hover:border-slate-300'
+                                                }`}
+                                            >
                                                 <div className="flex items-center justify-between">
-                                                    <div className="flex items-center gap-3">
+                                                    <div className="flex items-center gap-2">
                                                         <button 
                                                             type="button" 
                                                             onClick={() => setCorrectOption(qIdx, oIdx)}
-                                                            className={`h-7 w-7 rounded-lg border-2 flex items-center justify-center transition-all ${opt.isCorrect ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-200' : 'bg-white border-slate-200 text-transparent hover:border-emerald-400'}`}
+                                                            className={`h-5 w-5 rounded-full border flex items-center justify-center transition-colors ${
+                                                                opt.isCorrect 
+                                                                    ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm' 
+                                                                    : 'bg-white border-slate-300 text-transparent hover:border-emerald-400'
+                                                            }`}
                                                         >
-                                                            <Check className="h-4 w-4 stroke-[3px]" />
+                                                            <Check className="h-3 w-3" />
                                                         </button>
-                                                        <span className={`text-[12px] font-black uppercase tracking-widest ${opt.isCorrect ? 'text-emerald-700' : 'text-slate-400'}`}>Option {opt.label}</span>
+                                                        <span className={`text-[11px] font-black ${opt.isCorrect ? 'text-emerald-700' : 'text-slate-600'}`}>
+                                                            Option {opt.label}
+                                                        </span>
                                                     </div>
                                                     {opt.isCorrect && (
-                                                        <span className="text-[9px] uppercase font-black tracking-[0.15em] text-emerald-600 bg-emerald-100/50 border border-emerald-100 px-2 py-0.5 rounded-md">Correct</span>
+                                                        <span className="text-[9px] uppercase font-black tracking-widest text-emerald-600 bg-emerald-100/60 px-2 py-0.5 rounded-full">
+                                                            Correct
+                                                        </span>
                                                     )}
                                                 </div>
-                                                <div className="rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm ring-1 ring-slate-900/5 transition-all focus-within:ring-primary/20">
+                                                <div className="rounded-lg overflow-hidden border border-slate-200 bg-white">
                                                     <RichTextEditor 
                                                         value={opt.body} 
                                                         onChange={(v) => handleOptionChange(qIdx, oIdx, v)} 
-                                                        placeholder={`Option ${opt.label}...`} 
+                                                        placeholder={`Option ${opt.label} content...`} 
                                                     />
                                                 </div>
                                             </div>
                                         ))}
                                     </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
                     ))}
                 </div>
 
-                <DialogFooter className="p-6 bg-white border-t border-slate-100 shrink-0 shadow-2xl shadow-black/5 z-10">
-                    <div className="flex items-center justify-between w-full">
-                        <div className="hidden md:flex items-center gap-3 text-amber-600">
-                            <AlertTriangle className="h-4 w-4" />
-                            <span className="text-[10px] font-black uppercase tracking-widest">Warning: Action overrides all existing questions</span>
-                        </div>
-                        <div className="flex items-center gap-3 w-full md:w-auto">
-                            <Button variant="ghost" onClick={onClose} disabled={isPending} className="font-bold uppercase tracking-widest text-[11px] px-6">Cancel</Button>
-                            <Button 
-                                onClick={handleSubmit} 
-                                disabled={isPending || questions.length === 0}
-                                className="bg-slate-900 hover:bg-primary text-white rounded-xl h-12 px-8 font-black uppercase tracking-widest text-[11px] shadow-lg shadow-slate-200 active:scale-[0.98] transition-all flex-1 md:flex-none"
-                            >
-                                {isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <div className="h-2 w-2 rounded-full bg-emerald-400 mr-2 animate-pulse" />}
-                                Save All Changes
-                            </Button>
-                        </div>
-                    </div>
+                <DialogFooter className="p-4 border-t border-slate-100 bg-white shrink-0 flex items-center justify-end gap-3">
+                    <Button variant="outline" onClick={onClose} disabled={isPending} className="rounded-xl font-bold uppercase tracking-widest text-xs h-10">
+                        Cancel
+                    </Button>
+                    <Button onClick={handleSubmit} disabled={isPending} className="rounded-xl font-black uppercase tracking-widest text-xs h-10 px-6 shadow-md shadow-primary/20">
+                        {isPending ? "Saving Changes..." : "Save All Changes"}
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

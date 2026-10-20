@@ -36,11 +36,126 @@ const SAMPLE_QUESTIONS = [
     },
 ];
 
-// GET /api/cbt/sample-download?format=txt|docx
+const SAMPLE_PRACTICAL_TASKS = [
+    {
+        number: 1,
+        body: "Using Microsoft Excel, create a payroll worksheet for 10 employees calculating Gross Pay, Tax (7.5%), Pension (8%), and Net Pay. Apply conditional formatting to highlight Net Pay values above 150,000 in green.",
+        filePrompt: "Upload your completed payroll workbook as a .xlsx file",
+    },
+    {
+        number: 2,
+        body: "Write a modern HTML and CSS webpage creating a responsive student profile card. The card must include a round avatar photo, student name, Year/Grade badge, a 3-item skills list, and a styled 'Send Message' button.",
+        filePrompt: "Upload your code as a .html file or .zip archive",
+    },
+    {
+        number: 3,
+        body: "Design a relational database schema for a school library management system. List all necessary tables (Books, Members, Loans), identify primary keys, and define foreign key relationships. Write an SQL query to retrieve all currently overdue books.",
+        filePrompt: null,
+    },
+    {
+        number: 4,
+        body: "Write a Python script that reads a text file, counts the frequency of every word, and prints the top 5 most frequent words in descending order.",
+        filePrompt: "Upload your solution script as word_freq.py",
+    },
+];
+
+// GET /api/cbt/sample-download?format=txt|docx&type=cbt|cbp
 export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const format = searchParams.get("format") ?? "txt";
+    const type = (searchParams.get("type") || searchParams.get("assessmentType") || "cbt").toLowerCase();
+    const isPractical = type === "cbp" || type === "practical";
 
+    if (isPractical) {
+        if (format === "txt") {
+            const lines: string[] = [];
+            for (const q of SAMPLE_PRACTICAL_TASKS) {
+                lines.push(`${q.number}. ${q.body}`);
+                if (q.filePrompt) {
+                    lines.push(`File: ${q.filePrompt}`);
+                }
+                lines.push("");
+            }
+
+            return new NextResponse(lines.join("\n"), {
+                status: 200,
+                headers: {
+                    "Content-Type": "text/plain; charset=utf-8",
+                    "Content-Disposition": "attachment; filename=\"sample_practical_tasks.txt\"",
+                },
+            });
+        }
+
+        if (format === "docx") {
+            const children: Paragraph[] = [];
+
+            // Title
+            children.push(
+                new Paragraph({
+                    text: "Sample CBP Practical Tasks — Computer-Based Practical Format",
+                    heading: HeadingLevel.HEADING_1,
+                    spacing: { after: 300 },
+                })
+            );
+
+            // Instructions
+            children.push(
+                new Paragraph({
+                    children: [
+                        new TextRun({
+                            text: "Practical Upload Rules: ",
+                            bold: true,
+                            size: 22,
+                        }),
+                        new TextRun({
+                            text: "Number each practical task (1. 2. 3. ...). Multi-line instructions, scenarios, or numbered sub-steps are supported. To specify an optional file attachment requirement, add a line starting with 'File: ...'. Leave a blank line between tasks.",
+                            size: 22,
+                        }),
+                    ],
+                    spacing: { after: 400 },
+                })
+            );
+
+            // Tasks
+            for (const q of SAMPLE_PRACTICAL_TASKS) {
+                children.push(
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: `${q.number}. ${q.body}`, bold: true, size: 23 }),
+                        ],
+                        spacing: { before: 200, after: 80 },
+                    })
+                );
+
+                if (q.filePrompt) {
+                    children.push(
+                        new Paragraph({
+                            children: [
+                                new TextRun({ text: `File: ${q.filePrompt}`, bold: true, size: 21, color: "7C3AED" }),
+                            ],
+                            indent: { left: 360 },
+                            spacing: { after: 80 },
+                        })
+                    );
+                }
+
+                children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+            }
+
+            const doc = new Document({ sections: [{ children }] });
+            const buffer = await Packer.toBuffer(doc);
+
+            return new NextResponse(new Uint8Array(buffer), {
+                status: 200,
+                headers: {
+                    "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "Content-Disposition": "attachment; filename=\"sample_practical_tasks.docx\"",
+                },
+            });
+        }
+    }
+
+    // Standard Multiple Choice CBT Sample
     if (format === "txt") {
         const lines: string[] = [];
         for (const q of SAMPLE_QUESTIONS) {
@@ -93,7 +208,6 @@ export async function GET(req: NextRequest) {
 
         // Questions
         for (const q of SAMPLE_QUESTIONS) {
-            // Question body
             children.push(
                 new Paragraph({
                     children: [
@@ -133,7 +247,6 @@ export async function GET(req: NextRequest) {
                 })
             );
 
-            // Blank spacer
             children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
         }
 
