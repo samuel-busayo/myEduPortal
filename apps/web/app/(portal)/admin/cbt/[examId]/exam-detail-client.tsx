@@ -240,10 +240,14 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
             let result;
             if (ext === "txt") {
                 const text = await file.text();
-                const { parseTxtContent, parsePracticalTxtContent } = await import("@/lib/cbt-parser");
-                result = exam.assessmentType === "CBP" 
-                    ? parsePracticalTxtContent(text) 
-                    : parseTxtContent(text);
+                const { parseTxtContent, parsePracticalTxtContent, parseCombinedTxtContent } = await import("@/lib/cbt-parser");
+                if (exam.assessmentType === "CBP") {
+                    result = parsePracticalTxtContent(text);
+                } else if (exam.assessmentType === "CBE") {
+                    result = parseCombinedTxtContent(text);
+                } else {
+                    result = parseTxtContent(text);
+                }
             } else {
                 const arrayBuffer = await file.arrayBuffer();
                 const { parseDocxBuffer } = await import("@/lib/cbt-parser");
@@ -254,8 +258,14 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
             setUploadErrors(result.errors);
 
             if (result.questions.length > 0) {
-                const unit = exam.assessmentType === "CBP" ? "practical task(s)" : "question(s)";
-                toast.success(`${result.questions.length} ${unit} parsed. Review, edit, or add below.`);
+                if (exam.assessmentType === "CBE") {
+                    const mcqCount = result.questions.filter((q: any) => q.questionType !== "PRACTICAL").length;
+                    const practicalCount = result.questions.filter((q: any) => q.questionType === "PRACTICAL").length;
+                    toast.success(`${result.questions.length} question(s) parsed (${mcqCount} MCQ, ${practicalCount} Practical). Review, edit, or add below.`);
+                } else {
+                    const unit = exam.assessmentType === "CBP" ? "practical task(s)" : "question(s)";
+                    toast.success(`${result.questions.length} ${unit} parsed. Review, edit, or add below.`);
+                }
             } else {
                 toast.error("No valid questions found in the file.");
             }
@@ -294,11 +304,15 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
         });
     };
 
-    const downloadSample = (format: "txt" | "docx") => {
+    const downloadSample = (format: "txt" | "docx", sampleType?: "cbt" | "cbp" | "cbe") => {
+        const type = sampleType || (exam.assessmentType === "CBP" ? "cbp" : exam.assessmentType === "CBE" ? "cbe" : "cbt");
         const a = document.createElement("a");
-        const typeParam = exam.assessmentType === "CBP" ? "&type=cbp" : "";
-        a.href = `/api/cbt/sample-download?format=${format}${typeParam}`;
-        a.download = exam.assessmentType === "CBP" ? `sample_practical_tasks.${format}` : `sample_questions.${format}`;
+        a.href = `/api/cbt/sample-download?format=${format}&type=${type}`;
+        let filename = `sample_questions.${format}`;
+        if (type === "cbp") filename = `sample_practical_tasks.${format}`;
+        else if (type === "cbe") filename = `sample_combined_cbe_questions.${format}`;
+        else if (type === "cbt") filename = `sample_mcq_questions.${format}`;
+        a.download = filename;
         a.click();
     };
 
@@ -402,6 +416,10 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
                                 <>
                                     Upload a <span className="font-black text-slate-600">.txt</span> or <span className="font-black text-slate-600">.docx</span> file with numbered practical tasks. Add an optional <span className="font-black text-purple-600">File: ...</span> line to prompt for student file attachments.
                                 </>
+                            ) : exam.assessmentType === "CBE" ? (
+                                <>
+                                    Upload a <span className="font-black text-slate-600">.txt</span> or <span className="font-black text-slate-600">.docx</span> file containing <span className="font-black text-blue-600">Multiple Choice</span>, <span className="font-black text-purple-600">Practical Tasks</span>, or both formats combined in one file.
+                                </>
                             ) : (
                                 <>
                                     Upload a <span className="font-black text-slate-600">.txt</span> or <span className="font-black text-slate-600">.docx</span> file with numbered questions. Each multiple-choice question needs 4 options (A–D) and an Answer line.
@@ -410,16 +428,71 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
                         </p>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
-                        {/* Download Sample .txt */}
-                        <Button onClick={() => downloadSample("txt")} variant="outline"
-                            className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px] text-primary border-primary/20 hover:bg-primary/5">
-                            <Download className="h-3.5 w-3.5 mr-1.5" /> Sample .txt
-                        </Button>
-                        {/* Download Sample .docx */}
-                        <Button onClick={() => downloadSample("docx")} variant="outline"
-                            className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px] text-blue-600 border-blue-100 hover:bg-blue-50">
-                            <Download className="h-3.5 w-3.5 mr-1.5" /> Sample .docx
-                        </Button>
+                        {exam.assessmentType === "CBE" ? (
+                            <>
+                                {/* Sample for MCQ */}
+                                <div className="flex items-center bg-blue-50/70 border border-blue-200/80 rounded-xl p-1 gap-0.5">
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 px-2 flex items-center gap-1">
+                                        <CheckCircle2 className="h-3 w-3 text-blue-600" /> MCQ Sample:
+                                    </span>
+                                    <Button 
+                                        onClick={() => downloadSample("txt", "cbt")} 
+                                        variant="ghost" 
+                                        size="sm"
+                                        className="h-7 px-2.5 rounded-lg font-bold text-[10px] uppercase text-blue-700 hover:bg-blue-100/80"
+                                        title="Download Sample MCQ .txt"
+                                    >
+                                        <Download className="h-3 w-3 mr-1" /> .txt
+                                    </Button>
+                                    <Button 
+                                        onClick={() => downloadSample("docx", "cbt")} 
+                                        variant="ghost" 
+                                        size="sm"
+                                        className="h-7 px-2.5 rounded-lg font-bold text-[10px] uppercase text-blue-700 hover:bg-blue-100/80"
+                                        title="Download Sample MCQ .docx"
+                                    >
+                                        <Download className="h-3 w-3 mr-1" /> .docx
+                                    </Button>
+                                </div>
+
+                                {/* Sample for Practical Test */}
+                                <div className="flex items-center bg-purple-50/70 border border-purple-200/80 rounded-xl p-1 gap-0.5">
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-purple-700 px-2 flex items-center gap-1">
+                                        <FlaskConical className="h-3 w-3 text-purple-600" /> Practical Sample:
+                                    </span>
+                                    <Button 
+                                        onClick={() => downloadSample("txt", "cbp")} 
+                                        variant="ghost" 
+                                        size="sm"
+                                        className="h-7 px-2.5 rounded-lg font-bold text-[10px] uppercase text-purple-700 hover:bg-purple-100/80"
+                                        title="Download Sample Practical .txt"
+                                    >
+                                        <Download className="h-3 w-3 mr-1" /> .txt
+                                    </Button>
+                                    <Button 
+                                        onClick={() => downloadSample("docx", "cbp")} 
+                                        variant="ghost" 
+                                        size="sm"
+                                        className="h-7 px-2.5 rounded-lg font-bold text-[10px] uppercase text-purple-700 hover:bg-purple-100/80"
+                                        title="Download Sample Practical .docx"
+                                    >
+                                        <Download className="h-3 w-3 mr-1" /> .docx
+                                    </Button>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <Button onClick={() => downloadSample("txt")} variant="outline"
+                                    className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px] text-primary border-primary/20 hover:bg-primary/5">
+                                    <Download className="h-3.5 w-3.5 mr-1.5" /> Sample .txt
+                                </Button>
+                                <Button onClick={() => downloadSample("docx")} variant="outline"
+                                    className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px] text-blue-600 border-blue-100 hover:bg-blue-50">
+                                    <Download className="h-3.5 w-3.5 mr-1.5" /> Sample .docx
+                                </Button>
+                            </>
+                        )}
+
                         {/* Choose File */}
                         <label className="cursor-pointer">
                             <input type="file" accept=".txt,.docx" onChange={handleFileUpload} className="hidden"
@@ -452,8 +525,128 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
                     </button>
 
                     {showFormatGuide && (
-                        <div className="p-3 space-y-3 bg-white">
-                            {exam.assessmentType === "CBP" ? (
+                        <div className="p-4 space-y-4 bg-white">
+                            {exam.assessmentType === "CBE" ? (
+                                <>
+                                    {/* CBE Combined Mode Overview & Sample Download */}
+                                    <div className="bg-gradient-to-r from-blue-50/60 to-purple-50/60 border border-slate-200/80 rounded-2xl p-3.5 space-y-2">
+                                        <div className="flex items-center justify-between flex-wrap gap-2">
+                                            <div>
+                                                <p className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                                                    <BookOpen className="h-4 w-4 text-indigo-600" />
+                                                    CBE Combined Mode Format Guide
+                                                </p>
+                                                <p className="text-[11px] text-slate-500 mt-0.5">
+                                                    You can upload <span className="font-bold text-blue-700">Multiple Choice</span>, <span className="font-bold text-purple-700">Practical Tasks</span>, or <span className="font-bold text-slate-800">both in one document</span>! Sequential numbering or section headers (<code className="text-[10px] font-mono bg-white px-1 py-0.5 rounded border border-slate-200">SECTION A: MCQ</code>, <code className="text-[10px] font-mono bg-white px-1 py-0.5 rounded border border-slate-200">SECTION B: PRACTICAL</code>) are fully supported.
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => downloadSample("txt", "cbe")}
+                                                    className="h-7 px-3 text-[10px] font-bold uppercase tracking-wider rounded-xl border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+                                                >
+                                                    <Download className="h-3 w-3 mr-1" /> Combined Sample .txt
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => downloadSample("docx", "cbe")}
+                                                    className="h-7 px-3 text-[10px] font-bold uppercase tracking-wider rounded-xl border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+                                                >
+                                                    <Download className="h-3 w-3 mr-1" /> Combined Sample .docx
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Two Columns: MCQ Sample & Rules VS Practical Sample & Rules */}
+                                    <div className="grid md:grid-cols-2 gap-4">
+                                        {/* Place 1 inside guide: MCQ Format & Samples */}
+                                        <div className="border border-blue-200/80 bg-blue-50/30 rounded-2xl p-4 space-y-3">
+                                            <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-blue-100">
+                                                <span className="text-[11px] font-black uppercase tracking-wider text-blue-700 flex items-center gap-1.5">
+                                                    <CheckCircle2 className="h-3.5 w-3.5 text-blue-600" />
+                                                    1. Multiple Choice (MCQ) Format
+                                                </span>
+                                                <div className="flex items-center gap-1">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => downloadSample("txt", "cbt")}
+                                                        className="h-6 px-2 text-[9px] font-black uppercase tracking-wider rounded-lg border-blue-200 text-blue-700 hover:bg-blue-100"
+                                                    >
+                                                        <Download className="h-2.5 w-2.5 mr-1" /> Sample .txt
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => downloadSample("docx", "cbt")}
+                                                        className="h-6 px-2 text-[9px] font-black uppercase tracking-wider rounded-lg border-blue-200 text-blue-700 hover:bg-blue-100"
+                                                    >
+                                                        <Download className="h-2.5 w-2.5 mr-1" /> Sample .docx
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                            <ul className="space-y-1 text-[11px] text-slate-600">
+                                                <li>• Number each question: <code className="bg-white px-1 py-0.5 rounded border border-slate-200 font-mono text-[10px]">1. Question text</code></li>
+                                                <li>• 4 options labeled <code className="bg-white px-1 py-0.5 rounded border border-slate-200 font-mono text-[10px]">A. B. C. D.</code></li>
+                                                <li>• Correct answer line: <code className="bg-white px-1 py-0.5 rounded border border-slate-200 font-mono text-[10px]">Answer: B</code></li>
+                                                <li>• Leave a blank line between questions</li>
+                                            </ul>
+                                            <div>
+                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">MCQ Example</p>
+                                                <pre className="text-[10px] text-slate-700 font-mono leading-relaxed bg-white rounded-xl border border-slate-200 px-3 py-2 overflow-x-auto whitespace-pre">{`1. What is the capital of Nigeria?
+A. Lagos
+B. Abuja
+C. Ibadan
+D. Kano
+Answer: B`}</pre>
+                                            </div>
+                                        </div>
+
+                                        {/* Place 2 inside guide: Practical Format & Samples */}
+                                        <div className="border border-purple-200/80 bg-purple-50/30 rounded-2xl p-4 space-y-3">
+                                            <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-purple-100">
+                                                <span className="text-[11px] font-black uppercase tracking-wider text-purple-700 flex items-center gap-1.5">
+                                                    <FlaskConical className="h-3.5 w-3.5 text-purple-600" />
+                                                    2. Practical Test Format
+                                                </span>
+                                                <div className="flex items-center gap-1">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => downloadSample("txt", "cbp")}
+                                                        className="h-6 px-2 text-[9px] font-black uppercase tracking-wider rounded-lg border-purple-200 text-purple-700 hover:bg-purple-100"
+                                                    >
+                                                        <Download className="h-2.5 w-2.5 mr-1" /> Sample .txt
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => downloadSample("docx", "cbp")}
+                                                        className="h-6 px-2 text-[9px] font-black uppercase tracking-wider rounded-lg border-purple-200 text-purple-700 hover:bg-purple-100"
+                                                    >
+                                                        <Download className="h-2.5 w-2.5 mr-1" /> Sample .docx
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                            <ul className="space-y-1 text-[11px] text-slate-600">
+                                                <li>• Number each task: <code className="bg-white px-1 py-0.5 rounded border border-slate-200 font-mono text-[10px]">1. Task instruction...</code></li>
+                                                <li>• Multi-line instructions, scenarios, and code steps supported</li>
+                                                <li>• Optional file upload prompt: <code className="bg-white px-1 py-0.5 rounded border border-slate-200 font-mono text-[10px]">File: Upload workbook as .xlsx</code></li>
+                                                <li>• Leave a blank line between tasks</li>
+                                            </ul>
+                                            <div>
+                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Practical Example</p>
+                                                <pre className="text-[10px] text-slate-700 font-mono leading-relaxed bg-white rounded-xl border border-slate-200 px-3 py-2 overflow-x-auto whitespace-pre">{`2. Using Microsoft Excel, create a payroll worksheet for 10 employees calculating Gross Pay, Tax (7.5%), Pension (8%), and Net Pay.
+File: Upload your completed payroll workbook as a .xlsx file`}</pre>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </>
+                            ) : exam.assessmentType === "CBP" ? (
                                 <>
                                     <ul className="space-y-1.5">
                                         {[

@@ -65,6 +65,171 @@ export async function GET(req: NextRequest) {
     const format = searchParams.get("format") ?? "txt";
     const type = (searchParams.get("type") || searchParams.get("assessmentType") || "cbt").toLowerCase();
     const isPractical = type === "cbp" || type === "practical";
+    const isCombined = type === "cbe" || type === "combined";
+
+    // ─── Combined Mode Sample (CBE) ───────────────────────────────────────────
+    if (isCombined) {
+        if (format === "txt") {
+            const lines: string[] = [
+                "SECTION A: MULTIPLE CHOICE QUESTIONS",
+                ""
+            ];
+            for (const q of SAMPLE_QUESTIONS.slice(0, 3)) {
+                lines.push(`${q.number}. ${q.body}`);
+                for (const [label, text] of Object.entries(q.options)) {
+                    lines.push(`${label}. ${text}`);
+                }
+                lines.push(`Answer: ${q.answer}`);
+                lines.push("");
+            }
+
+            lines.push("SECTION B: PRACTICAL TASKS");
+            lines.push("");
+            let practicalIdx = 4;
+            for (const q of SAMPLE_PRACTICAL_TASKS.slice(0, 2)) {
+                lines.push(`${practicalIdx}. ${q.body}`);
+                if (q.filePrompt) {
+                    lines.push(`File: ${q.filePrompt}`);
+                }
+                lines.push("");
+                practicalIdx++;
+            }
+
+            return new NextResponse(lines.join("\n"), {
+                status: 200,
+                headers: {
+                    "Content-Type": "text/plain; charset=utf-8",
+                    "Content-Disposition": 'attachment; filename="sample_combined_cbe_questions.txt"',
+                },
+            });
+        }
+
+        if (format === "docx") {
+            const children: Paragraph[] = [];
+
+            children.push(
+                new Paragraph({
+                    text: "Sample CBE Combined Assessment — MCQ & Practical Tasks",
+                    heading: HeadingLevel.HEADING_1,
+                    spacing: { after: 200 },
+                })
+            );
+
+            children.push(
+                new Paragraph({
+                    children: [
+                        new TextRun({
+                            text: "Combined Mode Rules: ",
+                            bold: true,
+                            size: 22,
+                        }),
+                        new TextRun({
+                            text: "You can include both Multiple Choice Questions (A–D + Answer line) and Practical Tasks (instructions + optional File: attachment line) in the same assessment file.",
+                            size: 22,
+                        }),
+                    ],
+                    spacing: { after: 300 },
+                })
+            );
+
+            // Section A: MCQ
+            children.push(
+                new Paragraph({
+                    text: "SECTION A: MULTIPLE CHOICE QUESTIONS",
+                    heading: HeadingLevel.HEADING_2,
+                    spacing: { before: 200, after: 150 },
+                })
+            );
+
+            for (const q of SAMPLE_QUESTIONS.slice(0, 3)) {
+                children.push(
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: `${q.number}. ${q.body}`, bold: true, size: 24 }),
+                        ],
+                        spacing: { before: 150, after: 80 },
+                    })
+                );
+
+                for (const [label, text] of Object.entries(q.options)) {
+                    const isCorrect = label === q.answer;
+                    children.push(
+                        new Paragraph({
+                            children: [
+                                new TextRun({
+                                    text: `${label}. ${text}`,
+                                    size: 22,
+                                    bold: isCorrect,
+                                    color: isCorrect ? "1D6F42" : "333333",
+                                }),
+                            ],
+                            indent: { left: 360 },
+                            spacing: { after: 60 },
+                        })
+                    );
+                }
+
+                children.push(
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: `Answer: ${q.answer}`, bold: true, size: 22, color: "1D6F42" }),
+                        ],
+                        indent: { left: 360 },
+                        spacing: { after: 80 },
+                    })
+                );
+
+                children.push(new Paragraph({ text: "", spacing: { after: 80 } }));
+            }
+
+            // Section B: Practical
+            children.push(
+                new Paragraph({
+                    text: "SECTION B: PRACTICAL TASKS",
+                    heading: HeadingLevel.HEADING_2,
+                    spacing: { before: 300, after: 150 },
+                })
+            );
+
+            let practicalIdx = 4;
+            for (const q of SAMPLE_PRACTICAL_TASKS.slice(0, 2)) {
+                children.push(
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: `${practicalIdx}. ${q.body}`, bold: true, size: 23 }),
+                        ],
+                        spacing: { before: 150, after: 80 },
+                    })
+                );
+
+                if (q.filePrompt) {
+                    children.push(
+                        new Paragraph({
+                            children: [
+                                new TextRun({ text: `File: ${q.filePrompt}`, bold: true, size: 21, color: "7C3AED" }),
+                            ],
+                            indent: { left: 360 },
+                            spacing: { after: 80 },
+                        })
+                    );
+                }
+
+                children.push(new Paragraph({ text: "", spacing: { after: 80 } }));
+                practicalIdx++;
+            }
+
+            const doc = new Document({ sections: [{ children }] });
+            const buffer = await Packer.toBuffer(doc);
+
+            return new NextResponse(new Uint8Array(buffer), {
+                status: 200,
+                headers: {
+                    "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "Content-Disposition": 'attachment; filename="sample_combined_cbe_questions.docx"',
+                },
+            });
+        }
+    }
 
     if (isPractical) {
         if (format === "txt") {
