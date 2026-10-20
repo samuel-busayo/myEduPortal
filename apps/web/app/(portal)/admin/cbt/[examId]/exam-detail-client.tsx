@@ -4,7 +4,7 @@ import { useState, useTransition, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-    togglePublishExam, deleteExam, saveQuestion, deleteQuestion, bulkCreateQuestions,
+    togglePublishExam, deleteExam, saveQuestion, updateQuestion, deleteQuestion, bulkCreateQuestions,
 } from "@/app/actions/cbt";
 import { type ParsedQuestion } from "@/lib/cbt-parser";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import {
-    PlusCircle, Trash2, Upload, CheckCircle2, Eye, BarChart3, FlaskConical, FileUp,
+    PlusCircle, Trash2, Upload, CheckCircle2, Eye, BarChart3, FlaskConical, FileUp, FileText,
     Loader2, ChevronDown, ChevronUp, AlertTriangle, BookOpen, Download, Settings, Edit3,
     ArrowLeft
 } from "lucide-react";
@@ -82,6 +82,66 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
     const [uploadErrors, setUploadErrors] = useState<{ line: number; message: string }[]>([]);
     const [isUploading, setIsUploading] = useState(false);
     const [isBulkEditing, setIsBulkEditing] = useState(false);
+    const [updatingPromptQId, setUpdatingPromptQId] = useState<string | null>(null);
+
+    const handleToggleFilePrompt = async (questionId: string, currentFilePrompt: string | null | undefined, enabled: boolean) => {
+        if (exam.status !== "DRAFT") {
+            toast.error("Questions can only be modified while exam is in Draft status.");
+            return;
+        }
+
+        const newFilePrompt = enabled 
+            ? (currentFilePrompt || "Upload your completed practical file (.xlsx, .docx, .py, .zip, max 10MB)") 
+            : null;
+
+        // Optimistically update
+        setQuestions(prev => prev.map(q => q.id === questionId ? { ...q, questionType: "PRACTICAL", filePrompt: newFilePrompt } : q));
+        setUpdatingPromptQId(questionId);
+
+        try {
+            const res = await updateQuestion(questionId, { questionType: "PRACTICAL", filePrompt: newFilePrompt });
+            if (res.success) {
+                toast.success(enabled ? "File submission enabled for this question." : "File submission disabled for this question.");
+                router.refresh();
+            } else {
+                toast.error(res.error || "Failed to update submission setting.");
+                router.refresh();
+            }
+        } catch {
+            toast.error("Failed to update submission setting.");
+            router.refresh();
+        } finally {
+            setUpdatingPromptQId(null);
+        }
+    };
+
+    const handleSaveFilePromptText = async (questionId: string, text: string) => {
+        if (exam.status !== "DRAFT") return;
+        const trimmed = text.trim();
+        if (!trimmed) {
+            toast.error("File prompt instructions cannot be empty. Turn off switch if not required.");
+            return;
+        }
+
+        setQuestions(prev => prev.map(q => q.id === questionId ? { ...q, questionType: "PRACTICAL", filePrompt: trimmed } : q));
+        setUpdatingPromptQId(questionId);
+
+        try {
+            const res = await updateQuestion(questionId, { questionType: "PRACTICAL", filePrompt: trimmed });
+            if (res.success) {
+                toast.success("File submission instruction updated.");
+                router.refresh();
+            } else {
+                toast.error(res.error || "Failed to save instructions.");
+                router.refresh();
+            }
+        } catch {
+            toast.error("Failed to save instructions.");
+            router.refresh();
+        } finally {
+            setUpdatingPromptQId(null);
+        }
+    };
 
     const [confirmModal, setConfirmModal] = useState<{
         isOpen: boolean;
@@ -624,7 +684,7 @@ Answer: C`}</pre>
                                     </span>
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-2 mb-2 flex-wrap">
-                                            {q.questionType === "PRACTICAL" ? (
+                                            {(q.questionType === "PRACTICAL" || exam.assessmentType === "CBP") ? (
                                                 <span className="text-[10px] uppercase font-black tracking-widest text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full flex items-center gap-1">
                                                     <FlaskConical className="h-3 w-3 text-purple-600" /> Practical Task
                                                 </span>
@@ -633,32 +693,98 @@ Answer: C`}</pre>
                                                     <CheckCircle2 className="h-3 w-3 text-blue-600" /> Multiple Choice
                                                 </span>
                                             )}
-                                            {q.questionType === "PRACTICAL" && q.filePrompt && (
+                                            {(q.questionType === "PRACTICAL" || exam.assessmentType === "CBP") && q.filePrompt && (
                                                 <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
                                                     <FileUp className="h-3 w-3 text-amber-600" /> File Submission
                                                 </span>
                                             )}
                                             <span className="text-[11px] text-slate-400 font-bold ml-auto">
-                                                {q.scoreValue.toFixed(2)} pts {q.questionType === "PRACTICAL" ? "• Manual Grading" : "• Auto-Graded"}
+                                                {q.scoreValue.toFixed(2)} pts {(q.questionType === "PRACTICAL" || exam.assessmentType === "CBP") ? "• Manual Grading" : "• Auto-Graded"}
                                             </span>
                                         </div>
 
                                         <RichContent html={q.body} className="text-sm font-bold text-slate-900 leading-snug" />
 
-                                        {q.questionType === "PRACTICAL" ? (
-                                            <div className="mt-2.5 space-y-1.5">
-                                                {q.filePrompt && (
-                                                    <div className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 flex items-start gap-2">
-                                                        <FileUp className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
-                                                        <div>
-                                                            <span className="font-bold text-slate-800">File Requirement: </span>
-                                                            <span>{q.filePrompt}</span>
+                                        {(q.questionType === "PRACTICAL" || exam.assessmentType === "CBP") ? (
+                                            <div className="mt-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3.5">
+                                                {/* Student Answer & Submission Settings */}
+                                                <div className="flex items-start gap-3">
+                                                    <div className="h-8 w-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 mt-0.5">
+                                                        <FileText className="h-4 w-4" />
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="text-xs font-black text-slate-800 uppercase tracking-wider">
+                                                            Student Submission Environment
+                                                        </p>
+                                                        <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                                                            Students write their answers, calculations, code, or practical steps into the CBT App&apos;s rich-text answer editor.
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                {/* File Attachment Prompt */}
+                                                <div className="pt-3 border-t border-slate-200/80 space-y-3">
+                                                    <div className="flex items-center justify-between gap-4">
+                                                        <div className="space-y-0.5">
+                                                            <Label htmlFor={`require-file-${q.id}`} className="text-xs font-bold text-slate-700 cursor-pointer">
+                                                                Prompt / Require File Submission
+                                                            </Label>
+                                                            <p className="text-[11px] text-slate-400">
+                                                                Ask students to attach a working file (.xlsx, .docx, .py, .zip, max 10MB)
+                                                            </p>
+                                                        </div>
+                                                        <div className="flex items-center gap-2 shrink-0">
+                                                            {updatingPromptQId === q.id && (
+                                                                <Loader2 className="h-3.5 w-3.5 animate-spin text-purple-600" />
+                                                            )}
+                                                            <Switch
+                                                                id={`require-file-${q.id}`}
+                                                                checked={Boolean(q.filePrompt)}
+                                                                onCheckedChange={(checked) => handleToggleFilePrompt(q.id, q.filePrompt, checked)}
+                                                                disabled={isPending || updatingPromptQId === q.id || exam.status !== "DRAFT"}
+                                                            />
                                                         </div>
                                                     </div>
-                                                )}
-                                                <p className="text-[11px] text-purple-700/80 font-medium italic">
-                                                    Students type open answer in built-in rich text editor during exam.
-                                                </p>
+
+                                                    {Boolean(q.filePrompt) && (
+                                                        <div className="space-y-1.5 pt-1">
+                                                            <Label className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
+                                                                File Submission Instructions
+                                                            </Label>
+                                                            <Input
+                                                                defaultValue={q.filePrompt || ""}
+                                                                key={`file-prompt-${q.id}-${q.filePrompt}`}
+                                                                onBlur={(e) => {
+                                                                    if (e.target.value !== q.filePrompt) {
+                                                                        handleSaveFilePromptText(q.id, e.target.value);
+                                                                    }
+                                                                }}
+                                                                onKeyDown={(e) => {
+                                                                    if (e.key === "Enter") {
+                                                                        e.currentTarget.blur();
+                                                                    }
+                                                                }}
+                                                                placeholder="e.g. Upload your completed spreadsheet as a .xlsx file"
+                                                                className="bg-white rounded-xl text-xs h-9 text-slate-800"
+                                                                disabled={isPending || updatingPromptQId === q.id || exam.status !== "DRAFT"}
+                                                            />
+                                                            {!exam.allowFileUpload && (
+                                                                <p className="text-[10px] text-amber-700 font-semibold flex items-center gap-1.5 bg-amber-50 p-2 rounded-lg border border-amber-200/70 mt-1.5">
+                                                                    <FileUp className="h-3 w-3 shrink-0" />
+                                                                    Exam file upload is currently disabled in Exam Settings. Enable &quot;Allow File Upload&quot; in settings if students need to upload files.
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {/* Grading notice */}
+                                                <div className="pt-2 border-t border-slate-200/80 flex items-center gap-2 text-[11px] text-slate-500">
+                                                    <span className="h-2 w-2 rounded-full bg-purple-500 shrink-0" />
+                                                    <span>
+                                                        <strong>Manual Grading:</strong> Practical submissions are scored by teachers in the Results view after student completion.
+                                                    </span>
+                                                </div>
                                             </div>
                                         ) : (
                                             <>
