@@ -9,8 +9,8 @@ import { Card } from "@/components/ui/card";
 
 import { CBTFilters } from "../cbt-filters";
 
-export default async function AdminCBTResultsPage({ searchParams }: { searchParams: Promise<{ classId?: string, startDate?: string, endDate?: string, sessionId?: string, termId?: string }> }) {
-    const { classId, startDate, endDate, sessionId, termId } = await searchParams;
+export default async function AdminCBTResultsPage({ searchParams }: { searchParams: Promise<{ classId?: string, startDate?: string, endDate?: string, sessionId?: string, termId?: string, type?: string }> }) {
+    const { classId, startDate, endDate, sessionId, termId, type } = await searchParams;
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
@@ -22,6 +22,9 @@ export default async function AdminCBTResultsPage({ searchParams }: { searchPara
     }
     if (classId) {
         whereClause.classId = classId;
+    }
+    if (type && type !== "all") {
+        whereClause.assessmentType = type.toUpperCase();
     }
     if (startDate || endDate) {
         whereClause.startAt = {};
@@ -129,6 +132,11 @@ export default async function AdminCBTResultsPage({ searchParams }: { searchPara
                                     <Card key={exam.id} className="overflow-hidden border-slate-100 border hover:border-primary/50 transition-all group shadow-sm bg-white rounded-2xl flex flex-col h-full">
                                         <div className="p-4 flex-1 flex flex-col gap-3 border-b border-slate-50">
                                             <div className="flex items-start justify-between gap-4">
+                                                                                                    <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                                        <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded border leading-none tracking-wider text-slate-500 bg-slate-100">
+                                                            {exam.assessmentType || "CBT"}
+                                                        </span>
+                                                    </div>
                                                 <h3 className="text-[13px] font-black text-slate-900 group-hover:text-primary transition-colors uppercase leading-tight line-clamp-2">
                                                     {exam.title}
                                                 </h3>

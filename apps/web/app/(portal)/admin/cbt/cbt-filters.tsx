@@ -28,6 +28,7 @@ export function CBTFilters({ classes, sessions, terms, baseUrl }: CBTFiltersProp
     const currentClassId = searchParams.get("classId") || "all";
     const currentSessionId = searchParams.get("sessionId") || "all";
     const currentTermId = searchParams.get("termId") || "all";
+    const currentType = searchParams.get("type") || "all";
     const currentStartDate = searchParams.get("startDate") || "";
     const currentEndDate = searchParams.get("endDate") || "";
 
@@ -158,6 +159,18 @@ export function CBTFilters({ classes, sessions, terms, baseUrl }: CBTFiltersProp
                             {t.name}
                         </SelectItem>
                     ))}
+                </SelectContent>
+            </Select>
+
+            <Select value={currentType} onValueChange={val => updateFilters({ type: val })}>
+                <SelectTrigger className="h-8 border-none bg-slate-50 rounded-xl px-4 text-[11px] font-bold text-slate-600 focus:ring-0 w-[140px]">
+                    <SelectValue placeholder="All Exam Types" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-100">
+                    <SelectItem value="all" className="text-[11px] font-bold">All Exam Types</SelectItem>
+                    <SelectItem value="CBT" className="text-[11px] font-bold">CBT (Multiple Choice)</SelectItem>
+                    <SelectItem value="CBP" className="text-[11px] font-bold">CBP (Practical Test)</SelectItem>
+                    <SelectItem value="CBE" className="text-[11px] font-bold">CBE (Combined Mode)</SelectItem>
                 </SelectContent>
             </Select>
 

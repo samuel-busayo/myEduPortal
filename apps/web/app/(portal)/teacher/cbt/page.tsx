@@ -3,7 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
-import { BookOpen, Users, ArrowRight, Monitor, FileText } from "lucide-react";
+import { BookOpen, Users, ArrowRight, Monitor, FileText, FlaskConical, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -17,8 +17,8 @@ const STATUS_MAP: Record<string, { label: string; className: string }> = {
 
 import { CBTFilters } from "@/app/(portal)/admin/cbt/cbt-filters";
 
-export default async function TeacherCBTPage({ searchParams }: { searchParams: Promise<{ classId?: string, startDate?: string, endDate?: string, sessionId?: string, termId?: string }> }) {
-    const { classId, startDate, endDate, sessionId, termId } = await searchParams;
+export default async function TeacherCBTPage({ searchParams }: { searchParams: Promise<{ classId?: string, startDate?: string, endDate?: string, sessionId?: string, termId?: string, type?: string }> }) {
+    const { classId, startDate, endDate, sessionId, termId, type } = await searchParams;
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
@@ -48,6 +48,9 @@ export default async function TeacherCBTPage({ searchParams }: { searchParams: P
     };
     if (classId) {
         whereClause.classId = classId;
+    }
+    if (type && type !== "all") {
+        whereClause.assessmentType = type.toUpperCase();
     }
     if (startDate || endDate) {
         whereClause.startAt = {};
@@ -143,6 +146,29 @@ export default async function TeacherCBTPage({ searchParams }: { searchParams: P
                                             <h3 className="text-base font-black text-slate-900 group-hover:text-primary transition-colors uppercase leading-tight">
                                                 {exam.title}
                                             </h3>
+                                                                                        {/* Exam Type Badge */}
+                                            {(() => {
+                                                const examType = (exam.assessmentType || "CBT").toUpperCase();
+                                                if (examType === "CBP") {
+                                                    return (
+                                                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-purple-700 bg-purple-50 border-purple-200 flex items-center gap-1">
+                                                            <FlaskConical className="h-2.5 w-2.5 text-purple-600" /> CBP Practical
+                                                        </span>
+                                                    );
+                                                }
+                                                if (examType === "CBE") {
+                                                    return (
+                                                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-indigo-700 bg-indigo-50 border-indigo-200 flex items-center gap-1">
+                                                            <Monitor className="h-2.5 w-2.5 text-indigo-600" /> CBE Combined
+                                                        </span>
+                                                    );
+                                                }
+                                                return (
+                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-blue-700 bg-blue-50 border-blue-200 flex items-center gap-1">
+                                                        <CheckCircle2 className="h-2.5 w-2.5 text-blue-600" /> CBT
+                                                    </span>
+                                                );
+                                            })()}
                                             <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${s.className}`}>
                                                 {s.label}
                                             </span>
