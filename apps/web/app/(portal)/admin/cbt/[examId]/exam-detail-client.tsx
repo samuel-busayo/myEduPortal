@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import {
-    PlusCircle, Trash2, Upload, CheckCircle2, Eye, BarChart3,
+    PlusCircle, Trash2, Upload, CheckCircle2, Eye, BarChart3, FlaskConical, FileUp,
     Loader2, ChevronDown, ChevronUp, AlertTriangle, BookOpen, Download, Settings, Edit3,
     ArrowLeft
 } from "lucide-react";
@@ -306,16 +306,46 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
             </Card>
 
             {/* Bulk Upload */}
-            <Card className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
-                {/* Header row */}
-                <div className="flex items-start justify-between gap-4 flex-wrap">
+            {exam.assessmentType === "CBP" ? (
+                <Card className="bg-purple-50/50 rounded-2xl border border-purple-100/80 shadow-sm p-5 flex items-start gap-4">
+                    <div className="h-10 w-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+                        <FlaskConical className="h-5 w-5" />
+                    </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Bulk Upload Questions</p>
-                        <p className="text-[10px] text-slate-400 font-medium mt-0.5">
-                            Upload a <span className="font-black text-slate-600">.txt</span> or <span className="font-black text-slate-600">.docx</span> file with numbered questions.
-                            Each question needs 4 options (A–D) and an Answer line.
+                        <div className="flex items-center gap-2">
+                            <p className="text-[11px] font-black text-purple-900 uppercase tracking-widest">
+                                Computer-Based Practical (CBP)
+                            </p>
+                            <span className="text-[10px] font-black tracking-wider text-purple-700 bg-purple-100/70 px-2 py-0.5 rounded-full uppercase">
+                                Practical Tasks Mode
+                            </span>
+                        </div>
+                        <p className="text-xs text-purple-800 font-medium mt-1 leading-relaxed">
+                            This assessment consists of practical tasks, exercises, and open-ended student submissions.
+                            Use the <strong className="text-purple-950 font-bold">+ Add Question</strong> button below to create practical task instructions, student answer prompts, and file submission requirements.
                         </p>
                     </div>
+                </Card>
+            ) : (
+                <Card className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+                    {/* Header row */}
+                    <div className="flex items-start justify-between gap-4 flex-wrap">
+                        <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                                <p className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
+                                    Bulk Upload Questions {exam.assessmentType === "CBE" ? "(MCQ Section)" : ""}
+                                </p>
+                                {exam.assessmentType === "CBE" && (
+                                    <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
+                                        CBT Section Only
+                                    </span>
+                                )}
+                            </div>
+                            <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+                                Upload a <span className="font-black text-slate-600">.txt</span> or <span className="font-black text-slate-600">.docx</span> file with numbered questions.
+                                Each question needs 4 options (A–D) and an Answer line.
+                            </p>
+                        </div>
                     <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
                         {/* Download Sample .txt */}
                         <Button onClick={() => downloadSample("txt")} variant="outline"
@@ -473,6 +503,7 @@ Answer: C`}</pre>
                     </div>
                 )}
             </Card>
+            )}
 
             {/* Questions List */}
             <div className="space-y-3">
@@ -518,29 +549,68 @@ Answer: C`}</pre>
                                     <span className="h-7 w-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 font-black text-xs">
                                         {index + 1}
                                     </span>
-                                    <div className="min-w-0">
-                                        <RichContent html={q.body} className="text-sm font-bold text-slate-900 leading-snug" />
-                                        <button
-                                            onClick={() => setExpandedQId(expandedQId === q.id ? null : q.id)}
-                                            className="flex items-center gap-1 text-[11px] text-primary font-black uppercase tracking-widest mt-1">
-                                            {expandedQId === q.id ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                                            {expandedQId === q.id ? "Hide" : "View"} Options
-                                        </button>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                                            {q.questionType === "PRACTICAL" ? (
+                                                <span className="text-[10px] uppercase font-black tracking-widest text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                                    <FlaskConical className="h-3 w-3 text-purple-600" /> Practical Task
+                                                </span>
+                                            ) : (
+                                                <span className="text-[10px] uppercase font-black tracking-widest text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                                    <CheckCircle2 className="h-3 w-3 text-blue-600" /> Multiple Choice
+                                                </span>
+                                            )}
+                                            {q.questionType === "PRACTICAL" && q.filePrompt && (
+                                                <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                                    <FileUp className="h-3 w-3 text-amber-600" /> File Submission
+                                                </span>
+                                            )}
+                                            <span className="text-[11px] text-slate-400 font-bold ml-auto">
+                                                {q.scoreValue.toFixed(2)} pts {q.questionType === "PRACTICAL" ? "• Manual Grading" : "• Auto-Graded"}
+                                            </span>
+                                        </div>
 
-                                        {expandedQId === q.id && (
-                                            <div className="mt-2 space-y-1">
-                                                {q.options.map(opt => (
-                                                    <div key={opt.id}
-                                                        className={`flex items-start gap-2 text-[11px] font-medium rounded-lg px-2 py-1 ${opt.isCorrect ? "bg-emerald-50 text-emerald-700" : "text-slate-500"}`}>
-                                                        <span className={`font-black text-[10px] h-5 w-5 rounded flex items-center justify-center shrink-0 mt-0.5 ${opt.isCorrect ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>
-                                                            {opt.label}
-                                                        </span>
-                                                        <RichContent html={opt.body} className="leading-relaxed" />
-                                                        {opt.isCorrect && <CheckCircle2 className="h-3 w-3 ml-auto text-emerald-600 mt-0.5" />}
+                                        <RichContent html={q.body} className="text-sm font-bold text-slate-900 leading-snug" />
+
+                                        {q.questionType === "PRACTICAL" ? (
+                                            <div className="mt-2.5 space-y-1.5">
+                                                {q.filePrompt && (
+                                                    <div className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 flex items-start gap-2">
+                                                        <FileUp className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
+                                                        <div>
+                                                            <span className="font-bold text-slate-800">File Requirement: </span>
+                                                            <span>{q.filePrompt}</span>
+                                                        </div>
                                                     </div>
-                                                ))}
-                                                <p className="text-[11px] text-slate-400 font-bold">{q.scoreValue.toFixed(2)} pts</p>
+                                                )}
+                                                <p className="text-[11px] text-purple-700/80 font-medium italic">
+                                                    Students type open answer in built-in rich text editor during exam.
+                                                </p>
                                             </div>
+                                        ) : (
+                                            <>
+                                                <button
+                                                    onClick={() => setExpandedQId(expandedQId === q.id ? null : q.id)}
+                                                    className="flex items-center gap-1 text-[11px] text-primary font-black uppercase tracking-widest mt-2">
+                                                    {expandedQId === q.id ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                                                    {expandedQId === q.id ? "Hide" : "View"} Options ({q.options.length})
+                                                </button>
+
+                                                {expandedQId === q.id && (
+                                                    <div className="mt-2 space-y-1">
+                                                        {q.options.map(opt => (
+                                                            <div key={opt.id}
+                                                                className={`flex items-start gap-2 text-[11px] font-medium rounded-lg px-2 py-1 ${opt.isCorrect ? "bg-emerald-50 text-emerald-700" : "text-slate-500"}`}>
+                                                                <span className={`font-black text-[10px] h-5 w-5 rounded flex items-center justify-center shrink-0 mt-0.5 ${opt.isCorrect ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>
+                                                                    {opt.label}
+                                                                </span>
+                                                                <RichContent html={opt.body} className="leading-relaxed" />
+                                                                {opt.isCorrect && <CheckCircle2 className="h-3 w-3 ml-auto text-emerald-600 mt-0.5" />}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </>
                                         )}
                                     </div>
                                 </div>
@@ -594,6 +664,8 @@ Answer: C`}</pre>
                 onClose={() => setEditingQuestion(null)}
                 examId={exam.id}
                 examStatus={exam.status}
+                assessmentType={exam.assessmentType}
+                allowFileUpload={exam.allowFileUpload}
                 existingQuestion={
                     editingQuestion === 'NEW' ? null : 
                     editingQuestion === 'PREVIEW' ? (previewEditIndex !== null && uploadPreview ? uploadPreview[previewEditIndex] : null) :

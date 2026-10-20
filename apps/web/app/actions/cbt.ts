@@ -349,6 +349,8 @@ export async function updateQuestion(questionId: string, data: {
     imageUrl?: string | null;
     orderIndex?: number;
     options?: { id?: string; label: string; body: string; isCorrect: boolean; imageUrl?: string | null }[];
+    questionType?: string;
+    filePrompt?: string | null;
 }) {
     const user = await requireAdminOrTeacher();
     const question = await (prisma as any).question.findFirst({
@@ -361,6 +363,13 @@ export async function updateQuestion(questionId: string, data: {
     const perm = await checkExamPermission(question.examId, user);
     if (!perm.success) return { success: false, error: perm.error };
 
+    const isPractical = (data.questionType ?? question.questionType) === "PRACTICAL";
+
+    if (!isPractical && data.options) {
+        const correctCount = (data.options ?? []).filter(o => o.isCorrect).length;
+        if (correctCount !== 1) return { success: false, error: "Each question must have exactly one correct answer." };
+    }
+
     try {
         await enforceDraftOnEdit(question.examId);
 
@@ -370,10 +379,14 @@ export async function updateQuestion(questionId: string, data: {
                 ...(data.body && { body: data.body }),
                 ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
                 ...(data.orderIndex !== undefined && { orderIndex: data.orderIndex }),
+                ...(data.questionType && { questionType: data.questionType }),
+                ...(data.filePrompt !== undefined && { filePrompt: data.filePrompt }),
             },
         });
 
-        if (data.options) {
+        if (isPractical) {
+            await (prisma as any).option.deleteMany({ where: { questionId } });
+        } else if (data.options) {
             // Replace all options
             await (prisma as any).option.deleteMany({ where: { questionId } });
             await (prisma as any).option.createMany({
