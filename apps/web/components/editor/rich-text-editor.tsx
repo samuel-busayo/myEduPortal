@@ -380,44 +380,6 @@ export function RichTextEditor({
             </div>
 
             <div className="flex-1 min-h-[100px] rounded-b-xl overflow-hidden relative">
-                <style jsx global>{`
-                    .ql-editor strong, .ql-editor b {
-                        font-weight: 700 !important;
-                    }
-                    .ql-editor em, .ql-editor i {
-                        font-style: italic !important;
-                    }
-                    .ql-editor u {
-                        text-decoration: underline !important;
-                    }
-                    .ql-editor s, .ql-editor strike {
-                        text-decoration: line-through !important;
-                    }
-                    .ql-editor sub {
-                        vertical-align: sub !important;
-                        font-size: 0.75em !important;
-                    }
-                    .ql-editor sup {
-                        vertical-align: super !important;
-                        font-size: 0.75em !important;
-                    }
-                    .ql-editor ol {
-                        list-style-type: decimal !important;
-                        padding-left: 1.5rem !important;
-                        margin: 0.5rem 0 !important;
-                    }
-                    .ql-editor ol li {
-                        list-style-type: decimal !important;
-                    }
-                    .ql-editor ul {
-                        list-style-type: disc !important;
-                        padding-left: 1.5rem !important;
-                        margin: 0.5rem 0 !important;
-                    }
-                    .ql-editor ul li {
-                        list-style-type: disc !important;
-                    }
-                `}</style>
                 <ReactQuill 
                     forwardedRef={quillRef}
                     theme="snow" 
