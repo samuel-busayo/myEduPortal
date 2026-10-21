@@ -1,11 +1,16 @@
-﻿import { useState, useEffect, useRef, Component } from "react";
-import { ChevronLeft, ChevronRight, Clock, Save, Monitor, CheckCircle2, AlertTriangle, Power, RefreshCw, FlaskConical, FileUp } from "lucide-react";
+import { useState, useEffect, useRef, Component, useCallback } from "react";
+import {
+  ChevronLeft, ChevronRight, Clock, Save, Monitor, CheckCircle2,
+  AlertTriangle, Power, RefreshCw, FlaskConical,
+  Eye, Layers,
+} from "lucide-react";
 import { cbtDb } from "../lib/db";
 import { SyncQueue } from "../lib/syncQueue";
 import { ConnectivityStatus } from "./ConnectivityStatus";
 import { logSecurityEvent } from "../lib/auth";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { RichContent } from "./RichContent";
+import { PracticalSuite } from "./PracticalSuite";
 
 interface ExamPlayerProps {
   exam: any;
@@ -16,21 +21,12 @@ interface ExamPlayerProps {
 
 type AppState = "playing" | "confirming" | "submitting" | "result";
 
-// ── Error Boundary ───────────────────────────────────────────────────────────
-// Catches any uncaught render/lifecycle error inside ExamPlayer and shows a
-// recovery screen instead of a blank white page.
+// ── Error Boundary ────────────────────────────────────────────────────────────
 interface EBState { hasError: boolean; message: string }
 class ExamErrorBoundary extends Component<{ onFinish: () => void; children: React.ReactNode }, EBState> {
-  constructor(props: any) {
-    super(props);
-    this.state = { hasError: false, message: "" };
-  }
-  static getDerivedStateFromError(error: any): EBState {
-    return { hasError: true, message: String(error?.message || error) };
-  }
-  componentDidCatch(error: any, info: any) {
-    console.error("[ExamPlayer] Uncaught render error:", error, info);
-  }
+  constructor(props: any) { super(props); this.state = { hasError: false, message: "" }; }
+  static getDerivedStateFromError(error: any): EBState { return { hasError: true, message: String(error?.message || error) }; }
+  componentDidCatch(error: any, info: any) { console.error("[ExamPlayer] Uncaught render error:", error, info); }
   render() {
     if (this.state.hasError) {
       return (
@@ -41,19 +37,10 @@ class ExamErrorBoundary extends Component<{ onFinish: () => void; children: Reac
             </div>
             <div>
               <h2 className="text-xl font-black text-slate-800">Exam Load Error</h2>
-              <p className="text-sm font-medium text-slate-500 mt-2 leading-relaxed">
-                An unexpected error occurred while loading the exam. Your saved answers are safe.
-              </p>
-              {this.state.message && (
-                <p className="mt-3 text-[10px] font-mono text-red-400 bg-red-50 rounded-lg p-2 text-left break-all">
-                  {this.state.message}
-                </p>
-              )}
+              <p className="text-sm font-medium text-slate-500 mt-2 leading-relaxed">An unexpected error occurred. Your saved answers are safe.</p>
+              {this.state.message && <p className="mt-3 text-[10px] font-mono text-red-400 bg-red-50 rounded-lg p-2 text-left break-all">{this.state.message}</p>}
             </div>
-            <button
-              onClick={this.props.onFinish}
-              className="w-full h-12 bg-primary text-white font-black text-xs uppercase tracking-widest rounded-xl hover:opacity-90 transition-all flex items-center justify-center gap-2"
-            >
+            <button onClick={this.props.onFinish} className="w-full h-12 bg-primary text-white font-black text-xs uppercase tracking-widest rounded-xl hover:opacity-90 transition-all flex items-center justify-center gap-2">
               <RefreshCw className="h-4 w-4" /> Return to Dashboard
             </button>
           </div>
@@ -64,7 +51,7 @@ class ExamErrorBoundary extends Component<{ onFinish: () => void; children: Reac
   }
 }
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────
 function shuffleArray<T>(array: T[]): T[] {
   const arr = [...array];
   for (let i = arr.length - 1; i > 0; i--) {
@@ -74,41 +61,197 @@ function shuffleArray<T>(array: T[]): T[] {
   return arr;
 }
 
-/** Normalise a raw question list from SQLite — guards against null options. */
 function normaliseQuestions(raw: any[]): any[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((q) => ({
     ...q,
-    // options can come back as a null or non-array if JSON.parse failed upstream
     options: Array.isArray(q.options) ? q.options.filter(Boolean) : [],
+    questionType: q.questionType || "MCQ",
   }));
 }
 
-// ── Inner Player (rendered inside the error boundary) ────────────────────────
+// ── Assessment type badge ─────────────────────────────────────────────────────
+function AssessmentBadge({ type }: { type: string }) {
+  if (type === "CBP") return (
+    <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-violet-100 border border-violet-200">
+      <FlaskConical className="h-3 w-3 text-violet-600" />
+      <span className="text-[10px] font-black text-violet-700 uppercase tracking-widest">Practical</span>
+    </div>
+  );
+  if (type === "CBE") return (
+    <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-teal-100 border border-teal-200">
+      <Layers className="h-3 w-3 text-teal-600" />
+      <span className="text-[10px] font-black text-teal-700 uppercase tracking-widest">Combined</span>
+    </div>
+  );
+  return (
+    <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-primary/10 border border-primary/20">
+      <Monitor className="h-3 w-3 text-primary" />
+      <span className="text-[10px] font-black text-primary uppercase tracking-widest">CBT</span>
+    </div>
+  );
+}
+
+// ── Work Preview Modal ────────────────────────────────────────────────────────
+function WorkPreviewModal({
+  practicalQuestions,
+  workContent,
+  onClose,
+  onConfirmSubmit,
+  answeredMcq,
+  totalMcq,
+  assessmentType,
+}: {
+  practicalQuestions: any[];
+  workContent: Record<string, string>;
+  onClose: () => void;
+  onConfirmSubmit: () => void;
+  answeredMcq: number;
+  totalMcq: number;
+  assessmentType: string;
+}) {
+  const [activePreview, setActivePreview] = useState<string | null>(null);
+
+  const hasContent = (qId: string) => {
+    const c = workContent[qId] ?? "";
+    if (!c || c === "[]" || c === "{}") return false;
+    return true;
+  };
+
+  const getPreviewText = (qId: string): string => {
+    const c = workContent[qId] ?? "";
+    if (!c) return "No work saved";
+    try {
+      const parsed = JSON.parse(c);
+      if (Array.isArray(parsed)) {
+        // Presentation slides
+        return parsed.map((s: any, i: number) => `Slide ${i+1}: ${s.title}\n${s.content}`).join("\n\n");
+      }
+      if (typeof parsed === "object") {
+        // Spreadsheet
+        const entries = Object.entries(parsed).slice(0, 20);
+        return entries.map(([k, v]) => `${k}: ${v}`).join("  |  ");
+      }
+    } catch {
+      // Word doc HTML
+      return c.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().substring(0, 300);
+    }
+    return c.replace(/<[^>]*>/g, " ").trim().substring(0, 300);
+  };
+
+  const completedPractical = practicalQuestions.filter(q => hasContent(q.id)).length;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-[2rem] w-full max-w-2xl mx-4 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
+        {/* Header */}
+        <div className="bg-gradient-to-br from-slate-800 to-slate-900 p-6 text-white shrink-0">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="h-10 w-10 bg-white/10 rounded-xl flex items-center justify-center">
+              <Eye className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <h2 className="text-lg font-black">Pre-Submission Review</h2>
+              <p className="text-xs text-white/60 font-medium">Review your work before final submission</p>
+            </div>
+          </div>
+          {/* Summary */}
+          <div className="grid grid-cols-2 gap-3 mt-4">
+            {(assessmentType === "CBT" || assessmentType === "CBE") && (
+              <div className="bg-white/10 rounded-xl p-3">
+                <p className="text-[10px] font-bold text-white/60 uppercase tracking-wider mb-1">MCQ Answers</p>
+                <p className="text-2xl font-black">{answeredMcq} <span className="text-sm font-bold text-white/60">/ {totalMcq}</span></p>
+                <p className="text-[10px] text-white/50 mt-0.5">{totalMcq - answeredMcq} unanswered</p>
+              </div>
+            )}
+            {(assessmentType === "CBP" || assessmentType === "CBE") && (
+              <div className="bg-white/10 rounded-xl p-3">
+                <p className="text-[10px] font-bold text-white/60 uppercase tracking-wider mb-1">Practical Tasks</p>
+                <p className="text-2xl font-black">{completedPractical} <span className="text-sm font-bold text-white/60">/ {practicalQuestions.length}</span></p>
+                <p className="text-[10px] text-white/50 mt-0.5">{practicalQuestions.length - completedPractical} with no work saved</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Task list */}
+        {practicalQuestions.length > 0 && (
+          <div className="flex-1 overflow-y-auto p-6 space-y-3">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Practical Task Summary</p>
+            {practicalQuestions.map((q, idx) => {
+              const done = hasContent(q.id);
+              const isOpen = activePreview === q.id;
+              return (
+                <div key={q.id} className={`rounded-2xl border-2 transition-all ${done ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
+                  <div className="flex items-center gap-3 p-4 cursor-pointer" onClick={() => setActivePreview(isOpen ? null : q.id)}>
+                    <div className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${done ? "bg-emerald-500 text-white" : "bg-amber-400 text-white"}`}>
+                      {done ? <CheckCircle2 className="h-4 w-4" /> : <span className="text-xs font-black">{idx + 1}</span>}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-black text-slate-700 uppercase tracking-wider">Task {idx + 1}</p>
+                      <div className="text-sm text-slate-600 line-clamp-1 mt-0.5">
+                        <RichContent html={q.body} className="text-sm text-slate-600" />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${done ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
+                        {done ? "Work Saved" : "No Work"}
+                      </span>
+                      <ChevronRight className={`h-4 w-4 text-slate-400 transition-transform ${isOpen ? "rotate-90" : ""}`} />
+                    </div>
+                  </div>
+                  {isOpen && (
+                    <div className="px-4 pb-4">
+                      <div className="bg-white rounded-xl p-3 border border-slate-100 max-h-32 overflow-y-auto">
+                        <p className="text-xs font-mono text-slate-600 whitespace-pre-wrap break-words">{getPreviewText(q.id)}</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Footer */}
+        <div className="p-4 bg-slate-50 border-t flex gap-3 shrink-0">
+          <button onClick={onClose} className="flex-1 h-12 bg-white border-2 border-slate-200 text-slate-600 text-xs font-black uppercase tracking-widest rounded-xl hover:border-slate-300 transition-colors">
+            ← Continue Working
+          </button>
+          <button onClick={onConfirmSubmit} className="flex-1 h-12 bg-red-600 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200 flex items-center justify-center gap-2">
+            <CheckCircle2 className="h-4 w-4" /> Confirm Submit
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Inner Player ──────────────────────────────────────────────────────────────
 function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps) {
   const safeQuestions = normaliseQuestions(questions);
+  const assessmentType: string = exam.assessmentType || "CBT";
 
-  // Shuffle if required — done once in lazy initialiser
-  const [activeQuestions] = useState<any[]>(() => {
-    if (!safeQuestions.length) return [];
+  // Split questions by type
+  const mcqQuestions = safeQuestions.filter(q => q.questionType !== "PRACTICAL");
+  const practicalQuestions = safeQuestions.filter(q => q.questionType === "PRACTICAL");
+
+  // Shuffle MCQ if required
+  const [activeMcqQuestions] = useState<any[]>(() => {
+    if (!mcqQuestions.length) return [];
     if (exam.shuffleItems) {
-      return shuffleArray(safeQuestions).map((q) => ({
-        ...q,
-        options: shuffleArray(q.options),
-      }));
+      return shuffleArray(mcqQuestions).map(q => ({ ...q, options: shuffleArray(q.options) }));
     }
-    return safeQuestions;
+    return mcqQuestions;
   });
 
-  // Clamp lastActiveIndex to valid range — prevents out-of-bounds crash
-  const safeInitialIndex = Math.max(
-    0,
-    Math.min(exam.lastActiveIndex || 0, Math.max(0, activeQuestions.length - 1))
-  );
+  const safeInitialIndex = Math.max(0, Math.min(exam.lastActiveIndex || 0, Math.max(0, activeMcqQuestions.length - 1)));
 
   const [currentIndex, setCurrentIndex] = useState<number>(safeInitialIndex);
-  const [answers, setAnswers] = useState<Record<string, string>>({}); // MCQ: questionId -> optionId
-  const [openAnswers, setOpenAnswers] = useState<Record<string, string>>({}); // PRACTICAL: questionId -> text
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [openAnswers, setOpenAnswers] = useState<Record<string, string>>({});
+  const [workContent, setWorkContent] = useState<Record<string, string>>({});
+  const [activePracticalIndex, setActivePracticalIndex] = useState(0);
   const [timeLeft, setTimeLeft] = useState<number>(
     exam.timeLeftSeconds != null && exam.timeLeftSeconds > 0
       ? exam.timeLeftSeconds
@@ -117,28 +260,25 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   const [isSyncing, setIsSyncing] = useState(false);
   const [appState, setAppState] = useState<AppState>("playing");
   const [showExitModal, setShowExitModal] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const [result, setResult] = useState<{ score: number; maxScore: number; percentage: number } | null>(null);
+  // CBE: which panel is active — "mcq" or "practical"
+  const [activePanel, setActivePanel] = useState<"mcq" | "practical">(
+    assessmentType === "CBP" ? "practical" : "mcq"
+  );
   const startedAt = useRef(new Date().toISOString());
-  const hasSubmitted = useRef(false); // guard against double-submit
-
-  // Refs to keep track of current state without re-triggering useEffect
+  const hasSubmitted = useRef(false);
   const currentIndexRef = useRef(currentIndex);
   const timeLeftRef = useRef(timeLeft);
 
-  useEffect(() => {
-    currentIndexRef.current = currentIndex;
-  }, [currentIndex]);
+  useEffect(() => { currentIndexRef.current = currentIndex; }, [currentIndex]);
+  useEffect(() => { timeLeftRef.current = timeLeft; }, [timeLeft]);
 
-  useEffect(() => {
-    timeLeftRef.current = timeLeft;
-  }, [timeLeft]);
+  const currentQuestion = activeMcqQuestions[currentIndex] ?? null;
 
-  // Safe current question — never undefined
-  const currentQuestion = activeQuestions[currentIndex] ?? null;
-
-  // ── KIOSK MODE ───────────────────────────────────────────────────────────
+  // ── KIOSK MODE ────────────────────────────────────────────────────────────
   useEffect(() => {
-    const enterKiosk = async () => {
+    const enter = async () => {
       try {
         const win = getCurrentWindow();
         await win.setFullscreen(true);
@@ -146,13 +286,11 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
         await win.setResizable(false);
         await win.setSkipTaskbar(true);
         await win.setDecorations(false);
-      } catch (e) {
-        console.warn("[Kiosk] Could not enter kiosk mode:", e);
-      }
+      } catch (e) { console.warn("[Kiosk]", e); }
     };
-    enterKiosk();
+    enter();
     return () => {
-      const exitKiosk = async () => {
+      const exit = async () => {
         try {
           const win = getCurrentWindow();
           await win.setFullscreen(false);
@@ -160,18 +298,15 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
           await win.setResizable(true);
           await win.setSkipTaskbar(false);
           await win.setDecorations(true);
-        } catch (e) {
-          console.warn("[Kiosk] Could not exit kiosk mode:", e);
-        }
+        } catch {}
       };
-      exitKiosk();
+      exit();
     };
   }, []);
 
-  // Release kiosk when result screen appears
   useEffect(() => {
     if (appState !== "result") return;
-    const releaseKiosk = async () => {
+    const release = async () => {
       try {
         const win = getCurrentWindow();
         await win.setFullscreen(false);
@@ -179,24 +314,22 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
         await win.setResizable(true);
         await win.setSkipTaskbar(false);
         await win.setDecorations(true);
-      } catch (e) {
-        console.warn("[Kiosk] Could not release kiosk on result:", e);
-      }
+      } catch {}
     };
-    releaseKiosk();
+    release();
   }, [appState]);
 
-  // Heartbeat — saves position & time every 5s
+  // Heartbeat
   useEffect(() => {
-    const heartbeat = setInterval(() => {
+    const hb = setInterval(() => {
       cbtDb.updateExamSession(student.id, exam.id, currentIndexRef.current, timeLeftRef.current);
     }, 5000);
-    return () => clearInterval(heartbeat);
+    return () => clearInterval(hb);
   }, [exam.id, student.id]);
 
-  // Load saved answers on mount (resume support)
+  // Load saved answers
   useEffect(() => {
-    const loadAnswers = async () => {
+    const load = async () => {
       try {
         const db = await cbtDb.getDb();
         const existing: any[] = await db.select(
@@ -205,108 +338,80 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
         );
         const mcqMap: Record<string, string> = {};
         const openMap: Record<string, string> = {};
-        existing.forEach((row) => {
+        existing.forEach(row => {
           if (row.questionId && row.selectedOptionId) mcqMap[row.questionId] = row.selectedOptionId;
           if (row.questionId && row.openAnswer) openMap[row.questionId] = row.openAnswer;
         });
         setAnswers(mcqMap);
         setOpenAnswers(openMap);
-      } catch (e) {
-        console.error("[ExamPlayer] Failed to load saved answers:", e);
-        // Non-fatal — student just starts fresh
-      }
+        // Restore work content (stored in openAnswer as JSON for practical)
+        const wc: Record<string, string> = {};
+        practicalQuestions.forEach(q => {
+          if (openMap[q.id]) wc[q.id] = openMap[q.id];
+        });
+        setWorkContent(wc);
+      } catch (e) { console.error("[ExamPlayer] Failed to load saved answers:", e); }
     };
-    loadAnswers();
-  }, [exam.id, student.id]);
+    load();
+  }, [exam.id, student.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Countdown timer — auto-submit when time is up
+  // Countdown timer
   useEffect(() => {
     if (appState !== "playing") return;
-    if (timeLeft <= 0) {
-      handleSubmit(false, false, true);
-      return;
-    }
-    const timer = setInterval(() => setTimeLeft((prev) => Math.max(0, prev - 1)), 1000);
-    return () => clearInterval(timer);
+    if (timeLeft <= 0) { handleSubmit(false, false, true); return; }
+    const t = setInterval(() => setTimeLeft(prev => Math.max(0, prev - 1)), 1000);
+    return () => clearInterval(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft, appState]);
 
   const handleSelectOption = async (optionId: string) => {
     if (!currentQuestion) return;
     setIsSyncing(true);
-    const questionId = currentQuestion.id;
-    setAnswers((prev) => ({ ...prev, [questionId]: optionId }));
+    const qId = currentQuestion.id;
+    setAnswers(prev => ({ ...prev, [qId]: optionId }));
     try {
       const db = await cbtDb.getDb();
       await db.execute(
         "INSERT OR REPLACE INTO answers (studentId, examId, questionId, selectedOptionId) VALUES (?, ?, ?, ?)",
-        [student.id, exam.id, questionId, optionId]
+        [student.id, exam.id, qId, optionId]
       );
-    } catch (e) {
-      console.error("[ExamPlayer] Auto-save failed:", e);
-    } finally {
-      setIsSyncing(false);
-    }
+    } catch (e) { console.error("[ExamPlayer] Auto-save MCQ failed:", e); }
+    finally { setIsSyncing(false); }
   };
 
-  const handleOpenAnswer = async (text: string) => {
-    if (!currentQuestion) return;
-    const questionId = currentQuestion.id;
-    setOpenAnswers((prev) => ({ ...prev, [questionId]: text }));
+  const handleWorkChange = useCallback(async (questionId: string, content: string) => {
+    setWorkContent(prev => ({ ...prev, [questionId]: content }));
     try {
       const db = await cbtDb.getDb();
       await db.execute(
         "INSERT OR REPLACE INTO answers (studentId, examId, questionId, openAnswer) VALUES (?, ?, ?, ?)",
-        [student.id, exam.id, questionId, text]
+        [student.id, exam.id, questionId, content]
       );
-    } catch (e) {
-      console.error("[ExamPlayer] Open answer auto-save failed:", e);
-    }
-  };
+    } catch (e) { console.error("[ExamPlayer] Work auto-save failed:", e); }
+  }, [exam.id, student.id]);
 
-  const handleSubmit = async (
-    forceClose: boolean = false,
-    isAppExit: boolean = false,
-    isTimeout: boolean = false
-  ) => {
-    // Guard: never submit twice (timer + button race condition)
+  const handleSubmit = async (forceClose = false, isAppExit = false, isTimeout = false) => {
     if (hasSubmitted.current) return;
     hasSubmitted.current = true;
-
     setAppState("submitting");
     try {
-      // Build unified payload: MCQ answers + practical open answers
-      const allQuestionIds = new Set([...Object.keys(answers), ...Object.keys(openAnswers)]);
-      const answerPayload = Array.from(allQuestionIds).map((questionId) => ({
-        questionId,
-        selectedOptionId: answers[questionId] || null,
-        openAnswer: openAnswers[questionId] || null,
+      const allIds = new Set([...Object.keys(answers), ...Object.keys(openAnswers), ...Object.keys(workContent)]);
+      const answerPayload = Array.from(allIds).map(qId => ({
+        questionId: qId,
+        selectedOptionId: answers[qId] || null,
+        openAnswer: openAnswers[qId] || workContent[qId] || null,
       }));
-
       const graded = await cbtDb.gradeExam(exam.id, answers);
-
       await SyncQueue.submitExam(
-        exam.id,
-        student.id,
-        answerPayload,
-        startedAt.current,
-        graded,
+        exam.id, student.id, answerPayload, startedAt.current, graded,
         isAppExit ? "APP_EXIT" : isTimeout ? "TIMEOUT" : "NORMAL"
       );
-
       setResult({ score: graded.score, maxScore: graded.maxScore, percentage: graded.percentage });
-
-      if (forceClose) {
-        getCurrentWindow().close().catch(console.error);
-        return;
-      }
+      if (forceClose) { getCurrentWindow().close().catch(console.error); return; }
     } catch (e) {
       console.error("[ExamPlayer] Submission error:", e);
       setResult({ score: 0, maxScore: exam.totalScore ?? 100, percentage: 0 });
-      if (forceClose) {
-        getCurrentWindow().close().catch(console.error);
-        return;
-      }
+      if (forceClose) { getCurrentWindow().close().catch(console.error); return; }
     }
     setAppState("result");
   };
@@ -325,8 +430,8 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
     return { label: "FAIL", color: "text-red-600", bg: "bg-red-50 border-red-200" };
   };
 
-  // ── Guard: no questions loaded ────────────────────────────────────────────
-  if (activeQuestions.length === 0) {
+  // ── Guard: CBP with no practical questions ────────────────────────────────
+  if (safeQuestions.length === 0) {
     return (
       <div className="h-screen flex flex-col items-center justify-center bg-slate-50 gap-6 p-8">
         <div className="bg-white rounded-[2rem] w-full max-w-md p-8 text-center shadow-xl border border-amber-100 space-y-6">
@@ -335,14 +440,9 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
           </div>
           <div>
             <h2 className="text-xl font-black text-slate-800">No Questions Found</h2>
-            <p className="text-sm font-medium text-slate-500 mt-2 leading-relaxed">
-              This exam has no questions loaded. Please sync the exam again from the dashboard.
-            </p>
+            <p className="text-sm font-medium text-slate-500 mt-2 leading-relaxed">This exam has no questions loaded. Please sync again from the dashboard.</p>
           </div>
-          <button
-            onClick={onFinish}
-            className="w-full h-12 bg-primary text-white font-black text-xs uppercase tracking-widest rounded-xl hover:opacity-90 transition-all"
-          >
+          <button onClick={onFinish} className="w-full h-12 bg-primary text-white font-black text-xs uppercase tracking-widest rounded-xl hover:opacity-90 transition-all">
             Back to Dashboard
           </button>
         </div>
@@ -353,12 +453,10 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   // ── Result Screen ─────────────────────────────────────────────────────────
   if (appState === "result" && result) {
     const grade = getGrade(result.percentage);
+    const isPracticalOnly = assessmentType === "CBP";
     return (
       <div className="h-screen flex flex-col items-center justify-center bg-slate-100/80 backdrop-blur-sm p-6 animate-in fade-in duration-500">
-        <div
-          className="bg-white rounded-[2rem] shadow-2xl w-full max-w-md text-center border border-slate-100 overflow-y-auto flex flex-col"
-          style={{ maxHeight: "75vh" }}
-        >
+        <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-md text-center border border-slate-100 overflow-y-auto flex flex-col" style={{ maxHeight: "80vh" }}>
           <div className="p-8 space-y-5 flex flex-col items-center">
             <div className={`h-16 w-16 rounded-full flex items-center justify-center border-4 ${grade.bg}`}>
               <CheckCircle2 className={`h-8 w-8 ${grade.color}`} />
@@ -367,23 +465,29 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
               <h1 className="text-xl font-black text-slate-800">Exam Submitted!</h1>
               <p className="text-slate-400 font-medium mt-1 text-sm">{exam.title} • {student.name}</p>
             </div>
-            <div className={`w-full rounded-2xl border-2 py-6 px-4 ${grade.bg}`}>
-              <p className={`text-4xl font-black ${grade.color}`}>
-                {result.score} / {result.maxScore}
-              </p>
-              <p className="text-slate-500 font-bold text-xs mt-1 uppercase tracking-widest">Score Obtained / Score Obtainable</p>
-              <p className={`text-5xl font-black mt-4 ${grade.color}`}>{result.percentage}%</p>
-              <p className="text-slate-500 font-bold text-xs mt-1 uppercase tracking-widest">Score Percentage</p>
-              <div className={`inline-flex items-center gap-2 mt-4 px-4 py-1.5 rounded-full border-2 ${grade.bg} ${grade.color}`}>
-                <span className="text-base font-black uppercase tracking-widest">{grade.label}</span>
+            {!isPracticalOnly && (
+              <div className={`w-full rounded-2xl border-2 py-6 px-4 ${grade.bg}`}>
+                <p className={`text-4xl font-black ${grade.color}`}>{result.score} / {result.maxScore}</p>
+                <p className="text-slate-500 font-bold text-xs mt-1 uppercase tracking-widest">Score Obtained / Score Obtainable</p>
+                <p className={`text-5xl font-black mt-4 ${grade.color}`}>{result.percentage}%</p>
+                <p className="text-slate-500 font-bold text-xs mt-1 uppercase tracking-widest">Score Percentage</p>
+                <div className={`inline-flex items-center gap-2 mt-4 px-4 py-1.5 rounded-full border-2 ${grade.bg} ${grade.color}`}>
+                  <span className="text-base font-black uppercase tracking-widest">{grade.label}</span>
+                </div>
               </div>
-            </div>
-            <p className="text-xs text-slate-400 font-medium leading-relaxed">
-              Your results have been submitted to the school portal. Your teacher can now see your score.
-            </p>
-            <button onClick={onFinish} className="btn-primary w-full">
-              Back to Dashboard
-            </button>
+            )}
+            {isPracticalOnly && (
+              <div className="w-full rounded-2xl border-2 py-6 px-4 bg-violet-50 border-violet-200">
+                <div className="flex items-center justify-center gap-2 mb-3">
+                  <FlaskConical className="h-6 w-6 text-violet-600" />
+                  <p className="text-xl font-black text-violet-700">Practical Work Submitted</p>
+                </div>
+                <p className="text-sm text-violet-600 leading-relaxed">Your practical work has been submitted for teacher review. Scores will be assigned by your teacher.</p>
+                <p className="text-xs text-violet-500 mt-3 font-bold">Tasks completed: {practicalQuestions.filter(q => workContent[q.id]).length} / {practicalQuestions.length}</p>
+              </div>
+            )}
+            <p className="text-xs text-slate-400 font-medium leading-relaxed">Your results have been submitted to the school portal.</p>
+            <button onClick={onFinish} className="btn-primary w-full">Back to Dashboard</button>
           </div>
         </div>
       </div>
@@ -401,9 +505,11 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   }
 
   // ── Main Exam Player ──────────────────────────────────────────────────────
+  const totalAnswered = Object.keys(answers).length;
+  const totalQuestions = safeQuestions.length;
+
   return (
     <div className="h-screen flex flex-col bg-slate-50 select-none">
-
       {/* Confirmation Modal */}
       {appState === "confirming" && (
         <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-50 animate-in fade-in duration-200">
@@ -414,200 +520,262 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
             <div>
               <h2 className="text-xl font-black text-slate-800">Ready to Submit?</h2>
               <p className="text-slate-400 font-medium mt-2 text-sm leading-relaxed">
-                You answered <strong className="text-primary">{Object.keys(answers).length + Object.keys(openAnswers).length}</strong> of{" "}
-                <strong className="text-primary">{activeQuestions.length}</strong> questions.<br />
-                You cannot change your answers after submitting.
+                You answered <strong className="text-primary">{totalAnswered}</strong> of <strong className="text-primary">{totalQuestions}</strong> questions.
+                <br />You cannot change your answers after submitting.
               </p>
             </div>
             <div className="flex gap-3">
-              <button
-                onClick={() => setAppState("playing")}
-                className="flex-1 h-12 rounded-xl border-2 border-slate-200 text-slate-500 font-black text-sm hover:border-slate-300 transition-colors"
-              >
-                Go Back
-              </button>
-              <button
-                onClick={() => handleSubmit(false)}
-                className="flex-1 h-12 rounded-xl bg-red-600 text-white font-black text-sm hover:bg-red-700 transition-colors shadow-lg shadow-red-200"
-              >
-                Yes, Submit
-              </button>
+              <button onClick={() => setAppState("playing")} className="flex-1 h-12 rounded-xl border-2 border-slate-200 text-slate-500 font-black text-sm hover:border-slate-300 transition-colors">Go Back</button>
+              <button onClick={() => handleSubmit(false)} className="flex-1 h-12 rounded-xl bg-red-600 text-white font-black text-sm hover:bg-red-700 transition-colors shadow-lg shadow-red-200">Yes, Submit</button>
             </div>
           </div>
         </div>
       )}
 
+      {/* Work Preview Modal */}
+      {showPreview && (
+        <WorkPreviewModal
+          practicalQuestions={practicalQuestions}
+          workContent={workContent}
+          onClose={() => setShowPreview(false)}
+          onConfirmSubmit={() => { setShowPreview(false); handleSubmit(false); }}
+          answeredMcq={Object.keys(answers).length}
+          totalMcq={activeMcqQuestions.length}
+          assessmentType={assessmentType}
+        />
+      )}
+
       {/* Header */}
-      <header data-tauri-drag-region className="h-20 bg-white border-b px-8 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-4">
-          <div className="h-10 w-10 bg-primary/5 rounded-xl flex items-center justify-center">
-            <Monitor className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <h3 className="text-sm font-black text-primary uppercase tracking-tight">{exam.title}</h3>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              {student.name} • {student.admissionNumber}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-6">
-          <ConnectivityStatus />
-          <div className={`flex items-center gap-3 px-6 py-2.5 rounded-2xl border-2 transition-colors ${
-            timeLeft < 300
-              ? "border-red-500 bg-red-50 text-red-600 animate-pulse"
-              : "border-slate-100 bg-slate-50 text-slate-600"
-          }`}>
-            <Clock className="h-5 w-5" />
-            <span className="text-xl font-mono font-black tracking-tighter">{formatTime(timeLeft)}</span>
-          </div>
-        </div>
-
+      <header data-tauri-drag-region className="h-16 bg-white border-b px-6 flex items-center justify-between shrink-0 gap-4">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setAppState("confirming")}
-            className="h-11 px-6 bg-red-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200"
-          >
-            Submit Exam
-          </button>
-          <button
-            onClick={() => setShowExitModal(true)}
-            title="Save Progress & Close"
-            className="h-11 w-11 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all"
-          >
+          <AssessmentBadge type={assessmentType} />
+          <div>
+            <h3 className="text-sm font-black text-primary uppercase tracking-tight line-clamp-1">{exam.title}</h3>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{student.name} • {student.admissionNumber}</p>
+          </div>
+        </div>
+
+        {/* CBE panel switcher */}
+        {assessmentType === "CBE" && (
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+            <button onClick={() => setActivePanel("mcq")}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activePanel === "mcq" ? "bg-primary text-white shadow" : "text-slate-500 hover:text-primary"}`}>
+              <Monitor className="h-3 w-3" /> MCQ
+            </button>
+            <button onClick={() => setActivePanel("practical")}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activePanel === "practical" ? "bg-violet-600 text-white shadow" : "text-slate-500 hover:text-violet-600"}`}>
+              <FlaskConical className="h-3 w-3" /> Practical
+            </button>
+          </div>
+        )}
+
+        <div className="flex items-center gap-4">
+          <ConnectivityStatus />
+          <div className={`flex items-center gap-2 px-4 py-2 rounded-2xl border-2 transition-colors ${timeLeft < 300 ? "border-red-500 bg-red-50 text-red-600 animate-pulse" : "border-slate-100 bg-slate-50 text-slate-600"}`}>
+            <Clock className="h-4 w-4" />
+            <span className="text-lg font-mono font-black tracking-tighter">{formatTime(timeLeft)}</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* Preview & Submit button — for CBP/CBE show preview first */}
+          {(assessmentType === "CBP" || assessmentType === "CBE") ? (
+            <button onClick={() => setShowPreview(true)}
+              className="h-10 px-5 bg-red-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200 flex items-center gap-2">
+              <Eye className="h-3.5 w-3.5" /> Preview & Submit
+            </button>
+          ) : (
+            <button onClick={() => setAppState("confirming")}
+              className="h-10 px-5 bg-red-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200">
+              Submit Exam
+            </button>
+          )}
+          <button onClick={() => setShowExitModal(true)} title="Save & Close"
+            className="h-10 w-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all">
             <Power className="h-4 w-4" />
           </button>
         </div>
       </header>
 
-      {/* Question Area */}
-      <main className="flex-1 overflow-auto p-8 sm:p-12">
-        <div className="max-w-4xl mx-auto space-y-8">
-
-          {/* Question Navigator */}
-          <div className="flex flex-wrap gap-2 justify-center pb-8 border-b border-slate-100">
-            {activeQuestions.map((q, idx) => (
-              <button
-                key={idx}
-                onClick={() => setCurrentIndex(idx)}
-                className={`h-9 w-9 rounded-lg text-[11px] font-black transition-all ${
-                  currentIndex === idx
-                    ? "bg-primary text-white scale-110 shadow-lg"
-                    : (answers[q.id] || openAnswers[q.id])
-                    ? "bg-emerald-500 text-white"
-                    : "bg-white border text-slate-400 hover:border-primary"
-                }`}
-              >
-                {idx + 1}
-              </button>
-            ))}
+      {/* Content Area */}
+      <div className="flex-1 overflow-hidden flex flex-col">
+        {/* CBP: full practical suite */}
+        {assessmentType === "CBP" && (
+          <div className="flex-1 overflow-hidden">
+            <PracticalSuite
+              practicalQuestions={practicalQuestions}
+              onWorkChange={handleWorkChange}
+              workContent={workContent}
+              activeQuestionIndex={activePracticalIndex}
+              onQuestionChange={setActivePracticalIndex}
+              isUrgent={timeLeft < 300}
+            />
           </div>
+        )}
 
-          {/* Question + Options */}
-          {currentQuestion ? (
-            <div className="space-y-12 animate-in fade-in slide-in-from-top-4 duration-500">
-              <div className="space-y-4">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">
-                  Question {currentIndex + 1} of {activeQuestions.length}
-                </span>
-                <RichContent
-                  html={currentQuestion.body ?? ""}
-                  className="text-xl sm:text-2xl font-medium leading-relaxed text-slate-800 max-h-[40vh] overflow-y-auto pr-4"
+        {/* CBT: MCQ only */}
+        {assessmentType === "CBT" && (
+          <>
+            <main className="flex-1 overflow-auto p-8 sm:p-12">
+              <div className="max-w-4xl mx-auto space-y-8">
+                {/* Question Navigator */}
+                <div className="flex flex-wrap gap-2 justify-center pb-8 border-b border-slate-100">
+                  {activeMcqQuestions.map((q, idx) => (
+                    <button key={idx} onClick={() => setCurrentIndex(idx)}
+                      className={`h-9 w-9 rounded-lg text-[11px] font-black transition-all ${
+                        currentIndex === idx ? "bg-primary text-white scale-110 shadow-lg"
+                        : answers[q.id] ? "bg-emerald-500 text-white"
+                        : "bg-white border text-slate-400 hover:border-primary"
+                      }`}>{idx + 1}</button>
+                  ))}
+                </div>
+
+                {currentQuestion ? (
+                  <div className="space-y-12 animate-in fade-in slide-in-from-top-4 duration-500">
+                    <div className="space-y-4">
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Question {currentIndex + 1} of {activeMcqQuestions.length}</span>
+                      <RichContent html={currentQuestion.body ?? ""} className="text-xl sm:text-2xl font-medium leading-relaxed text-slate-800 max-h-[40vh] overflow-y-auto pr-4" />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any) => (
+                        <button key={option.id} onClick={() => handleSelectOption(option.id)}
+                          className={`relative p-4 rounded-2xl border-2 text-left transition-all group ${
+                            answers[currentQuestion.id] === option.id
+                              ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+                              : "border-slate-100 bg-white hover:border-primary/20 hover:bg-slate-50"
+                          }`}>
+                          <div className="flex items-start gap-3">
+                            <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs transition-colors ${
+                              answers[currentQuestion.id] === option.id
+                                ? "bg-primary border-primary text-white"
+                                : "bg-white border-slate-200 text-slate-400 group-hover:border-primary/30"
+                            }`}>{option.label}</div>
+                            <RichContent html={option.body ?? ""} className="text-sm font-semibold text-slate-700 pt-0.5" />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center text-slate-400 py-20"><p className="font-bold">Question not available. Use the navigator above.</p></div>
+                )}
+              </div>
+            </main>
+            <footer className="h-16 bg-white border-t px-8 flex items-center justify-between shrink-0">
+              <button disabled={currentIndex === 0} onClick={() => setCurrentIndex(p => Math.max(0, p - 1))}
+                className="flex items-center gap-2 text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest">
+                <ChevronLeft className="h-5 w-5" /> Previous
+              </button>
+              <div className="flex items-center gap-2">
+                {isSyncing && <div className="flex items-center gap-2 text-[10px] font-black text-emerald-500 uppercase tracking-widest animate-pulse"><Save className="h-3 w-3" /> Auto-saving</div>}
+              </div>
+              <button disabled={currentIndex === activeMcqQuestions.length - 1} onClick={() => setCurrentIndex(p => Math.min(activeMcqQuestions.length - 1, p + 1))}
+                className="flex items-center gap-2 text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest">
+                Next Question <ChevronRight className="h-5 w-5" />
+              </button>
+            </footer>
+          </>
+        )}
+
+        {/* CBE: split or toggled view */}
+        {assessmentType === "CBE" && (
+          <div className="flex-1 overflow-hidden flex flex-col">
+            {activePanel === "mcq" && (
+              <>
+                <main className="flex-1 overflow-auto p-8">
+                  <div className="max-w-4xl mx-auto space-y-8">
+                    <div className="flex flex-wrap gap-2 justify-center pb-6 border-b border-slate-100">
+                      {activeMcqQuestions.map((q, idx) => (
+                        <button key={idx} onClick={() => setCurrentIndex(idx)}
+                          className={`h-9 w-9 rounded-lg text-[11px] font-black transition-all ${
+                            currentIndex === idx ? "bg-primary text-white scale-110 shadow-lg"
+                            : answers[q.id] ? "bg-emerald-500 text-white"
+                            : "bg-white border text-slate-400 hover:border-primary"
+                          }`}>{idx + 1}</button>
+                      ))}
+                    </div>
+                    {currentQuestion ? (
+                      <div className="space-y-10 animate-in fade-in duration-300">
+                        <div className="space-y-4">
+                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">MCQ {currentIndex + 1} of {activeMcqQuestions.length}</span>
+                          <RichContent html={currentQuestion.body ?? ""} className="text-xl font-medium leading-relaxed text-slate-800" />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any) => (
+                            <button key={option.id} onClick={() => handleSelectOption(option.id)}
+                              className={`relative p-4 rounded-2xl border-2 text-left transition-all group ${
+                                answers[currentQuestion.id] === option.id
+                                  ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+                                  : "border-slate-100 bg-white hover:border-primary/20 hover:bg-slate-50"
+                              }`}>
+                              <div className="flex items-start gap-3">
+                                <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs ${
+                                  answers[currentQuestion.id] === option.id
+                                    ? "bg-primary border-primary text-white"
+                                    : "bg-white border-slate-200 text-slate-400 group-hover:border-primary/30"
+                                }`}>{option.label}</div>
+                                <RichContent html={option.body ?? ""} className="text-sm font-semibold text-slate-700 pt-0.5" />
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center text-slate-400 py-20"><p className="font-bold">Question not available.</p></div>
+                    )}
+                  </div>
+                </main>
+                <footer className="h-14 bg-white border-t px-8 flex items-center justify-between shrink-0">
+                  <button disabled={currentIndex === 0} onClick={() => setCurrentIndex(p => Math.max(0, p - 1))}
+                    className="flex items-center gap-2 text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest">
+                    <ChevronLeft className="h-5 w-5" /> Previous
+                  </button>
+                  {isSyncing && <div className="flex items-center gap-2 text-[10px] font-black text-emerald-500 uppercase tracking-widest animate-pulse"><Save className="h-3 w-3" /> Auto-saving</div>}
+                  <button disabled={currentIndex === activeMcqQuestions.length - 1} onClick={() => setCurrentIndex(p => Math.min(activeMcqQuestions.length - 1, p + 1))}
+                    className="flex items-center gap-2 text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest">
+                    Next <ChevronRight className="h-5 w-5" />
+                  </button>
+                </footer>
+              </>
+            )}
+            {activePanel === "practical" && (
+              <div className="flex-1 overflow-hidden">
+                <PracticalSuite
+                  practicalQuestions={practicalQuestions}
+                  onWorkChange={handleWorkChange}
+                  workContent={workContent}
+                  activeQuestionIndex={activePracticalIndex}
+                  onQuestionChange={setActivePracticalIndex}
+                  isUrgent={timeLeft < 300}
                 />
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any) => (
-                  <button
-                    key={option.id}
-                    onClick={() => handleSelectOption(option.id)}
-                    className={`relative p-4 rounded-2xl border-2 text-left transition-all group ${
-                      answers[currentQuestion.id] === option.id
-                        ? "border-primary bg-primary/5 ring-2 ring-primary/20"
-                        : "border-slate-100 bg-white hover:border-primary/20 hover:bg-slate-50"
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs transition-colors ${
-                        answers[currentQuestion.id] === option.id
-                          ? "bg-primary border-primary text-white"
-                          : "bg-white border-slate-200 text-slate-400 group-hover:border-primary/30"
-                      }`}>
-                        {option.label}
-                      </div>
-                      <RichContent
-                        html={option.body ?? ""}
-                        className="text-sm font-semibold text-slate-700 pt-0.5"
-                      />
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            // Fallback for an out-of-range index — should never happen after clamping
-            <div className="text-center text-slate-400 py-20">
-              <p className="font-bold">Question not available. Use the navigator above.</p>
-            </div>
-          )}
-        </div>
-      </main>
-
-      {/* Footer Navigation */}
-      <footer className="h-20 bg-white border-t px-8 flex items-center justify-between shrink-0">
-        <button
-          disabled={currentIndex === 0}
-          onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
-          className="flex items-center gap-2 text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest"
-        >
-          <ChevronLeft className="h-5 w-5" /> Previous
-        </button>
-
-        <div className="flex items-center gap-2">
-          {isSyncing && (
-            <div className="flex items-center gap-2 text-[10px] font-black text-emerald-500 uppercase tracking-widest animate-pulse">
-              <Save className="h-3 w-3" /> Auto-saving to Secure Vault
-            </div>
-          )}
-        </div>
-
-        <button
-          disabled={currentIndex === activeQuestions.length - 1}
-          onClick={() => setCurrentIndex((prev) => Math.min(activeQuestions.length - 1, prev + 1))}
-          className="flex items-center gap-2 text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest"
-        >
-          Next Question <ChevronRight className="h-5 w-5" />
-        </button>
-      </footer>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Exit Modal */}
       {showExitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-[2rem] w-full max-w-sm overflow-hidden shadow-2xl shadow-red-900/10 border border-slate-100 animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-[2rem] w-full max-w-sm overflow-hidden shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200">
             <div className="p-8 text-center space-y-4">
               <div className="mx-auto w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center border-2 border-red-100 text-red-500 mb-6 animate-pulse">
                 <Power className="h-8 w-8" />
               </div>
               <h3 className="text-xl font-black text-slate-800">Anti-Cheat Warning</h3>
               <p className="text-sm font-medium text-slate-500 leading-relaxed px-2">
-                Exiting the portal during an active exam will automatically submit and grade your current progress. Do you want to submit and exit?
+                Exiting during an active exam will automatically submit and grade your current progress.
               </p>
             </div>
             <div className="p-4 bg-slate-50 border-t flex gap-3">
-              <button
-                onClick={() => setShowExitModal(false)}
-                className="flex-1 h-12 bg-white border-2 border-slate-200 text-slate-600 text-xs font-black uppercase tracking-widest rounded-xl hover:border-slate-300 hover:bg-slate-100 transition-colors"
-              >
+              <button onClick={() => setShowExitModal(false)} className="flex-1 h-12 bg-white border-2 border-slate-200 text-slate-600 text-xs font-black uppercase tracking-widest rounded-xl hover:border-slate-300 transition-colors">
                 No, Resume
               </button>
-              <button
-                onClick={async () => {
-                  setShowExitModal(false);
-                  await logSecurityEvent(student, "APP_CLOSED_DURING_EXAM", { examId: exam.id, examTitle: exam.title });
-                  await handleSubmit(true, true);
-                }}
-                className="flex-1 h-12 bg-red-600 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200"
-              >
+              <button onClick={async () => {
+                setShowExitModal(false);
+                await logSecurityEvent(student, "APP_CLOSED_DURING_EXAM", { examId: exam.id, examTitle: exam.title });
+                await handleSubmit(true, true);
+              }} className="flex-1 h-12 bg-red-600 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200">
                 Yes, Submit & Exit
               </button>
             </div>
@@ -618,7 +786,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   );
 }
 
-// ── Public export: wraps the player in the error boundary ────────────────────
+// ── Public export ─────────────────────────────────────────────────────────────
 export function ExamPlayer(props: ExamPlayerProps) {
   return (
     <ExamErrorBoundary onFinish={props.onFinish}>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Login } from "./components/Login";
 import { Dashboard } from "./components/Dashboard";
 import { ExamPlayer } from "./components/ExamPlayer";
@@ -65,7 +65,9 @@ function App() {
         return false;
       }
       // Block Copy / Paste / Cut / Select-All
-      if ((e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "v" || e.key === "x" || e.key === "a")) {
+      // EXCEPTION: allow clipboard in practical (CBP/CBE) mode
+      const isPractical = activeExam?.exam?.assessmentType === "CBP" || activeExam?.exam?.assessmentType === "CBE";
+      if (!isPractical && (e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "v" || e.key === "x" || e.key === "a")) {
         e.preventDefault();
         return false;
       }
@@ -86,7 +88,11 @@ function App() {
       setTimeout(() => win.setFocus(), 10);
     };
 
-    const preventAction = (e: any) => e.preventDefault();
+    const preventAction = (e: any) => {
+      // Allow clipboard events in practical exam mode
+      const isPractical = activeExam?.exam?.assessmentType === "CBP" || activeExam?.exam?.assessmentType === "CBE";
+      if (!isPractical) e.preventDefault();
+    };
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("blur", handleFocusBack);

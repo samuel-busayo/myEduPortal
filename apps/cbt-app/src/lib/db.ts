@@ -328,6 +328,8 @@ class CBTDatabase {
           exam.schoolId ?? null,
           ownerStudentId,
           subjectId,
+          exam.assessmentType ?? "CBT",
+          exam.allowFileUpload ? 1 : 0,
         ]
       );
 
