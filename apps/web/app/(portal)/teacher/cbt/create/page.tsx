@@ -1,11 +1,16 @@
-﻿import { getServerSession } from "next-auth";
+import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { CreateExamForm } from "@/app/(portal)/admin/cbt/create/create-exam-form";
-import { Monitor } from "lucide-react";
+import { Monitor, BookOpenCheck } from "lucide-react";
 
-export default async function TeacherCreateExamPage() {
+export default async function TeacherCreateExamPage({
+    searchParams
+}: {
+    searchParams: Promise<{ type?: string }>;
+}) {
+    const { type } = await searchParams;
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
@@ -55,17 +60,25 @@ export default async function TeacherCreateExamPage() {
         });
     }
     const classes = Array.from(classMap.values());
+    const isAssignment = type?.toUpperCase() === "ASSIGNMENT";
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10 w-full">
             <div className="flex flex-col gap-1.5">
                 <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
-                    <Monitor className="h-3.5 w-3.5" /> Assessment Hub
+                    {isAssignment ? <BookOpenCheck className="h-3.5 w-3.5 text-emerald-600" /> : <Monitor className="h-3.5 w-3.5" />}
+                    {isAssignment ? "Assignment Hub" : "Assessment Hub"}
                 </div>
-                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Create New Assessment</h1>
-                <p className="text-slate-400 font-medium italic text-xs">Create a CBT, CBP, or CBE assessment for your subjects. Add questions after saving.</p>
+                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
+                    {isAssignment ? "Create New Assignment" : "Create New Assessment"}
+                </h1>
+                <p className="text-slate-400 font-medium italic text-xs">
+                    {isAssignment 
+                        ? "Create an assignment for your assigned subjects. Students can submit rich-text answers and files." 
+                        : "Create a CBT, CBP, or CBE assessment for your subjects. Add questions after saving."}
+                </p>
             </div>
-            <CreateExamForm classes={classes} role={user.role} />
+            <CreateExamForm classes={classes} role={user.role} defaultType={type} />
         </div>
     );
 }

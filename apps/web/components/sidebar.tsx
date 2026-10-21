@@ -141,6 +141,7 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
                             <Link
                                 key={index}
                                 href={item.href}
+                                prefetch={true}
                                 className={cn(
                                     "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition-colors hover:bg-white/10",
                                     isActive ? "bg-secondary text-secondary-foreground shadow hover:bg-secondary/90 font-semibold" : "text-slate-200"

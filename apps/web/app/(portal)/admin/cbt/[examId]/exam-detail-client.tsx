@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useState, useTransition, useCallback, useEffect } from "react";
+import { BookOpenCheck, useState, useTransition, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -279,7 +279,7 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
 
     const handleConfirmUpload = (mode: "replace" | "append" = "replace") => {
         if (!uploadPreview?.length) return;
-        const isCbp = exam.assessmentType === "CBP";
+        const isCbp = exam.assessmentType === "CBP" || exam.assessmentType === "ASSIGNMENT";
         const unitName = isCbp ? "practical tasks" : "questions";
         setConfirmModal({
             isOpen: true,
@@ -394,7 +394,9 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                             <p className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
-                                {exam.assessmentType === "CBP" 
+                                {exam.assessmentType === "ASSIGNMENT"
+                                    ? "Bulk Upload Assignment Tasks"
+                                    : exam.assessmentType === "CBP"
                                     ? "Bulk Upload Practical Tasks" 
                                     : exam.assessmentType === "CBE"
                                     ? "Bulk Upload Questions (CBT / Practical)"

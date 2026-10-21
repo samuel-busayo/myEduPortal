@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Loader2, Monitor, FlaskConical, Layers, CheckCircle2, Upload } from "lucide-react";
+import { ArrowLeft, Loader2, Monitor, FlaskConical, Layers, CheckCircle2, Upload, BookOpenCheck } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,6 +18,18 @@ interface ClassArm { id: string; name: string; }
 interface ClassItem { id: string; name: string; arms: ClassArm[]; subjects: Subject[]; }
 
 const ASSESSMENT_TYPES = [
+    {
+        id: "ASSIGNMENT",
+        label: "Assignment",
+        fullName: "Coursework / Homework",
+        description: "Homework, take-home projects, and coursework with open submissions and file attachments.",
+        icon: BookOpenCheck,
+        color: "text-emerald-600",
+        bg: "bg-emerald-50",
+        border: "border-emerald-200",
+        activeBorder: "border-emerald-500",
+        activeBg: "bg-emerald-50/80",
+    },
     {
         id: "CBT",
         label: "CBT",
@@ -36,11 +48,11 @@ const ASSESSMENT_TYPES = [
         fullName: "Computer Based Practical",
         description: "Open-ended practical questions. Students write rich-text answers and can optionally upload files.",
         icon: FlaskConical,
-        color: "text-emerald-600",
-        bg: "bg-emerald-50",
-        border: "border-emerald-200",
-        activeBorder: "border-emerald-500",
-        activeBg: "bg-emerald-50/80",
+        color: "text-purple-600",
+        bg: "bg-purple-50",
+        border: "border-purple-200",
+        activeBorder: "border-purple-500",
+        activeBg: "bg-purple-50/80",
     },
     {
         id: "CBE",
@@ -48,11 +60,11 @@ const ASSESSMENT_TYPES = [
         fullName: "Computer Based Examination",
         description: "Full examination combining both multiple choice (CBT) and practical (CBP) sections.",
         icon: Layers,
-        color: "text-violet-600",
-        bg: "bg-violet-50",
-        border: "border-violet-200",
-        activeBorder: "border-violet-500",
-        activeBg: "bg-violet-50/80",
+        color: "text-indigo-600",
+        bg: "bg-indigo-50",
+        border: "border-indigo-200",
+        activeBorder: "border-indigo-500",
+        activeBg: "bg-indigo-50/80",
     },
 ] as const;
 
@@ -64,12 +76,20 @@ const Field = ({ label, children, hint }: { label: string; children: React.React
     </div>
 );
 
-export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: string }) {
+export function CreateExamForm({ classes, role, defaultType }: { classes: ClassItem[]; role: string; defaultType?: string }) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
 
-    const [assessmentType, setAssessmentType] = useState<"CBT" | "CBP" | "CBE">("CBT");
-    const [allowFileUpload, setAllowFileUpload] = useState(false);
+    const initialType = (defaultType?.toUpperCase() === "ASSIGNMENT")
+        ? "ASSIGNMENT"
+        : (defaultType?.toUpperCase() === "CBP")
+            ? "CBP"
+            : (defaultType?.toUpperCase() === "CBE")
+                ? "CBE"
+                : "CBT";
+
+    const [assessmentType, setAssessmentType] = useState<"CBT" | "CBP" | "CBE" | "ASSIGNMENT">(initialType);
+    const [allowFileUpload, setAllowFileUpload] = useState(initialType === "ASSIGNMENT");
     const [title, setTitle] = useState("");
     const [selectedClassId, setSelectedClassId] = useState("");
     const [targetArmIds, setTargetArmIds] = useState<string[]>([]);
@@ -82,7 +102,7 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
     const availableSubjects = Array.from(new Map(rawSubjects.map(s => [s.id, s])).values());
 
     const backHref = role === "TEACHER" ? "/teacher/cbt" : "/admin/cbt";
-    const isPractical = assessmentType === "CBP" || assessmentType === "CBE";
+    const isPractical = assessmentType === "CBP" || assessmentType === "CBE" || assessmentType === "ASSIGNMENT";
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -114,7 +134,7 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
             });
 
             if (result.success) {
-                toast.success("Assessment created! Now add your questions.");
+                toast.success(assessmentType === "ASSIGNMENT" ? "Assignment created! Now add tasks/rubrics." : "Assessment created! Now add your questions.");
                 const base = role === "TEACHER" ? "/teacher/cbt" : "/admin/cbt";
                 router.push(`${base}/${result.exam.id}`);
             } else {
@@ -132,9 +152,9 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
             <Card className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-3">
                 <div>
                     <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">
-                        Step 1 — Assessment Type
+                        Step 1 — Assessment Type & Format
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         {ASSESSMENT_TYPES.map(type => {
                             const Icon = type.icon;
                             const isActive = assessmentType === type.id;
@@ -142,7 +162,10 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
                                 <button
                                     key={type.id}
                                     type="button"
-                                    onClick={() => setAssessmentType(type.id as any)}
+                                    onClick={() => {
+                                        setAssessmentType(type.id as any);
+                                        if (type.id === "ASSIGNMENT") setAllowFileUpload(true);
+                                    }}
                                     className={cn(
                                         "relative text-left p-4 rounded-2xl border-2 transition-all duration-200 hover:shadow-md",
                                         isActive ? `${type.activeBorder} ${type.activeBg} shadow-sm` : `border-slate-100 bg-slate-50/50 hover:border-slate-200`
@@ -176,17 +199,17 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
                     Step 2 — Assessment Details
                 </p>
 
-                <Field label="Assessment Title">
+                <Field label={assessmentType === "ASSIGNMENT" ? "Assignment Title" : "Exam Title"}>
                     <Input
                         value={title}
                         onChange={e => setTitle(e.target.value)}
                         required
-                        placeholder={`e.g. Mathematics Mid-Term ${assessmentType}`}
+                        placeholder={assessmentType === "ASSIGNMENT" ? "e.g. Physics Week 4 Term Paper / Project" : `e.g. Mathematics Mid-Term ${assessmentType}`}
                         className="rounded-xl font-semibold h-10"
                     />
                 </Field>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Field label="Class">
                         <select name="classId" required value={selectedClassId}
                             onChange={e => { setSelectedClassId(e.target.value); setTargetArmIds([]); setSelectedSubjectId(""); }}
@@ -225,30 +248,30 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
                     </select>
                 </Field>
 
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <Field label="Total Score">
-                        <Input name="totalScore" type="number" min="1" max="1000" defaultValue="100" required className="rounded-xl font-semibold h-10" />
+                        <Input name="totalScore" type="number" min="1" max="1000" defaultValue={assessmentType === "ASSIGNMENT" ? "20" : "100"} required className="rounded-xl font-semibold h-10" />
                     </Field>
-                    <Field label="Duration (mins)">
-                        <Input name="duration" type="number" min="5" max="360" defaultValue="60" required className="rounded-xl font-semibold h-10" />
+                    <Field label="Duration (mins)" hint={assessmentType === "ASSIGNMENT" ? "e.g. 1440 for 1 day, 4320 for 3 days" : "Exam duration in minutes"}>
+                        <Input name="duration" type="number" min="5" max="43200" defaultValue={assessmentType === "ASSIGNMENT" ? "1440" : "60"} required className="rounded-xl font-semibold h-10" />
                     </Field>
                     <Field label="Pass Mark (%)">
                         <Input name="passMark" type="number" min="0" max="100" placeholder="50" className="rounded-xl font-semibold h-10" />
                     </Field>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Field label="Start Date & Time">
                         <Input name="startAt" type="datetime-local" required className="rounded-xl font-semibold h-10" />
                     </Field>
-                    <Field label="End Date & Time">
+                    <Field label="End Date & Time (Due Date)">
                         <Input name="endAt" type="datetime-local" required className="rounded-xl font-semibold h-10" />
                     </Field>
                 </div>
 
-                <Field label="Instructions (Optional)">
+                <Field label="Instructions & Guidelines (Optional)">
                     <Textarea name="instructions" rows={3}
-                        placeholder="e.g. Answer all questions. Show all working."
+                        placeholder={assessmentType === "ASSIGNMENT" ? "e.g. Provide written answers to all parts. Attach your calculations or presentation slides." : "e.g. Answer all questions. Show all working."}
                         className="rounded-xl font-semibold resize-none" />
                 </Field>
             </Card>
@@ -274,7 +297,7 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
                     </div>
                 )}
 
-                {/* CBP + CBE: file upload toggle */}
+                {/* CBP + CBE + ASSIGNMENT: file upload toggle */}
                 {isPractical && (
                     <div
                         onClick={() => setAllowFileUpload(v => !v)}
@@ -289,7 +312,7 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
                         <div className="flex-1 space-y-1 leading-none">
                             <p className="text-sm font-bold text-slate-700">Allow File Attachment</p>
                             <p className="text-[11px] font-bold text-slate-400">
-                                Students can upload a file (any type, max 10 MB) alongside their practical answer.
+                                Students can attach files (Word, PDF, Excel, Images up to 10 MB) alongside their written answer.
                             </p>
                         </div>
                         <div className={cn("h-5 w-9 rounded-full transition-colors flex items-center px-0.5 shrink-0", allowFileUpload ? "bg-emerald-500 justify-end" : "bg-slate-300 justify-start")}>
@@ -298,15 +321,20 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
                     </div>
                 )}
 
-                {/* CBP only message */}
+                {assessmentType === "ASSIGNMENT" && (
+                    <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-100 text-[11px] text-teal-800 font-medium">
+                        <strong>Assignment mode:</strong> Students will view assignment guidelines, compose rich-text answers, and attach deliverables or project files before the deadline.
+                    </div>
+                )}
+
                 {assessmentType === "CBP" && (
-                    <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100 text-[11px] text-emerald-700 font-medium">
+                    <div className="p-3.5 rounded-xl bg-purple-50 border border-purple-100 text-[11px] text-purple-700 font-medium">
                         <strong>CBP mode:</strong> You will add open-ended practical questions in the next step. Students will type rich-text answers using the built-in editor on the CBT app.
                     </div>
                 )}
 
                 {assessmentType === "CBE" && (
-                    <div className="p-3.5 rounded-xl bg-violet-50 border border-violet-100 text-[11px] text-violet-700 font-medium">
+                    <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-100 text-[11px] text-indigo-700 font-medium">
                         <strong>CBE mode:</strong> In the question builder, you will add both multiple-choice (CBT) and open-ended practical (CBP) questions. Students complete both sections before submitting.
                     </div>
                 )}
@@ -323,7 +351,9 @@ export function CreateExamForm({ classes, role }: { classes: ClassItem[]; role: 
                     className="bg-slate-900 hover:bg-primary text-white rounded-xl h-10 px-6 font-bold transition-all uppercase tracking-widest text-[10px] shadow-sm flex-1">
                     {isPending
                         ? <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" /> Creating...</>
-                        : `Create ${assessmentType} Assessment & Add Questions`}
+                        : assessmentType === "ASSIGNMENT"
+                            ? "Create Assignment & Add Tasks"
+                            : `Create ${assessmentType} Assessment & Add Questions`}
                 </Button>
             </div>
         </form>

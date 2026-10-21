@@ -365,7 +365,7 @@ export function parseCombinedTxtContent(text: string): ParseResult {
 
 export async function parseDocxBuffer(
     buffer: ArrayBuffer | Buffer,
-    assessmentType: "CBT" | "CBP" | "CBE" = "CBT"
+    assessmentType: "CBT" | "CBP" | "CBE" | "ASSIGNMENT" = "CBT"
 ): Promise<ParseResult> {
     try {
         const mammoth = await import("mammoth");
@@ -373,7 +373,7 @@ export async function parseDocxBuffer(
         const input = isBuffer ? { buffer: buffer as Buffer } : { arrayBuffer: buffer as ArrayBuffer };
         
         const result = await mammoth.extractRawText(input);
-        if (assessmentType === "CBP") {
+        if (assessmentType === "CBP" || assessmentType === "ASSIGNMENT") {
             return parsePracticalTxtContent(result.value);
         } else if (assessmentType === "CBE") {
             return parseCombinedTxtContent(result.value);
@@ -394,7 +394,7 @@ export async function parseDocxBuffer(
 export async function parseQuestionFile(
     content: string | Buffer | ArrayBuffer,
     format: "txt" | "docx",
-    assessmentType: "CBT" | "CBP" | "CBE" = "CBT"
+    assessmentType: "CBT" | "CBP" | "CBE" | "ASSIGNMENT" = "CBT"
 ): Promise<ParseResult> {
     if (format === "docx") {
         if (typeof content === "string") {
@@ -408,7 +408,7 @@ export async function parseQuestionFile(
     else if (content instanceof ArrayBuffer) text = new TextDecoder().decode(content);
     else text = content.toString("utf-8");
 
-    if (assessmentType === "CBP") {
+    if (assessmentType === "CBP" || assessmentType === "ASSIGNMENT") {
         return parsePracticalTxtContent(text);
     } else if (assessmentType === "CBE") {
         return parseCombinedTxtContent(text);
