@@ -160,6 +160,11 @@ class CBTDatabase {
       // Column already exists — safe to ignore
     }
 
+    // Migration: Add assessmentType to submissions table
+    try {
+      await this.db.execute("ALTER TABLE submissions ADD COLUMN assessmentType TEXT DEFAULT 'CBT'");
+    } catch { /* exists */ }
+
     // Migration: Add assessmentType + allowFileUpload to exams table
     try {
       await this.db.execute("ALTER TABLE exams ADD COLUMN assessmentType TEXT DEFAULT 'CBT'");
@@ -193,7 +198,7 @@ class CBTDatabase {
   async queueSubmission(submission: any) {
     const db = await this.getDb();
     await db.execute(
-      "INSERT INTO submissions (id, examId, studentId, status, submissionMethod, answers_json, startedAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO submissions (id, examId, studentId, status, submissionMethod, answers_json, startedAt, assessmentType) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       [
         submission.id,
         submission.examId,
@@ -202,6 +207,7 @@ class CBTDatabase {
         submission.submissionMethod || "NORMAL",
         JSON.stringify(submission.answers),
         submission.startedAt ?? new Date().toISOString(),
+        submission.assessmentType ?? "CBT",
       ]
     );
   }
@@ -227,7 +233,7 @@ class CBTDatabase {
     const db = await this.getDb();
     if (studentId) {
       return db.select(`
-        SELECT s.*, e.title as examTitle, e.subjectName, e.totalScore as maxScore
+        SELECT s.*, e.title as examTitle, e.subjectName, e.totalScore as maxScore, COALESCE(e.assessmentType, s.assessmentType, 'CBT') as assessmentType
         FROM submissions s
         LEFT JOIN exams e ON s.examId = e.id
         WHERE s.studentId = ?
@@ -235,7 +241,7 @@ class CBTDatabase {
       `, [studentId]);
     }
     return db.select(`
-      SELECT s.*, e.title as examTitle, e.subjectName, e.totalScore as maxScore
+      SELECT s.*, e.title as examTitle, e.subjectName, e.totalScore as maxScore, COALESCE(e.assessmentType, s.assessmentType, 'CBT') as assessmentType
       FROM submissions s
       LEFT JOIN exams e ON s.examId = e.id
       ORDER BY s.createdAt DESC
@@ -518,6 +524,7 @@ class CBTDatabase {
     maxScore: number | null;
     percentage: number | null;
     submittedAt: string;
+    assessmentType?: string | null;
   }[]): Promise<void> {
     const db = await this.getDb();
     for (const sub of submissions) {
@@ -525,8 +532,8 @@ class CBTDatabase {
         // Only insert if not already present (avoid overwriting pending_sync records)
         await db.execute(
           `INSERT OR IGNORE INTO submissions
-           (id, examId, studentId, status, submissionMethod, answers_json, score, maxScore, percentage, syncedAt, createdAt)
-           VALUES (?, ?, ?, 'synced', 'NORMAL', '[]', ?, ?, ?, ?, ?)`,
+           (id, examId, studentId, status, submissionMethod, answers_json, score, maxScore, percentage, syncedAt, createdAt, assessmentType)
+           VALUES (?, ?, ?, 'synced', 'NORMAL', '[]', ?, ?, ?, ?, ?, ?)`,
           [
             sub.id,
             sub.examId,
@@ -536,6 +543,7 @@ class CBTDatabase {
             sub.percentage ?? null,
             sub.submittedAt,
             sub.submittedAt,
+            sub.assessmentType ?? 'CBT'
           ]
         );
       } catch (e) {

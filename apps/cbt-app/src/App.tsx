@@ -65,9 +65,9 @@ function App() {
         return false;
       }
       // Block Copy / Paste / Cut / Select-All
-      // EXCEPTION: allow clipboard in practical (CBP/CBE) mode
-      const isPractical = activeExam?.exam?.assessmentType === "CBP" || activeExam?.exam?.assessmentType === "CBE";
-      if (!isPractical && (e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "v" || e.key === "x" || e.key === "a")) {
+      // EXCEPTION: allow clipboard in practical (CBP/CBE) and assignment mode
+      const isPracticalOrAssignment = activeExam?.exam?.assessmentType === "CBP" || activeExam?.exam?.assessmentType === "CBE" || activeExam?.exam?.assessmentType === "ASSIGNMENT";
+      if (!isPracticalOrAssignment && (e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "v" || e.key === "x" || e.key === "a")) {
         e.preventDefault();
         return false;
       }

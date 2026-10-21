@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, Component, useCallback } from "react";
 import {
   ChevronLeft, ChevronRight, Clock, Save, Monitor, CheckCircle2,
   AlertTriangle, Power, RefreshCw, FlaskConical,
-  Eye, Layers,
+  Eye, Layers, BookOpenCheck,
 } from "lucide-react";
 import { cbtDb } from "../lib/db";
 import { SyncQueue } from "../lib/syncQueue";
@@ -84,6 +84,12 @@ function AssessmentBadge({ type }: { type: string }) {
       <span className="text-[10px] font-black text-teal-700 uppercase tracking-widest">Combined</span>
     </div>
   );
+  if (type === "ASSIGNMENT") return (
+    <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-100 border border-emerald-200">
+      <BookOpenCheck className="h-3 w-3 text-emerald-700" />
+      <span className="text-[10px] font-black text-emerald-800 uppercase tracking-widest">Assignment</span>
+    </div>
+  );
   return (
     <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-primary/10 border border-primary/20">
       <Monitor className="h-3 w-3 text-primary" />
@@ -157,9 +163,9 @@ function WorkPreviewModal({
           </div>
           {/* Summary */}
           <div className="grid grid-cols-2 gap-3 mt-4">
-            {(assessmentType === "CBT" || assessmentType === "CBE") && (
+            {(assessmentType === "CBT" || assessmentType === "CBE" || assessmentType === "ASSIGNMENT") && (
               <div className="bg-white/10 rounded-xl p-3">
-                <p className="text-[10px] font-bold text-white/60 uppercase tracking-wider mb-1">MCQ Answers</p>
+                <p className="text-[10px] font-bold text-white/60 uppercase tracking-wider mb-1">{assessmentType === "ASSIGNMENT" ? "Assignment Answers" : "MCQ Answers"}</p>
                 <p className="text-2xl font-black">{answeredMcq} <span className="text-sm font-bold text-white/60">/ {totalMcq}</span></p>
                 <p className="text-[10px] text-white/50 mt-0.5">{totalMcq - answeredMcq} unanswered</p>
               </div>
@@ -404,7 +410,8 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
       const graded = await cbtDb.gradeExam(exam.id, answers);
       await SyncQueue.submitExam(
         exam.id, student.id, answerPayload, startedAt.current, graded,
-        isAppExit ? "APP_EXIT" : isTimeout ? "TIMEOUT" : "NORMAL"
+        isAppExit ? "APP_EXIT" : isTimeout ? "TIMEOUT" : "NORMAL",
+        assessmentType
       );
       setResult({ score: graded.score, maxScore: graded.maxScore, percentage: graded.percentage });
       if (forceClose) { getCurrentWindow().close().catch(console.error); return; }
@@ -462,7 +469,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
               <CheckCircle2 className={`h-8 w-8 ${grade.color}`} />
             </div>
             <div>
-              <h1 className="text-xl font-black text-slate-800">Exam Submitted!</h1>
+              <h1 className="text-xl font-black text-slate-800">{assessmentType === "ASSIGNMENT" ? "Assignment Submitted!" : "Exam Submitted!"}</h1>
               <p className="text-slate-400 font-medium mt-1 text-sm">{exam.title} • {student.name}</p>
             </div>
             {!isPracticalOnly && (
@@ -518,7 +525,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
               <AlertTriangle className="h-8 w-8 text-amber-500" />
             </div>
             <div>
-              <h2 className="text-xl font-black text-slate-800">Ready to Submit?</h2>
+              <h2 className="text-xl font-black text-slate-800">{assessmentType === "ASSIGNMENT" ? "Ready to Submit Assignment?" : "Ready to Submit?"}</h2>
               <p className="text-slate-400 font-medium mt-2 text-sm leading-relaxed">
                 You answered <strong className="text-primary">{totalAnswered}</strong> of <strong className="text-primary">{totalQuestions}</strong> questions.
                 <br />You cannot change your answers after submitting.

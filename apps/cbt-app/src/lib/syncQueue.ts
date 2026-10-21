@@ -20,7 +20,8 @@ export class SyncQueue {
     answers: any,
     startedAt: string,
     graded?: { score: number; maxScore: number; percentage: number },
-    submissionMethod: "NORMAL" | "APP_EXIT" | "TIMEOUT" = "NORMAL"
+    submissionMethod: "NORMAL" | "APP_EXIT" | "TIMEOUT" = "NORMAL",
+    assessmentType?: string
   ): Promise<void> {
     const submissionId = uuidv4();
 
@@ -31,6 +32,7 @@ export class SyncQueue {
       answers,
       startedAt,
       submissionMethod,
+      assessmentType: assessmentType || "CBT",
     });
 
     // Save local score immediately so history tab shows it right away

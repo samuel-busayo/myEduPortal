@@ -1,5 +1,8 @@
-import { useState, useEffect } from "react";
-import { DownloadCloud, BookOpen, Play, History, Power, AlertTriangle, LogOut } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import {
+  DownloadCloud, BookOpen, Play, History, Power, AlertTriangle, LogOut,
+  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter
+} from "lucide-react";
 import { cbtDb } from "../lib/db";
 import { syncAvailableExams } from "../lib/sync";
 import { API_BASE_URL } from "../lib/config";
@@ -21,7 +24,8 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   const [exams, setExams] = useState<any[]>([]);
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [activeTab, setActiveTab] = useState<"available" | "history">("available");
+  const [activeTab, setActiveTab] = useState<"tests" | "assignments" | "history">("tests");
+  const [historyFilter, setHistoryFilter] = useState<"ALL" | "TESTS" | "ASSIGNMENTS">("ALL");
   const [showExitModal, setShowExitModal] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
 
@@ -36,7 +40,6 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
 
   const loadExams = async () => {
     // PRIMARY KEY: pass student.id first so only THIS student's exams are returned.
-    // The studentId tag on each exam row is the hard isolation boundary.
     const localExams = await cbtDb.getOfflineExams(student.id, student.classId, student.classArmId);
     setExams(localExams as any[]);
   };
@@ -49,13 +52,6 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   useEffect(() => {
     loadExams();
     loadSubmissions();
-    // NOTE: We do NOT auto-sync here anymore.
-    // The login flow in App.tsx (handleLoginSuccess) already runs a full sync
-    // (syncAvailableExams + syncStudentHistory) before the dashboard mounts.
-    // A second sync here was redundant and caused a race condition where:
-    //   - the login sync was mid-save when the dashboard's sync nuked the table
-    //   - or the dashboard sync ran with stale state from the previous student
-    // Students can still trigger a manual sync via the "Sync New Exams" button.
   }, []);
 
   const handleSync = async () => {
@@ -91,10 +87,87 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     }
   };
 
-  const handleTabChange = async (tab: "available" | "history") => {
+  const handleTabChange = async (tab: "tests" | "assignments" | "history") => {
     setActiveTab(tab);
-    // Always refresh submissions so badges stay current
     await loadSubmissions();
+  };
+
+  // Partition assessments
+  const testExams = useMemo(() => {
+    return exams.filter((e) => (e.assessmentType || "CBT").toUpperCase() !== "ASSIGNMENT");
+  }, [exams]);
+
+  const assignments = useMemo(() => {
+    return exams.filter((e) => (e.assessmentType || "CBT").toUpperCase() === "ASSIGNMENT");
+  }, [exams]);
+
+  // Available tests/exams (not expired, not already submitted)
+  const availableTestExams = useMemo(() => {
+    const now = new Date();
+    return testExams.filter((exam) => {
+      const isExpired = exam.endTime ? new Date(exam.endTime) < now : false;
+      return !isExpired && !submissions.some((s: any) => s.examId === exam.id);
+    });
+  }, [testExams, submissions]);
+
+  // Available assignments (not expired, not already submitted)
+  const availableAssignments = useMemo(() => {
+    const now = new Date();
+    return assignments.filter((exam) => {
+      const isExpired = exam.endTime ? new Date(exam.endTime) < now : false;
+      return !isExpired && !submissions.some((s: any) => s.examId === exam.id);
+    });
+  }, [assignments, submissions]);
+
+  // Filtered submissions for History tab
+  const filteredSubmissions = useMemo(() => {
+    return submissions.filter((sub: any) => {
+      const type = (sub.assessmentType || "CBT").toUpperCase();
+      if (historyFilter === "TESTS") return type !== "ASSIGNMENT";
+      if (historyFilter === "ASSIGNMENTS") return type === "ASSIGNMENT";
+      return true;
+    });
+  }, [submissions, historyFilter]);
+
+  // Submission metrics
+  const submissionStats = useMemo(() => {
+    const total = submissions.length;
+    const testCount = submissions.filter((s: any) => (s.assessmentType || "CBT").toUpperCase() !== "ASSIGNMENT").length;
+    const assignmentCount = submissions.filter((s: any) => (s.assessmentType || "CBT").toUpperCase() === "ASSIGNMENT").length;
+    const avgScore = total > 0 ? submissions.reduce((a, s) => a + (s.percentage ?? 0), 0) / total : 0;
+    const passCount = submissions.filter((s: any) => (s.percentage ?? 0) >= 50).length;
+    const passRate = total > 0 ? (passCount / total) * 100 : 0;
+    return { total, testCount, assignmentCount, avgScore, passRate };
+  }, [submissions]);
+
+  const renderBadge = (assessmentType?: string) => {
+    const type = (assessmentType || "CBT").toUpperCase();
+    if (type === "ASSIGNMENT") {
+      return (
+        <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
+          <BookOpenCheck className="h-3 w-3" /> Assignment
+        </span>
+      );
+    }
+    if (type === "CBP") {
+      return (
+        <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-700 text-[10px] font-black uppercase tracking-wider">
+          <FlaskConical className="h-3 w-3" /> Practical Exam
+        </span>
+      );
+    }
+    if (type === "CBE") {
+      return (
+        <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 text-[10px] font-black uppercase tracking-wider">
+          <Layers className="h-3 w-3" /> Combined Exam
+        </span>
+      );
+    }
+    return (
+      <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-black uppercase tracking-wider">
+        <Monitor className="h-3 w-3" /> CBT Exam
+      </span>
+    );
   };
 
   return (
@@ -113,7 +186,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             />
           </div>
           <div>
-            <h1 className="text-xl font-black text-primary leading-tight">Student Dashboard</h1>
+            <h1 className="text-xl font-black text-primary leading-tight">Assessment Hub</h1>
             <div className="flex items-center gap-3 mt-1">
               <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{student.schoolName}</p>
               <ConnectivityStatus />
@@ -143,7 +216,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
               <span className="hidden sm:inline">Sign Out</span>
             </button>
 
-            {/* Power-off — saves any pending progress then closes */}
+            {/* Power-off — closes safely */}
             <button
               onClick={() => setShowExitModal(true)}
               title="Exit Application"
@@ -156,188 +229,381 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 p-10 max-w-7xl mx-auto w-full space-y-10 overflow-y-auto">
-        {/* Tab Bar + Sync Button */}
-        <div className="flex items-center justify-between">
-          <div className="flex gap-1 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-100">
+      <main className="flex-1 p-10 max-w-7xl mx-auto w-full space-y-8 overflow-y-auto">
+        {/* Dual Sub-Hub Tab Bar + Sync Button */}
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-100">
+            {/* Sub-Hub 1: Test & Exam Hub */}
             <button
-              onClick={() => handleTabChange("available")}
-              className={`h-10 px-6 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${
-                activeTab === "available" ? "bg-primary text-white shadow-lg" : "text-slate-400 hover:text-primary"
+              onClick={() => handleTabChange("tests")}
+              className={`h-11 px-6 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-2 ${
+                activeTab === "tests"
+                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
+                  : "text-slate-400 hover:text-indigo-600 hover:bg-slate-50"
               }`}
             >
-              Available Exams
+              <Monitor className="h-4 w-4" />
+              Test & Exam Hub
+              <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+                activeTab === "tests" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+              }`}>
+                {availableTestExams.length}
+              </span>
             </button>
+
+            {/* Sub-Hub 2: Assignment Hub */}
+            <button
+              onClick={() => handleTabChange("assignments")}
+              className={`h-11 px-6 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-2 ${
+                activeTab === "assignments"
+                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
+                  : "text-slate-400 hover:text-emerald-600 hover:bg-slate-50"
+              }`}
+            >
+              <BookOpenCheck className="h-4 w-4" />
+              Assignment Hub
+              <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+                activeTab === "assignments" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+              }`}>
+                {availableAssignments.length}
+              </span>
+            </button>
+
+            {/* Sub-Hub 3: Results History */}
             <button
               onClick={() => handleTabChange("history")}
-              className={`h-10 px-6 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${
-                activeTab === "history" ? "bg-primary text-white shadow-lg" : "text-slate-400 hover:text-primary"
+              className={`h-11 px-6 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-2 ${
+                activeTab === "history"
+                  ? "bg-slate-900 text-white shadow-md"
+                  : "text-slate-400 hover:text-slate-800 hover:bg-slate-50"
               }`}
             >
+              <History className="h-4 w-4" />
               Submission History
+              <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+                activeTab === "history" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+              }`}>
+                {submissions.length}
+              </span>
             </button>
           </div>
 
           <button
             onClick={handleSync}
             disabled={isSyncing || !isOnline}
-            className={`h-12 px-8 bg-white border-2 border-slate-100 rounded-2xl flex items-center gap-3 transition-all active:scale-95 group shadow-sm ${
+            className={`h-12 px-7 bg-white border-2 border-slate-100 rounded-2xl flex items-center gap-3 transition-all active:scale-95 group shadow-sm ${
               !isOnline ? "opacity-50 cursor-not-allowed" : "hover:border-primary/30"
             }`}
           >
             <DownloadCloud className={`h-5 w-5 text-slate-400 group-hover:text-primary transition-colors ${isSyncing ? "animate-bounce" : ""}`} />
-            <span className="text-[11px] font-black text-slate-500 group-hover:text-primary uppercase tracking-widest">
-              {!isOnline ? "Sync Unavailable (Offline)" : isSyncing ? "Syncing Cloud..." : "Sync New Exams"}
+            <span className="text-[11px] font-black text-slate-600 group-hover:text-primary uppercase tracking-widest">
+              {!isOnline ? "Offline Mode" : isSyncing ? "Syncing Cloud..." : "Sync Assessments"}
             </span>
           </button>
         </div>
 
-        {/* Exam Grid */}
-        {activeTab === "available" ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {exams.length > 0 ? exams
-              .filter((exam) => {
-                const now = new Date();
-                const isExpired = exam.endTime ? new Date(exam.endTime) < now : false;
-                return !isExpired && !submissions.some((s: any) => s.examId === exam.id);
-              })
-              .map((exam) => {
-                const alreadySubmitted = false;
-                const now = new Date();
-              const isExpired = exam.endTime ? new Date(exam.endTime) < now : false;
-
-              return (
-                <div
-                  key={exam.id}
-                  className={`glass-card rounded-[2.5rem] overflow-hidden transition-all duration-500 ${
-                    alreadySubmitted ? "opacity-70" : "group hover:scale-[1.02]"
-                  }`}
-                >
-                  <div className="p-8 space-y-6">
-                    {/* Card Header */}
-                    <div className="flex items-start justify-between">
-                      <div className="h-14 w-14 bg-primary/5 rounded-2xl flex items-center justify-center text-primary border border-primary/5 group-hover:bg-primary group-hover:text-white transition-all duration-500">
-                        <BookOpen className="h-7 w-7" />
-                      </div>
-                      {alreadySubmitted ? (
-                        <div className="px-3 py-1.5 bg-slate-100 border border-slate-200 text-slate-400 text-[10px] font-black uppercase tracking-widest rounded-lg">
-                          Submitted
-                        </div>
-                      ) : isExpired ? (
-                        <div className="px-3 py-1.5 bg-red-50 border border-red-100 text-red-600 text-[10px] font-black uppercase tracking-widest rounded-lg">
-                          Expired
-                        </div>
-                      ) : (
-                        <div className="px-3 py-1.5 bg-emerald-50 border border-emerald-100 text-emerald-600 text-[10px] font-black uppercase tracking-widest rounded-lg">
-                          Ready
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Title */}
-                    <div>
-                      <h2 className="text-xl font-bold text-slate-800 tracking-tight group-hover:text-primary transition-colors line-clamp-1">
-                        {exam.title}
-                      </h2>
-                      <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-1.5">{exam.subjectName}</p>
-                    </div>
-
-                    {/* Meta */}
-                    <div className="grid grid-cols-3 gap-3 py-6 border-y border-slate-50">
-                      <div className="space-y-1">
-                        <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Timer</p>
-                        <p className="text-sm font-bold text-slate-600">{exam.duration} mins</p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Questions</p>
-                        <p className="text-sm font-bold text-slate-600">{exam.questionCount > 0 ? exam.questionCount : '—'}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Total</p>
-                        <p className="text-sm font-bold text-slate-600">{exam.totalScore} Marks</p>
-                      </div>
-                    </div>
-
-                    {/* Action */}
-                    {alreadySubmitted ? (
-                      <div className="w-full h-11 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center gap-2 text-[11px] font-black text-slate-400 uppercase tracking-widest">
-                        ✓ Already Submitted
-                      </div>
-                    ) : isExpired ? (
-                      <div className="w-full h-11 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center gap-2 text-[11px] font-black text-red-500 uppercase tracking-widest">
-                        Access Expired
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => onStartExam(exam.id)}
-                        className="btn-primary w-full flex items-center justify-center gap-3"
-                      >
-                        Start Examination <Play className="h-4 w-4 fill-white" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            }) : (
-              <div className="col-span-full h-96 border-4 border-dashed border-slate-100 rounded-[3rem] flex flex-col items-center justify-center text-center p-12">
-                <div className="h-20 w-20 bg-slate-50 rounded-full flex items-center justify-center mb-6">
-                  <History className="h-10 w-10 text-slate-200" />
-                </div>
-                <h3 className="text-xl font-black text-slate-300 uppercase tracking-tight">No Exams Synced</h3>
-                <p className="text-slate-400 font-medium text-sm mt-2 max-w-sm">
-                  Tap the "Sync New Exams" button above to pull the latest papers from the school portal.
+        {/* ─── TAB 1: TEST & EXAM HUB ────────────────────────────────────────── */}
+        {activeTab === "tests" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between border-b pb-4">
+              <div>
+                <h2 className="text-xl font-black text-slate-800 tracking-tight">Test & Exam Hub</h2>
+                <p className="text-xs text-slate-400 font-semibold mt-0.5">
+                  Scheduled CBT, practical, and combined examinations.
                 </p>
               </div>
-            )}
-          </div>
-        ) : (
-          // Submission History Tab
-          <div className="space-y-4">
-            {submissions.length > 0 ? submissions.map((sub: any) => {
-              const pct = sub.percentage ?? 0;
-              const isPassing = pct >= 70;
-              const isAverage = pct >= 50 && pct < 70;
-              const gradeColor = isPassing ? "text-emerald-600" : isAverage ? "text-amber-600" : "text-red-600";
-              const gradeBg = isPassing ? "bg-emerald-50 border-emerald-200" : isAverage ? "bg-amber-50 border-amber-200" : "bg-red-50 border-red-200";
-              const gradeLabel = isPassing ? "PASS" : isAverage ? "AVERAGE" : "FAIL";
-              return (
-                <div key={sub.id} className="glass-card rounded-3xl p-8 flex items-center justify-between gap-6">
-                  <div className="flex items-center gap-5">
-                    <div className={`h-14 w-14 rounded-2xl flex flex-col items-center justify-center border-2 shrink-0 ${gradeBg}`}>
-                      <span className={`text-xl font-black ${gradeColor}`}>{pct}%</span>
-                    </div>
-                    <div>
-                      <h3 className="font-black text-slate-800 text-base">{sub.examTitle || "Exam"}</h3>
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-0.5">
-                        {sub.subjectName} • Score: {sub.score ?? 0} / {sub.maxScore ?? "?"}
-                      </p>
-                      <p className="text-[10px] text-slate-300 font-bold mt-1">
-                        Submitted {sub.syncedAt ? new Date(sub.syncedAt).toLocaleDateString() : "—"}
-                      </p>
+              <span className="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-xl">
+                {availableTestExams.length} Available Examination{availableTestExams.length === 1 ? "" : "s"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {availableTestExams.length > 0 ? (
+                availableTestExams.map((exam) => (
+                  <div
+                    key={exam.id}
+                    className="glass-card rounded-[2rem] overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl border border-slate-200/80 group"
+                  >
+                    <div className="p-7 space-y-5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="h-12 w-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 border border-indigo-100 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-300">
+                          <Monitor className="h-6 w-6" />
+                        </div>
+                        {renderBadge(exam.assessmentType)}
+                      </div>
+
+                      <div>
+                        <h3 className="text-lg font-black text-slate-800 tracking-tight group-hover:text-indigo-600 transition-colors line-clamp-1">
+                          {exam.title}
+                        </h3>
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1">
+                          <BookOpen className="h-3 w-3" />
+                          {exam.subjectName}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 py-4 border-y border-slate-100 text-center">
+                        <div className="space-y-0.5">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Duration</p>
+                          <p className="text-sm font-bold text-slate-700">{exam.duration} mins</p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Questions</p>
+                          <p className="text-sm font-bold text-slate-700">{exam.questionCount > 0 ? exam.questionCount : "—"}</p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Marks</p>
+                          <p className="text-sm font-bold text-slate-700">{exam.totalScore} pts</p>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => onStartExam(exam.id)}
+                        className="w-full h-11 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 active:scale-98"
+                      >
+                        Start Examination <Play className="h-3.5 w-3.5 fill-white" />
+                      </button>
                     </div>
                   </div>
-                  <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${gradeBg} ${gradeColor}`}>
-                    {gradeLabel}
-                  </span>
+                ))
+              ) : (
+                <div className="col-span-full h-80 border-2 border-dashed border-slate-200 rounded-[2.5rem] flex flex-col items-center justify-center text-center p-8 bg-white/50">
+                  <div className="h-16 w-16 bg-indigo-50 text-indigo-500 rounded-2xl flex items-center justify-center mb-4">
+                    <Monitor className="h-8 w-8" />
+                  </div>
+                  <h3 className="text-lg font-black text-slate-700 uppercase tracking-tight">No Exams Scheduled</h3>
+                  <p className="text-slate-400 text-xs mt-1.5 max-w-sm">
+                    No active examinations are currently assigned to your class. Tap &ldquo;Sync Assessments&rdquo; above to check for updates.
+                  </p>
                 </div>
-              );
-            }) : (
-              <div className="bg-white rounded-[2.5rem] border border-slate-100 p-20 flex flex-col items-center text-center">
-                <div className="h-24 w-24 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-8">
-                  <History className="h-12 w-12" />
-                </div>
-                <h2 className="text-2xl font-black text-slate-800">No Submissions Yet</h2>
-                <p className="text-slate-400 font-medium mt-3 max-w-lg">Your completed exam results will appear here once you submit.</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ─── TAB 2: ASSIGNMENT HUB ────────────────────────────────────────── */}
+        {activeTab === "assignments" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between border-b pb-4">
+              <div>
+                <h2 className="text-xl font-black text-slate-800 tracking-tight">Assignment Hub</h2>
+                <p className="text-xs text-slate-400 font-semibold mt-0.5">
+                  Coursework, homework briefs, and practical coursework tasks.
+                </p>
               </div>
-            )}
+              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl">
+                {availableAssignments.length} Available Assignment{availableAssignments.length === 1 ? "" : "s"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {availableAssignments.length > 0 ? (
+                availableAssignments.map((assignment) => (
+                  <div
+                    key={assignment.id}
+                    className="glass-card rounded-[2rem] overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl border border-emerald-200/70 group"
+                  >
+                    <div className="p-7 space-y-5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="h-12 w-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 border border-emerald-100 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300">
+                          <BookOpenCheck className="h-6 w-6" />
+                        </div>
+                        {renderBadge(assignment.assessmentType)}
+                      </div>
+
+                      <div>
+                        <h3 className="text-lg font-black text-slate-800 tracking-tight group-hover:text-emerald-700 transition-colors line-clamp-1">
+                          {assignment.title}
+                        </h3>
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1">
+                          <BookOpen className="h-3 w-3" />
+                          {assignment.subjectName}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 py-4 border-y border-slate-100 text-center">
+                        <div className="space-y-0.5">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Timer</p>
+                          <p className="text-sm font-bold text-slate-700">{assignment.duration ? `${assignment.duration}m` : "Untimed"}</p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tasks</p>
+                          <p className="text-sm font-bold text-slate-700">{assignment.questionCount > 0 ? assignment.questionCount : "—"}</p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Marks</p>
+                          <p className="text-sm font-bold text-slate-700">{assignment.totalScore} pts</p>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => onStartExam(assignment.id)}
+                        className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-98"
+                      >
+                        Start Assignment <BookOpenCheck className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="col-span-full h-80 border-2 border-dashed border-emerald-200 rounded-[2.5rem] flex flex-col items-center justify-center text-center p-8 bg-emerald-50/20">
+                  <div className="h-16 w-16 bg-emerald-100/70 text-emerald-700 rounded-2xl flex items-center justify-center mb-4">
+                    <BookOpenCheck className="h-8 w-8" />
+                  </div>
+                  <h3 className="text-lg font-black text-slate-700 uppercase tracking-tight">No Assignments Pending</h3>
+                  <p className="text-slate-400 text-xs mt-1.5 max-w-sm">
+                    You have no active coursework assignments to complete. Check back when your teachers issue new homework.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ─── TAB 3: SUBMISSION HISTORY & RESULTS ────────────────────────────── */}
+        {activeTab === "history" && (
+          <div className="space-y-6">
+            {/* Top KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div className="bg-white rounded-2xl border border-slate-100 p-4 flex items-center gap-4 shadow-sm">
+                <div className="h-12 w-12 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                  <History className="h-6 w-6" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Completed</p>
+                  <p className="text-2xl font-black text-slate-900">{submissionStats.total}</p>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-indigo-100 p-4 flex items-center gap-4 shadow-sm">
+                <div className="h-12 w-12 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                  <Monitor className="h-6 w-6" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Exams Taken</p>
+                  <p className="text-2xl font-black text-slate-900">{submissionStats.testCount}</p>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-emerald-100 p-4 flex items-center gap-4 shadow-sm">
+                <div className="h-12 w-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                  <BookOpenCheck className="h-6 w-6" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Assignments</p>
+                  <p className="text-2xl font-black text-slate-900">{submissionStats.assignmentCount}</p>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-100 p-4 flex items-center gap-4 shadow-sm">
+                <div className="h-12 w-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                  <Target className="h-6 w-6" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Mean Average</p>
+                  <p className="text-2xl font-black text-slate-900">{submissionStats.avgScore.toFixed(0)}%</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Sub-Filter Bar */}
+            <div className="flex items-center justify-between border-b pb-4">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                  <Filter className="h-3.5 w-3.5" /> Filter:
+                </span>
+                <div className="flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-xl">
+                  {(["ALL", "TESTS", "ASSIGNMENTS"] as const).map((filter) => (
+                    <button
+                      key={filter}
+                      onClick={() => setHistoryFilter(filter)}
+                      className={`px-3 py-1 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
+                        historyFilter === filter
+                          ? "bg-slate-900 text-white shadow-sm"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      {filter === "ALL" ? "All" : filter === "TESTS" ? "Tests & Exams" : "Assignments"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <span className="text-xs font-bold text-slate-400">
+                Showing {filteredSubmissions.length} of {submissions.length} submission{submissions.length === 1 ? "" : "s"}
+              </span>
+            </div>
+
+            {/* Submission Cards */}
+            <div className="space-y-3">
+              {filteredSubmissions.length > 0 ? (
+                filteredSubmissions.map((sub: any) => {
+                  const pct = sub.percentage ?? 0;
+                  const isPassing = pct >= 70;
+                  const isAverage = pct >= 50 && pct < 70;
+                  const gradeColor = isPassing ? "text-emerald-700" : isAverage ? "text-amber-700" : "text-rose-700";
+                  const gradeBg = isPassing ? "bg-emerald-50 border-emerald-200" : isAverage ? "bg-amber-50 border-amber-200" : "bg-rose-50 border-rose-200";
+                  const gradeLabel = isPassing ? "PASS" : isAverage ? "AVERAGE" : "FAIL";
+
+                  return (
+                    <div
+                      key={sub.id}
+                      className="glass-card rounded-2xl p-5 flex items-center justify-between gap-6 border border-slate-200/80 hover:shadow-md transition-all"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className={`h-14 w-14 rounded-2xl flex flex-col items-center justify-center border-2 shrink-0 ${gradeBg}`}>
+                          <span className={`text-xl font-black ${gradeColor}`}>{pct.toFixed(0)}%</span>
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            {renderBadge(sub.assessmentType)}
+                            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                              {sub.subjectName}
+                            </span>
+                          </div>
+                          <h3 className="font-black text-slate-800 text-base">{sub.examTitle || "Assessment"}</h3>
+                          <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                            Score: <strong className="text-slate-700">{sub.score ?? 0} / {sub.maxScore ?? "?"} pts</strong>
+                            {sub.syncedAt && (
+                              <span className="ml-3">
+                                • Submitted {new Date(sub.syncedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${gradeBg} ${gradeColor}`}>
+                        {gradeLabel}
+                      </span>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="bg-white rounded-3xl border border-slate-100 p-16 flex flex-col items-center text-center">
+                  <div className="h-20 w-20 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-6">
+                    <History className="h-10 w-10" />
+                  </div>
+                  <h3 className="text-xl font-black text-slate-800">No Submissions Recorded</h3>
+                  <p className="text-slate-400 text-xs mt-1.5 max-w-sm">
+                    {historyFilter !== "ALL"
+                      ? "No records found matching the selected filter."
+                      : "Your completed assessments and exam results will appear here once submitted."}
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>
 
+      {/* Footer */}
       <footer className="h-16 border-t px-10 flex items-center justify-between text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] bg-white shrink-0">
-        <span>Standalone Build v1.20</span>
+        <span>Standalone Build v1.2.0</span>
         <div className="flex gap-6">
-          <span className="flex items-center gap-2"><div className="h-1.5 w-1.5 bg-emerald-500 rounded-full" /> Local Vault Encrypted</span>
+          <span className="flex items-center gap-2">
+            <div className="h-1.5 w-1.5 bg-emerald-500 rounded-full" /> Local Vault Encrypted
+          </span>
         </div>
       </footer>
 
@@ -380,6 +646,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
           </div>
         </div>
       )}
+
       {/* Auto-update checker — shows floating card when new version is available */}
       <UpdateChecker isOnline={isOnline} />
 
@@ -418,7 +685,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
               <button
                 onClick={async () => {
                   setShowSignOutModal(false);
-                  onSignOut(); // App.tsx handleLogout handles: submit pending → clear data → clear store
+                  onSignOut();
                 }}
                 className="flex-1 h-12 bg-amber-500 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-amber-600 transition-colors shadow-lg shadow-amber-200"
               >

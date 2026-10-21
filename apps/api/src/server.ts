@@ -408,7 +408,7 @@ app.get("/api/cbt/students/:studentId/history", async (req: Request, res: Respon
         const submissions = await prisma.examSubmission.findMany({
             where: { studentId, syncStatus: "SYNCED" },
             include: {
-                exam: { select: { title: true, subject: { select: { name: true } }, totalScore: true } },
+                exam: { select: { title: true, subject: { select: { name: true } }, totalScore: true, assessmentType: true } },
             },
             orderBy: { submittedAt: "desc" },
             take: 50, // cap at last 50 to keep payload small
@@ -424,6 +424,7 @@ app.get("/api/cbt/students/:studentId/history", async (req: Request, res: Respon
             maxScore: s.exam?.totalScore ?? null,
             percentage: s.percentage ?? null,
             submittedAt: s.submittedAt?.toISOString() ?? s.createdAt?.toISOString(),
+            assessmentType: s.exam?.assessmentType ?? "CBT",
         })));
     } catch (error) {
         console.error("[CBT] History fetch error:", error);
