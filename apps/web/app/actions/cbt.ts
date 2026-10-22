@@ -595,6 +595,12 @@ export async function gradeExamSubmission(data: {
         if (!submission) return { success: false, error: "Submission not found." };
         if (submission.exam.schoolId !== user.schoolId) return { success: false, error: "Unauthorized access." };
 
+        const rawType = (submission.exam.assessmentType || "CBT").toUpperCase();
+        const hasManualGrading = rawType === "CBP" || rawType === "ASSIGNMENT_CBP" || rawType === "CBE" || rawType === "ASSIGNMENT_CBE";
+        if (!hasManualGrading) {
+            return { success: false, error: "CBT category assessments are automatically graded and do not support manual grading." };
+        }
+
         const totalScore = Math.max(0, Math.min(data.score, submission.exam.totalScore));
         const percentage = parseFloat(((totalScore / submission.exam.totalScore) * 100).toFixed(2));
 
@@ -658,6 +664,13 @@ export async function rejectPracticalSubmission(data: {
 
         if (!submission) return { success: false, error: "Submission not found." };
         if (submission.exam.schoolId !== user.schoolId) return { success: false, error: "Unauthorized access." };
+
+        const rawType = (submission.exam.assessmentType || "CBT").toUpperCase();
+        const isCbp = rawType === "CBP" || rawType === "ASSIGNMENT_CBP";
+        const isCbe = rawType === "CBE" || rawType === "ASSIGNMENT_CBE";
+        if (!isCbp && !isCbe) {
+            return { success: false, error: "Only practical (CBP) or combined (CBE) submissions can be rejected for retake." };
+        }
 
         const trimmedReason = data.reason.trim();
         const rejectedByName = user.name || (user.role === "TEACHER" ? "Subject Teacher" : "Examiner");

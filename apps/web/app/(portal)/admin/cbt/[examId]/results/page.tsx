@@ -26,6 +26,28 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
 
     if (!exam) notFound();
 
+    const rawType = (exam.assessmentType || "CBT").toUpperCase();
+    const isCbp = rawType === "CBP" || rawType === "ASSIGNMENT_CBP";
+    const isCbe = rawType === "CBE" || rawType === "ASSIGNMENT_CBE";
+    const hasManualGrading = isCbp || isCbe;
+    const isCbt = !hasManualGrading;
+
+    // For pure CBT: Auto-heal any legacy submissions that were marked as SUBMITTED instead of GRADED
+    if (isCbt) {
+        try {
+            await (prisma as any).examSubmission.updateMany({
+                where: {
+                    examId,
+                    status: "SUBMITTED",
+                    score: { not: null },
+                },
+                data: { status: "GRADED" },
+            });
+        } catch (e) {
+            console.warn("Auto-heal legacy CBT submissions skipped:", e);
+        }
+    }
+
     const submissions = await (prisma as any).examSubmission.findMany({
         where: {
             examId,
@@ -67,26 +89,67 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
                 orderBy: { question: { orderIndex: "asc" } },
             },
         },
-        orderBy: [{ status: "asc" }, { score: "desc" }],
+        orderBy: hasManualGrading
+            ? [{ status: "asc" }, { score: "desc" }]
+            : [{ score: "desc" }],
     });
 
+    // Auto-calculate any CBT submission missing score/percentage from objective answers
+    if (isCbt) {
+        for (const sub of submissions) {
+            if (sub.score === null && sub.answers && sub.answers.length > 0) {
+                let computed = 0;
+                for (const ans of sub.answers) {
+                    if (ans.isCorrect) computed += (ans.question?.scoreValue ?? 0);
+                }
+                const pct = exam.totalScore > 0 ? (computed / exam.totalScore) * 100 : 0;
+                sub.score = computed;
+                sub.percentage = parseFloat(pct.toFixed(2));
+                sub.status = "GRADED";
+                (prisma as any).examSubmission.update({
+                    where: { id: sub.id },
+                    data: { score: computed, percentage: parseFloat(pct.toFixed(2)), status: "GRADED" },
+                }).catch(() => {});
+            } else if (sub.status !== "GRADED" && sub.score !== null) {
+                sub.status = "GRADED";
+            }
+        }
+    }
+
     // Compute stats
-    const gradedSubmissions = submissions.filter((s: any) => s.status === "GRADED" && s.score !== null);
-    const ungradedCount = submissions.filter((s: any) => s.status !== "GRADED" || s.score === null).length;
-    const scores = gradedSubmissions.map((s: any) => s.score ?? 0);
     const passMark = exam.passMark ?? 50;
-    const stats = {
-        total: submissions.length,
-        ungraded: ungradedCount,
-        graded: gradedSubmissions.length,
-        passed: gradedSubmissions.filter((s: any) => (s.percentage ?? 0) >= passMark).length,
-        failed: gradedSubmissions.filter((s: any) => (s.percentage ?? 0) < passMark).length,
-        avgScore: scores.length
-            ? parseFloat((scores.reduce((a: number, b: number) => a + b, 0) / scores.length).toFixed(2))
-            : 0,
-        highestScore: scores.length ? Math.max(...scores) : 0,
-        lowestScore: scores.length ? Math.min(...scores) : 0,
-    };
+    let stats;
+    if (hasManualGrading) {
+        const gradedSubmissions = submissions.filter((s: any) => s.status === "GRADED" && s.score !== null);
+        const ungradedCount = submissions.filter((s: any) => s.status !== "GRADED" || s.score === null).length;
+        const scores = gradedSubmissions.map((s: any) => s.score ?? 0);
+        stats = {
+            total: submissions.length,
+            ungraded: ungradedCount,
+            graded: gradedSubmissions.length,
+            passed: gradedSubmissions.filter((s: any) => (s.percentage ?? 0) >= passMark).length,
+            failed: gradedSubmissions.filter((s: any) => (s.percentage ?? 0) < passMark).length,
+            avgScore: scores.length
+                ? parseFloat((scores.reduce((a: number, b: number) => a + b, 0) / scores.length).toFixed(2))
+                : 0,
+            highestScore: scores.length ? Math.max(...scores) : 0,
+            lowestScore: scores.length ? Math.min(...scores) : 0,
+        };
+    } else {
+        const scores = submissions.map((s: any) => s.score ?? 0);
+        stats = {
+            total: submissions.length,
+            ungraded: 0,
+            graded: submissions.length,
+            passed: submissions.filter((s: any) => (s.percentage ?? 0) >= passMark).length,
+            failed: submissions.filter((s: any) => (s.percentage ?? 0) < passMark).length,
+            avgScore: scores.length
+                ? parseFloat((scores.reduce((a: number, b: number) => a + b, 0) / scores.length).toFixed(2))
+                : 0,
+            highestScore: scores.length ? Math.max(...scores) : 0,
+            lowestScore: scores.length ? Math.min(...scores) : 0,
+        };
+    }
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">

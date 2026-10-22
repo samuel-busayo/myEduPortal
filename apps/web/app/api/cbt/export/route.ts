@@ -103,19 +103,23 @@ export async function GET(req: NextRequest) {
     ];
 
     const passMark = exam.passMark ?? 50;
-    const rows = submissionsWithRank.map((s: any) => [
-        s.rank,
-        s.student.lastName,
-        s.student.firstName,
-        s.student.admissionNumber ?? "",
-        s.student.classArm?.name ?? "",
-        s.score?.toFixed(2) ?? "0.00",
-        exam.totalScore,
-        `${s.percentage?.toFixed(2) ?? "0.00"}%`,
-        s.submissionMethod === "APP_EXIT" ? "Exiting CBT App" : "Normal Submission",
-        s.percentage >= passMark ? "Pass" : "Fail",
-        new Date(s.submittedAt).toLocaleString("en-GB"),
-    ]);
+    const rows = submissionsWithRank.map((s: any) => {
+        const score = s.score ?? 0;
+        const pct = s.percentage ?? (exam.totalScore > 0 ? (score / exam.totalScore) * 100 : 0);
+        return [
+            s.rank,
+            s.student.lastName,
+            s.student.firstName,
+            s.student.admissionNumber ?? "",
+            s.student.classArm?.name ?? "",
+            score.toFixed(2),
+            exam.totalScore,
+            `${pct.toFixed(2)}%`,
+            s.submissionMethod === "APP_EXIT" ? "Exiting CBT App" : "Normal Submission",
+            pct >= passMark ? "Pass" : "Fail",
+            new Date(s.submittedAt).toLocaleString("en-GB"),
+        ];
+    });
 
     const csvLines = [
         // Title row

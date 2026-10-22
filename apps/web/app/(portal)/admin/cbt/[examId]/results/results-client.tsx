@@ -106,12 +106,35 @@ export function ResultsClient({
     role: string;
     examIdForBack?: string;
 }) {
-    const router = useRouter();
+    const rawType = (exam.assessmentType || "CBT").toUpperCase();
+    const isCbp = rawType === "CBP" || rawType === "ASSIGNMENT_CBP";
+    const isCbe = rawType === "CBE" || rawType === "ASSIGNMENT_CBE";
+    const hasManualGrading = isCbp || isCbe;
+    const isCbt = !hasManualGrading;
+
     const [submissions, setSubmissions] = useState<Submission[]>(initialSubmissions);
-    const [sortBy, setSortBy] = useState<"score" | "name" | "grade" | "status">("status");
-    const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+    const [sortBy, setSortBy] = useState<"score" | "name" | "grade" | "status">(hasManualGrading ? "status" : "score");
+    const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
     const [isExporting, setIsExporting] = useState(false);
     const [isPending, startTransition] = useTransition();
+
+    // Helper: Resolve effective score for any submission
+    const getSubScore = (s: Submission): number => {
+        if (s.score !== null && s.score !== undefined) return s.score;
+        if (isCbt && s.answers && s.answers.length > 0) {
+            return s.answers.reduce((acc, a) => acc + (a.isCorrect ? (a.question?.scoreValue ?? 0) : 0), 0);
+        }
+        return 0;
+    };
+
+    // Helper: Resolve effective percentage for any submission
+    const getSubPercentage = (s: Submission, score: number): number => {
+        if (s.percentage !== null && s.percentage !== undefined) return s.percentage;
+        if (isCbt && exam.totalScore > 0) {
+            return parseFloat(((score / exam.totalScore) * 100).toFixed(1));
+        }
+        return 0;
+    };
 
     // Sync state if props change
     useEffect(() => {
@@ -147,13 +170,17 @@ export function ResultsClient({
     const sorted = [...filteredSubmissions].sort((a, b) => {
         let cmp = 0;
         if (sortBy === "status") {
-            const aUngraded = a.status !== "GRADED" || a.score === null;
-            const bUngraded = b.status !== "GRADED" || b.score === null;
-            if (aUngraded && !bUngraded) cmp = -1;
-            else if (!aUngraded && bUngraded) cmp = 1;
-            else cmp = (b.score ?? 0) - (a.score ?? 0);
+            if (hasManualGrading) {
+                const aUngraded = a.status !== "GRADED" || a.score === null;
+                const bUngraded = b.status !== "GRADED" || b.score === null;
+                if (aUngraded && !bUngraded) cmp = -1;
+                else if (!aUngraded && bUngraded) cmp = 1;
+                else cmp = (b.score ?? 0) - (a.score ?? 0);
+            } else {
+                cmp = getSubScore(b) - getSubScore(a);
+            }
         } else if (sortBy === "score") {
-            cmp = (a.score ?? -1) - (b.score ?? -1);
+            cmp = getSubScore(a) - getSubScore(b);
         } else if (sortBy === "name") {
             cmp = `${a.student.lastName}${a.student.firstName}`.localeCompare(`${b.student.lastName}${b.student.firstName}`);
         } else if (sortBy === "grade") {
@@ -223,21 +250,39 @@ export function ResultsClient({
 
     const passMark = exam.passMark ?? 50;
 
-    const gradedList = filteredSubmissions.filter(s => s.status === "GRADED" && s.score !== null);
-    const ungradedList = filteredSubmissions.filter(s => s.status !== "GRADED" || s.score === null);
-    const scores = gradedList.map(s => s.score ?? 0);
-    const localStats = {
-        total: filteredSubmissions.length,
-        ungraded: ungradedList.length,
-        graded: gradedList.length,
-        passed: gradedList.filter(s => (s.percentage ?? 0) >= passMark).length,
-        failed: gradedList.filter(s => (s.percentage ?? 0) < passMark).length,
-        avgScore: scores.length
-            ? parseFloat((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1))
-            : 0,
-        highestScore: scores.length ? Math.max(...scores) : 0,
-        lowestScore: scores.length ? Math.min(...scores) : 0,
-    };
+    let localStats: any;
+    if (hasManualGrading) {
+        const gradedList = filteredSubmissions.filter(s => s.status === "GRADED" && s.score !== null);
+        const ungradedList = filteredSubmissions.filter(s => s.status !== "GRADED" || s.score === null);
+        const scores = gradedList.map(s => s.score ?? 0);
+        localStats = {
+            total: filteredSubmissions.length,
+            ungraded: ungradedList.length,
+            graded: gradedList.length,
+            passed: gradedList.filter(s => (s.percentage ?? 0) >= passMark).length,
+            failed: gradedList.filter(s => (s.percentage ?? 0) < passMark).length,
+            avgScore: scores.length
+                ? parseFloat((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1))
+                : 0,
+            highestScore: scores.length ? Math.max(...scores) : 0,
+            lowestScore: scores.length ? Math.min(...scores) : 0,
+        };
+    } else {
+        const scores = filteredSubmissions.map(s => getSubScore(s));
+        const passedCount = filteredSubmissions.filter(s => getSubPercentage(s, getSubScore(s)) >= passMark).length;
+        localStats = {
+            total: filteredSubmissions.length,
+            ungraded: 0,
+            graded: filteredSubmissions.length,
+            passed: passedCount,
+            failed: filteredSubmissions.length - passedCount,
+            avgScore: scores.length
+                ? parseFloat((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1))
+                : 0,
+            highestScore: scores.length ? Math.max(...scores) : 0,
+            lowestScore: scores.length ? Math.min(...scores) : 0,
+        };
+    }
 
     const handleGradeSaved = (subId: string, score: number, percentage: number, grade: string) => {
         setSubmissions(prev => prev.map(s => {
@@ -345,14 +390,21 @@ export function ResultsClient({
 
             {/* Stats Row */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                {[
+                {(hasManualGrading ? [
                     { label: "Submitted", value: localStats.total, icon: Users, color: "bg-primary/10 text-primary" },
                     { label: "Ungraded", value: localStats.ungraded, icon: Clock, color: "bg-amber-50 text-amber-600" },
                     { label: "Graded", value: localStats.graded, icon: Award, color: "bg-blue-50 text-blue-600" },
                     { label: "Passed", value: localStats.passed, icon: CheckCircle2, color: "bg-emerald-50 text-emerald-600" },
                     { label: "Failed", value: localStats.failed, icon: XCircle, color: "bg-rose-50 text-rose-500" },
                     { label: "Avg Score", value: `${localStats.avgScore.toFixed(1)}`, icon: BarChart3, color: "bg-purple-50 text-purple-600" },
-                ].map(({ label, value, icon: Icon, color }) => (
+                ] : [
+                    { label: "Submitted", value: localStats.total, icon: Users, color: "bg-primary/10 text-primary" },
+                    { label: "Passed", value: localStats.passed, icon: CheckCircle2, color: "bg-emerald-50 text-emerald-600" },
+                    { label: "Failed", value: localStats.failed, icon: XCircle, color: "bg-rose-50 text-rose-500" },
+                    { label: "Avg Score", value: `${localStats.avgScore.toFixed(1)}`, icon: BarChart3, color: "bg-blue-50 text-blue-600" },
+                    { label: "Highest", value: `${localStats.highestScore.toFixed(1)}`, icon: Trophy, color: "bg-amber-50 text-amber-600" },
+                    { label: "Lowest", value: `${localStats.lowestScore.toFixed(1)}`, icon: Target, color: "bg-slate-50 text-slate-500" },
+                ]).map(({ label, value, icon: Icon, color }) => (
                     <Card key={label} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 flex items-center gap-3">
                         <div className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
                             <Icon className="h-4 w-4" />
@@ -388,11 +440,13 @@ export function ResultsClient({
                                     </th>
                                     <th className="text-left px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Adm. No.</th>
                                     <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Arm</th>
-                                    <th
-                                        className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
-                                        onClick={() => handleSort("status")}>
-                                        <span className="flex items-center justify-center gap-1">Grading Status <SortIcon col="status" /></span>
-                                    </th>
+                                    {hasManualGrading && (
+                                        <th
+                                            className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
+                                            onClick={() => handleSort("status")}>
+                                            <span className="flex items-center justify-center gap-1">Grading Status <SortIcon col="status" /></span>
+                                        </th>
+                                    )}
                                     <th
                                         className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
                                         onClick={() => handleSort("score")}>
@@ -401,16 +455,22 @@ export function ResultsClient({
                                     <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">%</th>
                                     <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Outcome</th>
                                     <th className="text-right px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Submitted</th>
-                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Review & Grade</th>
+                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">
+                                        {hasManualGrading ? "Review & Grade" : "Review"}
+                                    </th>
                                     <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Reset</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
                                 {sorted.map((sub, idx) => {
-                                    const isRejected = !!sub.rejectionReason && !sub.submittedAt;
-                                    const isGraded = !isRejected && sub.status === "GRADED" && sub.score !== null;
-                                    const passed = isGraded && (sub.percentage ?? 0) >= passMark;
-                                    const gradeColor = sub.grade ? (GRADE_COLORS[sub.grade] ?? GRADE_COLORS.F) : "";
+                                    const isRejected = hasManualGrading && !!sub.rejectionReason && !sub.submittedAt;
+                                    const isGraded = hasManualGrading
+                                        ? (!isRejected && sub.status === "GRADED" && sub.score !== null)
+                                        : (sub.score !== null || !!sub.submittedAt || sub.syncStatus === "SYNCED");
+                                    const subScore = getSubScore(sub);
+                                    const subPercentage = getSubPercentage(sub, subScore);
+                                    const passed = isGraded && subPercentage >= passMark;
+                                    const subGrade = sub.grade || (subPercentage >= 75 ? "A" : subPercentage >= 65 ? "B" : subPercentage >= 55 ? "C" : subPercentage >= 45 ? "D" : subPercentage >= 40 ? "E" : "F");
 
                                     return (
                                         <tr key={sub.id} className="hover:bg-slate-50/50 transition-colors group">
@@ -429,22 +489,24 @@ export function ResultsClient({
                                                 </span>
                                             </td>
 
-                                            {/* Grading Status Badge */}
-                                            <td className="px-4 py-3 text-center">
-                                                {isRejected ? (
-                                                    <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-rose-700 bg-rose-50 border-rose-300 animate-pulse">
-                                                        <AlertTriangle className="h-3 w-3 text-rose-600" /> Rejected · Retake Pending
-                                                    </span>
-                                                ) : isGraded ? (
-                                                    <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-emerald-700 bg-emerald-50 border-emerald-200">
-                                                        <CheckCircle className="h-3 w-3" /> Graded
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-amber-700 bg-amber-50 border-amber-200 animate-pulse">
-                                                        <Clock className="h-3 w-3" /> Ungraded
-                                                    </span>
-                                                )}
-                                            </td>
+                                            {/* Grading Status Badge: Only for CBP / CBE */}
+                                            {hasManualGrading && (
+                                                <td className="px-4 py-3 text-center">
+                                                    {isRejected ? (
+                                                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-rose-700 bg-rose-50 border-rose-300 animate-pulse">
+                                                            <AlertTriangle className="h-3 w-3 text-rose-600" /> Rejected · Retake Pending
+                                                        </span>
+                                                    ) : isGraded ? (
+                                                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-emerald-700 bg-emerald-50 border-emerald-200">
+                                                            <CheckCircle className="h-3 w-3" /> Graded
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-amber-700 bg-amber-50 border-amber-200 animate-pulse">
+                                                            <Clock className="h-3 w-3" /> Ungraded
+                                                        </span>
+                                                    )}
+                                                </td>
+                                            )}
 
                                             {/* Score */}
                                             <td className="px-4 py-3 text-center">
@@ -454,7 +516,7 @@ export function ResultsClient({
                                                     </span>
                                                 ) : isGraded ? (
                                                     <>
-                                                        <span className="font-black text-slate-900">{(sub.score ?? 0).toFixed(1)}</span>
+                                                        <span className="font-black text-slate-900">{subScore.toFixed(1)}</span>
                                                         <span className="text-[11px] text-slate-400 font-bold">/{exam.totalScore}</span>
                                                     </>
                                                 ) : (
@@ -466,7 +528,7 @@ export function ResultsClient({
 
                                             {/* Percentage */}
                                             <td className="px-4 py-3 text-center font-black text-slate-700">
-                                                {isGraded ? `${(sub.percentage ?? 0).toFixed(1)}%` : "—"}
+                                                {isGraded ? `${subPercentage.toFixed(1)}%` : "—"}
                                             </td>
 
                                             {/* Outcome */}
@@ -477,7 +539,7 @@ export function ResultsClient({
                                                     </span>
                                                 ) : isGraded ? (
                                                     <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${passed ? "text-emerald-600 bg-emerald-50 border-emerald-100" : "text-rose-500 bg-rose-50 border-rose-100"}`}>
-                                                        {passed ? "Pass" : "Fail"} {sub.grade ? `(${sub.grade})` : ""}
+                                                        {passed ? "Pass" : "Fail"} {subGrade ? `(${subGrade})` : ""}
                                                     </span>
                                                 ) : (
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase">
@@ -497,21 +559,25 @@ export function ResultsClient({
                                                 ) : "—"}
                                             </td>
 
-                                            {/* Review & Grade Button */}
+                                            {/* Review Button */}
                                             <td className="px-4 py-3 text-center">
                                                 <Button
                                                     onClick={() => setGradingSubmission(sub)}
                                                     variant="outline"
                                                     className={`h-7 px-3 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${
-                                                        isRejected
-                                                            ? "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300"
-                                                            : !isGraded
-                                                            ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-600 shadow-xs"
+                                                        hasManualGrading
+                                                            ? isRejected
+                                                                ? "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300"
+                                                                : !isGraded
+                                                                ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-600 shadow-xs"
+                                                                : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                                                             : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                                                     }`}
                                                 >
                                                     <Eye className="h-3 w-3 mr-1" />
-                                                    {isRejected ? "Review Rejection" : !isGraded ? "Grade Now" : "Review"}
+                                                    {hasManualGrading
+                                                        ? (isRejected ? "Review Rejection" : !isGraded ? "Grade Now" : "Review")
+                                                        : "Review"}
                                                 </Button>
                                             </td>
 
@@ -541,6 +607,8 @@ export function ResultsClient({
                     onClose={() => setGradingSubmission(null)}
                     submission={gradingSubmission}
                     exam={exam}
+                    hasManualGrading={hasManualGrading}
+                    isCbt={isCbt}
                     onGradeSaved={handleGradeSaved}
                     onRejected={handleRejected}
                 />
@@ -566,6 +634,8 @@ function ReviewAndGradeModal({
     onClose,
     submission,
     exam,
+    hasManualGrading = false,
+    isCbt = true,
     onGradeSaved,
     onRejected,
 }: {
@@ -573,6 +643,8 @@ function ReviewAndGradeModal({
     onClose: () => void;
     submission: Submission;
     exam: Exam;
+    hasManualGrading?: boolean;
+    isCbt?: boolean;
     onGradeSaved: (subId: string, score: number, percentage: number, grade: string) => void;
     onRejected?: (subId: string, reason: string, rejectedBy: string) => void;
 }) {
@@ -593,8 +665,22 @@ function ReviewAndGradeModal({
     const currentScore = parseFloat(scoreInput) || 0;
     const computedPercentage = parseFloat(((currentScore / exam.totalScore) * 100).toFixed(1));
     const computedGrade = computedPercentage >= 75 ? "A" : computedPercentage >= 65 ? "B" : computedPercentage >= 55 ? "C" : computedPercentage >= 45 ? "D" : computedPercentage >= 40 ? "E" : "F";
-    const isRejected = !!submission.rejectionReason && !submission.submittedAt;
-    const isGraded = !isRejected && submission.status === "GRADED" && submission.score !== null;
+    
+    const subScore = submission.score !== null && submission.score !== undefined
+        ? submission.score
+        : (isCbt && submission.answers && submission.answers.length > 0)
+        ? submission.answers.reduce((acc, a) => acc + (a.isCorrect ? (a.question?.scoreValue ?? 0) : 0), 0)
+        : currentScore;
+    const subPercentage = submission.percentage !== null && submission.percentage !== undefined
+        ? submission.percentage
+        : exam.totalScore > 0 ? parseFloat(((subScore / exam.totalScore) * 100).toFixed(1)) : 0;
+    const subGrade = submission.grade || (subPercentage >= 75 ? "A" : subPercentage >= 65 ? "B" : subPercentage >= 55 ? "C" : subPercentage >= 45 ? "D" : subPercentage >= 40 ? "E" : "F");
+    const passed = subPercentage >= (exam.passMark ?? 50);
+
+    const isRejected = hasManualGrading && !!submission.rejectionReason && !submission.submittedAt;
+    const isGraded = hasManualGrading
+        ? (!isRejected && submission.status === "GRADED" && submission.score !== null)
+        : (submission.score !== null || !!submission.submittedAt);
 
     const handleSaveGrade = async () => {
         if (isNaN(currentScore) || currentScore < 0 || currentScore > exam.totalScore) {
@@ -661,23 +747,30 @@ function ReviewAndGradeModal({
                     <div>
                         <div className="flex items-center gap-2 mb-1">
                             <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-slate-900 text-white">
-                                {exam.assessmentType || "PRACTICAL"}
+                                {exam.assessmentType || "CBT"}
                             </span>
-                            <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${
-                                isRejected
-                                    ? "text-rose-700 bg-rose-50 border-rose-300 animate-pulse"
-                                    : isGraded
-                                    ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                                    : "text-amber-700 bg-amber-50 border-amber-200 animate-pulse"
-                            }`}>
-                                {isRejected ? "Rejected · Retake Pending" : isGraded ? "Graded Submission" : "Ungraded Submission"}
-                            </span>
+                            {isCbt ? (
+                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-emerald-700 bg-emerald-50 border-emerald-200 flex items-center gap-1">
+                                    <CheckCircle className="h-3 w-3" /> Auto-Graded
+                                </span>
+                            ) : (
+                                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${
+                                    isRejected
+                                        ? "text-rose-700 bg-rose-50 border-rose-300 animate-pulse"
+                                        : isGraded
+                                        ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                                        : "text-amber-700 bg-amber-50 border-amber-200 animate-pulse"
+                                }`}>
+                                    {isRejected ? "Rejected · Retake Pending" : isGraded ? "Graded Submission" : "Ungraded Submission"}
+                                </span>
+                            )}
                         </div>
                         <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight">
                             {submission.student.lastName}, {submission.student.firstName}
                         </h2>
                         <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">
                             Adm: {submission.student.admissionNumber || "—"} · Arm: {submission.student.classArm?.name || "—"} · Exam: {exam.title}
+                            {isCbt && ` · Score: ${subScore.toFixed(1)}/${exam.totalScore} (${subPercentage.toFixed(1)}%)`}
                         </p>
                     </div>
 
@@ -691,8 +784,8 @@ function ReviewAndGradeModal({
 
                 {/* Modal Body: Scrollable Question & Student Work */}
                 <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6">
-                    {/* Previous / Active Rejection Notice */}
-                    {submission.rejectionReason && (
+                    {/* Previous / Active Rejection Notice (Practical Only) */}
+                    {hasManualGrading && submission.rejectionReason && (
                         <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-900 space-y-1">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="font-black uppercase tracking-wider text-[11px] text-rose-800 flex items-center gap-1.5">
@@ -714,15 +807,26 @@ function ReviewAndGradeModal({
                         </div>
                     )}
 
-                    <div className="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-4 text-xs text-blue-900">
-                        <p className="font-bold uppercase tracking-wider text-[11px] text-blue-800 flex items-center gap-1.5 mb-1">
-                            <Eye className="h-3.5 w-3.5" /> Read-Only Student Work Inspection
-                        </p>
-                        <p className="text-blue-700/90 leading-relaxed">
-                            Review the student's work in each format used (Word processor, Spreadsheet, Presentation slides, or Attached file).
-                            Award a score below based on the task accuracy and practical performance, or reject the submission with feedback to reset the attempt for retake.
-                        </p>
-                    </div>
+                    {isCbt ? (
+                        <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-4 text-xs text-emerald-900">
+                            <p className="font-bold uppercase tracking-wider text-[11px] text-emerald-800 flex items-center gap-1.5 mb-1">
+                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Objective CBT Assessment (Auto-Graded)
+                            </p>
+                            <p className="text-emerald-700/90 leading-relaxed">
+                                All multiple-choice questions are automatically evaluated and scored upon submission. Review student selections and answers below.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-4 text-xs text-blue-900">
+                            <p className="font-bold uppercase tracking-wider text-[11px] text-blue-800 flex items-center gap-1.5 mb-1">
+                                <Eye className="h-3.5 w-3.5" /> Read-Only Student Work Inspection
+                            </p>
+                            <p className="text-blue-700/90 leading-relaxed">
+                                Review the student's work in each format used (Word processor, Spreadsheet, Presentation slides, or Attached file).
+                                Award a score below based on the task accuracy and practical performance, or reject the submission with feedback to reset the attempt for retake.
+                            </p>
+                        </div>
+                    )}
 
                     {submission.answers && submission.answers.length > 0 ? (
                         <div className="space-y-6">
@@ -736,7 +840,7 @@ function ReviewAndGradeModal({
                                                     Task {idx + 1}
                                                 </span>
                                                 <span className="text-xs font-bold text-slate-500">
-                                                    {ans.question?.questionType || "PRACTICAL"}
+                                                    {ans.question?.questionType || "MCQ"}
                                                 </span>
                                             </div>
                                             <span className="text-[11px] font-bold text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">
@@ -756,7 +860,9 @@ function ReviewAndGradeModal({
                                         ) : (
                                             <div className="space-y-2 text-xs">
                                                 <p className="font-bold text-slate-800">{ans.question?.body}</p>
-                                                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                                                <div className={`p-3 rounded-xl border flex items-center justify-between ${
+                                                    ans.isCorrect ? "bg-emerald-50/40 border-emerald-200" : "bg-rose-50/40 border-rose-200"
+                                                }`}>
                                                     <div>
                                                         <span className="text-slate-400 font-bold block text-[10px] uppercase">Selected Option:</span>
                                                         <span className="font-semibold text-slate-700">
@@ -786,73 +892,101 @@ function ReviewAndGradeModal({
                     )}
                 </div>
 
-                {/* Modal Footer: Floating Score & Grade Submitter & Rejection */}
-                <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-4 flex-wrap">
-                    <div className="flex items-center gap-4 flex-wrap">
-                        <div>
-                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
-                                Awarded Score (Max {exam.totalScore} pts)
-                            </label>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="number"
-                                    min="0"
-                                    max={exam.totalScore}
-                                    step="0.5"
-                                    value={scoreInput}
-                                    onChange={e => setScoreInput(e.target.value)}
-                                    placeholder="Score"
-                                    className="h-10 w-28 px-3 border border-slate-300 rounded-xl text-base font-black focus:outline-hidden focus:ring-2 focus:ring-primary bg-white"
-                                />
-                                <span className="text-xs font-bold text-slate-400">/ {exam.totalScore}</span>
+                {/* Modal Footer */}
+                {isCbt ? (
+                    <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-4 flex-wrap">
+                        <div className="flex items-center gap-4 flex-wrap">
+                            <div>
+                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">Final CBT Score</span>
+                                <span className="text-base font-black text-slate-900">{subScore.toFixed(1)} <span className="text-xs text-slate-400 font-bold">/ {exam.totalScore} pts</span></span>
                             </div>
-                        </div>
-
-                        <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
-                            <div className="text-center">
-                                <span className="text-[10px] font-black uppercase text-slate-400 block">Percentage</span>
-                                <span className="text-base font-black text-slate-900">
-                                    {isNaN(computedPercentage) ? "0.0" : computedPercentage}%
-                                </span>
+                            <div className="border-l border-slate-200 pl-4">
+                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">Percentage</span>
+                                <span className="text-base font-black text-slate-900">{subPercentage.toFixed(1)}%</span>
                             </div>
-                            <div className="text-center ml-2">
-                                <span className="text-[10px] font-black uppercase text-slate-400 block">Grade</span>
-                                <span className="text-base font-black text-primary px-2.5 py-0.5 rounded-lg bg-primary/10 border border-primary/20">
-                                    {computedGrade}
+                            <div className="border-l border-slate-200 pl-4">
+                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">Outcome</span>
+                                <span className={`text-xs font-black uppercase px-2.5 py-0.5 rounded-lg border ${passed ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-rose-600 bg-rose-50 border-rose-200"}`}>
+                                    {passed ? "PASSED" : "FAILED"} {subGrade ? `(${subGrade})` : ""}
                                 </span>
                             </div>
                         </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        {/* Reject for Retake Button */}
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setShowRejectDialog(true)}
-                            disabled={isSaving || isRejecting}
-                            className="h-10 text-xs font-black uppercase tracking-wider px-3.5 rounded-xl border-rose-300 text-rose-700 hover:bg-rose-50 hover:text-rose-800 transition-all flex items-center gap-1.5"
-                        >
-                            <AlertTriangle className="h-4 w-4 text-rose-600" />
-                            Reject for Retake
-                        </Button>
                         <Button
                             variant="outline"
                             onClick={onClose}
-                            disabled={isSaving || isRejecting}
-                            className="h-10 text-xs font-bold uppercase rounded-xl"
+                            className="h-10 text-xs font-bold uppercase rounded-xl px-6 bg-white hover:bg-slate-100"
                         >
-                            Cancel
-                        </Button>
-                        <Button
-                            onClick={handleSaveGrade}
-                            disabled={isSaving || isRejecting}
-                            className="h-10 bg-slate-900 hover:bg-primary text-white text-xs font-black uppercase tracking-wider px-5 rounded-xl shadow-md transition-all"
-                        >
-                            {isSaving ? "Saving Grade..." : "Save Grade & Publish"}
+                            Close
                         </Button>
                     </div>
-                </div>
+                ) : (
+                    <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-4 flex-wrap">
+                        <div className="flex items-center gap-4 flex-wrap">
+                            <div>
+                                <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
+                                    Awarded Score (Max {exam.totalScore} pts)
+                                </label>
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max={exam.totalScore}
+                                        step="0.5"
+                                        value={scoreInput}
+                                        onChange={e => setScoreInput(e.target.value)}
+                                        placeholder="Score"
+                                        className="h-10 w-28 px-3 border border-slate-300 rounded-xl text-base font-black focus:outline-hidden focus:ring-2 focus:ring-primary bg-white"
+                                    />
+                                    <span className="text-xs font-bold text-slate-400">/ {exam.totalScore}</span>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
+                                <div className="text-center">
+                                    <span className="text-[10px] font-black uppercase text-slate-400 block">Percentage</span>
+                                    <span className="text-base font-black text-slate-900">
+                                        {isNaN(computedPercentage) ? "0.0" : computedPercentage}%
+                                    </span>
+                                </div>
+                                <div className="text-center ml-2">
+                                    <span className="text-[10px] font-black uppercase text-slate-400 block">Grade</span>
+                                    <span className="text-base font-black text-primary px-2.5 py-0.5 rounded-lg bg-primary/10 border border-primary/20">
+                                        {computedGrade}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            {/* Reject for Retake Button */}
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setShowRejectDialog(true)}
+                                disabled={isSaving || isRejecting}
+                                className="h-10 text-xs font-black uppercase tracking-wider px-3.5 rounded-xl border-rose-300 text-rose-700 hover:bg-rose-50 hover:text-rose-800 transition-all flex items-center gap-1.5"
+                            >
+                                <AlertTriangle className="h-4 w-4 text-rose-600" />
+                                Reject for Retake
+                            </Button>
+                            <Button
+                                variant="outline"
+                                onClick={onClose}
+                                disabled={isSaving || isRejecting}
+                                className="h-10 text-xs font-bold uppercase rounded-xl"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                onClick={handleSaveGrade}
+                                disabled={isSaving || isRejecting}
+                                className="h-10 bg-slate-900 hover:bg-primary text-white text-xs font-black uppercase tracking-wider px-5 rounded-xl shadow-md transition-all"
+                            >
+                                {isSaving ? "Saving Grade..." : "Save Grade & Publish"}
+                            </Button>
+                        </div>
+                    </div>
+                )}
 
                 {/* Rejection Prompt & Reason Input Overlay Dialog */}
                 {showRejectDialog && (
