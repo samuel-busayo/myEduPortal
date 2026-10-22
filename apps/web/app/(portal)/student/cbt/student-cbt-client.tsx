@@ -372,6 +372,8 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
     const countdown = getCountdown(exam.startAt);
     const isRejected = !!exam.submission?.rejectionReason && !exam.submission.submittedAt;
     const hasSubmission = !!exam.submission && !isRejected;
+    const isCbp = exam.assessmentType === "CBP" || exam.assessmentType === "ASSIGNMENT_CBP";
+    const isCbe = exam.assessmentType === "CBE" || exam.assessmentType === "ASSIGNMENT_CBE";
 
     const timeBadge = exam.isUpcoming
         ? { label: countdown ? `Starts in ${countdown}` : "Upcoming", className: "text-blue-700 bg-blue-50 border-blue-200" }
