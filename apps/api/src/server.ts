@@ -493,12 +493,12 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/version", (_req: Request, res: Response) => {
     res.json({
-        version: "1.2.1",
-        releaseNotes: "Release v1.2.1: Full Assessment Hub & Assignment Hub support (CBT, CBP Practical Suite, and CBE Combined formats), drawing canvas & multi-tool persistence, navigation back buttons, and performance optimizations.",
+        version: "1.2.2",
+        releaseNotes: "Release v1.2.2: Refined Score History and post-submission grading breakdowns for CBP Practical Assessments (manual evaluation pending) and CBE Combined Assessments (CBT objective performance analysis + practical status).",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.2.1.exe",
-            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.2.1.exe",
+            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.2.2.exe",
+            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.2.2.exe",
         }
     });
 });
