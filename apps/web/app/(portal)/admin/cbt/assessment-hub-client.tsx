@@ -372,19 +372,18 @@ export function AssessmentHubClient({
 
                 <div className="flex items-center gap-2.5 flex-wrap">
                     <Button 
-                        onClick={() => {
-                            setCreateHubTarget("ASSIGNMENT");
-                            setIsCreateModalOpen(true);
-                        }}
+                        asChild
                         className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs uppercase tracking-wider h-10 px-4 shadow-sm transition-all flex items-center gap-1.5"
                     >
-                        <PlusCircle className="h-3.5 w-3.5" /> New Assignment
+                        <Link href={`${baseUrl}/create?hub=ASSIGNMENT`}>
+                            <PlusCircle className="h-3.5 w-3.5 mr-1" /> New Assignment
+                        </Link>
                     </Button>
                     <Button 
                         asChild
                         className="bg-slate-900 hover:bg-primary text-white font-bold rounded-xl text-xs uppercase tracking-wider h-10 px-4 shadow-sm transition-all flex items-center gap-1.5"
                     >
-                        <Link href={`${baseUrl}/create`}>
+                        <Link href={`${baseUrl}/create?hub=TEST_EXAM`}>
                             <PlusCircle className="h-3.5 w-3.5 mr-1" /> New Test / Exam
                         </Link>
                     </Button>
@@ -505,16 +504,15 @@ export function AssessmentHubClient({
                         </div>
 
                         <Button 
+                            asChild
                             variant="outline"
                             size="sm"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setCreateHubTarget("ASSIGNMENT");
-                                setIsCreateModalOpen(true);
-                            }}
+                            onClick={(e) => e.stopPropagation()}
                             className="h-8 text-[11px] font-bold uppercase tracking-wider text-emerald-700 border-emerald-200 hover:bg-emerald-50 rounded-xl"
                         >
-                            <PlusCircle className="h-3 w-3 mr-1" /> Add
+                            <Link href={`${baseUrl}/create?hub=ASSIGNMENT`}>
+                                <PlusCircle className="h-3 w-3 mr-1" /> Add
+                            </Link>
                         </Button>
                     </div>
                 </div>
@@ -634,7 +632,7 @@ export function AssessmentHubClient({
                             size="sm"
                             className="h-8 text-[11px] font-bold uppercase tracking-wider text-indigo-700 border-indigo-200 hover:bg-indigo-50 rounded-xl"
                         >
-                            <Link href={`${baseUrl}/create`}>
+                            <Link href={`${baseUrl}/create?hub=TEST_EXAM`}>
                                 <PlusCircle className="h-3 w-3 mr-1" /> Add
                             </Link>
                         </Button>
@@ -875,13 +873,12 @@ export function AssessmentHubClient({
                                 No assignments match your active search or filters. Create homework or take-home projects to engage your students.
                             </p>
                             <Button 
-                                onClick={() => {
-                                    setCreateHubTarget("ASSIGNMENT");
-                                    setIsCreateModalOpen(true);
-                                }}
+                                asChild
                                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs uppercase tracking-wider h-10 px-5 shadow-sm mt-2"
                             >
-                                <PlusCircle className="h-3.5 w-3.5 mr-1.5" /> Create First Assignment
+                                <Link href={`${baseUrl}/create?hub=ASSIGNMENT`}>
+                                    <PlusCircle className="h-3.5 w-3.5 mr-1.5" /> Create First Assignment
+                                </Link>
                             </Button>
                         </div>
                     )}
@@ -1180,7 +1177,7 @@ export function AssessmentHubClient({
                                 asChild
                                 className="bg-slate-900 hover:bg-indigo-600 text-white font-bold rounded-xl text-xs uppercase tracking-wider h-10 px-5 shadow-sm mt-2"
                             >
-                                <Link href={`${baseUrl}/create`}>
+                                <Link href={`${baseUrl}/create?hub=TEST_EXAM`}>
                                     <PlusCircle className="h-3.5 w-3.5 mr-1.5" /> Create Test / Exam
                                 </Link>
                             </Button>
