@@ -3,7 +3,9 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { StudentCBTClient } from "./student-cbt-client";
-import { Sparkles } from "lucide-react";
+import { Sparkles, ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default async function StudentCBTPage() {
     const session = await getServerSession(authOptions);
@@ -103,14 +105,22 @@ export default async function StudentCBTPage() {
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
-            <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
-                    <Sparkles className="h-3.5 w-3.5 text-primary" /> Comprehensive Coursework & Examination Portal
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
+                        <Sparkles className="h-3.5 w-3.5 text-primary" /> Comprehensive Coursework & Examination Portal
+                    </div>
+                    <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Assessment Hub</h1>
+                    <p className="text-slate-500 font-medium text-xs">
+                        View assignments and coursework, track deadlines, sit CBT exams, and review detailed question-by-question analytics.
+                    </p>
                 </div>
-                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Assessment Hub</h1>
-                <p className="text-slate-500 font-medium text-xs">
-                    View assignments and coursework, track deadlines, sit CBT exams, and review detailed question-by-question analytics.
-                </p>
+
+                <Button asChild variant="outline" size="sm" className="rounded-xl font-bold uppercase tracking-wider text-[11px] h-9 gap-2 border-slate-200 self-start sm:self-center shadow-sm">
+                    <Link href="/student">
+                        <ArrowLeft className="h-4 w-4" /> Back to Dashboard
+                    </Link>
+                </Button>
             </div>
             <StudentCBTClient exams={examsWithStatus} submissions={submissions} studentName={`${studentProfile.firstName} ${studentProfile.lastName}`} />
         </div>

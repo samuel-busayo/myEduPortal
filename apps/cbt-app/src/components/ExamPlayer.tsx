@@ -72,22 +72,28 @@ function normaliseQuestions(raw: any[]): any[] {
 
 // ── Assessment type badge ─────────────────────────────────────────────────────
 function AssessmentBadge({ type }: { type: string }) {
-  if (type === "CBP") return (
+  const raw = (type || "CBT").toUpperCase();
+  const isAssignment = raw.startsWith("ASSIGNMENT");
+  const cat = raw.endsWith("_CBP") || raw === "CBP" ? "CBP" : raw.endsWith("_CBE") || raw === "CBE" ? "CBE" : "CBT";
+
+  if (isAssignment) {
+    return (
+      <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-100 border border-emerald-200">
+        <BookOpenCheck className="h-3 w-3 text-emerald-700" />
+        <span className="text-[10px] font-black text-emerald-800 uppercase tracking-widest">Assignment • {cat}</span>
+      </div>
+    );
+  }
+  if (cat === "CBP") return (
     <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-violet-100 border border-violet-200">
       <FlaskConical className="h-3 w-3 text-violet-600" />
-      <span className="text-[10px] font-black text-violet-700 uppercase tracking-widest">Practical</span>
+      <span className="text-[10px] font-black text-violet-700 uppercase tracking-widest">Practical (CBP)</span>
     </div>
   );
-  if (type === "CBE") return (
+  if (cat === "CBE") return (
     <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-teal-100 border border-teal-200">
       <Layers className="h-3 w-3 text-teal-600" />
-      <span className="text-[10px] font-black text-teal-700 uppercase tracking-widest">Combined</span>
-    </div>
-  );
-  if (type === "ASSIGNMENT") return (
-    <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-100 border border-emerald-200">
-      <BookOpenCheck className="h-3 w-3 text-emerald-700" />
-      <span className="text-[10px] font-black text-emerald-800 uppercase tracking-widest">Assignment</span>
+      <span className="text-[10px] font-black text-teal-700 uppercase tracking-widest">Combined (CBE)</span>
     </div>
   );
   return (
@@ -264,6 +270,8 @@ function WorkPreviewModal({
 // ── Inner Player ──────────────────────────────────────────────────────────────
 function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps) {
   const safeQuestions = normaliseQuestions(questions);
+  const rawType: string = (exam.assessmentType || "CBT").toUpperCase();
+  const examCat = rawType.endsWith("_CBP") || rawType === "CBP" ? "CBP" : rawType.endsWith("_CBE") || rawType === "CBE" ? "CBE" : "CBT";
   const assessmentType: string = exam.assessmentType || "CBT";
 
   // Split questions by type
@@ -298,7 +306,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   const [result, setResult] = useState<{ score: number; maxScore: number; percentage: number } | null>(null);
   // CBE: which panel is active — "mcq" or "practical"
   const [activePanel, setActivePanel] = useState<"mcq" | "practical">(
-    assessmentType === "CBP" ? "practical" : "mcq"
+    examCat === "CBP" ? "practical" : "mcq"
   );
   const startedAt = useRef(new Date().toISOString());
   const hasSubmitted = useRef(false);
@@ -452,7 +460,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
         };
       });
 
-      const isCbp = assessmentType === "CBP";
+      const isCbp = examCat === "CBP";
       let graded: { score: number; maxScore: number; percentage: number } | undefined = undefined;
 
       if (!isCbp) {
@@ -514,7 +522,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
 
   // ── Result Screen ─────────────────────────────────────────────────────────
   if (appState === "result") {
-    const isPracticalOnly = assessmentType === "CBP";
+    const isPracticalOnly = examCat === "CBP";
     const grade = result ? getGrade(result.percentage) : null;
     return (
       <div className="h-screen flex flex-col items-center justify-center bg-slate-100/80 backdrop-blur-sm p-6 animate-in fade-in duration-500">
@@ -626,7 +634,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
         </div>
 
         {/* CBE panel switcher */}
-        {assessmentType === "CBE" && (
+        {examCat === "CBE" && (
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
             <button onClick={() => setActivePanel("mcq")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activePanel === "mcq" ? "bg-primary text-white shadow" : "text-slate-500 hover:text-primary"}`}>
@@ -634,7 +642,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
             </button>
             <button onClick={() => setActivePanel("practical")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activePanel === "practical" ? "bg-violet-600 text-white shadow" : "text-slate-500 hover:text-violet-600"}`}>
-              <FlaskConical className="h-3 w-3" /> Practical
+              <FlaskConical className="h-3 w-3 text-violet-600" /> Practical
             </button>
           </div>
         )}
@@ -649,7 +657,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
 
         <div className="flex items-center gap-2">
           {/* Preview & Submit button — for CBP/CBE show preview first */}
-          {(assessmentType === "CBP" || assessmentType === "CBE") ? (
+          {(examCat === "CBP" || examCat === "CBE") ? (
             <button onClick={() => setShowPreview(true)}
               className="h-10 px-5 bg-red-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200 flex items-center gap-2">
               <Eye className="h-3.5 w-3.5" /> Preview & Submit
@@ -670,7 +678,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
       {/* Content Area */}
       <div className="flex-1 overflow-hidden flex flex-col">
         {/* CBP: full practical suite */}
-        {assessmentType === "CBP" && (
+        {examCat === "CBP" && (
           <div className="flex-1 overflow-hidden">
             <PracticalSuite
               practicalQuestions={practicalQuestions}
@@ -685,7 +693,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
         )}
 
         {/* CBT: MCQ only */}
-        {assessmentType === "CBT" && (
+        {examCat === "CBT" && (
           <>
             <main className="flex-1 overflow-auto p-8 sm:p-12">
               <div className="max-w-4xl mx-auto space-y-8">
@@ -749,7 +757,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
         )}
 
         {/* CBE: split or toggled view */}
-        {assessmentType === "CBE" && (
+        {examCat === "CBE" && (
           <div className="flex-1 overflow-hidden flex flex-col">
             {activePanel === "mcq" && (
               <>

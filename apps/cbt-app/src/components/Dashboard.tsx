@@ -94,11 +94,11 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
 
   // Partition assessments
   const testExams = useMemo(() => {
-    return exams.filter((e) => (e.assessmentType || "CBT").toUpperCase() !== "ASSIGNMENT");
+    return exams.filter((e) => !(e.assessmentType || "CBT").toUpperCase().startsWith("ASSIGNMENT"));
   }, [exams]);
 
   const assignments = useMemo(() => {
-    return exams.filter((e) => (e.assessmentType || "CBT").toUpperCase() === "ASSIGNMENT");
+    return exams.filter((e) => (e.assessmentType || "CBT").toUpperCase().startsWith("ASSIGNMENT"));
   }, [exams]);
 
   // Available tests/exams (not expired, not already submitted)
@@ -123,8 +123,9 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   const filteredSubmissions = useMemo(() => {
     return submissions.filter((sub: any) => {
       const type = (sub.assessmentType || "CBT").toUpperCase();
-      if (historyFilter === "TESTS") return type !== "ASSIGNMENT";
-      if (historyFilter === "ASSIGNMENTS") return type === "ASSIGNMENT";
+      const isAssignment = type.startsWith("ASSIGNMENT");
+      if (historyFilter === "TESTS") return !isAssignment;
+      if (historyFilter === "ASSIGNMENTS") return isAssignment;
       return true;
     });
   }, [submissions, historyFilter]);
@@ -132,8 +133,8 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   // Submission metrics
   const submissionStats = useMemo(() => {
     const total = submissions.length;
-    const testCount = submissions.filter((s: any) => (s.assessmentType || "CBT").toUpperCase() !== "ASSIGNMENT").length;
-    const assignmentCount = submissions.filter((s: any) => (s.assessmentType || "CBT").toUpperCase() === "ASSIGNMENT").length;
+    const testCount = submissions.filter((s: any) => !(s.assessmentType || "CBT").toUpperCase().startsWith("ASSIGNMENT")).length;
+    const assignmentCount = submissions.filter((s: any) => (s.assessmentType || "CBT").toUpperCase().startsWith("ASSIGNMENT")).length;
     const avgScore = total > 0 ? submissions.reduce((a, s) => a + (s.percentage ?? 0), 0) / total : 0;
     const passCount = submissions.filter((s: any) => (s.percentage ?? 0) >= 50).length;
     const passRate = total > 0 ? (passCount / total) * 100 : 0;
@@ -141,22 +142,40 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   }, [submissions]);
 
   const renderBadge = (assessmentType?: string) => {
-    const type = (assessmentType || "CBT").toUpperCase();
-    if (type === "ASSIGNMENT") {
+    const raw = (assessmentType || "CBT").toUpperCase();
+    const isAssignment = raw.startsWith("ASSIGNMENT");
+    const cat = raw.endsWith("_CBP") || raw === "CBP" ? "CBP" : raw.endsWith("_CBE") || raw === "CBE" ? "CBE" : "CBT";
+
+    if (isAssignment) {
+      if (cat === "CBP") {
+        return (
+          <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-700 text-[10px] font-black uppercase tracking-wider">
+            <FlaskConical className="h-3 w-3" /> Assignment • CBP Practical
+          </span>
+        );
+      }
+      if (cat === "CBE") {
+        return (
+          <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 text-[10px] font-black uppercase tracking-wider">
+            <Layers className="h-3 w-3" /> Assignment • CBE Combined
+          </span>
+        );
+      }
       return (
         <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
-          <BookOpenCheck className="h-3 w-3" /> Assignment
+          <BookOpenCheck className="h-3 w-3" /> Assignment • CBT Objective
         </span>
       );
     }
-    if (type === "CBP") {
+
+    if (cat === "CBP") {
       return (
         <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-700 text-[10px] font-black uppercase tracking-wider">
           <FlaskConical className="h-3 w-3" /> CBP • Practical Exam
         </span>
       );
     }
-    if (type === "CBE") {
+    if (cat === "CBE") {
       return (
         <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 text-[10px] font-black uppercase tracking-wider">
           <Layers className="h-3 w-3" /> CBE • Combined Exam

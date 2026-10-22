@@ -4,7 +4,7 @@ import { useState, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { 
-    BookOpen, Users, ArrowRight, PlusCircle, Eye, FileText, Clock, 
+    BookOpen, Users, ArrowRight, ArrowLeft, PlusCircle, Eye, FileText, Clock, 
     CheckCircle2, XCircle, Monitor, FlaskConical, Layers, BarChart3, 
     Search, SlidersHorizontal, Sparkles, Calendar, GraduationCap, Award, 
     ArrowUpRight, Check, FileUp, TrendingUp, FolderCheck, BookOpenCheck,
@@ -16,6 +16,17 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { createExam } from "@/app/actions/cbt";
+
+export function getAssessmentCategory(item: { assessmentType?: string | null; allowFileUpload?: boolean }): "CBT" | "CBP" | "CBE" {
+    const raw = (item.assessmentType || "CBT").toUpperCase();
+    if (raw.endsWith("_CBT") || raw === "CBT") return "CBT";
+    if (raw.endsWith("_CBP") || raw === "CBP") return "CBP";
+    if (raw.endsWith("_CBE") || raw === "CBE") return "CBE";
+    if (raw.startsWith("ASSIGNMENT")) {
+        return item.allowFileUpload ? "CBP" : "CBT";
+    }
+    return "CBT";
+}
 
 export interface AssessmentRecord {
     id: string;
@@ -132,6 +143,7 @@ export function AssessmentHubClient({
     const [quickSubjectId, setQuickSubjectId] = useState("");
     const [quickDuration, setQuickDuration] = useState(1440); // default 1 day for assignment
     const [quickTotalScore, setQuickTotalScore] = useState(20);
+    const [quickFormat, setQuickFormat] = useState<"CBT" | "CBP" | "CBE">("CBT");
     const [quickAllowUpload, setQuickAllowUpload] = useState(true);
     const [quickInstructions, setQuickInstructions] = useState("");
 
@@ -250,15 +262,15 @@ export function AssessmentHubClient({
                 return false;
             }
 
-            // Type Filter for Test/Exam
-            if (activeHub === "TEST_EXAM" && selectedType !== "all") {
-                const itemType = (item.assessmentType || "CBT").toUpperCase();
-                if (itemType !== selectedType.toUpperCase()) return false;
+            // Format / Category Filter (Active for both Assignment Hub and Test/Exam Hub)
+            if (selectedType !== "all") {
+                const itemCat = getAssessmentCategory(item);
+                if (itemCat !== selectedType.toUpperCase()) return false;
             }
 
             return true;
         });
-    }, [activeDataset, searchQuery, selectedClassId, selectedStatus, selectedType, activeHub]);
+    }, [activeDataset, searchQuery, selectedClassId, selectedStatus, selectedType]);
 
     // Items with submissions for Results Analytics
     const resultsItems = useMemo(() => {
@@ -279,6 +291,7 @@ export function AssessmentHubClient({
 
         startQuickTransition(async () => {
             const isAssignment = createHubTarget === "ASSIGNMENT";
+            const finalType = isAssignment ? `ASSIGNMENT_${quickFormat}` : quickFormat;
             const res = await createExam({
                 title: quickTitle.trim(),
                 subjectId: quickSubjectId,
@@ -288,8 +301,8 @@ export function AssessmentHubClient({
                 startAt,
                 endAt,
                 instructions: quickInstructions.trim() || null,
-                assessmentType: isAssignment ? "ASSIGNMENT" : "CBT",
-                allowFileUpload: isAssignment ? quickAllowUpload : false,
+                assessmentType: finalType,
+                allowFileUpload: quickFormat === "CBP" || quickFormat === "CBE" || (isAssignment && quickAllowUpload),
             });
 
             if (res.success && res.exam) {
@@ -334,6 +347,16 @@ export function AssessmentHubClient({
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5">
                 <div className="space-y-1">
                     <div className="flex items-center gap-2">
+                        <Button 
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="h-7 px-2.5 rounded-lg border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 shadow-sm flex items-center gap-1"
+                        >
+                            <Link href={baseUrl === "/admin/cbt" ? "/admin" : "/teacher"}>
+                                <ArrowLeft className="h-3 w-3" /> Back to Dashboard
+                            </Link>
+                        </Button>
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-slate-900 text-white shadow-sm">
                             <Monitor className="h-3 w-3 text-secondary" />
                             Assessment Hub
@@ -389,7 +412,7 @@ export function AssessmentHubClient({
                                 Sub-Hub 01
                             </span>
                             <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                                Homework & Projects
+                                CBT • CBE • CBP Assignments
                             </span>
                         </div>
                         {activeHub === "ASSIGNMENT" ? (
@@ -672,20 +695,18 @@ export function AssessmentHubClient({
                             <option value="CLOSED">Closed</option>
                         </select>
 
-                        {/* Assessment Type Filter for Test/Exam Hub */}
-                        {activeHub === "TEST_EXAM" && (
-                            <select
-                                value={selectedType}
-                                onChange={(e) => setSelectedType(e.target.value)}
-                                aria-label="Filter by assessment type"
-                                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                            >
-                                <option value="all">All Formats</option>
-                                <option value="CBT">CBT Objective (MCQ)</option>
-                                <option value="CBP">CBP Practical Tasks</option>
-                                <option value="CBE">CBE Combined (MCQ + Practical)</option>
-                            </select>
-                        )}
+                        {/* Assessment Format / Category Filter (Active for both Assignment & Test/Exam Hubs) */}
+                        <select
+                            value={selectedType}
+                            onChange={(e) => setSelectedType(e.target.value)}
+                            aria-label="Filter by assessment format"
+                            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                            <option value="all">All Formats</option>
+                            <option value="CBT">CBT Objective (MCQ)</option>
+                            <option value="CBP">CBP Practical Tasks</option>
+                            <option value="CBE">CBE Combined (MCQ + Practical)</option>
+                        </select>
 
                         {hasActiveFilters && (
                             <Button
@@ -758,6 +779,19 @@ export function AssessmentHubClient({
                                                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-teal-700 bg-teal-50 border-teal-200 flex items-center gap-1">
                                                     <BookOpenCheck className="h-3 w-3 text-teal-600" /> Assignment
                                                 </span>
+                                                {getAssessmentCategory(item) === "CBP" ? (
+                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-purple-700 bg-purple-50 border-purple-200 flex items-center gap-1">
+                                                        <FlaskConical className="h-3 w-3 text-purple-600" /> CBP Practical
+                                                    </span>
+                                                ) : getAssessmentCategory(item) === "CBE" ? (
+                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-indigo-700 bg-indigo-50 border-indigo-200 flex items-center gap-1">
+                                                        <Layers className="h-3 w-3 text-indigo-600" /> CBE Combined
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-blue-700 bg-blue-50 border-blue-200 flex items-center gap-1">
+                                                        <Monitor className="h-3 w-3 text-blue-600" /> CBT Objective
+                                                    </span>
+                                                )}
                                                 {getStatusBadge(item.status)}
                                                 {item.allowFileUpload && (
                                                     <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-purple-700 bg-purple-50 border-purple-200 flex items-center gap-1">
@@ -946,6 +980,19 @@ export function AssessmentHubClient({
                                                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-slate-600 bg-slate-50 border-slate-200">
                                                     {item.class.name}
                                                 </span>
+                                                {getAssessmentCategory(item) === "CBP" ? (
+                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-purple-700 bg-purple-50 border-purple-200">
+                                                        CBP Practical
+                                                    </span>
+                                                ) : getAssessmentCategory(item) === "CBE" ? (
+                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-indigo-700 bg-indigo-50 border-indigo-200">
+                                                        CBE Combined
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-blue-700 bg-blue-50 border-blue-200">
+                                                        CBT Objective
+                                                    </span>
+                                                )}
                                             </div>
 
                                             {/* Submissions rate progress */}
@@ -1355,6 +1402,65 @@ export function AssessmentHubClient({
                                 />
                             </div>
 
+                            {/* Format Engine Selector (CBT, CBP, CBE) */}
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                                    Assessment Category & Format Engine
+                                </label>
+                                <div className="grid grid-cols-3 gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setQuickFormat("CBT")}
+                                        className={cn(
+                                            "p-2.5 rounded-xl border text-center transition-all",
+                                            quickFormat === "CBT"
+                                                ? "border-blue-500 bg-blue-50/80 text-blue-700 shadow-sm font-black"
+                                                : "border-slate-200 bg-slate-50/50 text-slate-600 hover:border-slate-300"
+                                        )}
+                                    >
+                                        <div className="flex items-center justify-center gap-1.5 mb-0.5">
+                                            <Monitor className="h-3.5 w-3.5 text-blue-600" />
+                                            <span className="text-xs font-black">CBT</span>
+                                        </div>
+                                        <p className="text-[9px] font-bold text-slate-400">Objective / Auto</p>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setQuickFormat("CBP")}
+                                        className={cn(
+                                            "p-2.5 rounded-xl border text-center transition-all",
+                                            quickFormat === "CBP"
+                                                ? "border-purple-500 bg-purple-50/80 text-purple-700 shadow-sm font-black"
+                                                : "border-slate-200 bg-slate-50/50 text-slate-600 hover:border-slate-300"
+                                        )}
+                                    >
+                                        <div className="flex items-center justify-center gap-1.5 mb-0.5">
+                                            <FlaskConical className="h-3.5 w-3.5 text-purple-600" />
+                                            <span className="text-xs font-black">CBP</span>
+                                        </div>
+                                        <p className="text-[9px] font-bold text-slate-400">Practical / Manual</p>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setQuickFormat("CBE")}
+                                        className={cn(
+                                            "p-2.5 rounded-xl border text-center transition-all",
+                                            quickFormat === "CBE"
+                                                ? "border-indigo-500 bg-indigo-50/80 text-indigo-700 shadow-sm font-black"
+                                                : "border-slate-200 bg-slate-50/50 text-slate-600 hover:border-slate-300"
+                                        )}
+                                    >
+                                        <div className="flex items-center justify-center gap-1.5 mb-0.5">
+                                            <Layers className="h-3.5 w-3.5 text-indigo-600" />
+                                            <span className="text-xs font-black">CBE</span>
+                                        </div>
+                                        <p className="text-[9px] font-bold text-slate-400">Combined MCQ+Prac</p>
+                                    </button>
+                                </div>
+                            </div>
+
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div className="space-y-1.5">
                                     <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
@@ -1458,7 +1564,7 @@ export function AssessmentHubClient({
 
                             <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
                                 <Link 
-                                    href={`${baseUrl}/create?type=${createHubTarget === "ASSIGNMENT" ? "assignment" : "cbt"}`}
+                                    href={`${baseUrl}/create?type=${createHubTarget === "ASSIGNMENT" ? `ASSIGNMENT_${quickFormat}` : quickFormat}`}
                                     className="text-xs font-bold text-primary hover:underline"
                                 >
                                     Open Full Creator Form →

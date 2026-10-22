@@ -101,7 +101,7 @@ export default async function AdminCBTPage({
 
     for (const item of rawAssessments) {
         const itemType = (item.assessmentType || "CBT").toUpperCase();
-        if (itemType === "ASSIGNMENT") {
+        if (itemType === "ASSIGNMENT" || itemType.startsWith("ASSIGNMENT")) {
             assignments.push(item);
         } else {
             testExams.push(item);

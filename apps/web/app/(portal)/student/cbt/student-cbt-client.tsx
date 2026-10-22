@@ -98,6 +98,120 @@ function getDueCountdown(endAt: string) {
     return `Due in ${m}m`;
 }
 
+// ─── Grading & Result Rules Engine ───────────────────────────────────────────
+
+/**
+ * Computes assessment metrics strictly conforming to the system grading rules:
+ * 1. CBT (Objective): Automatic Grading. Immediately computes score, percentage, grade,
+ *    and Pass/Fail. Never displays "UNGRADED · PENDING REVIEW".
+ * 2. CBP (Practical): Manual Grading Assessment. Displays "UNGRADED · PENDING REVIEW"
+ *    until graded by teacher, then displays "GRADED · Pass/Fail" with teacher marks.
+ * 3. CBE (Combination): Dual Engine. CBT portion follows Automatic Grading rules,
+ *    while CBP portion follows Manual Grading rules (displays Pending Review or Graded).
+ */
+export function computeSubmissionMetrics(submission: SubmissionData) {
+    const rawType = (submission.exam?.assessmentType || (submission.exam as any)?.category || "").toUpperCase();
+    const answers = submission.answers || [];
+    const practicalAnswers = answers.filter(
+        a => (a.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl
+    );
+    const objectiveAnswers = answers.filter(
+        a => (a.question?.questionType || "MCQ").toUpperCase() !== "PRACTICAL" && !a.openAnswer && !a.fileUploadUrl
+    );
+    const hasPractical = practicalAnswers.length > 0;
+    const hasObjective = objectiveAnswers.length > 0;
+
+    let examType: "CBT" | "CBP" | "CBE" = "CBT";
+    if (rawType === "CBP" || (hasPractical && !hasObjective)) {
+        examType = "CBP";
+    } else if (rawType === "CBE" || (hasPractical && hasObjective)) {
+        examType = "CBE";
+    } else {
+        examType = "CBT";
+    }
+
+    const isManuallyGraded = submission.status === "GRADED" && submission.score !== null && submission.score !== undefined;
+
+    // Auto-calculate objective score
+    let autoObjScore = 0;
+    let autoObjTotal = 0;
+    for (const ans of objectiveAnswers) {
+        const val = ans.question?.scoreValue ?? (submission.exam.totalScore / (objectiveAnswers.length || 1));
+        autoObjTotal += val;
+        if (ans.isCorrect) autoObjScore += val;
+    }
+    if (examType === "CBT" && autoObjTotal === 0) {
+        autoObjTotal = submission.exam.totalScore || 100;
+    }
+
+    const autoObjPercentage = autoObjTotal > 0 ? (autoObjScore / autoObjTotal) * 100 : 0;
+    const objCorrectCount = objectiveAnswers.filter(a => a.isCorrect).length;
+
+    // Total exam score reference
+    const totalExamScore = submission.exam?.totalScore || 100;
+    const practicalTotalScore = totalExamScore > autoObjTotal
+        ? totalExamScore - autoObjTotal
+        : (practicalAnswers.reduce((acc, p) => acc + (p.question?.scoreValue || 0), 0) || (totalExamScore / 2));
+
+    let effectiveScore = 0;
+    let effectivePercentage = 0;
+
+    if (examType === "CBT") {
+        effectiveScore = (submission.score !== null && submission.score !== undefined) ? submission.score : autoObjScore;
+        effectivePercentage = (submission.percentage !== null && submission.percentage !== undefined)
+            ? submission.percentage
+            : (totalExamScore > 0 ? (effectiveScore / totalExamScore) * 100 : autoObjPercentage);
+    } else if (examType === "CBP") {
+        if (isManuallyGraded) {
+            effectiveScore = submission.score ?? 0;
+            effectivePercentage = submission.percentage ?? (totalExamScore > 0 ? (effectiveScore / totalExamScore) * 100 : 0);
+        } else {
+            effectiveScore = 0;
+            effectivePercentage = 0;
+        }
+    } else {
+        // CBE
+        if (isManuallyGraded) {
+            effectiveScore = submission.score ?? autoObjScore;
+            effectivePercentage = submission.percentage ?? (totalExamScore > 0 ? (effectiveScore / totalExamScore) * 100 : autoObjPercentage);
+        } else {
+            effectiveScore = autoObjScore;
+            effectivePercentage = autoObjPercentage;
+        }
+    }
+
+    const passMark = submission.exam?.passMark ?? 50;
+    const isPassed = effectivePercentage >= passMark;
+
+    const getGradeLetter = (pct: number) => {
+        if (pct >= 75) return "A";
+        if (pct >= 65) return "B";
+        if (pct >= 50) return "C";
+        if (pct >= 45) return "D";
+        if (pct >= 40) return "E";
+        return "F";
+    };
+
+    const gradeLetter = submission.grade || getGradeLetter(effectivePercentage);
+
+    return {
+        examType,
+        isManuallyGraded,
+        objectiveAnswers,
+        practicalAnswers,
+        autoObjScore,
+        autoObjTotal,
+        autoObjPercentage,
+        objCorrectCount,
+        practicalTotalScore,
+        effectiveScore,
+        effectivePercentage,
+        isPassed,
+        gradeLetter,
+        passMark,
+    };
+}
+
 // ─── Components ───────────────────────────────────────────────────────────────
 
 function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
@@ -139,9 +253,15 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
                                 {hasSubmission ? (
                                     <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border text-emerald-700 bg-emerald-50 border-emerald-200 flex items-center gap-1">
                                         <CheckCircle className="h-3.5 w-3.5" />
-                                        {assignment.submission?.score !== null && assignment.submission?.score !== undefined
-                                            ? `Submitted · ${(assignment.submission.score).toFixed(0)}/${assignment.totalScore} pts`
-                                            : "Submitted · Ungraded"}
+                                        {(() => {
+                                            const m = computeSubmissionMetrics(assignment.submission!);
+                                            if (m.examType === "CBP") {
+                                                return m.isManuallyGraded
+                                                    ? `Graded · ${m.effectiveScore.toFixed(0)}/${assignment.totalScore} pts`
+                                                    : "Submitted · Ungraded";
+                                            }
+                                            return `Submitted · ${m.effectiveScore.toFixed(0)}/${assignment.totalScore} pts`;
+                                        })()}
                                     </span>
                                 ) : (
                                     <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
@@ -247,9 +367,21 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
                                 {hasSubmission && (
                                     <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border text-emerald-700 bg-emerald-50 border-emerald-200 flex items-center gap-1">
                                         <CheckCircle className="h-3.5 w-3.5" />
-                                        {exam.submission?.score !== null && exam.submission?.score !== undefined
-                                            ? `Submitted · ${(exam.submission.score).toFixed(0)}/${exam.totalScore} pts`
-                                            : "Submitted · Ungraded"}
+                                        {(() => {
+                                            const m = computeSubmissionMetrics(exam.submission!);
+                                            if (m.examType === "CBP") {
+                                                return m.isManuallyGraded
+                                                    ? `Graded · ${m.effectiveScore.toFixed(0)}/${exam.totalScore} pts`
+                                                    : "Submitted · Ungraded (Review Pending)";
+                                            }
+                                            if (m.examType === "CBE") {
+                                                return m.isManuallyGraded
+                                                    ? `Graded (CBE) · ${m.effectiveScore.toFixed(0)}/${exam.totalScore} pts`
+                                                    : `Submitted · CBT ${m.autoObjScore.toFixed(0)}/${m.autoObjTotal.toFixed(0)} pts (Practical Pending)`;
+                                            }
+                                            // CBT Auto-Graded
+                                            return `Submitted · ${m.effectiveScore.toFixed(0)}/${exam.totalScore} pts`;
+                                        })()}
                                     </span>
                                 )}
                             </div>
@@ -301,6 +433,104 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
     );
 }
 
+function ObjectiveAnswerItem({
+    answer,
+    index,
+    examQuestions,
+}: {
+    answer: SubmissionData["answers"][number];
+    index: number;
+    examQuestions?: SubmissionData["exam"]["questions"];
+}) {
+    const parentQuestion = examQuestions?.find(q => q.id === answer.questionId);
+    const correctOption = parentQuestion?.options?.find(o => o.isCorrect);
+
+    return (
+        <div
+            className={`p-3.5 rounded-xl border text-xs ${
+                answer.isCorrect
+                    ? "bg-emerald-50/70 border-emerald-200"
+                    : "bg-rose-50/70 border-rose-200"
+            }`}>
+            <div className="flex items-start gap-2">
+                <span className="font-black text-slate-500 shrink-0">{index + 1}.</span>
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                        <p className="font-bold text-slate-900 leading-snug">
+                            {answer.question?.body || parentQuestion?.body || "Question body"}
+                        </p>
+                        {answer.question?.scoreValue !== undefined && (
+                            <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded shrink-0">
+                                {answer.isCorrect ? `${answer.question.scoreValue} pts` : `0 / ${answer.question.scoreValue} pts`}
+                            </span>
+                        )}
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-3 flex-wrap">
+                        <span className={`font-black text-[11px] flex items-center gap-1 ${
+                            answer.isCorrect ? "text-emerald-700" : "text-rose-600"
+                        }`}>
+                            {answer.isCorrect ? <CheckCircle className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
+                            Your response:{" "}
+                            <span className="font-semibold text-slate-800">
+                                {answer.selectedOption
+                                    ? `(${answer.selectedOption.label}) ${answer.selectedOption.body}`
+                                    : "Unanswered"}
+                            </span>
+                        </span>
+                        {!answer.isCorrect && correctOption && (
+                            <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+                                Correct: <span className="font-semibold">({correctOption.label}) {correctOption.body}</span>
+                            </span>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function PracticalAnswerItem({
+    answer,
+    index,
+    isGraded,
+}: {
+    answer: SubmissionData["answers"][number];
+    index: number;
+    isGraded: boolean;
+}) {
+    return (
+        <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
+                <span className="font-black text-slate-800 text-xs uppercase flex items-center gap-1">
+                    Task {index + 1} · Practical Submission
+                </span>
+                <div className="flex items-center gap-2">
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                        isGraded
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : "bg-amber-50 text-amber-700 border-amber-200 animate-pulse"
+                    }`}>
+                        {isGraded ? "Graded" : "Ungraded · Awaiting Review"}
+                    </span>
+                    {answer.question?.scoreValue !== undefined && (
+                        <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded">
+                            {answer.question.scoreValue} pts
+                        </span>
+                    )}
+                </div>
+            </div>
+            <PracticalSubmissionViewer
+                openAnswer={answer.openAnswer}
+                fileUploadUrl={answer.fileUploadUrl}
+                fileUploadName={answer.fileUploadName}
+                questionBody={answer.question?.body}
+                scoreValue={answer.question?.scoreValue}
+                filePrompt={answer.question?.filePrompt}
+            />
+        </div>
+    );
+}
+
 function AnalyticsCard({
     submission,
     themeColor = "indigo"
@@ -309,80 +539,196 @@ function AnalyticsCard({
     themeColor?: "emerald" | "indigo";
 }) {
     const [expanded, setExpanded] = useState(false);
-    const isGraded = submission.status === "GRADED" && submission.score !== null && submission.score !== undefined;
-    const passed = isGraded && (submission.percentage ?? 0) >= (submission.exam.passMark ?? 50);
-    const correctCount = submission.answers.filter(a => a.isCorrect).length;
-    const total = submission.answers.length;
+    const m = computeSubmissionMetrics(submission);
 
-    const accentBg = themeColor === "emerald" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-indigo-50 text-indigo-700 border-indigo-200";
+    const accentBg = themeColor === "emerald"
+        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+        : "bg-indigo-50 text-indigo-700 border-indigo-200";
 
     return (
         <Card className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all overflow-hidden">
             <div className="p-4 sm:p-5">
                 <div className="flex items-start gap-3.5 sm:gap-4">
-                    <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 font-black text-lg shadow-sm ${
-                        !isGraded
-                            ? "bg-amber-50 text-amber-600 border border-amber-200"
-                            : passed
-                            ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                            : "bg-rose-50 text-rose-600 border border-rose-200"
-                    }`}>
-                        {!isGraded ? <Clock className="h-6 w-6 text-amber-600" /> : (submission.grade || "A")}
-                    </div>
+                    {/* AVATAR DISPLAY */}
+                    {m.examType === "CBT" ? (
+                        <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 font-black text-lg shadow-sm ${
+                            m.isPassed
+                                ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                                : "bg-rose-50 text-rose-600 border border-rose-200"
+                        }`}>
+                            {m.gradeLetter}
+                        </div>
+                    ) : m.examType === "CBP" ? (
+                        <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 font-black text-lg shadow-sm ${
+                            !m.isManuallyGraded
+                                ? "bg-amber-50 text-amber-600 border border-amber-200"
+                                : m.isPassed
+                                ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                                : "bg-rose-50 text-rose-600 border border-rose-200"
+                        }`}>
+                            {!m.isManuallyGraded ? <Clock className="h-6 w-6 text-amber-600" /> : m.gradeLetter}
+                        </div>
+                    ) : (
+                        /* CBE: Combined Examination */
+                        <div className={`h-12 w-12 rounded-2xl flex flex-col items-center justify-center shrink-0 shadow-sm ${
+                            m.isManuallyGraded
+                                ? m.isPassed
+                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    : "bg-rose-50 text-rose-700 border border-rose-200"
+                                : "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                        }`}>
+                            {m.isManuallyGraded ? (
+                                <span className="font-black text-lg">{m.gradeLetter}</span>
+                            ) : (
+                                <>
+                                    <span className="font-black text-xs leading-none">CBE</span>
+                                    <span className="text-[9px] font-bold text-indigo-500 uppercase mt-0.5">Dual</span>
+                                </>
+                            )}
+                        </div>
+                    )}
 
                     <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2 flex-wrap">
                             <div>
+                                <div className="flex items-center gap-1.5 mb-1">
+                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                                        {m.examType === "CBT" ? "CBT (Objective)" : m.examType === "CBP" ? "CBP (Practical)" : "CBE (Combined)"}
+                                    </span>
+                                    <span className="text-xs font-bold text-slate-500 flex items-center gap-1">
+                                        <BookOpen className="h-3 w-3 text-slate-400" />
+                                        {submission.exam.subject.name}
+                                    </span>
+                                </div>
                                 <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-snug">
                                     {submission.exam.title}
                                 </h3>
-                                <p className="text-xs text-slate-500 font-bold uppercase tracking-wider mt-0.5 flex items-center gap-1">
-                                    <BookOpen className="h-3 w-3 text-slate-400" />
-                                    {submission.exam.subject.name}
-                                </p>
                             </div>
 
-                            <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
-                                !isGraded
-                                    ? "text-amber-700 bg-amber-50 border-amber-200 animate-pulse"
-                                    : passed
-                                    ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                                    : "text-rose-600 bg-rose-50 border-rose-200"
-                            }`}>
-                                {!isGraded ? (
-                                    <>
-                                        <Clock className="h-3.5 w-3.5" />
-                                        Ungraded · Pending Review
-                                    </>
-                                ) : (
-                                    passed ? "Pass" : "Fail"
-                                )}
-                            </span>
-                        </div>
-
-                        <div className="flex items-center gap-3 mt-3 flex-wrap text-[11px]">
-                            {isGraded ? (
-                                <span className={`font-black px-2.5 py-1 rounded-md border ${accentBg}`}>
-                                    {(submission.score ?? 0).toFixed(1)} / {submission.exam.totalScore} pts · {(submission.percentage ?? 0).toFixed(1)}%
+                            {/* TOP BADGE: Strictly applies user grading display rules! */}
+                            {m.examType === "CBT" ? (
+                                /* CBT: ONLY Automatic Grading rules result display (Pass/Fail) - NEVER UNGRADED or GRADED badge */
+                                <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
+                                    m.isPassed
+                                        ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                                        : "text-rose-600 bg-rose-50 border-rose-200"
+                                }`}>
+                                    {m.isPassed ? <CheckCircle className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
+                                    {m.isPassed ? "Pass" : "Fail"}
+                                </span>
+                            ) : m.examType === "CBP" ? (
+                                /* CBP: Dedicated Manual Grading Assessment badge: UNGRADED & GRADED */
+                                <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
+                                    !m.isManuallyGraded
+                                        ? "text-amber-700 bg-amber-50 border-amber-200 animate-pulse"
+                                        : m.isPassed
+                                        ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                                        : "text-rose-600 bg-rose-50 border-rose-200"
+                                }`}>
+                                    {!m.isManuallyGraded ? (
+                                        <>
+                                            <Clock className="h-3.5 w-3.5" />
+                                            Ungraded · Pending Review
+                                        </>
+                                    ) : (
+                                        <>
+                                            <CheckCircle className="h-3.5 w-3.5" />
+                                            Graded · {m.isPassed ? "Pass" : "Fail"}
+                                        </>
+                                    )}
                                 </span>
                             ) : (
-                                <span className="font-black px-2.5 py-1 rounded-md border text-amber-800 bg-amber-50 border-amber-200">
-                                    Pending Teacher Grading · {submission.exam.totalScore} pts
-                                </span>
+                                /* CBE: CBT part follows Automatic Grading, CBP part follows Manual Grading */
+                                m.isManuallyGraded ? (
+                                    <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
+                                        m.isPassed
+                                            ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                                            : "text-rose-600 bg-rose-50 border-rose-200"
+                                    }`}>
+                                        <CheckCircle className="h-3.5 w-3.5" />
+                                        Graded (CBE) · {m.isPassed ? "Pass" : "Fail"}
+                                    </span>
+                                ) : (
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border text-indigo-700 bg-indigo-50 border-indigo-200 flex items-center gap-1">
+                                            <Monitor className="h-3.5 w-3.5" />
+                                            CBT Auto-Graded
+                                        </span>
+                                        <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border text-amber-700 bg-amber-50 border-amber-200 flex items-center gap-1 animate-pulse">
+                                            <Clock className="h-3.5 w-3.5" />
+                                            Practical Ungraded · Pending Review
+                                        </span>
+                                    </div>
+                                )
                             )}
-                            {isGraded && (
-                                <span className="text-slate-500 font-bold flex items-center gap-1">
-                                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                                    {correctCount}/{total} correct
-                                </span>
+                        </div>
+
+                        {/* SCORE PILLS & SUMMARY STATS */}
+                        <div className="flex items-center gap-2.5 mt-3 flex-wrap text-[11px]">
+                            {m.examType === "CBT" ? (
+                                <>
+                                    <span className={`font-black px-2.5 py-1 rounded-md border ${accentBg}`}>
+                                        {m.effectiveScore.toFixed(1)} / {submission.exam.totalScore} pts · {m.effectivePercentage.toFixed(1)}%
+                                    </span>
+                                    <span className="text-slate-500 font-bold flex items-center gap-1">
+                                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                                        {m.objCorrectCount}/{m.objectiveAnswers.length} correct
+                                    </span>
+                                </>
+                            ) : m.examType === "CBP" ? (
+                                m.isManuallyGraded ? (
+                                    <>
+                                        <span className={`font-black px-2.5 py-1 rounded-md border ${accentBg}`}>
+                                            {m.effectiveScore.toFixed(1)} / {submission.exam.totalScore} pts · {m.effectivePercentage.toFixed(1)}%
+                                        </span>
+                                        <span className="text-emerald-700 font-bold flex items-center gap-1">
+                                            <CheckCircle className="h-3.5 w-3.5" /> Graded by Teacher
+                                        </span>
+                                    </>
+                                ) : (
+                                    <span className="font-black px-2.5 py-1 rounded-md border text-amber-800 bg-amber-50 border-amber-200 flex items-center gap-1">
+                                        <Clock className="h-3 w-3" /> Pending Teacher Grading · {submission.exam.totalScore} pts
+                                    </span>
+                                )
+                            ) : (
+                                /* CBE */
+                                m.isManuallyGraded ? (
+                                    <>
+                                        <span className={`font-black px-2.5 py-1 rounded-md border ${accentBg}`}>
+                                            Total: {m.effectiveScore.toFixed(1)} / {submission.exam.totalScore} pts · {m.effectivePercentage.toFixed(1)}%
+                                        </span>
+                                        <span className="font-bold px-2 py-0.5 rounded-md border text-indigo-800 bg-indigo-50 border-indigo-200">
+                                            CBT (Auto): {m.autoObjScore.toFixed(1)}/{m.autoObjTotal.toFixed(0)} pts
+                                        </span>
+                                        <span className="font-bold px-2 py-0.5 rounded-md border text-emerald-800 bg-emerald-50 border-emerald-200">
+                                            Practical (Graded): {(m.effectiveScore - m.autoObjScore).toFixed(1)} pts
+                                        </span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="font-black px-2.5 py-1 rounded-md border text-indigo-800 bg-indigo-50 border-indigo-200 flex items-center gap-1">
+                                            <Monitor className="h-3.5 w-3.5 text-indigo-600" />
+                                            CBT (Auto): {m.autoObjScore.toFixed(1)} / {m.autoObjTotal.toFixed(0)} pts ({m.autoObjPercentage.toFixed(0)}%)
+                                        </span>
+                                        <span className="font-black px-2.5 py-1 rounded-md border text-amber-800 bg-amber-50 border-amber-200 flex items-center gap-1">
+                                            <Clock className="h-3 w-3 text-amber-600" />
+                                            Practical: Pending Teacher Review
+                                        </span>
+                                        <span className="text-slate-500 font-bold flex items-center gap-1">
+                                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                                            {m.objCorrectCount}/{m.objectiveAnswers.length} CBT correct
+                                        </span>
+                                    </>
+                                )
                             )}
-                            <span className="text-slate-400 font-semibold flex items-center gap-1">
+
+                            <span className="text-slate-400 font-semibold flex items-center gap-1 ml-auto">
                                 <Calendar className="h-3.5 w-3.5" />
                                 {formatDate(submission.submittedAt)}
                             </span>
                         </div>
 
-                        {/* Expandable breakdown */}
+                        {/* EXPANDABLE BREAKDOWN */}
                         <div className="mt-3">
                             <button
                                 onClick={() => setExpanded(v => !v)}
@@ -397,66 +743,56 @@ function AnalyticsCard({
                                 <div className="mt-3 space-y-3">
                                     {submission.answers.length === 0 ? (
                                         <p className="text-xs text-slate-400 italic">No question breakdown recorded.</p>
+                                    ) : m.examType === "CBE" ? (
+                                        <div className="space-y-4">
+                                            {/* Part 1: CBT Auto-Graded Objective Section */}
+                                            <div className="p-4 rounded-2xl border border-indigo-200/80 bg-indigo-50/30 space-y-3">
+                                                <div className="flex items-center justify-between gap-2 border-b border-indigo-200/60 pb-2 flex-wrap">
+                                                    <span className="font-black text-indigo-950 text-xs uppercase flex items-center gap-1.5">
+                                                        <Monitor className="h-4 w-4 text-indigo-600" />
+                                                        Part 1: CBT Objective Questions (Auto-Graded)
+                                                    </span>
+                                                    <span className="text-[10px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2 py-0.5 rounded">
+                                                        {m.objCorrectCount}/{m.objectiveAnswers.length} Correct · {m.autoObjScore.toFixed(1)} / {m.autoObjTotal.toFixed(0)} pts
+                                                    </span>
+                                                </div>
+                                                <div className="space-y-2.5">
+                                                    {m.objectiveAnswers.map((answer, i) => (
+                                                        <ObjectiveAnswerItem key={answer.questionId || i} answer={answer} index={i} examQuestions={submission.exam.questions} />
+                                                    ))}
+                                                </div>
+                                            </div>
+
+                                            {/* Part 2: CBP Manual-Grading Practical Section */}
+                                            <div className="p-4 rounded-2xl border border-amber-200/80 bg-amber-50/30 space-y-3">
+                                                <div className="flex items-center justify-between gap-2 border-b border-amber-200/60 pb-2 flex-wrap">
+                                                    <span className="font-black text-amber-950 text-xs uppercase flex items-center gap-1.5">
+                                                        <FileText className="h-4 w-4 text-amber-600" />
+                                                        Part 2: CBP Practical Tasks (Manual Grading)
+                                                    </span>
+                                                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded border flex items-center gap-1 ${
+                                                        m.isManuallyGraded
+                                                            ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                                                            : "bg-amber-100 text-amber-800 border-amber-300 animate-pulse"
+                                                    }`}>
+                                                        {m.isManuallyGraded ? <CheckCircle className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                                                        {m.isManuallyGraded ? "Graded by Teacher" : "Ungraded · Awaiting Teacher Review"}
+                                                    </span>
+                                                </div>
+                                                <div className="space-y-3">
+                                                    {m.practicalAnswers.map((answer, i) => (
+                                                        <PracticalAnswerItem key={answer.questionId || i} answer={answer} index={i} isGraded={m.isManuallyGraded} />
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
                                     ) : (
                                         submission.answers.map((answer, i) => {
                                             const isPractical = (answer.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!answer.openAnswer || !!answer.fileUploadUrl;
-                                            
                                             if (isPractical) {
-                                                return (
-                                                    <div key={answer.questionId || i} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
-                                                        <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
-                                                            <span className="font-black text-slate-800 text-xs uppercase flex items-center gap-1">
-                                                                Task {i + 1} · Practical Submission
-                                                            </span>
-                                                            {answer.question?.scoreValue !== undefined && (
-                                                                <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded">
-                                                                    {answer.question.scoreValue} pts
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        <PracticalSubmissionViewer
-                                                            openAnswer={answer.openAnswer}
-                                                            fileUploadUrl={answer.fileUploadUrl}
-                                                            fileUploadName={answer.fileUploadName}
-                                                            questionBody={answer.question?.body}
-                                                            scoreValue={answer.question?.scoreValue}
-                                                            filePrompt={answer.question?.filePrompt}
-                                                        />
-                                                    </div>
-                                                );
+                                                return <PracticalAnswerItem key={answer.questionId || i} answer={answer} index={i} isGraded={m.isManuallyGraded} />;
                                             }
-
-                                            return (
-                                                <div
-                                                    key={answer.questionId || i}
-                                                    className={`p-3.5 rounded-xl border text-xs ${
-                                                        answer.isCorrect
-                                                            ? "bg-emerald-50/70 border-emerald-200"
-                                                            : "bg-rose-50/70 border-rose-200"
-                                                    }`}>
-                                                    <div className="flex items-start gap-2">
-                                                        <span className="font-black text-slate-500 shrink-0">{i + 1}.</span>
-                                                        <div className="flex-1 min-w-0">
-                                                            <p className="font-bold text-slate-900 leading-snug">
-                                                                {answer.question?.body || "Question body"}
-                                                            </p>
-                                                            <div className="mt-1.5 flex items-center gap-2 flex-wrap">
-                                                                <span className={`font-black text-[11px] flex items-center gap-1 ${
-                                                                    answer.isCorrect ? "text-emerald-700" : "text-rose-600"
-                                                                }`}>
-                                                                    {answer.isCorrect ? <CheckCircle className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
-                                                                    Your response:{" "}
-                                                                    <span className="font-semibold text-slate-800">
-                                                                        {answer.selectedOption
-                                                                            ? `(${answer.selectedOption.label}) ${answer.selectedOption.body}`
-                                                                            : "Unanswered"}
-                                                                    </span>
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            );
+                                            return <ObjectiveAnswerItem key={answer.questionId || i} answer={answer} index={i} examQuestions={submission.exam.questions} />;
                                         })
                                     )}
                                 </div>
@@ -547,7 +883,10 @@ export function StudentCBTClient({
         const submitted = assignments.filter(a => !!a.submission).length;
         const pending = total - submitted;
         const avgScore = assignmentSubmissions.length > 0
-            ? assignmentSubmissions.reduce((acc, s) => acc + (s.percentage ?? 0), 0) / assignmentSubmissions.length
+            ? assignmentSubmissions.reduce((acc, s) => {
+                const m = computeSubmissionMetrics(s);
+                return acc + m.effectivePercentage;
+            }, 0) / assignmentSubmissions.length
             : 0;
         return { total, submitted, pending, avgScore };
     }, [assignments, assignmentSubmissions]);
@@ -556,10 +895,16 @@ export function StudentCBTClient({
     const testStats = useMemo(() => {
         const total = testExams.length;
         const completed = testExamSubmissions.length;
-        const passedCount = testExamSubmissions.filter(s => (s.percentage ?? 0) >= (s.exam.passMark ?? 50)).length;
+        const passedCount = testExamSubmissions.filter(s => {
+            const m = computeSubmissionMetrics(s);
+            return m.isPassed;
+        }).length;
         const passRate = completed > 0 ? (passedCount / completed) * 100 : 0;
         const avgScore = completed > 0
-            ? testExamSubmissions.reduce((acc, s) => acc + (s.percentage ?? 0), 0) / completed
+            ? testExamSubmissions.reduce((acc, s) => {
+                const m = computeSubmissionMetrics(s);
+                return acc + m.effectivePercentage;
+            }, 0) / completed
             : 0;
         return { total, completed, passRate, avgScore };
     }, [testExams, testExamSubmissions]);

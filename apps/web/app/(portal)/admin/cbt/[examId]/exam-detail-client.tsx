@@ -58,12 +58,25 @@ function emptyOptions() {
     return LABELS.map(label => ({ label, body: "", isCorrect: false }));
 }
 
+function getCategory(type?: string | null): "CBT" | "CBP" | "CBE" {
+    const raw = (type || "CBT").toUpperCase();
+    if (raw.endsWith("_CBP") || raw === "CBP") return "CBP";
+    if (raw.endsWith("_CBE") || raw === "CBE") return "CBE";
+    return "CBT";
+}
+
+function isAssignmentHub(type?: string | null): boolean {
+    return (type || "").toUpperCase().startsWith("ASSIGNMENT");
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: Exam; role: string; classes?: any[] }) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const exam = initialExam;
+    const examCat = getCategory(exam.assessmentType);
+    const isAssignment = isAssignmentHub(exam.assessmentType);
     const [questions, setQuestions] = useState<Question[]>(initialExam.questions);
 
     // Sync questions when initialExam changes (e.g. after router.refresh())
@@ -241,9 +254,9 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
             if (ext === "txt") {
                 const text = await file.text();
                 const { parseTxtContent, parsePracticalTxtContent, parseCombinedTxtContent } = await import("@/lib/cbt-parser");
-                if (exam.assessmentType === "CBP") {
+                if (examCat === "CBP") {
                     result = parsePracticalTxtContent(text);
-                } else if (exam.assessmentType === "CBE") {
+                } else if (examCat === "CBE") {
                     result = parseCombinedTxtContent(text);
                 } else {
                     result = parseTxtContent(text);
@@ -251,19 +264,19 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
             } else {
                 const arrayBuffer = await file.arrayBuffer();
                 const { parseDocxBuffer } = await import("@/lib/cbt-parser");
-                result = await parseDocxBuffer(arrayBuffer, exam.assessmentType as any);
+                result = await parseDocxBuffer(arrayBuffer, examCat as any);
             }
 
             setUploadPreview(result.questions);
             setUploadErrors(result.errors);
 
             if (result.questions.length > 0) {
-                if (exam.assessmentType === "CBE") {
+                if (examCat === "CBE") {
                     const mcqCount = result.questions.filter((q: any) => q.questionType !== "PRACTICAL").length;
                     const practicalCount = result.questions.filter((q: any) => q.questionType === "PRACTICAL").length;
                     toast.success(`${result.questions.length} question(s) parsed (${mcqCount} MCQ, ${practicalCount} Practical). Review, edit, or add below.`);
                 } else {
-                    const unit = exam.assessmentType === "CBP" ? "practical task(s)" : "question(s)";
+                    const unit = examCat === "CBP" ? "practical task(s)" : "question(s)";
                     toast.success(`${result.questions.length} ${unit} parsed. Review, edit, or add below.`);
                 }
             } else {
@@ -275,11 +288,11 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
             setIsUploading(false);
             e.target.value = "";
         }
-    }, [exam.assessmentType]);
+    }, [exam.assessmentType, examCat]);
 
     const handleConfirmUpload = (mode: "replace" | "append" = "replace") => {
         if (!uploadPreview?.length) return;
-        const isCbp = exam.assessmentType === "CBP" || exam.assessmentType === "ASSIGNMENT";
+        const isCbp = examCat === "CBP" || isAssignment;
         const unitName = isCbp ? "practical tasks" : "questions";
         setConfirmModal({
             isOpen: true,
@@ -305,7 +318,7 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
     };
 
     const downloadSample = (format: "txt" | "docx", sampleType?: "cbt" | "cbp" | "cbe") => {
-        const type = sampleType || (exam.assessmentType === "CBP" ? "cbp" : exam.assessmentType === "CBE" ? "cbe" : "cbt");
+        const type = sampleType || (examCat === "CBP" ? "cbp" : examCat === "CBE" ? "cbe" : "cbt");
         const a = document.createElement("a");
         a.href = `/api/cbt/sample-download?format=${format}&type=${type}`;
         let filename = `sample_questions.${format}`;
@@ -324,9 +337,12 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
 
     return (
         <div className="space-y-6">
-            <Link href={`${baseHref}/cbt`} className="inline-flex items-center gap-2 text-[11px] font-black text-slate-400 hover:text-primary uppercase tracking-[0.2em] transition-colors group">
+            <Link 
+                href={`${baseHref}/cbt?hub=${isAssignment ? "ASSIGNMENT" : "TEST_EXAM"}`} 
+                className="inline-flex items-center gap-2 text-[11px] font-black text-slate-500 hover:text-primary uppercase tracking-[0.2em] transition-colors group"
+            >
                 <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-                Back to Exams
+                Back to {isAssignment ? "Assignment Hub" : "Test & Exam Hub"}
             </Link>
 
             {/* Exam Info Card */}
@@ -394,31 +410,31 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                             <p className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
-                                {exam.assessmentType === "ASSIGNMENT"
-                                    ? "Bulk Upload Assignment Tasks"
-                                    : exam.assessmentType === "CBP"
+                                {isAssignment
+                                    ? `Bulk Upload Assignment Tasks (${examCat})`
+                                    : examCat === "CBP"
                                     ? "Bulk Upload Practical Tasks" 
-                                    : exam.assessmentType === "CBE"
+                                    : examCat === "CBE"
                                     ? "Bulk Upload Questions (CBT / Practical)"
                                     : "Bulk Upload Questions"}
                             </p>
-                            {exam.assessmentType === "CBP" && (
+                            {examCat === "CBP" && (
                                 <span className="text-[10px] font-black tracking-wider text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full uppercase flex items-center gap-1">
                                     <FlaskConical className="h-3 w-3 text-purple-600" /> CBP Practical Mode
                                 </span>
                             )}
-                            {exam.assessmentType === "CBE" && (
+                            {examCat === "CBE" && (
                                 <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
                                     Combined Mode
                                 </span>
                             )}
                         </div>
                         <p className="text-[10px] text-slate-400 font-medium mt-0.5">
-                            {exam.assessmentType === "CBP" ? (
+                            {examCat === "CBP" ? (
                                 <>
                                     Upload a <span className="font-black text-slate-600">.txt</span> or <span className="font-black text-slate-600">.docx</span> file with numbered practical tasks. Add an optional <span className="font-black text-purple-600">File: ...</span> line to prompt for student file attachments.
                                 </>
-                            ) : exam.assessmentType === "CBE" ? (
+                            ) : examCat === "CBE" ? (
                                 <>
                                     Upload a <span className="font-black text-slate-600">.txt</span> or <span className="font-black text-slate-600">.docx</span> file containing <span className="font-black text-blue-600">Multiple Choice</span>, <span className="font-black text-purple-600">Practical Tasks</span>, or both formats combined in one file.
                                 </>
@@ -430,7 +446,7 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
                         </p>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
-                        {exam.assessmentType === "CBE" ? (
+                        {examCat === "CBE" ? (
                             <>
                                 {/* Sample for MCQ */}
                                 <div className="flex items-center bg-blue-50/70 border border-blue-200/80 rounded-xl p-1 gap-0.5">
@@ -1058,7 +1074,7 @@ Answer: C`}</pre>
                 onClose={() => setEditingQuestion(null)}
                 examId={exam.id}
                 examStatus={exam.status}
-                assessmentType={exam.assessmentType}
+                assessmentType={examCat}
                 allowFileUpload={exam.allowFileUpload}
                 existingQuestion={
                     editingQuestion === 'NEW' ? null : 

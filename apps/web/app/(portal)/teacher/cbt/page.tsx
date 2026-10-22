@@ -145,7 +145,7 @@ export default async function TeacherCBTPage({
 
     for (const item of visibleAssessments) {
         const itemType = (item.assessmentType || "CBT").toUpperCase();
-        if (itemType === "ASSIGNMENT") {
+        if (itemType === "ASSIGNMENT" || itemType.startsWith("ASSIGNMENT")) {
             assignments.push(item);
         } else {
             testExams.push(item);

@@ -83,18 +83,22 @@ export async function POST(req: NextRequest) {
             questions.map((q: any) => [q.id, { correctOptionId: q.options[0]?.id as string | undefined, scoreValue: q.scoreValue as number, questionType: q.questionType }])
         );
 
-        const isCbp = (exam.assessmentType || "").toUpperCase() === "CBP";
+        const rawType = (exam.assessmentType || "CBT").toUpperCase();
+        const isCbp = rawType.endsWith("_CBP") || rawType === "CBP";
+        const isCbe = rawType.endsWith("_CBE") || rawType === "CBE";
+        const hasPractical = isCbp || isCbe;
 
         // ── Grade answers ────────────────────────────────────────────────────
         let totalScore = 0;
         const mappedAnswers = answers.map((ans: { questionId: string; selectedOptionId?: string | null; openAnswer?: string | null; fileUploadUrl?: string | null; fileUploadName?: string | null }) => {
             const correct = correctMap.get(ans.questionId);
-            const isCorrect = !isCbp && correct && ans.selectedOptionId === correct.correctOptionId;
+            const isPracticalQ = correct?.questionType === "PRACTICAL" || isCbp;
+            const isCorrect = !isPracticalQ && correct && ans.selectedOptionId === correct.correctOptionId;
             if (isCorrect && correct) totalScore += correct.scoreValue;
             return {
                 questionId: ans.questionId,
                 selectedOptionId: ans.selectedOptionId ?? null,
-                isCorrect: isCbp ? null : !!isCorrect,
+                isCorrect: isPracticalQ ? null : !!isCorrect,
                 openAnswer: ans.openAnswer ?? null,
                 fileUploadUrl: ans.fileUploadUrl ?? null,
                 fileUploadName: ans.fileUploadName ?? null,
@@ -102,8 +106,8 @@ export async function POST(req: NextRequest) {
         });
 
         const percentage = isCbp ? null : parseFloat(((totalScore / exam.totalScore) * 100).toFixed(2));
-        const grade = isCbp ? null : calculateGrade(percentage!);
-        const submissionStatus = isCbp ? "SUBMITTED" : "GRADED";
+        const grade = (isCbp || isCbe) ? null : calculateGrade(percentage!);
+        const submissionStatus = hasPractical ? "SUBMITTED" : "GRADED";
         const finalScore = isCbp ? null : totalScore;
 
         // ── Persist Submission ───────────────────────────────────────────────
