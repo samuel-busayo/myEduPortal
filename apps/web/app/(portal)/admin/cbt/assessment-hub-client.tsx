@@ -338,10 +338,6 @@ export function AssessmentHubClient({
                             <Monitor className="h-3 w-3 text-secondary" />
                             Assessment Hub
                         </span>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            Sub-Hubs Preloaded & Active
-                        </span>
                     </div>
                     <h1 className="text-2xl sm:text-3xl font-black text-slate-900 uppercase tracking-tight">
                         Unified Assessment Hub
