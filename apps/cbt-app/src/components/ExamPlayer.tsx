@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, Component, useCallback } from "react";
 import {
   ChevronLeft, ChevronRight, Clock, Save, Monitor, CheckCircle2,
   AlertTriangle, Power, RefreshCw, FlaskConical,
-  Eye, Layers, BookOpenCheck,
+  Eye, Layers, BookOpenCheck, Paperclip,
 } from "lucide-react";
 import { cbtDb } from "../lib/db";
 import { SyncQueue } from "../lib/syncQueue";
@@ -110,6 +110,7 @@ function WorkPreviewModal({
   workContent,
   onClose,
   onConfirmSubmit,
+  onNavigateToTask,
   answeredMcq,
   totalMcq,
   assessmentType,
@@ -119,6 +120,7 @@ function WorkPreviewModal({
   workContent: Record<string, string>;
   onClose: () => void;
   onConfirmSubmit: () => void;
+  onNavigateToTask?: (idx: number) => void;
   answeredMcq: number;
   totalMcq: number;
   assessmentType: string;
@@ -137,16 +139,33 @@ function WorkPreviewModal({
     (allowFileUpload as any) !== "false"
   );
 
-  const hasContent = (qId: string) => {
+  const isTaskAttachmentMandated = (q: any) => {
+    return isAttachmentOnly || Boolean(q.filePrompt && q.filePrompt.trim().length > 0);
+  };
+
+  const hasFileAttached = (qId: string) => {
+    const c = workContent[qId] ?? "";
+    if (!c) return false;
+    try {
+      const parsed = JSON.parse(c);
+      return Boolean(
+        parsed &&
+        parsed.__multiTool &&
+        parsed.fileAttachment &&
+        parsed.fileAttachment.name &&
+        (parsed.fileAttachment.dataUrl || parsed.fileAttachment.size > 0)
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  const hasContent = (q: any) => {
+    const qId = q.id;
     const c = workContent[qId] ?? "";
     if (!c || c === "[]" || c === "{}") return false;
-    if (isAttachmentOnly) {
-      try {
-        const parsed = JSON.parse(c);
-        return Boolean(parsed.__multiTool && parsed.fileAttachment);
-      } catch {
-        return false;
-      }
+    if (isTaskAttachmentMandated(q)) {
+      return hasFileAttached(qId);
     }
     try {
       const parsed = JSON.parse(c);
@@ -167,11 +186,11 @@ function WorkPreviewModal({
     try {
       const parsed = JSON.parse(c);
       if (parsed.__multiTool) {
+        if (parsed.fileAttachment) {
+          const sz = Math.round((parsed.fileAttachment.size || 0) / 1024);
+          return `📎 Attached File: ${parsed.fileAttachment.name} (${sz} KB)`;
+        }
         if (isAttachmentOnly) {
-          if (parsed.fileAttachment) {
-            const sz = Math.round((parsed.fileAttachment.size || 0) / 1024);
-            return `📎 Attached File: ${parsed.fileAttachment.name} (${sz} KB)`;
-          }
           return "No file attached yet";
         }
         const parts: string[] = [];
@@ -214,7 +233,9 @@ function WorkPreviewModal({
     return c.replace(/<[^>]*>/g, " ").trim().substring(0, 300);
   };
 
-  const completedPractical = practicalQuestions.filter(q => hasContent(q.id)).length;
+  const completedPractical = practicalQuestions.filter(q => hasContent(q)).length;
+  const missingMandatedTasks = practicalQuestions.filter(q => isTaskAttachmentMandated(q) && !hasFileAttached(q.id));
+  const hasMissingMandated = missingMandatedTasks.length > 0;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
@@ -247,6 +268,25 @@ function WorkPreviewModal({
               </div>
             )}
           </div>
+
+          {/* Mandatory File Attachment Warning Banner */}
+          {hasMissingMandated && (
+            <div className="mt-4 p-4 bg-red-500/20 border-2 border-red-400/50 rounded-2xl flex items-start gap-3 text-white">
+              <AlertTriangle className="h-5 w-5 text-red-300 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-black uppercase tracking-wider text-red-200">
+                  Submission Blocked • Mandatory File Attachment Missing
+                </p>
+                <p className="text-xs text-white/90 font-medium mt-0.5 leading-relaxed">
+                  Your examiner has mandated that a working file must be attached for:{" "}
+                  <strong className="text-white underline font-bold">
+                    {missingMandatedTasks.map((t) => `Task ${practicalQuestions.findIndex(pq => pq.id === t.id) + 1}`).join(", ")}
+                  </strong>.
+                  Please attach the required file(s) before submitting your assessment.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Task list */}
@@ -254,32 +294,92 @@ function WorkPreviewModal({
           <div className="flex-1 overflow-y-auto p-6 space-y-3">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Practical Task Summary</p>
             {practicalQuestions.map((q, idx) => {
-              const done = hasContent(q.id);
+              const isMandated = isTaskAttachmentMandated(q);
+              const fileAttached = hasFileAttached(q.id);
+              const done = hasContent(q);
+              const isMissingFile = isMandated && !fileAttached;
               const isOpen = activePreview === q.id;
+
               return (
-                <div key={q.id} className={`rounded-2xl border-2 transition-all ${done ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
+                <div
+                  key={q.id}
+                  className={`rounded-2xl border-2 transition-all ${
+                    isMissingFile
+                      ? "border-red-300 bg-red-50/90 shadow-sm"
+                      : done
+                      ? "border-emerald-200 bg-emerald-50"
+                      : "border-amber-200 bg-amber-50"
+                  }`}
+                >
                   <div className="flex items-center gap-3 p-4 cursor-pointer" onClick={() => setActivePreview(isOpen ? null : q.id)}>
-                    <div className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${done ? "bg-emerald-500 text-white" : "bg-amber-400 text-white"}`}>
-                      {done ? <CheckCircle2 className="h-4 w-4" /> : <span className="text-xs font-black">{idx + 1}</span>}
+                    <div
+                      className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${
+                        isMissingFile
+                          ? "bg-red-500 text-white"
+                          : done
+                          ? "bg-emerald-500 text-white"
+                          : "bg-amber-400 text-white"
+                      }`}
+                    >
+                      {isMissingFile ? (
+                        <AlertTriangle className="h-4 w-4" />
+                      ) : done ? (
+                        <CheckCircle2 className="h-4 w-4" />
+                      ) : (
+                        <span className="text-xs font-black">{idx + 1}</span>
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-black text-slate-700 uppercase tracking-wider">Task {idx + 1}</p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-xs font-black text-slate-700 uppercase tracking-wider">Task {idx + 1}</p>
+                        {isMandated && (
+                          <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-purple-100 text-purple-700 border border-purple-200">
+                            Attachment Mandated
+                          </span>
+                        )}
+                      </div>
                       <div className="text-sm text-slate-600 line-clamp-1 mt-0.5">
                         <RichContent html={q.body} className="text-sm text-slate-600" />
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${done ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
-                        {done ? (isAttachmentOnly ? "File Attached" : "Work Saved") : (isAttachmentOnly ? "No File" : "No Work")}
+                      <span
+                        className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                          isMissingFile
+                            ? "bg-red-100 text-red-700 border border-red-200"
+                            : done
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-amber-100 text-amber-700"
+                        }`}
+                      >
+                        {isMandated
+                          ? fileAttached
+                            ? "File Attached"
+                            : "File Required"
+                          : done
+                          ? "Work Saved"
+                          : "No Work"}
                       </span>
                       <ChevronRight className={`h-4 w-4 text-slate-400 transition-transform ${isOpen ? "rotate-90" : ""}`} />
                     </div>
                   </div>
                   {isOpen && (
-                    <div className="px-4 pb-4">
+                    <div className="px-4 pb-4 space-y-2">
                       <div className="bg-white rounded-xl p-3 border border-slate-100 max-h-32 overflow-y-auto">
                         <p className="text-xs font-mono text-slate-600 whitespace-pre-wrap break-words">{getPreviewText(q.id)}</p>
                       </div>
+                      {isMissingFile && onNavigateToTask && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onNavigateToTask(idx);
+                          }}
+                          className="w-full h-9 bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-wider rounded-xl transition-colors flex items-center justify-center gap-2 shadow-sm"
+                        >
+                          <Paperclip className="h-3.5 w-3.5" /> Attach File for Task {idx + 1} &rarr;
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -293,9 +393,28 @@ function WorkPreviewModal({
           <button onClick={onClose} className="flex-1 h-12 bg-white border-2 border-slate-200 text-slate-600 text-xs font-black uppercase tracking-widest rounded-xl hover:border-slate-300 transition-colors">
             ← Continue Working
           </button>
-          <button onClick={onConfirmSubmit} className="flex-1 h-12 bg-red-600 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200 flex items-center justify-center gap-2">
-            <CheckCircle2 className="h-4 w-4" /> Confirm Submit
-          </button>
+          {hasMissingMandated ? (
+            <button
+              type="button"
+              onClick={() => {
+                const firstIdx = practicalQuestions.findIndex(pq => pq.id === missingMandatedTasks[0].id);
+                if (firstIdx >= 0 && onNavigateToTask) {
+                  onNavigateToTask(firstIdx);
+                } else {
+                  alert(
+                    `File Attachment Mandated:\n\nPlease attach your file for Task ${firstIdx + 1} before submitting.`
+                  );
+                }
+              }}
+              className="flex-1 h-12 bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-widest rounded-xl transition-colors shadow-lg shadow-red-200 flex items-center justify-center gap-2"
+            >
+              <Paperclip className="h-4 w-4" /> Attach File to Submit
+            </button>
+          ) : (
+            <button onClick={onConfirmSubmit} className="flex-1 h-12 bg-red-600 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200 flex items-center justify-center gap-2">
+              <CheckCircle2 className="h-4 w-4" /> Confirm Submit
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -486,6 +605,49 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   }, [exam.id, student.id]);
 
   const handleSubmit = async (forceClose = false, isAppExit = false, isTimeout = false) => {
+    // Single point of truth: verify that if file attachment was mandated by examiner, a file is actually attached!
+    if (!forceClose && !isAppExit && !isTimeout) {
+      const missingTasks = practicalQuestions.filter((q) => {
+        const isMandated = isFileUploadActive || Boolean(q.filePrompt && q.filePrompt.trim().length > 0);
+        if (!isMandated) return false;
+        const c = workContent[q.id] || openAnswers[q.id] || "";
+        if (!c) return true;
+        try {
+          const p = JSON.parse(c);
+          return !(
+            p &&
+            p.__multiTool &&
+            p.fileAttachment &&
+            p.fileAttachment.name &&
+            (p.fileAttachment.dataUrl || p.fileAttachment.size > 0)
+          );
+        } catch {
+          return true;
+        }
+      });
+
+      if (missingTasks.length > 0) {
+        const firstIdx = practicalQuestions.findIndex(pq => pq.id === missingTasks[0].id);
+        const taskLabels = missingTasks
+          .map(q => `Task ${practicalQuestions.findIndex(pq => pq.id === q.id) + 1}`)
+          .join(", ");
+
+        alert(
+          `Cannot Submit Assessment:\n\nYour examiner has mandated that a working file must be attached for:\n${taskLabels}\n\nPlease attach your file before submitting.`
+        );
+
+        if (firstIdx >= 0) {
+          setActivePracticalIndex(firstIdx);
+        }
+        if (examCat === "CBE") {
+          setActivePanel("practical");
+        }
+        setShowPreview(false);
+        setAppState("playing");
+        return;
+      }
+    }
+
     if (hasSubmitted.current) return;
     hasSubmitted.current = true;
     setAppState("submitting");
@@ -761,6 +923,11 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
           workContent={workContent}
           onClose={() => setShowPreview(false)}
           onConfirmSubmit={() => { setShowPreview(false); handleSubmit(false); }}
+          onNavigateToTask={(idx) => {
+            setShowPreview(false);
+            setActivePracticalIndex(idx);
+            if (examCat === "CBE") setActivePanel("practical");
+          }}
           answeredMcq={Object.keys(answers).length}
           totalMcq={activeMcqQuestions.length}
           assessmentType={assessmentType}

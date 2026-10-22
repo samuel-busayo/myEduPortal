@@ -7,7 +7,7 @@ import {
   ZoomIn, ZoomOut, Copy, Clipboard,
   Strikethrough, PaintBucket, ChevronDown,
   Paperclip, Upload, Download, Trash2,
-  Play, Scissors, Presentation, Indent, Outdent, FlaskConical
+  Play, Scissors, Presentation, Indent, Outdent, FlaskConical, AlertTriangle
 } from "lucide-react";
 import { RichContent } from "./RichContent";
 
@@ -1686,11 +1686,15 @@ function TaskPanel({
   onSelect: (idx: number) => void;
   isAttachmentOnly?: boolean;
 }) {
-  const hasWork = (qId: string) => {
-    const w = taskWorks[qId];
+  const isQuestionAttachmentMandated = (q: PracticalQuestion) => {
+    return isAttachmentOnly || Boolean(q.filePrompt && q.filePrompt.trim().length > 0);
+  };
+
+  const hasWork = (q: PracticalQuestion) => {
+    const w = taskWorks[q.id];
     if (!w) return false;
-    if (isAttachmentOnly) {
-      return Boolean(w.fileAttachment);
+    if (isQuestionAttachmentMandated(q)) {
+      return Boolean(w.fileAttachment && w.fileAttachment.name);
     }
     if (w.word && w.word.replace(/<[^>]*>/g, "").trim().length > 0) return true;
     if (w.spreadsheet && w.spreadsheet !== "{}" && w.spreadsheet !== "") return true;
@@ -1709,7 +1713,8 @@ function TaskPanel({
 
       <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
         {questions.map((q, idx) => {
-          const isDone = hasWork(q.id);
+          const isMandated = isQuestionAttachmentMandated(q);
+          const isDone = hasWork(q);
           const isSelected = activeIndex === idx;
           const w = taskWorks[q.id];
 
@@ -1728,6 +1733,8 @@ function TaskPanel({
                 <span className="text-[10px] font-black uppercase tracking-wider">Task {idx + 1}</span>
                 {isDone ? (
                   <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" />
+                ) : isMandated ? (
+                  <span className="h-2 w-2 rounded-full bg-red-400 shadow-sm shadow-red-400/50 animate-pulse" title="File attachment required" />
                 ) : (
                   <span className="h-2 w-2 rounded-full bg-amber-400/40" />
                 )}
@@ -1743,7 +1750,11 @@ function TaskPanel({
                   {!isAttachmentOnly && w?.word && <span className="text-blue-300 font-bold">DOC</span>}
                   {!isAttachmentOnly && w?.spreadsheet && <span className="text-emerald-300 font-bold">XLS</span>}
                   {!isAttachmentOnly && w?.presentation && <span className="text-orange-300 font-bold">PPT</span>}
-                  {w?.fileAttachment && <span className="text-purple-300 font-bold">FILE</span>}
+                  {w?.fileAttachment ? (
+                    <span className="text-purple-300 font-bold">FILE ✓</span>
+                  ) : isMandated ? (
+                    <span className="text-red-400 font-bold uppercase text-[8px] px-1 bg-red-500/20 rounded">FILE REQ</span>
+                  ) : null}
                 </div>
               </div>
             </button>
@@ -1839,6 +1850,9 @@ export function PracticalSuite({
   const hasSpreadsheet = Boolean(currentTaskWork.spreadsheet && currentTaskWork.spreadsheet !== "{}");
   const hasPresentation = Boolean(currentTaskWork.presentation && currentTaskWork.presentation !== "[]");
   const hasAttachment = Boolean(currentTaskWork.fileAttachment);
+  const isCurrentTaskAttachmentMandated = Boolean(
+    currentQuestion && (isAttachmentOnly || Boolean(currentQuestion.filePrompt && currentQuestion.filePrompt.trim().length > 0))
+  );
 
   // Strictly mutually exclusive: either file attachment submission OR practical suite editors
   const modules = isAttachmentOnly
@@ -1972,11 +1986,15 @@ export function PracticalSuite({
                       Slide Saved
                     </span>
                   )}
-                  {hasAttachment && (
+                  {hasAttachment ? (
                     <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-purple-100 text-purple-700 border border-purple-200">
                       File Attached
                     </span>
-                  )}
+                  ) : isCurrentTaskAttachmentMandated ? (
+                    <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-red-100 text-red-700 border border-red-200 animate-pulse flex items-center gap-1">
+                      <AlertTriangle className="h-2.5 w-2.5" /> File Required
+                    </span>
+                  ) : null}
                 </div>
               </div>
 
@@ -1986,8 +2004,12 @@ export function PracticalSuite({
               </div>
 
               {currentQuestion.filePrompt && (
-                <div className="mt-2 text-xs text-amber-900 bg-amber-100/80 rounded-xl px-3 py-1.5 border border-amber-300/60 break-words">
-                  <strong>Reference Details:</strong> {currentQuestion.filePrompt}
+                <div className="mt-2 text-xs text-purple-950 bg-purple-50 rounded-xl px-3 py-2 border border-purple-200 break-words flex items-start gap-2">
+                  <Paperclip className="h-4 w-4 text-purple-600 shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="text-purple-900 uppercase text-[10px] tracking-wider block font-black">Mandatory File Upload Instructions:</strong>
+                    <span className="text-purple-900 font-medium">{currentQuestion.filePrompt}</span>
+                  </div>
                 </div>
               )}
             </div>
