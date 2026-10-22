@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { BookOpenCheck, useState, useTransition, useCallback, useEffect } from "react";
+import { useState, useTransition, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
