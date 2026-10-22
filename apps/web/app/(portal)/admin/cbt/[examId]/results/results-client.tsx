@@ -651,6 +651,9 @@ function ReviewAndGradeModal({
     onGradeSaved: (subId: string, score: number, percentage: number, grade: string) => void;
     onRejected?: (subId: string, reason: string, rejectedBy: string) => void;
 }) {
+    const rawType = (exam?.assessmentType || "CBT").toUpperCase();
+    const isCbp = rawType === "CBP" || rawType === "ASSIGNMENT_CBP";
+
     const [scoreInput, setScoreInput] = useState<string>("");
     const [isSaving, setIsSaving] = useState(false);
     const [isRejecting, setIsRejecting] = useState(false);
