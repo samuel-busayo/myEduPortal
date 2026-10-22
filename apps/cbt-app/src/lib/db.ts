@@ -1,4 +1,4 @@
-﻿import Database from "@tauri-apps/plugin-sql";
+import Database from "@tauri-apps/plugin-sql";
 
 /**
  * High-durability SQLite manager for the CBT engine.
@@ -233,7 +233,13 @@ class CBTDatabase {
     const db = await this.getDb();
     if (studentId) {
       return db.select(`
-        SELECT s.*, e.title as examTitle, e.subjectName, e.totalScore as maxScore, COALESCE(e.assessmentType, s.assessmentType, 'CBT') as assessmentType
+        SELECT s.*,
+               e.title as examTitle,
+               e.subjectName,
+               e.totalScore as maxScore,
+               COALESCE(e.assessmentType, s.assessmentType, 'CBT') as assessmentType,
+               (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND (q.questionType IS NULL OR q.questionType != 'PRACTICAL')) as cbtMaxScore,
+               (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND q.questionType = 'PRACTICAL') as practicalMaxScore
         FROM submissions s
         LEFT JOIN exams e ON s.examId = e.id
         WHERE s.studentId = ?
@@ -241,7 +247,13 @@ class CBTDatabase {
       `, [studentId]);
     }
     return db.select(`
-      SELECT s.*, e.title as examTitle, e.subjectName, e.totalScore as maxScore, COALESCE(e.assessmentType, s.assessmentType, 'CBT') as assessmentType
+      SELECT s.*,
+             e.title as examTitle,
+             e.subjectName,
+             e.totalScore as maxScore,
+             COALESCE(e.assessmentType, s.assessmentType, 'CBT') as assessmentType,
+             (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND (q.questionType IS NULL OR q.questionType != 'PRACTICAL')) as cbtMaxScore,
+             (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND q.questionType = 'PRACTICAL') as practicalMaxScore
       FROM submissions s
       LEFT JOIN exams e ON s.examId = e.id
       ORDER BY s.createdAt DESC
@@ -263,14 +275,42 @@ class CBTDatabase {
   async gradeExam(
     examId: string,
     answers: Record<string, string>
-  ): Promise<{ score: number; maxScore: number; percentage: number }> {
+  ): Promise<{
+    score: number;
+    maxScore: number;
+    percentage: number;
+    cbtScore: number;
+    cbtMaxScore: number;
+    cbtPercentage: number;
+    practicalMaxScore: number;
+    totalMaxScore: number;
+    isCbe: boolean;
+  }> {
     const db = await this.getDb();
 
     const examRows: any[] = await db.select(
-      "SELECT totalScore FROM exams WHERE id = ?",
+      "SELECT totalScore, assessmentType FROM exams WHERE id = ?",
       [examId]
     );
-    const maxScore: number = examRows[0]?.totalScore ?? 100;
+    const totalMaxScore: number = examRows[0]?.totalScore ?? 100;
+    const rawType = (examRows[0]?.assessmentType || "CBT").toUpperCase();
+    const isCbe = rawType.endsWith("_CBE") || rawType === "CBE";
+
+    // Obtainable CBT score
+    const cbtQRows: any[] = await db.select(
+      "SELECT SUM(scoreValue) as sumVal FROM questions WHERE examId = ? AND (questionType IS NULL OR questionType != 'PRACTICAL')",
+      [examId]
+    );
+    const sumCbtVal = Number(cbtQRows[0]?.sumVal) || 0;
+    const cbtMaxScore = sumCbtVal > 0 ? sumCbtVal : (isCbe ? Math.round(totalMaxScore / 2) : totalMaxScore);
+
+    // Obtainable Practical score
+    const practicalQRows: any[] = await db.select(
+      "SELECT SUM(scoreValue) as sumVal FROM questions WHERE examId = ? AND questionType = 'PRACTICAL'",
+      [examId]
+    );
+    const sumPracticalVal = Number(practicalQRows[0]?.sumVal) || 0;
+    const practicalMaxScore = sumPracticalVal > 0 ? sumPracticalVal : Math.max(0, totalMaxScore - cbtMaxScore);
 
     let score = 0;
     for (const [questionId, selectedOptionId] of Object.entries(answers)) {
@@ -291,9 +331,22 @@ class CBTDatabase {
       }
     }
 
-    const percentage = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
-    console.log(`[CBT] Client Grade: ${score}/${maxScore} = ${percentage}%`);
-    return { score, maxScore, percentage };
+    const cbtPercentage = cbtMaxScore > 0 ? Math.round((score / cbtMaxScore) * 100) : 0;
+    const maxScore = isCbe ? cbtMaxScore : totalMaxScore;
+    const percentage = isCbe ? cbtPercentage : (totalMaxScore > 0 ? Math.round((score / totalMaxScore) * 100) : 0);
+
+    console.log(`[CBT] Client Grade: score=${score}, cbtMax=${cbtMaxScore}, cbt%=${cbtPercentage}%, totalMax=${totalMaxScore}, isCbe=${isCbe}`);
+    return {
+      score,
+      maxScore,
+      percentage,
+      cbtScore: score,
+      cbtMaxScore,
+      cbtPercentage,
+      practicalMaxScore,
+      totalMaxScore,
+      isCbe,
+    };
   }
 
   /**

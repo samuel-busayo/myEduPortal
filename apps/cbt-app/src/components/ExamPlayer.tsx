@@ -303,7 +303,17 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   const [appState, setAppState] = useState<AppState>("playing");
   const [showExitModal, setShowExitModal] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
-  const [result, setResult] = useState<{ score: number; maxScore: number; percentage: number } | null>(null);
+  const [result, setResult] = useState<{
+    score: number;
+    maxScore: number;
+    percentage: number;
+    cbtScore?: number;
+    cbtMaxScore?: number;
+    cbtPercentage?: number;
+    practicalMaxScore?: number;
+    totalMaxScore?: number;
+    isCbe?: boolean;
+  } | null>(null);
   // CBE: which panel is active — "mcq" or "practical"
   const [activePanel, setActivePanel] = useState<"mcq" | "practical">(
     examCat === "CBP" ? "practical" : "mcq"
@@ -461,11 +471,21 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
       });
 
       const isCbp = examCat === "CBP";
-      let graded: { score: number; maxScore: number; percentage: number } | undefined = undefined;
+      let graded: any = undefined;
 
       if (!isCbp) {
         graded = await cbtDb.gradeExam(exam.id, answers);
-        setResult({ score: graded.score, maxScore: graded.maxScore, percentage: graded.percentage });
+        setResult({
+          score: graded.score,
+          maxScore: graded.maxScore,
+          percentage: graded.percentage,
+          cbtScore: graded.cbtScore,
+          cbtMaxScore: graded.cbtMaxScore,
+          cbtPercentage: graded.cbtPercentage,
+          practicalMaxScore: graded.practicalMaxScore,
+          totalMaxScore: graded.totalMaxScore,
+          isCbe: graded.isCbe,
+        });
       } else {
         // CBP: Manual grading by teacher — do NOT auto-grade
         setResult(null);
@@ -523,21 +543,117 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   // ── Result Screen ─────────────────────────────────────────────────────────
   if (appState === "result") {
     const isPracticalOnly = examCat === "CBP";
-    const grade = result ? getGrade(result.percentage) : null;
+    const isCbe = examCat === "CBE";
+    const isAssignment = rawType.startsWith("ASSIGNMENT");
+    const cbtPct = isCbe ? (result?.cbtPercentage ?? result?.percentage ?? 0) : (result?.percentage ?? 0);
+    const grade = result ? getGrade(cbtPct) : null;
+    const completedTasksCount = practicalQuestions.filter(q => {
+      const c = workContent[q.id];
+      return c && c.trim() && c !== "{}" && c !== "[]";
+    }).length;
+
     return (
       <div className="h-screen flex flex-col items-center justify-center bg-slate-100/80 backdrop-blur-sm p-6 animate-in fade-in duration-500">
-        <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-md text-center border border-slate-100 overflow-y-auto flex flex-col" style={{ maxHeight: "80vh" }}>
+        <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-md text-center border border-slate-100 overflow-y-auto flex flex-col" style={{ maxHeight: "88vh" }}>
           <div className="p-8 space-y-5 flex flex-col items-center">
-            <div className={`h-16 w-16 rounded-full flex items-center justify-center border-4 ${isPracticalOnly ? "bg-violet-50 border-violet-200 text-violet-600" : grade?.bg ?? "bg-emerald-50 border-emerald-200 text-emerald-600"}`}>
-              {isPracticalOnly ? <FlaskConical className="h-8 w-8 text-violet-600" /> : <CheckCircle2 className={`h-8 w-8 ${grade?.color ?? "text-emerald-600"}`} />}
+            {/* Top Status Icon */}
+            <div className={`h-16 w-16 rounded-full flex items-center justify-center border-4 ${
+              isPracticalOnly
+                ? "bg-violet-50 border-violet-200 text-violet-600"
+                : isCbe
+                ? "bg-teal-50 border-teal-200 text-teal-600"
+                : grade?.bg ?? "bg-emerald-50 border-emerald-200 text-emerald-600"
+            }`}>
+              {isPracticalOnly ? (
+                <FlaskConical className="h-8 w-8 text-violet-600" />
+              ) : isCbe ? (
+                <Layers className="h-8 w-8 text-teal-600" />
+              ) : (
+                <CheckCircle2 className={`h-8 w-8 ${grade?.color ?? "text-emerald-600"}`} />
+              )}
             </div>
+
+            {/* Title & Subject */}
             <div>
               <h1 className="text-xl font-black text-slate-800">
-                {isPracticalOnly ? "Practical Exam Submitted!" : assessmentType === "ASSIGNMENT" ? "Assignment Submitted!" : "Exam Submitted!"}
+                {isPracticalOnly
+                  ? (isAssignment ? "Practical Assignment Submitted!" : "Practical Exam Submitted!")
+                  : isCbe
+                  ? (isAssignment ? "Combined Assignment Submitted!" : "Combined Exam Submitted!")
+                  : (isAssignment ? "Assignment Submitted!" : "Exam Submitted!")}
               </h1>
               <p className="text-slate-400 font-medium mt-1 text-sm">{exam.title} • {student.name}</p>
             </div>
-            {!isPracticalOnly && result && grade && (
+
+            {/* ── CASE 1: CBP (Practical Only) ───────────────────────── */}
+            {isPracticalOnly && (
+              <div className="w-full rounded-2xl border-2 py-6 px-4 bg-violet-50 border-violet-200 text-center space-y-3">
+                <div className="flex items-center justify-center gap-2">
+                  <span className="text-xs font-black uppercase tracking-wider text-violet-800 bg-violet-100 px-3 py-1 rounded-full border border-violet-200 flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5" /> Awaiting Teacher Evaluation
+                  </span>
+                </div>
+                <h3 className="text-base font-black text-violet-950 mt-1">Manual Grading Required</h3>
+                <p className="text-xs text-violet-700 leading-relaxed max-w-xs mx-auto">
+                  Your practical work across Word, Spreadsheet, and Slides has been securely submitted to your teacher for manual grading.
+                </p>
+                <div className="pt-2 border-t border-violet-200/60 mt-2 flex items-center justify-around text-xs text-violet-800 font-bold">
+                  <span>Tasks Completed: {completedTasksCount} / {practicalQuestions.length}</span>
+                  <span>Total Obtainable: {exam.totalScore ?? 100} pts</span>
+                </div>
+              </div>
+            )}
+
+            {/* ── CASE 2: CBE (Combined CBT + Practical) ─────────────── */}
+            {isCbe && result && grade && (
+              <div className="w-full space-y-3">
+                {/* CBT (Objective) Part Grade Box */}
+                <div className={`w-full rounded-2xl border-2 py-5 px-4 text-center ${grade.bg}`}>
+                  <div className="flex items-center justify-center gap-1.5 mb-2">
+                    <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/90 text-indigo-800 border border-indigo-200 shadow-xs flex items-center gap-1.5">
+                      <Monitor className="h-3.5 w-3.5 text-indigo-600" /> CBT (Objective) Part Performance
+                    </span>
+                  </div>
+                  <p className={`text-4xl font-black ${grade.color}`}>
+                    {result.cbtScore ?? result.score} / {result.cbtMaxScore ?? result.maxScore}
+                  </p>
+                  <p className="text-slate-500 font-bold text-[10px] uppercase tracking-widest mt-0.5">
+                    Score Obtained / Obtainable (CBT Part Only)
+                  </p>
+                  <p className={`text-5xl font-black mt-3 ${grade.color}`}>
+                    {cbtPct}%
+                  </p>
+                  <p className="text-slate-500 font-bold text-[10px] uppercase tracking-widest mt-0.5">
+                    CBT Part Score Percentage
+                  </p>
+                  <div className={`inline-flex items-center gap-2 mt-3 px-4 py-1.5 rounded-full border-2 bg-white/95 ${grade.color}`}>
+                    <span className="text-xs font-black uppercase tracking-widest">
+                      CBT Part Grade: {grade.label}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Practical Section Callout */}
+                <div className="w-full rounded-2xl border-2 border-violet-200 bg-violet-50/80 p-4 text-center space-y-1.5">
+                  <div className="flex items-center justify-center gap-1.5">
+                    <FlaskConical className="h-4 w-4 text-violet-600" />
+                    <span className="text-xs font-black uppercase tracking-wider text-violet-900">
+                      Practical Section · Pending Teacher Grading
+                    </span>
+                  </div>
+                  <p className="text-xs text-violet-700 leading-relaxed">
+                    Your practical tasks have been submitted. Your teacher will evaluate the practical tasks manually ({result.practicalMaxScore ?? Math.max(0, (exam.totalScore ?? 100) - (result.cbtMaxScore ?? 0))} pts obtainable) and award your final combined score.
+                  </p>
+                  <div className="pt-2 border-t border-violet-200/60 flex items-center justify-around text-[11px] font-bold text-violet-800">
+                    <span>Tasks Completed: {completedTasksCount} / {practicalQuestions.length}</span>
+                    <span>Combined Total: {result.totalMaxScore ?? exam.totalScore ?? 100} pts</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ── CASE 3: Pure CBT ──────────────────────────────────── */}
+            {!isPracticalOnly && !isCbe && result && grade && (
               <div className={`w-full rounded-2xl border-2 py-6 px-4 ${grade.bg}`}>
                 <p className={`text-4xl font-black ${grade.color}`}>{result.score} / {result.maxScore}</p>
                 <p className="text-slate-500 font-bold text-xs mt-1 uppercase tracking-widest">Score Obtained / Score Obtainable</p>
@@ -548,22 +664,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
                 </div>
               </div>
             )}
-            {isPracticalOnly && (
-              <div className="w-full rounded-2xl border-2 py-6 px-4 bg-violet-50 border-violet-200 text-center">
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <span className="text-xs font-black uppercase tracking-wider text-violet-800 bg-violet-100 px-3 py-1 rounded-full">
-                    Awaiting Teacher Evaluation
-                  </span>
-                </div>
-                <p className="text-sm font-bold text-violet-900 mt-2">Manual Grading Required</p>
-                <p className="text-xs text-violet-600 mt-1 leading-relaxed">
-                  Your practical work across Word, Spreadsheet, and Slides has been securely submitted to your teacher for manual grading.
-                </p>
-                <p className="text-xs text-violet-500 mt-3 font-bold">
-                  Tasks submitted: {practicalQuestions.filter(q => workContent[q.id]).length} / {practicalQuestions.length}
-                </p>
-              </div>
-            )}
+
             <p className="text-xs text-slate-400 font-medium leading-relaxed">Your answers have been stored and queued for school portal sync.</p>
             <button onClick={onFinish} className="btn-primary w-full">Back to Dashboard</button>
           </div>

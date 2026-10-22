@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import {
   DownloadCloud, BookOpen, Play, History, Power, AlertTriangle, LogOut,
-  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter
+  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock
 } from "lucide-react";
 import { cbtDb } from "../lib/db";
 import { syncAvailableExams } from "../lib/sync";
@@ -135,9 +135,36 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     const total = submissions.length;
     const testCount = submissions.filter((s: any) => !(s.assessmentType || "CBT").toUpperCase().startsWith("ASSIGNMENT")).length;
     const assignmentCount = submissions.filter((s: any) => (s.assessmentType || "CBT").toUpperCase().startsWith("ASSIGNMENT")).length;
-    const avgScore = total > 0 ? submissions.reduce((a, s) => a + (s.percentage ?? 0), 0) / total : 0;
-    const passCount = submissions.filter((s: any) => (s.percentage ?? 0) >= 50).length;
-    const passRate = total > 0 ? (passCount / total) * 100 : 0;
+
+    // Gradable submissions (exclude CBP assessments that are awaiting manual teacher grading)
+    const gradableSubmissions = submissions.filter((s: any) => {
+      const raw = (s.assessmentType || "CBT").toUpperCase();
+      const isCbp = raw.endsWith("_CBP") || raw === "CBP";
+      return !isCbp;
+    });
+
+    const gradableCount = gradableSubmissions.length;
+    const avgScore = gradableCount > 0
+      ? gradableSubmissions.reduce((acc: number, s: any) => {
+          const raw = (s.assessmentType || "CBT").toUpperCase();
+          const isCbe = raw.endsWith("_CBE") || raw === "CBE";
+          if (isCbe && Number(s.cbtMaxScore) > 0) {
+            return acc + Math.round(((Number(s.score) || 0) / Number(s.cbtMaxScore)) * 100);
+          }
+          return acc + (s.percentage ?? 0);
+        }, 0) / gradableCount
+      : null;
+
+    const passCount = gradableSubmissions.filter((s: any) => {
+      const raw = (s.assessmentType || "CBT").toUpperCase();
+      const isCbe = raw.endsWith("_CBE") || raw === "CBE";
+      if (isCbe && Number(s.cbtMaxScore) > 0) {
+        return Math.round(((Number(s.score) || 0) / Number(s.cbtMaxScore)) * 100) >= 50;
+      }
+      return (s.percentage ?? 0) >= 50;
+    }).length;
+    const passRate = gradableCount > 0 ? (passCount / gradableCount) * 100 : null;
+
     return { total, testCount, assignmentCount, avgScore, passRate };
   }, [submissions]);
 
@@ -543,7 +570,12 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                 </div>
                 <div>
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Mean Average</p>
-                  <p className="text-2xl font-black text-slate-900">{submissionStats.avgScore.toFixed(0)}%</p>
+                  <p className="text-2xl font-black text-slate-900">
+                    {submissionStats.avgScore !== null ? `${submissionStats.avgScore.toFixed(0)}%` : "N/A"}
+                  </p>
+                  {submissionStats.avgScore === null && (
+                    <p className="text-[9px] font-bold text-violet-500">Manual review pending</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -580,14 +612,114 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             <div className="space-y-3">
               {filteredSubmissions.length > 0 ? (
                 filteredSubmissions.map((sub: any) => {
-                  const isCbp = (sub.assessmentType || "").toUpperCase() === "CBP";
-                  const isUngraded = isCbp && (sub.score === null || sub.score === undefined);
+                  const raw = (sub.assessmentType || "CBT").toUpperCase();
+                  const isCbp = raw.endsWith("_CBP") || raw === "CBP";
+                  const isCbe = raw.endsWith("_CBE") || raw === "CBE";
+                  const subDate = sub.syncedAt || sub.submittedAt || sub.createdAt;
+                  const formattedDate = subDate
+                    ? new Date(subDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+                    : null;
+
+                  if (isCbp) {
+                    // CBP: Manual grading by teacher — remove grade analysis
+                    return (
+                      <div
+                        key={sub.id}
+                        className="glass-card rounded-2xl p-5 flex items-center justify-between gap-6 border border-slate-200/80 hover:shadow-md transition-all"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="h-14 w-14 rounded-2xl flex flex-col items-center justify-center border-2 shrink-0 bg-violet-50 border-violet-200">
+                            <FlaskConical className="h-6 w-6 text-violet-600" />
+                            <span className="text-[7.5px] font-black uppercase tracking-wider text-violet-600 mt-0.5 leading-none">MANUAL</span>
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              {renderBadge(sub.assessmentType)}
+                              <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                                {sub.subjectName}
+                              </span>
+                            </div>
+                            <h3 className="font-black text-slate-800 text-base">{sub.examTitle || "Practical Assessment"}</h3>
+                            <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                              Score: <strong className="text-violet-700 bg-violet-100/70 px-2 py-0.5 rounded-md font-bold">Awaiting Teacher Grading</strong>
+                              <span className="text-slate-400 ml-1.5 font-medium">({sub.maxScore ?? 100} pts total)</span>
+                              {formattedDate && (
+                                <span className="ml-3">• Submitted {formattedDate}</span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border bg-violet-50 border-violet-200 text-violet-700 flex items-center gap-1.5 shrink-0">
+                          <Clock className="h-3 w-3 text-violet-500" /> Awaiting Teacher Grading
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  if (isCbe) {
+                    // CBE: Combined CBT + Practical — show grading analysis for CBT Part
+                    const cbtObtainable = Number(sub.cbtMaxScore) > 0 ? Number(sub.cbtMaxScore) : (Number(sub.maxScore) > 0 ? Math.round(Number(sub.maxScore) / 2) : 100);
+                    const practicalObtainable = Number(sub.practicalMaxScore) > 0 ? Number(sub.practicalMaxScore) : Math.max(0, (Number(sub.maxScore) || 100) - cbtObtainable);
+                    const cbtScoreVal = Number(sub.score) || 0;
+                    const cbtPct = cbtObtainable > 0 ? Math.round((cbtScoreVal / cbtObtainable) * 100) : (sub.percentage ?? 0);
+                    const isPassing = cbtPct >= 70;
+                    const isAverage = cbtPct >= 50 && cbtPct < 70;
+                    const gradeColor = isPassing ? "text-emerald-700" : isAverage ? "text-amber-700" : "text-rose-700";
+                    const gradeBg = isPassing ? "bg-emerald-50 border-emerald-200" : isAverage ? "bg-amber-50 border-amber-200" : "bg-rose-50 border-rose-200";
+                    const gradeLabel = isPassing ? "PASS" : isAverage ? "AVERAGE" : "FAIL";
+
+                    return (
+                      <div
+                        key={sub.id}
+                        className="glass-card rounded-2xl p-5 flex items-center justify-between gap-6 border border-slate-200/80 hover:shadow-md transition-all"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className={`h-14 w-14 rounded-2xl flex flex-col items-center justify-center border-2 shrink-0 ${gradeBg}`}>
+                            <span className={`text-base font-black ${gradeColor} leading-tight`}>{cbtPct}%</span>
+                            <span className="text-[7.5px] font-black uppercase tracking-wider text-slate-400 leading-none mt-0.5">CBT PART</span>
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              {renderBadge(sub.assessmentType)}
+                              <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                                {sub.subjectName}
+                              </span>
+                            </div>
+                            <h3 className="font-black text-slate-800 text-base">{sub.examTitle || "Combined Assessment"}</h3>
+                            <p className="text-[11px] text-slate-400 font-medium mt-0.5 flex flex-wrap items-center gap-y-1">
+                              <span>CBT Part: <strong className={gradeColor}>{cbtScoreVal} / {cbtObtainable} pts ({cbtPct}%)</strong></span>
+                              <span className="mx-2 text-slate-300">•</span>
+                              <span className="text-violet-700 font-semibold bg-violet-50 px-2 py-0.5 rounded border border-violet-100 flex items-center gap-1">
+                                <FlaskConical className="h-3 w-3 text-violet-500" />
+                                Practical: Awaiting Teacher Grading{practicalObtainable > 0 ? ` (${practicalObtainable} pts)` : ""}
+                              </span>
+                              {formattedDate && (
+                                <span className="ml-2">• Submitted {formattedDate}</span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col items-end gap-1 shrink-0">
+                          <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider border ${gradeBg} ${gradeColor}`}>
+                            CBT PART: {gradeLabel}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-wider bg-violet-50 text-violet-600 border border-violet-100 flex items-center gap-1">
+                            <Clock className="h-2.5 w-2.5" /> Practical Pending
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // Pure CBT
                   const pct = sub.percentage ?? 0;
                   const isPassing = pct >= 70;
                   const isAverage = pct >= 50 && pct < 70;
-                  const gradeColor = isUngraded ? "text-violet-700" : isPassing ? "text-emerald-700" : isAverage ? "text-amber-700" : "text-rose-700";
-                  const gradeBg = isUngraded ? "bg-violet-50 border-violet-200" : isPassing ? "bg-emerald-50 border-emerald-200" : isAverage ? "bg-amber-50 border-amber-200" : "bg-rose-50 border-rose-200";
-                  const gradeLabel = isUngraded ? "UNGRADED" : isPassing ? "PASS" : isAverage ? "AVERAGE" : "FAIL";
+                  const gradeColor = isPassing ? "text-emerald-700" : isAverage ? "text-amber-700" : "text-rose-700";
+                  const gradeBg = isPassing ? "bg-emerald-50 border-emerald-200" : isAverage ? "bg-amber-50 border-amber-200" : "bg-rose-50 border-rose-200";
+                  const gradeLabel = isPassing ? "PASS" : isAverage ? "AVERAGE" : "FAIL";
 
                   return (
                     <div
@@ -596,11 +728,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                     >
                       <div className="flex items-center gap-4">
                         <div className={`h-14 w-14 rounded-2xl flex flex-col items-center justify-center border-2 shrink-0 ${gradeBg}`}>
-                          {isUngraded ? (
-                            <FlaskConical className="h-6 w-6 text-violet-600" />
-                          ) : (
-                            <span className={`text-xl font-black ${gradeColor}`}>{pct.toFixed(0)}%</span>
-                          )}
+                          <span className={`text-xl font-black ${gradeColor}`}>{pct.toFixed(0)}%</span>
                         </div>
                         <div>
                           <div className="flex items-center gap-2 mb-1">
@@ -611,11 +739,9 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                           </div>
                           <h3 className="font-black text-slate-800 text-base">{sub.examTitle || "Assessment"}</h3>
                           <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                            Score: <strong className="text-slate-700">{isUngraded ? "Awaiting Teacher Grading" : `${sub.score ?? 0} / ${sub.maxScore ?? "?"} pts`}</strong>
-                            {sub.syncedAt && (
-                              <span className="ml-3">
-                                • Submitted {new Date(sub.syncedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
-                              </span>
+                            Score: <strong className="text-slate-700">{sub.score ?? 0} / {sub.maxScore ?? "?"} pts</strong>
+                            {formattedDate && (
+                              <span className="ml-3">• Submitted {formattedDate}</span>
                             )}
                           </p>
                         </div>
