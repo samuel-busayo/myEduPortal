@@ -123,6 +123,9 @@ function WorkPreviewModal({
   assessmentType: string;
 }) {
   const [activePreview, setActivePreview] = useState<string | null>(null);
+  const rawType = (assessmentType || "CBT").toUpperCase();
+  const isAssignment = rawType.startsWith("ASSIGNMENT");
+  const examCat = rawType.endsWith("_CBP") || rawType === "CBP" ? "CBP" : rawType.endsWith("_CBE") || rawType === "CBE" ? "CBE" : "CBT";
 
   const hasContent = (qId: string) => {
     const c = workContent[qId] ?? "";
@@ -197,14 +200,14 @@ function WorkPreviewModal({
           </div>
           {/* Summary */}
           <div className="grid grid-cols-2 gap-3 mt-4">
-            {(assessmentType === "CBT" || assessmentType === "CBE" || assessmentType === "ASSIGNMENT") && (
+            {(examCat === "CBT" || examCat === "CBE") && (
               <div className="bg-white/10 rounded-xl p-3">
-                <p className="text-[10px] font-bold text-white/60 uppercase tracking-wider mb-1">{assessmentType === "ASSIGNMENT" ? "Assignment Answers" : "MCQ Answers"}</p>
+                <p className="text-[10px] font-bold text-white/60 uppercase tracking-wider mb-1">{isAssignment ? "Assignment Answers" : "MCQ Answers"}</p>
                 <p className="text-2xl font-black">{answeredMcq} <span className="text-sm font-bold text-white/60">/ {totalMcq}</span></p>
                 <p className="text-[10px] text-white/50 mt-0.5">{totalMcq - answeredMcq} unanswered</p>
               </div>
             )}
-            {(assessmentType === "CBP" || assessmentType === "CBE") && (
+            {(examCat === "CBP" || examCat === "CBE") && (
               <div className="bg-white/10 rounded-xl p-3">
                 <p className="text-[10px] font-bold text-white/60 uppercase tracking-wider mb-1">Practical Tasks</p>
                 <p className="text-2xl font-black">{completedPractical} <span className="text-sm font-bold text-white/60">/ {practicalQuestions.length}</span></p>
@@ -272,6 +275,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   const safeQuestions = normaliseQuestions(questions);
   const rawType: string = (exam.assessmentType || "CBT").toUpperCase();
   const examCat = rawType.endsWith("_CBP") || rawType === "CBP" ? "CBP" : rawType.endsWith("_CBE") || rawType === "CBE" ? "CBE" : "CBT";
+  const isAssignment = rawType.startsWith("ASSIGNMENT");
   const assessmentType: string = exam.assessmentType || "CBT";
 
   // Split questions by type
@@ -697,7 +701,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
               <AlertTriangle className="h-8 w-8 text-amber-500" />
             </div>
             <div>
-              <h2 className="text-xl font-black text-slate-800">{assessmentType === "ASSIGNMENT" ? "Ready to Submit Assignment?" : "Ready to Submit?"}</h2>
+              <h2 className="text-xl font-black text-slate-800">{isAssignment ? "Ready to Submit Assignment?" : "Ready to Submit?"}</h2>
               <p className="text-slate-400 font-medium mt-2 text-sm leading-relaxed">
                 You answered <strong className="text-primary">{totalAnswered}</strong> of <strong className="text-primary">{totalQuestions}</strong> questions.
                 <br />You cannot change your answers after submitting.

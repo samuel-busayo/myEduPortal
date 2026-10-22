@@ -110,6 +110,7 @@ export async function createExam(data: {
         });
         revalidatePath("/admin/cbt");
         revalidatePath("/teacher/cbt");
+        revalidatePath("/student/cbt");
         return { success: true, exam };
     } catch (error: any) {
         console.error("Create Exam Error:", error);
@@ -182,6 +183,9 @@ export async function updateExam(examId: string, data: Partial<{
 
         revalidatePath(`/admin/cbt/${examId}`);
         revalidatePath(`/teacher/cbt/${examId}`);
+        revalidatePath("/admin/cbt");
+        revalidatePath("/teacher/cbt");
+        revalidatePath("/student/cbt");
         return { success: true, exam: updated };
     } catch (error) {
         console.error("Update Exam Error:", error);
@@ -243,6 +247,7 @@ export async function deleteExam(examId: string) {
         await (prisma as any).exam.delete({ where: { id: examId } });
         revalidatePath("/admin/cbt");
         revalidatePath("/teacher/cbt");
+        revalidatePath("/student/cbt");
         return { success: true };
     } catch (error) {
         return { success: false, error: "Failed to delete exam." };

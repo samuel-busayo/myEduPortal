@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Login } from "./components/Login";
 import { Dashboard } from "./components/Dashboard";
 import { ExamPlayer } from "./components/ExamPlayer";
@@ -66,7 +66,8 @@ function App() {
       }
       // Block Copy / Paste / Cut / Select-All
       // EXCEPTION: allow clipboard in practical (CBP/CBE) and assignment mode
-      const isPracticalOrAssignment = activeExam?.exam?.assessmentType === "CBP" || activeExam?.exam?.assessmentType === "CBE" || activeExam?.exam?.assessmentType === "ASSIGNMENT";
+      const rawType = (activeExam?.exam?.assessmentType || "CBT").toUpperCase();
+      const isPracticalOrAssignment = rawType.startsWith("ASSIGNMENT") || rawType.endsWith("_CBP") || rawType === "CBP" || rawType.endsWith("_CBE") || rawType === "CBE";
       if (!isPracticalOrAssignment && (e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "v" || e.key === "x" || e.key === "a")) {
         e.preventDefault();
         return false;
@@ -89,8 +90,9 @@ function App() {
     };
 
     const preventAction = (e: any) => {
-      // Allow clipboard events in practical exam mode
-      const isPractical = activeExam?.exam?.assessmentType === "CBP" || activeExam?.exam?.assessmentType === "CBE";
+      // Allow clipboard events in practical exam mode & assignments
+      const rawType = (activeExam?.exam?.assessmentType || "CBT").toUpperCase();
+      const isPractical = rawType.startsWith("ASSIGNMENT") || rawType.endsWith("_CBP") || rawType === "CBP" || rawType.endsWith("_CBE") || rawType === "CBE";
       if (!isPractical) e.preventDefault();
     };
 

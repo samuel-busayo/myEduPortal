@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -127,9 +128,9 @@ export function computeSubmissionMetrics(submission: SubmissionData) {
     const hasObjective = objectiveAnswers.length > 0;
 
     let examType: "CBT" | "CBP" | "CBE" = "CBT";
-    if (rawType === "CBP" || (hasPractical && !hasObjective)) {
+    if (rawType.endsWith("CBP") || rawType === "CBP" || (hasPractical && !hasObjective)) {
         examType = "CBP";
-    } else if (rawType === "CBE" || (hasPractical && hasObjective)) {
+    } else if (rawType.endsWith("CBE") || rawType === "CBE" || (hasPractical && hasObjective)) {
         examType = "CBE";
     } else {
         examType = "CBT";
@@ -223,8 +224,9 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
     const [showInstructions, setShowInstructions] = useState(false);
     const isRejected = !!assignment.submission?.rejectionReason && !assignment.submission.submittedAt;
     const hasSubmission = !!assignment.submission && !isRejected;
-    const isCbp = assignment.assessmentType === "CBP" || assignment.assessmentType === "ASSIGNMENT_CBP";
-    const isCbe = assignment.assessmentType === "CBE" || assignment.assessmentType === "ASSIGNMENT_CBE";
+    const rawType = (assignment.assessmentType || "ASSIGNMENT").toUpperCase();
+    const isCbp = rawType.endsWith("CBP") || rawType === "CBP";
+    const isCbe = rawType.endsWith("CBE") || rawType === "CBE";
     const dueLabel = getDueCountdown(assignment.endAt);
     const isPastDue = dueLabel === "Past Due";
 
@@ -247,7 +249,7 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
                             <div>
                                 <div className="flex items-center gap-2 mb-1">
                                     <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                        ASSIGNMENT
+                                        {assignment.assessmentType || "ASSIGNMENT"}
                                     </span>
                                     <span className="text-xs font-bold text-slate-500 flex items-center gap-1">
                                         <BookOpen className="h-3 w-3 text-emerald-600" />
@@ -949,26 +951,42 @@ export function StudentCBTClient({
     submissions: SubmissionData[];
     studentName: string;
 }) {
+    const searchParams = useSearchParams();
+
+    const isAssignment = (itemType?: string | null) => {
+        const t = (itemType || "CBT").toUpperCase();
+        return t === "ASSIGNMENT" || t.startsWith("ASSIGNMENT");
+    };
+
     // Partition assessments into assignments and testExams
     const assignments = useMemo(() => {
-        return exams.filter(e => (e.assessmentType || "CBT").toUpperCase() === "ASSIGNMENT");
+        return exams.filter(e => isAssignment(e.assessmentType));
     }, [exams]);
 
     const testExams = useMemo(() => {
-        return exams.filter(e => (e.assessmentType || "CBT").toUpperCase() !== "ASSIGNMENT");
+        return exams.filter(e => !isAssignment(e.assessmentType));
     }, [exams]);
 
     const assignmentSubmissions = useMemo(() => {
-        return submissions.filter(s => ((s.exam as any)?.assessmentType || "CBT").toUpperCase() === "ASSIGNMENT");
+        return submissions.filter(s => isAssignment((s.exam as any)?.assessmentType));
     }, [submissions]);
 
     const testExamSubmissions = useMemo(() => {
-        return submissions.filter(s => ((s.exam as any)?.assessmentType || "CBT").toUpperCase() !== "ASSIGNMENT");
+        return submissions.filter(s => !isAssignment((s.exam as any)?.assessmentType));
     }, [submissions]);
 
     // Active sub-hub and in-card subtab state
-    const [activeHub, setActiveHub] = useState<"assignments" | "tests">("assignments");
-    const [activeSubTab, setActiveSubTab] = useState<"list" | "results">("list");
+    const [activeHub, setActiveHub] = useState<"assignments" | "tests">(() => {
+        const h = searchParams.get("hub")?.toLowerCase();
+        if (h === "exam" || h === "test" || h === "tests") return "tests";
+        if (h === "assignment" || h === "assignments") return "assignments";
+        return assignments.length > 0 && testExams.length === 0 ? "assignments" : (testExams.length > 0 && assignments.length === 0 ? "tests" : "assignments");
+    });
+    const [activeSubTab, setActiveSubTab] = useState<"list" | "results">(() => {
+        const t = searchParams.get("tab")?.toLowerCase();
+        if (t === "results") return "results";
+        return "list";
+    });
 
     // Search and filter state
     const [searchQuery, setSearchQuery] = useState("");

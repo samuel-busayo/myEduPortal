@@ -92,13 +92,18 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     await loadSubmissions();
   };
 
+  const isAssignmentType = (type?: string | null) => {
+    const t = (type || "CBT").toUpperCase();
+    return t === "ASSIGNMENT" || t.startsWith("ASSIGNMENT");
+  };
+
   // Partition assessments
   const testExams = useMemo(() => {
-    return exams.filter((e) => !(e.assessmentType || "CBT").toUpperCase().startsWith("ASSIGNMENT"));
+    return exams.filter((e) => !isAssignmentType(e.assessmentType));
   }, [exams]);
 
   const assignments = useMemo(() => {
-    return exams.filter((e) => (e.assessmentType || "CBT").toUpperCase().startsWith("ASSIGNMENT"));
+    return exams.filter((e) => isAssignmentType(e.assessmentType));
   }, [exams]);
 
   // Available tests/exams (not expired, not already submitted)
@@ -122,8 +127,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   // Filtered submissions for History tab
   const filteredSubmissions = useMemo(() => {
     return submissions.filter((sub: any) => {
-      const type = (sub.assessmentType || "CBT").toUpperCase();
-      const isAssignment = type.startsWith("ASSIGNMENT");
+      const isAssignment = isAssignmentType(sub.assessmentType);
       if (historyFilter === "TESTS") return !isAssignment;
       if (historyFilter === "ASSIGNMENTS") return isAssignment;
       return true;
@@ -133,8 +137,8 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   // Submission metrics
   const submissionStats = useMemo(() => {
     const total = submissions.length;
-    const testCount = submissions.filter((s: any) => !(s.assessmentType || "CBT").toUpperCase().startsWith("ASSIGNMENT")).length;
-    const assignmentCount = submissions.filter((s: any) => (s.assessmentType || "CBT").toUpperCase().startsWith("ASSIGNMENT")).length;
+    const testCount = submissions.filter((s: any) => !isAssignmentType(s.assessmentType)).length;
+    const assignmentCount = submissions.filter((s: any) => isAssignmentType(s.assessmentType)).length;
 
     // Gradable submissions (exclude CBP assessments that are awaiting manual teacher grading)
     const gradableSubmissions = submissions.filter((s: any) => {
@@ -496,7 +500,9 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                           <p className="text-sm font-bold text-slate-700">{assignment.duration ? `${assignment.duration}m` : "Untimed"}</p>
                         </div>
                         <div className="space-y-0.5">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">{assignment.assessmentType === "CBP" ? "Tasks" : "Questions"}</p>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                            {(assignment.assessmentType || "").toUpperCase().endsWith("CBP") || (assignment.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}
+                          </p>
                           <p className="text-sm font-bold text-slate-700">{assignment.questionCount > 0 ? assignment.questionCount : "—"}</p>
                         </div>
                         <div className="space-y-0.5">

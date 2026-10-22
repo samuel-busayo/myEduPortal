@@ -18,7 +18,9 @@ import {
     BadgeCheck,
     Lock,
     Loader2,
-    ArrowUpRight
+    ArrowUpRight,
+    BookOpenCheck,
+    Monitor
 } from "lucide-react";
 import { format } from "date-fns";
 import { generateTermlyReportPDF } from "@/lib/report-export-utils";
@@ -127,10 +129,17 @@ export function StudentDashboardClient({
                         </Button>
                         <Button 
                             variant="outline"
-                            className="border-primary/20 text-primary font-bold uppercase tracking-widest text-[10px] h-12 px-8 rounded-2xl transition-all hover:bg-primary/5 flex-1 sm:flex-none" 
-                            onClick={() => router.push('/student/cbt')}
+                            className="border-emerald-600/30 text-emerald-700 bg-emerald-50/50 hover:bg-emerald-50 font-bold uppercase tracking-widest text-[10px] h-12 px-6 rounded-2xl transition-all flex-1 sm:flex-none" 
+                            onClick={() => router.push('/student/cbt?hub=assignment')}
                         >
-                             <BookOpen className="mr-2 h-4 w-4" /> CBT Exams
+                             <BookOpenCheck className="mr-2 h-4 w-4" /> Assignment Hub
+                        </Button>
+                        <Button 
+                            variant="outline"
+                            className="border-primary/20 text-primary font-bold uppercase tracking-widest text-[10px] h-12 px-6 rounded-2xl transition-all hover:bg-primary/5 flex-1 sm:flex-none" 
+                            onClick={() => router.push('/student/cbt?hub=exam')}
+                        >
+                             <Monitor className="mr-2 h-4 w-4" /> Test & Exam Hub
                         </Button>
                     </div>
                 </div>
