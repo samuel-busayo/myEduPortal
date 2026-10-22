@@ -338,12 +338,28 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
                 ]
               };
 
+        // ── Single Attempt Enforcement ───────────────────────────────────────
+        // Exclude exams the student has already completed & submitted.
+        // If an examiner resets the attempt (deleting the submission record),
+        // the exam will no longer be in submittedExamIds and will reappear for retake.
+        const submittedRecords = await prisma.examSubmission.findMany({
+            where: {
+                studentId: studentId as string,
+                submittedAt: { not: null },
+                status: { in: ["SUBMITTED", "GRADED"] }
+            },
+            select: { examId: true }
+        });
+        const submittedExamIds = submittedRecords.map((s: any) => s.examId);
+        console.log(`[CBT] Student ${studentId} has submitted ${submittedExamIds.length} exam(s).`);
+
         const exams = await prisma.exam.findMany({
             where: {
                 classId: student.classId,
                 schoolId: student.schoolId,
                 status: { in: ["PUBLISHED", "ACTIVE"] },
                 subjectId: { in: enrolledSubjectIds },
+                ...(submittedExamIds.length > 0 ? { id: { notIn: submittedExamIds } } : {}),
                 ...armFilter,
             },
             include: {
@@ -351,7 +367,7 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
             }
         });
 
-        console.log(`[CBT] Found ${exams.length} exam(s) after subject enrollment filter.`);
+        console.log(`[CBT] Found ${exams.length} available exam(s) after excluding submitted.`);
         return res.json(exams);
     } catch (error) {
         console.error("[CBT] Exam List Error:", error);
@@ -441,7 +457,11 @@ app.get("/api/cbt/students/:studentId/history", async (req: Request, res: Respon
     try {
         const studentId = req.params.studentId as string;
         const submissions = await prisma.examSubmission.findMany({
-            where: { studentId, syncStatus: "SYNCED" },
+            where: {
+                studentId,
+                submittedAt: { not: null },
+                status: { in: ["SUBMITTED", "GRADED"] },
+            },
             include: {
                 exam: { select: { title: true, subject: { select: { name: true } }, totalScore: true, assessmentType: true } },
             },

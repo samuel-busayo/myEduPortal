@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import jwt from "jsonwebtoken";
 
@@ -42,6 +42,18 @@ export async function GET(req: NextRequest) {
                 ]
               };
 
+        // Check which exams the student has already submitted (and not reset)
+        const submissions = await (prisma as any).examSubmission.findMany({
+            where: {
+                studentId: payload.studentId,
+                submittedAt: { not: null },
+                status: { in: ["SUBMITTED", "GRADED"] },
+            },
+            select: { examId: true, status: true, syncStatus: true },
+        });
+
+        const submittedExamIds = submissions.map((s: any) => s.examId);
+
         const exams = await (prisma as any).exam.findMany({
             where: {
                 schoolId: payload.schoolId,
@@ -49,6 +61,7 @@ export async function GET(req: NextRequest) {
                 ...armFilter,
                 status: { in: ["PUBLISHED", "ACTIVE"] },
                 endAt: { gte: now }, // Only exams that haven't ended
+                ...(submittedExamIds.length > 0 ? { id: { notIn: submittedExamIds } } : {}),
             },
             select: {
                 id: true,
@@ -69,15 +82,6 @@ export async function GET(req: NextRequest) {
                 _count: { select: { questions: true } },
             },
             orderBy: { startAt: "asc" },
-        });
-
-        // Check which exams the student has already submitted
-        const submissions = await (prisma as any).examSubmission.findMany({
-            where: {
-                studentId: payload.studentId,
-                examId: { in: exams.map((e: any) => e.id) },
-            },
-            select: { examId: true, status: true, syncStatus: true },
         });
 
         const submissionMap = new Map(submissions.map((s: any) => [s.examId, s]));

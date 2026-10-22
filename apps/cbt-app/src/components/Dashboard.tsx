@@ -4,7 +4,8 @@ import {
   BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock
 } from "lucide-react";
 import { cbtDb } from "../lib/db";
-import { syncAvailableExams } from "../lib/sync";
+import { syncAvailableExams, syncStudentHistory } from "../lib/sync";
+import { SyncQueue } from "../lib/syncQueue";
 import { API_BASE_URL } from "../lib/config";
 import { ConnectivityStatus } from "./ConnectivityStatus";
 import { UpdateChecker } from "./UpdateChecker";
@@ -54,30 +55,58 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     loadSubmissions();
   }, []);
 
+  const handleStartAssessment = async (examId: string) => {
+    const submittedIds = await cbtDb.getSubmittedExamIds(student.id);
+    if (submittedIds.includes(examId)) {
+      alert("You have already submitted this assessment. Resitting is not permitted unless reset by your examiner.");
+      await loadExams();
+      await loadSubmissions();
+      return;
+    }
+    onStartExam(examId);
+  };
+
   const handleSync = async () => {
     if (!isOnline) return;
     setIsSyncing(true);
     try {
-      // 1. Push any pending submissions to the server
-      await syncAvailableExams(student.id);
+      // 1. Push any offline completed submissions to the server
+      try {
+        await SyncQueue.processQueue();
+      } catch (qErr) {
+        console.warn("[CBT] Queue flush error during sync:", qErr);
+      }
 
-      // 2. Pull reset info — clear local submissions for exams reset by admin
+      // 2. Fetch submission history from server to keep local single-attempt records updated
+      await syncStudentHistory(student.id);
+
+      // 3. Pull reset info — clear local submissions for exams reset by examiner
       const submittedIds = await cbtDb.getSubmittedExamIds(student.id);
       if (submittedIds.length > 0) {
-        const res = await fetch(`${API_BASE_URL}/api/cbt/resets/${student.id}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ submittedExamIds: submittedIds }),
-        });
-        if (res.ok) {
-          const { resetExamIds } = await res.json();
-          for (const examId of resetExamIds) {
-            await cbtDb.clearSubmission(examId, student.id);
-            console.log(`[CBT] Exam ${examId} reset by admin — local record cleared.`);
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/cbt/resets/${student.id}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ submittedExamIds: submittedIds }),
+          });
+          if (res.ok) {
+            const { resetExamIds } = await res.json();
+            if (Array.isArray(resetExamIds) && resetExamIds.length > 0) {
+              for (const examId of resetExamIds) {
+                await cbtDb.clearSubmission(examId, student.id);
+                console.log(`[CBT] Exam ${examId} reset by admin — local record cleared.`);
+              }
+            }
           }
+        } catch (resetErr) {
+          console.warn("[CBT] Reset check error:", resetErr);
         }
       }
 
+      // 4. Download available exams (server excludes already submitted assessments)
+      await syncAvailableExams(student.id);
+
+      // 5. Reload offline exams and submission history
       await loadExams();
       await loadSubmissions();
     } catch (e) {
@@ -431,7 +460,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                       </div>
 
                       <button
-                        onClick={() => onStartExam(exam.id)}
+                        onClick={() => handleStartAssessment(exam.id)}
                         className="w-full h-11 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 active:scale-98"
                       >
                         Start Examination <Play className="h-3.5 w-3.5 fill-white" />
@@ -512,7 +541,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                       </div>
 
                       <button
-                        onClick={() => onStartExam(assignment.id)}
+                        onClick={() => handleStartAssessment(assignment.id)}
                         className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-98"
                       >
                         Start Assignment <BookOpenCheck className="h-3.5 w-3.5" />

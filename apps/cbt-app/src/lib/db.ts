@@ -186,6 +186,14 @@ class CBTDatabase {
       await this.db.execute("ALTER TABLE answers ADD COLUMN openAnswer TEXT");
     } catch { /* exists */ }
 
+    // Migration: Add examTitle and subjectName to submissions table
+    try {
+      await this.db.execute("ALTER TABLE submissions ADD COLUMN examTitle TEXT");
+    } catch { /* exists */ }
+    try {
+      await this.db.execute("ALTER TABLE submissions ADD COLUMN subjectName TEXT");
+    } catch { /* exists */ }
+
     // Bug fix: Add scoreValue column to questions table for existing users
     // Without this, saving questions fails with "no column named scoreValue"
     try {
@@ -197,8 +205,20 @@ class CBTDatabase {
 
   async queueSubmission(submission: any) {
     const db = await this.getDb();
+    let examTitle: string | null = null;
+    let subjectName: string | null = null;
+    let maxScore: number | null = null;
+    try {
+      const examRows: any[] = await db.select("SELECT title, subjectName, totalScore FROM exams WHERE id = ?", [submission.examId]);
+      if (examRows && examRows.length > 0) {
+        examTitle = examRows[0].title;
+        subjectName = examRows[0].subjectName;
+        maxScore = examRows[0].totalScore;
+      }
+    } catch {}
+
     await db.execute(
-      "INSERT INTO submissions (id, examId, studentId, status, submissionMethod, answers_json, startedAt, assessmentType) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO submissions (id, examId, studentId, status, submissionMethod, answers_json, startedAt, assessmentType, examTitle, subjectName, maxScore) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         submission.id,
         submission.examId,
@@ -208,6 +228,9 @@ class CBTDatabase {
         JSON.stringify(submission.answers),
         submission.startedAt ?? new Date().toISOString(),
         submission.assessmentType ?? "CBT",
+        examTitle,
+        subjectName,
+        maxScore,
       ]
     );
   }
@@ -234,9 +257,9 @@ class CBTDatabase {
     if (studentId) {
       return db.select(`
         SELECT s.*,
-               e.title as examTitle,
-               e.subjectName,
-               e.totalScore as maxScore,
+               COALESCE(e.title, s.examTitle, 'Assessment') as examTitle,
+               COALESCE(e.subjectName, s.subjectName, 'General') as subjectName,
+               COALESCE(e.totalScore, s.maxScore, 100) as maxScore,
                COALESCE(e.assessmentType, s.assessmentType, 'CBT') as assessmentType,
                (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND (q.questionType IS NULL OR q.questionType != 'PRACTICAL')) as cbtMaxScore,
                (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND q.questionType = 'PRACTICAL') as practicalMaxScore
@@ -248,9 +271,9 @@ class CBTDatabase {
     }
     return db.select(`
       SELECT s.*,
-             e.title as examTitle,
-             e.subjectName,
-             e.totalScore as maxScore,
+             COALESCE(e.title, s.examTitle, 'Assessment') as examTitle,
+             COALESCE(e.subjectName, s.subjectName, 'General') as subjectName,
+             COALESCE(e.totalScore, s.maxScore, 100) as maxScore,
              COALESCE(e.assessmentType, s.assessmentType, 'CBT') as assessmentType,
              (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND (q.questionType IS NULL OR q.questionType != 'PRACTICAL')) as cbtMaxScore,
              (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND q.questionType = 'PRACTICAL') as practicalMaxScore
@@ -432,14 +455,15 @@ class CBTDatabase {
   async getOfflineExams(studentId: string, classId?: string, classArmId?: string | null) {
     const db = await this.getDb();
 
-    // PRIMARY FILTER: Only exams tagged with this student's ID.
-    // This is the hard isolation boundary — no other student's exams can appear.
+    // PRIMARY FILTER: Only exams tagged with this student's ID that HAVE NOT yet been submitted.
+    // This is the hard isolation and single-attempt boundary.
     const rows: any[] = await db.select(
       `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) as questionCount
        FROM exams e
        WHERE e.studentId = ?
+         AND e.id NOT IN (SELECT examId FROM submissions WHERE studentId = ?)
        ORDER BY e.syncAt DESC`,
-      [studentId]
+      [studentId, studentId]
     );
 
     // SECONDARY FILTER: arm-visibility as a belt-and-suspenders check
@@ -545,12 +569,14 @@ class CBTDatabase {
    */
   async clearStudentData(studentId: string): Promise<void> {
     const db = await this.getDb();
-    // 1. Clear all student-specific interaction records
+    // 1. Clear active draft answers and in-progress sessions for this student
     await db.execute("DELETE FROM answers WHERE studentId = ?", [studentId]);
     await db.execute("DELETE FROM exam_sessions WHERE studentId = ?", [studentId]);
-    await db.execute("DELETE FROM submissions WHERE studentId = ?", [studentId]);
+    // NOTE: We do NOT delete from `submissions`! Submissions are the persistent record
+    // of completed examinations that prevent re-sitting an exam after logout/login.
+    // Submissions are only cleared if explicitly reset by an examiner (via clearSubmission).
+
     // 2. Delete ONLY this student's cached exam papers (questions/options cascade via FK)
-    //    We do NOT wipe the whole table to avoid race conditions with concurrent syncs.
     await db.execute(
       "DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId IN (SELECT id FROM exams WHERE studentId = ?))",
       [studentId]
@@ -560,7 +586,7 @@ class CBTDatabase {
       [studentId]
     );
     await db.execute("DELETE FROM exams WHERE studentId = ?", [studentId]);
-    console.log(`[CBT] Sign-out: cleared all local data and exam cache for student ${studentId}`);
+    console.log(`[CBT] Sign-out: cleared active session and exam cache for student ${studentId} (submissions preserved)`);
   }
 
   /**
@@ -582,11 +608,10 @@ class CBTDatabase {
     const db = await this.getDb();
     for (const sub of submissions) {
       try {
-        // Only insert if not already present (avoid overwriting pending_sync records)
         await db.execute(
-          `INSERT OR IGNORE INTO submissions
-           (id, examId, studentId, status, submissionMethod, answers_json, score, maxScore, percentage, syncedAt, createdAt, assessmentType)
-           VALUES (?, ?, ?, 'synced', 'NORMAL', '[]', ?, ?, ?, ?, ?, ?)`,
+          `INSERT OR REPLACE INTO submissions
+           (id, examId, studentId, status, submissionMethod, answers_json, score, maxScore, percentage, syncedAt, createdAt, assessmentType, examTitle, subjectName)
+           VALUES (?, ?, ?, 'synced', 'NORMAL', '[]', ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             sub.id,
             sub.examId,
@@ -596,7 +621,9 @@ class CBTDatabase {
             sub.percentage ?? null,
             sub.submittedAt,
             sub.submittedAt,
-            sub.assessmentType ?? 'CBT'
+            sub.assessmentType ?? 'CBT',
+            sub.examTitle ?? 'Assessment',
+            sub.subjectName ?? 'General'
           ]
         );
       } catch (e) {

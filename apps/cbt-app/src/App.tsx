@@ -142,12 +142,12 @@ function App() {
 
       try {
         SyncQueue.processQueue();
-        setSyncMessage("Downloading exam papers...");
-        // Run both in parallel: pull new exams + pull existing submission history
-        await Promise.all([
-          syncAvailableExams(loggedInStudent.id),
-          syncStudentHistory(loggedInStudent.id),
-        ]);
+        setSyncMessage("Checking assessment status...");
+        // 1. Pull existing submission history first to register already taken assessments
+        await syncStudentHistory(loggedInStudent.id);
+        // 2. Download available exam papers (server excludes already submitted assessments)
+        setSyncMessage("Downloading assessment papers...");
+        await syncAvailableExams(loggedInStudent.id);
         setSyncMessage("Done! Opening dashboard...");
       } catch (e) {
         console.warn("[CBT] Auto-sync on login failed:", e);
@@ -162,6 +162,13 @@ function App() {
   };
 
   const handleStartExam = async (examId: string) => {
+    if (student) {
+      const submittedIds = await cbtDb.getSubmittedExamIds(student.id);
+      if (submittedIds.includes(examId)) {
+        alert("You have already submitted this assessment. Resitting is not permitted unless reset by your examiner.");
+        return;
+      }
+    }
     const details = await cbtDb.getExamDetails(examId, student?.id);
     setActiveExam(details);
     setAppState("exam");
