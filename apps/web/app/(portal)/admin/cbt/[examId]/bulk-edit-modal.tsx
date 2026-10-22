@@ -141,11 +141,13 @@ export function BulkEditModal({ isOpen, onClose, examId, initialQuestions }: Bul
                         <div key={qIdx} className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-6">
                             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                                 <div className="flex items-center gap-3">
-                                    <span className="h-7 w-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-black text-xs">
-                                        {qIdx + 1}
+                                    <span className={`h-7 rounded-lg flex items-center justify-center font-black text-xs ${
+                                        q.questionType === "PRACTICAL" ? "px-2.5 bg-purple-100 text-purple-800" : "w-7 bg-primary/10 text-primary"
+                                    }`}>
+                                        {q.questionType === "PRACTICAL" ? `Task ${qIdx + 1}` : qIdx + 1}
                                     </span>
                                     <span className="font-black text-sm uppercase tracking-wide text-slate-700">
-                                        Question #{qIdx + 1}
+                                        {q.questionType === "PRACTICAL" ? `Task #${qIdx + 1}` : `Question #${qIdx + 1}`}
                                     </span>
                                     {q.questionType === "PRACTICAL" ? (
                                         <span className="text-[10px] font-black uppercase tracking-widest text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">

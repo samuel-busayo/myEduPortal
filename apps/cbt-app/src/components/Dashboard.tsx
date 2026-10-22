@@ -417,7 +417,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                           <p className="text-sm font-bold text-slate-700">{exam.duration} mins</p>
                         </div>
                         <div className="space-y-0.5">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Questions</p>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">{exam.assessmentType === "CBP" ? "Tasks" : "Questions"}</p>
                           <p className="text-sm font-bold text-slate-700">{exam.questionCount > 0 ? exam.questionCount : "—"}</p>
                         </div>
                         <div className="space-y-0.5">
@@ -496,7 +496,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                           <p className="text-sm font-bold text-slate-700">{assignment.duration ? `${assignment.duration}m` : "Untimed"}</p>
                         </div>
                         <div className="space-y-0.5">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tasks</p>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">{assignment.assessmentType === "CBP" ? "Tasks" : "Questions"}</p>
                           <p className="text-sm font-bold text-slate-700">{assignment.questionCount > 0 ? assignment.questionCount : "—"}</p>
                         </div>
                         <div className="space-y-0.5">

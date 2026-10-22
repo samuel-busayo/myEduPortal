@@ -877,7 +877,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
                     {currentQuestion ? (
                       <div className="space-y-10 animate-in fade-in duration-300">
                         <div className="space-y-4">
-                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">MCQ {currentIndex + 1} of {activeMcqQuestions.length}</span>
+                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Question {currentIndex + 1} of {activeMcqQuestions.length}</span>
                           <RichContent html={currentQuestion.body ?? ""} className="text-xl font-medium leading-relaxed text-slate-800" />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

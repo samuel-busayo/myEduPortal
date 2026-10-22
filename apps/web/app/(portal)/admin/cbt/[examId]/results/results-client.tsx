@@ -839,11 +839,16 @@ function ReviewAndGradeModal({
                                     <div key={ans.id || idx} className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
                                         <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
                                             <div className="flex items-center gap-2">
+                                                <span className={`h-6 w-6 rounded-md flex items-center justify-center font-black text-xs ${
+                                                    isPractical || isCbp ? "bg-purple-100 text-purple-800" : "bg-primary/10 text-primary"
+                                                }`}>
+                                                    {idx + 1}
+                                                </span>
                                                 <span className="text-xs font-black uppercase text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md">
-                                                    Task {idx + 1}
+                                                    {isPractical || isCbp ? `Task ${idx + 1}` : `Question ${idx + 1}`}
                                                 </span>
                                                 <span className="text-xs font-bold text-slate-500">
-                                                    {ans.question?.questionType || "MCQ"}
+                                                    {ans.question?.questionType || (isPractical || isCbp ? "PRACTICAL" : "MCQ")}
                                                 </span>
                                             </div>
                                             <span className="text-[11px] font-bold text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">

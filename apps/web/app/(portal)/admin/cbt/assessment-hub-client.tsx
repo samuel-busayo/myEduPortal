@@ -816,7 +816,7 @@ export function AssessmentHubClient({
                                                 </span>
                                                 <span className="text-slate-300">•</span>
                                                 <span className="text-[11px] font-black uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
-                                                    {item._count.questions} Tasks • {item.totalScore} Pts
+                                                    {item._count.questions} {item.assessmentType === "CBP" ? "Tasks" : item.assessmentType === "CBE" ? "Tasks / Qs" : "Questions"} • {item.totalScore} Pts
                                                 </span>
                                             </div>
 

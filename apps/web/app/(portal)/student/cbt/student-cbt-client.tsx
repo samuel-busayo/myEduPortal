@@ -223,6 +223,8 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
     const [showInstructions, setShowInstructions] = useState(false);
     const isRejected = !!assignment.submission?.rejectionReason && !assignment.submission.submittedAt;
     const hasSubmission = !!assignment.submission && !isRejected;
+    const isCbp = assignment.assessmentType === "CBP" || assignment.assessmentType === "ASSIGNMENT_CBP";
+    const isCbe = assignment.assessmentType === "CBE" || assignment.assessmentType === "ASSIGNMENT_CBE";
     const dueLabel = getDueCountdown(assignment.endAt);
     const isPastDue = dueLabel === "Past Due";
 
@@ -291,7 +293,7 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
 
                         <div className="flex items-center gap-3 mt-3 flex-wrap text-[11px]">
                             <span className="font-bold text-emerald-800 bg-emerald-50/80 border border-emerald-100 px-2.5 py-1 rounded-md">
-                                {assignment._count.questions} Tasks / Questions · {assignment.totalScore} Marks
+                                {assignment._count.questions} {isCbp ? "Tasks" : isCbe ? "Questions & Tasks" : "Questions"} · {assignment.totalScore} Marks
                             </span>
                             <span className="text-slate-500 font-semibold flex items-center gap-1">
                                 <Calendar className="h-3.5 w-3.5 text-slate-400" />
@@ -442,7 +444,7 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
 
                         <div className="flex items-center gap-3 mt-3 flex-wrap text-[11px]">
                             <span className="font-bold text-indigo-800 bg-indigo-50/80 border border-indigo-100 px-2.5 py-1 rounded-md">
-                                {exam._count.questions} Questions · {exam.duration} mins · {exam.totalScore} pts
+                                {exam._count.questions} {isCbp ? "Tasks" : isCbe ? "Questions & Tasks" : "Questions"} · {exam.duration} mins · {exam.totalScore} pts
                             </span>
                             <span className="text-slate-500 font-semibold flex items-center gap-1">
                                 <Calendar className="h-3.5 w-3.5 text-slate-400" />

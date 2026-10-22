@@ -890,8 +890,12 @@ Answer: C`}</pre>
                         <Card key={q.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
                             <div className="p-4 flex items-start justify-between gap-3">
                                 <div className="flex items-start gap-3 flex-1 min-w-0">
-                                    <span className="h-7 w-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 font-black text-xs">
-                                        {index + 1}
+                                    <span className={`h-7 rounded-lg flex items-center justify-center shrink-0 font-black text-xs ${
+                                        (q.questionType === "PRACTICAL" || exam.assessmentType === "CBP")
+                                            ? "px-2.5 bg-purple-100 text-purple-800"
+                                            : "w-7 bg-primary/10 text-primary"
+                                    }`}>
+                                        {(q.questionType === "PRACTICAL" || exam.assessmentType === "CBP") ? `Task ${index + 1}` : index + 1}
                                     </span>
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-2 mb-2 flex-wrap">
