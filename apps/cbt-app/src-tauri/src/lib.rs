@@ -6,7 +6,6 @@ fn greet(name: &str) -> String {
 
 #[tauri::command]
 async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Result<(), String> {
-    use std::io::Write;
     use std::process::Command;
 
     // 1. Download installer
