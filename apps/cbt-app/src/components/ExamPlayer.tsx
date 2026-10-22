@@ -113,6 +113,7 @@ function WorkPreviewModal({
   answeredMcq,
   totalMcq,
   assessmentType,
+  allowFileUpload = false,
 }: {
   practicalQuestions: any[];
   workContent: Record<string, string>;
@@ -121,24 +122,58 @@ function WorkPreviewModal({
   answeredMcq: number;
   totalMcq: number;
   assessmentType: string;
+  allowFileUpload?: boolean;
 }) {
   const [activePreview, setActivePreview] = useState<string | null>(null);
   const rawType = (assessmentType || "CBT").toUpperCase();
   const isAssignment = rawType.startsWith("ASSIGNMENT");
   const examCat = rawType.endsWith("_CBP") || rawType === "CBP" ? "CBP" : rawType.endsWith("_CBE") || rawType === "CBE" ? "CBE" : "CBT";
 
+  const isAttachmentOnly = Boolean(
+    allowFileUpload &&
+    allowFileUpload !== (0 as any) &&
+    (allowFileUpload as any) !== "0" &&
+    (allowFileUpload as any) !== false &&
+    (allowFileUpload as any) !== "false"
+  );
+
   const hasContent = (qId: string) => {
     const c = workContent[qId] ?? "";
     if (!c || c === "[]" || c === "{}") return false;
+    if (isAttachmentOnly) {
+      try {
+        const parsed = JSON.parse(c);
+        return Boolean(parsed.__multiTool && parsed.fileAttachment);
+      } catch {
+        return false;
+      }
+    }
+    try {
+      const parsed = JSON.parse(c);
+      if (parsed.__multiTool) {
+        return Boolean(
+          (parsed.word && parsed.word.replace(/<[^>]*>/g, "").trim().length > 0) ||
+          (parsed.spreadsheet && parsed.spreadsheet !== "{}" && parsed.spreadsheet !== "") ||
+          (parsed.presentation && parsed.presentation !== "[]" && parsed.presentation !== "")
+        );
+      }
+    } catch {}
     return true;
   };
 
   const getPreviewText = (qId: string): string => {
     const c = workContent[qId] ?? "";
-    if (!c) return "No work saved";
+    if (!c) return isAttachmentOnly ? "No file attached yet" : "No work saved";
     try {
       const parsed = JSON.parse(c);
       if (parsed.__multiTool) {
+        if (isAttachmentOnly) {
+          if (parsed.fileAttachment) {
+            const sz = Math.round((parsed.fileAttachment.size || 0) / 1024);
+            return `📎 Attached File: ${parsed.fileAttachment.name} (${sz} KB)`;
+          }
+          return "No file attached yet";
+        }
         const parts: string[] = [];
         if (parsed.word && parsed.word.replace(/<[^>]*>/g, "").trim()) {
           const text = parsed.word.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().substring(0, 160);
@@ -160,9 +195,6 @@ function WorkPreviewModal({
           } catch {
             parts.push("🖥️ Presentation: Slides recorded");
           }
-        }
-        if (parsed.fileAttachment) {
-          parts.push(`📎 Attached File: ${parsed.fileAttachment.name}`);
         }
         return parts.length > 0 ? parts.join("\n") : "Empty task";
       }
@@ -238,7 +270,7 @@ function WorkPreviewModal({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${done ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
-                        {done ? "Work Saved" : "No Work"}
+                        {done ? (isAttachmentOnly ? "File Attached" : "Work Saved") : (isAttachmentOnly ? "No File" : "No Work")}
                       </span>
                       <ChevronRight className={`h-4 w-4 text-slate-400 transition-transform ${isOpen ? "rotate-90" : ""}`} />
                     </div>
@@ -277,6 +309,13 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   const examCat = rawType.endsWith("_CBP") || rawType === "CBP" ? "CBP" : rawType.endsWith("_CBE") || rawType === "CBE" ? "CBE" : "CBT";
   const isAssignment = rawType.startsWith("ASSIGNMENT");
   const assessmentType: string = exam.assessmentType || "CBT";
+  const isFileUploadActive = Boolean(
+    exam.allowFileUpload &&
+    exam.allowFileUpload !== 0 &&
+    (exam.allowFileUpload as any) !== "0" &&
+    (exam.allowFileUpload as any) !== false &&
+    (exam.allowFileUpload as any) !== "false"
+  );
 
   // Split questions by type
   const mcqQuestions = safeQuestions.filter(q => q.questionType !== "PRACTICAL");
@@ -725,6 +764,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
           answeredMcq={Object.keys(answers).length}
           totalMcq={activeMcqQuestions.length}
           assessmentType={assessmentType}
+          allowFileUpload={isFileUploadActive}
         />
       )}
 
@@ -747,7 +787,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
             </button>
             <button onClick={() => setActivePanel("practical")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activePanel === "practical" ? "bg-violet-600 text-white shadow" : "text-slate-500 hover:text-violet-600"}`}>
-              <FlaskConical className="h-3 w-3 text-violet-600" /> Practical
+              <FlaskConical className="h-3 w-3 text-violet-600" /> {isFileUploadActive ? "File Submission" : "Practical"}
             </button>
           </div>
         )}
@@ -792,7 +832,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
               activeQuestionIndex={activePracticalIndex}
               onQuestionChange={setActivePracticalIndex}
               isUrgent={timeLeft < 300}
-              allowFileUpload={exam.allowFileUpload ?? true}
+              allowFileUpload={isFileUploadActive}
             />
           </div>
         )}
@@ -931,7 +971,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
                   activeQuestionIndex={activePracticalIndex}
                   onQuestionChange={setActivePracticalIndex}
                   isUrgent={timeLeft < 300}
-                  allowFileUpload={exam.allowFileUpload ?? true}
+                  allowFileUpload={isFileUploadActive}
                 />
               </div>
             )}

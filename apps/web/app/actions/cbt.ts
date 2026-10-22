@@ -134,6 +134,7 @@ export async function updateExam(examId: string, data: Partial<{
     classArmId: string | null;
     targetArmIds: string[];
     shuffleItems: boolean;
+    allowFileUpload: boolean;
 }>) {
     const user = await requireAdminOrTeacher();
     const perm = await checkExamPermission(examId, user);
@@ -173,6 +174,7 @@ export async function updateExam(examId: string, data: Partial<{
                     targetArmIds: data.targetArmIds,
                     classArmId: data.targetArmIds.length === 1 ? data.targetArmIds[0] : null
                 }),
+                ...(data.allowFileUpload !== undefined && { allowFileUpload: Boolean(data.allowFileUpload) }),
             },
         });
 

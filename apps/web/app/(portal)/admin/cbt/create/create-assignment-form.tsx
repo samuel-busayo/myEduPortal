@@ -313,9 +313,16 @@ export function CreateAssignmentForm({ classes, role, defaultType }: { classes: 
                             <Upload className="h-5 w-5" />
                         </div>
                         <div className="flex-1 space-y-1 leading-none">
-                            <p className="text-sm font-bold text-slate-700">Allow Student File Attachments</p>
-                            <p className="text-[11px] font-bold text-slate-400">
-                                Students can upload coursework documents, drawings, laboratory photos, Word, or PDF files (up to 10 MB).
+                            <div className="flex items-center gap-2">
+                                <p className="text-sm font-bold text-slate-700">File Attachment Submission Mode</p>
+                                <span className={cn("text-[9px] font-black uppercase px-2 py-0.5 rounded-full", allowFileUpload ? "bg-emerald-200 text-emerald-800" : "bg-slate-200 text-slate-600")}>
+                                    {allowFileUpload ? "File Upload Active" : "Practical Suite Active"}
+                                </span>
+                            </div>
+                            <p className="text-[11px] font-bold text-slate-400 mt-1">
+                                {allowFileUpload
+                                    ? "Active: Students will upload coursework documents/files (up to 10 MB). The in-app Practical Suite editors are automatically deactivated."
+                                    : "Inactive: Students will use the built-in Practical Suite (Word Processor, Spreadsheet, Presentation) to complete their coursework."}
                             </p>
                         </div>
                         <div className={cn("h-5 w-9 rounded-full transition-colors flex items-center px-0.5 shrink-0", allowFileUpload ? "bg-emerald-500 justify-end" : "bg-slate-300 justify-start")}>

@@ -7,7 +7,7 @@ import {
   ZoomIn, ZoomOut, Copy, Clipboard,
   Strikethrough, PaintBucket, ChevronDown,
   Paperclip, Upload, Download, Trash2,
-  Play, Scissors, Presentation, Indent, Outdent
+  Play, Scissors, Presentation, Indent, Outdent, FlaskConical
 } from "lucide-react";
 import { RichContent } from "./RichContent";
 
@@ -1678,19 +1678,23 @@ function TaskPanel({
   activeIndex,
   taskWorks,
   onSelect,
+  isAttachmentOnly = false,
 }: {
   questions: PracticalQuestion[];
   activeIndex: number;
   taskWorks: Record<string, TaskWorkItem>;
   onSelect: (idx: number) => void;
+  isAttachmentOnly?: boolean;
 }) {
   const hasWork = (qId: string) => {
     const w = taskWorks[qId];
     if (!w) return false;
+    if (isAttachmentOnly) {
+      return Boolean(w.fileAttachment);
+    }
     if (w.word && w.word.replace(/<[^>]*>/g, "").trim().length > 0) return true;
     if (w.spreadsheet && w.spreadsheet !== "{}" && w.spreadsheet !== "") return true;
     if (w.presentation && w.presentation !== "[]" && w.presentation !== "") return true;
-    if (w.fileAttachment) return true;
     return false;
   };
 
@@ -1736,9 +1740,9 @@ function TaskPanel({
               <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-white/10 text-[9px] opacity-70">
                 <span>{q.scoreValue} marks</span>
                 <div className="flex items-center gap-1">
-                  {w?.word && <span className="text-blue-300 font-bold">DOC</span>}
-                  {w?.spreadsheet && <span className="text-emerald-300 font-bold">XLS</span>}
-                  {w?.presentation && <span className="text-orange-300 font-bold">PPT</span>}
+                  {!isAttachmentOnly && w?.word && <span className="text-blue-300 font-bold">DOC</span>}
+                  {!isAttachmentOnly && w?.spreadsheet && <span className="text-emerald-300 font-bold">XLS</span>}
+                  {!isAttachmentOnly && w?.presentation && <span className="text-orange-300 font-bold">PPT</span>}
                   {w?.fileAttachment && <span className="text-purple-300 font-bold">FILE</span>}
                 </div>
               </div>
@@ -1758,9 +1762,28 @@ export function PracticalSuite({
   activeQuestionIndex,
   onQuestionChange,
   isUrgent,
-  allowFileUpload = true,
+  allowFileUpload = false,
 }: PracticalSuiteProps) {
-  const [activeModule, setActiveModule] = useState<AppModule>("word");
+  const isAttachmentOnly = Boolean(
+    allowFileUpload &&
+    allowFileUpload !== (0 as any) &&
+    (allowFileUpload as any) !== "0" &&
+    (allowFileUpload as any) !== false &&
+    (allowFileUpload as any) !== "false"
+  );
+
+  const [activeModule, setActiveModule] = useState<AppModule>(
+    isAttachmentOnly ? "attachment" : "word"
+  );
+
+  useEffect(() => {
+    if (isAttachmentOnly) {
+      setActiveModule("attachment");
+    } else if (activeModule === "attachment") {
+      setActiveModule("word");
+    }
+  }, [isAttachmentOnly]);
+
   const currentQuestion = practicalQuestions[activeQuestionIndex] ?? null;
 
   // Parse all tasks into multi-tool items
@@ -1817,36 +1840,40 @@ export function PracticalSuite({
   const hasPresentation = Boolean(currentTaskWork.presentation && currentTaskWork.presentation !== "[]");
   const hasAttachment = Boolean(currentTaskWork.fileAttachment);
 
-  const modules = [
-    {
-      key: "word" as AppModule,
-      label: "Word Processor",
-      icon: FileText,
-      activeCls: "bg-blue-600 text-white shadow-md shadow-blue-600/30",
-      hasContent: hasWord,
-    },
-    {
-      key: "spreadsheet" as AppModule,
-      label: "Spreadsheet",
-      icon: Table2,
-      activeCls: "bg-emerald-600 text-white shadow-md shadow-emerald-600/30",
-      hasContent: hasSpreadsheet,
-    },
-    {
-      key: "presentation" as AppModule,
-      label: "Presentation",
-      icon: Presentation,
-      activeCls: "bg-orange-600 text-white shadow-md shadow-orange-600/30",
-      hasContent: hasPresentation,
-    },
-    ...(allowFileUpload ? [{
-      key: "attachment" as AppModule,
-      label: "Attach File",
-      icon: Paperclip,
-      activeCls: "bg-purple-600 text-white shadow-md shadow-purple-600/30",
-      hasContent: hasAttachment,
-    }] : []),
-  ];
+  // Strictly mutually exclusive: either file attachment submission OR practical suite editors
+  const modules = isAttachmentOnly
+    ? [
+        {
+          key: "attachment" as AppModule,
+          label: "Attach File",
+          icon: Paperclip,
+          activeCls: "bg-purple-600 text-white shadow-md shadow-purple-600/30",
+          hasContent: hasAttachment,
+        },
+      ]
+    : [
+        {
+          key: "word" as AppModule,
+          label: "Word Processor",
+          icon: FileText,
+          activeCls: "bg-blue-600 text-white shadow-md shadow-blue-600/30",
+          hasContent: hasWord,
+        },
+        {
+          key: "spreadsheet" as AppModule,
+          label: "Spreadsheet",
+          icon: Table2,
+          activeCls: "bg-emerald-600 text-white shadow-md shadow-emerald-600/30",
+          hasContent: hasSpreadsheet,
+        },
+        {
+          key: "presentation" as AppModule,
+          label: "Presentation",
+          icon: Presentation,
+          activeCls: "bg-orange-600 text-white shadow-md shadow-orange-600/30",
+          hasContent: hasPresentation,
+        },
+      ];
 
   return (
     <div className="flex flex-col h-full bg-slate-100 select-none overflow-hidden">
@@ -1875,6 +1902,18 @@ export function PracticalSuite({
           })}
         </div>
 
+        {isAttachmentOnly ? (
+          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-purple-950/70 border border-purple-700/60 rounded-xl text-purple-200">
+            <Paperclip className="h-3 w-3 text-purple-400 shrink-0" />
+            <span className="text-[10px] font-black uppercase tracking-wider">File Submission Mode</span>
+          </div>
+        ) : (
+          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-blue-950/70 border border-blue-700/60 rounded-xl text-blue-200">
+            <FlaskConical className="h-3 w-3 text-blue-400 shrink-0" />
+            <span className="text-[10px] font-black uppercase tracking-wider">Practical Suite Mode</span>
+          </div>
+        )}
+
         {currentQuestion && (
           <div className="ml-2 flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-xl text-white">
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
@@ -1901,6 +1940,7 @@ export function PracticalSuite({
             activeIndex={activeQuestionIndex}
             taskWorks={taskWorks}
             onSelect={onQuestionChange}
+            isAttachmentOnly={isAttachmentOnly}
           />
         )}
 
@@ -1917,17 +1957,17 @@ export function PracticalSuite({
                   Task Instructions • {currentQuestion.scoreValue} mark{currentQuestion.scoreValue !== 1 ? "s" : ""}
                 </span>
                 <div className="ml-auto flex items-center gap-1.5">
-                  {hasWord && (
+                  {!isAttachmentOnly && hasWord && (
                     <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-blue-100 text-blue-700 border border-blue-200">
                       Word Saved
                     </span>
                   )}
-                  {hasSpreadsheet && (
+                  {!isAttachmentOnly && hasSpreadsheet && (
                     <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-200">
                       Sheet Saved
                     </span>
                   )}
-                  {hasPresentation && (
+                  {!isAttachmentOnly && hasPresentation && (
                     <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-orange-100 text-orange-700 border border-orange-200">
                       Slide Saved
                     </span>

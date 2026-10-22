@@ -326,9 +326,16 @@ export function CreateExamForm({ classes, role, defaultType }: { classes: ClassI
                             <Upload className="h-5 w-5" />
                         </div>
                         <div className="flex-1 space-y-1 leading-none">
-                            <p className="text-sm font-bold text-slate-700">Allow File Attachment</p>
-                            <p className="text-[11px] font-bold text-slate-400">
-                                Candidates can attach files (Word, PDF, Excel, Images up to 10 MB) alongside their practical answers.
+                            <div className="flex items-center gap-2">
+                                <p className="text-sm font-bold text-slate-700">File Attachment Submission Mode</p>
+                                <span className={cn("text-[9px] font-black uppercase px-2 py-0.5 rounded-full", allowFileUpload ? "bg-purple-200 text-purple-800" : "bg-slate-200 text-slate-600")}>
+                                    {allowFileUpload ? "File Upload Active" : "Practical Suite Active"}
+                                </span>
+                            </div>
+                            <p className="text-[11px] font-bold text-slate-400 mt-1">
+                                {allowFileUpload
+                                    ? "Active: Candidates will submit external files (Word, PDF, Excel, Images up to 10 MB). The in-app Practical Suite editors are automatically deactivated."
+                                    : "Inactive: Candidates will use the built-in Practical Suite (Word Processor, Spreadsheet, Presentation) to complete their practical work."}
                             </p>
                         </div>
                         <div className={cn("h-5 w-9 rounded-full transition-colors flex items-center px-0.5 shrink-0", allowFileUpload ? "bg-purple-600 justify-end" : "bg-slate-300 justify-start")}>
