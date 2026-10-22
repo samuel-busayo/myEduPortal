@@ -112,6 +112,7 @@ export function ResultsClient({
     const hasManualGrading = isCbp || isCbe;
     const isCbt = !hasManualGrading;
 
+    const router = useRouter();
     const [submissions, setSubmissions] = useState<Submission[]>(initialSubmissions);
     const [sortBy, setSortBy] = useState<"score" | "name" | "grade" | "status">(hasManualGrading ? "status" : "score");
     const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
