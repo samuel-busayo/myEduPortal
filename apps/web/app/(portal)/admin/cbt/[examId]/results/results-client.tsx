@@ -51,8 +51,10 @@ interface Submission {
     score: number | null;
     percentage: number | null;
     grade: string | null;
-    submittedAt: string;
+    submittedAt: string | null;
     status: string;
+    syncStatus?: string | null;
+    submissionMethod?: string | null;
     rejectionReason?: string | null;
     rejectedAt?: string | null;
     rejectedBy?: string | null;
