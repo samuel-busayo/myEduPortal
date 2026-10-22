@@ -38,17 +38,43 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
                     classArm: { select: { id: true, name: true } },
                 },
             },
+            answers: {
+                include: {
+                    question: {
+                        select: {
+                            id: true,
+                            body: true,
+                            questionType: true,
+                            scoreValue: true,
+                            filePrompt: true,
+                            orderIndex: true,
+                        },
+                    },
+                    selectedOption: {
+                        select: {
+                            id: true,
+                            label: true,
+                            body: true,
+                        },
+                    },
+                },
+                orderBy: { question: { orderIndex: "asc" } },
+            },
         },
-        orderBy: { score: "desc" },
+        orderBy: [{ status: "asc" }, { score: "desc" }],
     });
 
     // Compute stats
-    const scores = submissions.map((s: any) => s.score ?? 0);
+    const gradedSubmissions = submissions.filter((s: any) => s.status === "GRADED" && s.score !== null);
+    const ungradedCount = submissions.filter((s: any) => s.status !== "GRADED" || s.score === null).length;
+    const scores = gradedSubmissions.map((s: any) => s.score ?? 0);
     const passMark = exam.passMark ?? 50;
     const stats = {
         total: submissions.length,
-        passed: submissions.filter((s: any) => s.percentage >= passMark).length,
-        failed: submissions.filter((s: any) => s.percentage < passMark).length,
+        ungraded: ungradedCount,
+        graded: gradedSubmissions.length,
+        passed: gradedSubmissions.filter((s: any) => (s.percentage ?? 0) >= passMark).length,
+        failed: gradedSubmissions.filter((s: any) => (s.percentage ?? 0) < passMark).length,
         avgScore: scores.length
             ? parseFloat((scores.reduce((a: number, b: number) => a + b, 0) / scores.length).toFixed(2))
             : 0,

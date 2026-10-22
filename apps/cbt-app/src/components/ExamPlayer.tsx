@@ -129,6 +129,34 @@ function WorkPreviewModal({
     if (!c) return "No work saved";
     try {
       const parsed = JSON.parse(c);
+      if (parsed.__multiTool) {
+        const parts: string[] = [];
+        if (parsed.word && parsed.word.replace(/<[^>]*>/g, "").trim()) {
+          const text = parsed.word.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().substring(0, 160);
+          parts.push(`📄 Word: "${text}..."`);
+        }
+        if (parsed.spreadsheet && parsed.spreadsheet !== "{}") {
+          try {
+            const sheet = JSON.parse(parsed.spreadsheet);
+            const count = Object.keys(sheet).filter((k: string) => sheet[k]?.trim()).length;
+            parts.push(`📊 Spreadsheet: ${count} cell(s) configured`);
+          } catch {
+            parts.push("📊 Spreadsheet: Data configured");
+          }
+        }
+        if (parsed.presentation && parsed.presentation !== "[]") {
+          try {
+            const slides = JSON.parse(parsed.presentation);
+            parts.push(`🖥️ Presentation: ${slides.length} slide(s) prepared`);
+          } catch {
+            parts.push("🖥️ Presentation: Slides recorded");
+          }
+        }
+        if (parsed.fileAttachment) {
+          parts.push(`📎 Attached File: ${parsed.fileAttachment.name}`);
+        }
+        return parts.length > 0 ? parts.join("\n") : "Empty task";
+      }
       if (Array.isArray(parsed)) {
         // Presentation slides
         return parsed.map((s: any, i: number) => `Slide ${i+1}: ${s.title}\n${s.content}`).join("\n\n");
@@ -385,7 +413,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
     finally { setIsSyncing(false); }
   };
 
-  const handleWorkChange = useCallback(async (questionId: string, content: string) => {
+  const handleWorkChange = useCallback(async (questionId: string, content: string, _fileAttachment?: any) => {
     setWorkContent(prev => ({ ...prev, [questionId]: content }));
     try {
       const db = await cbtDb.getDb();
@@ -402,18 +430,45 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
     setAppState("submitting");
     try {
       const allIds = new Set([...Object.keys(answers), ...Object.keys(openAnswers), ...Object.keys(workContent)]);
-      const answerPayload = Array.from(allIds).map(qId => ({
-        questionId: qId,
-        selectedOptionId: answers[qId] || null,
-        openAnswer: openAnswers[qId] || workContent[qId] || null,
-      }));
-      const graded = await cbtDb.gradeExam(exam.id, answers);
+      const answerPayload = Array.from(allIds).map(qId => {
+        const rawWork = workContent[qId] || openAnswers[qId] || null;
+        let fileUrl: string | null = null;
+        let fileName: string | null = null;
+        if (rawWork) {
+          try {
+            const p = JSON.parse(rawWork);
+            if (p.__multiTool && p.fileAttachment) {
+              fileUrl = p.fileAttachment.dataUrl || null;
+              fileName = p.fileAttachment.name || null;
+            }
+          } catch {}
+        }
+        return {
+          questionId: qId,
+          selectedOptionId: answers[qId] || null,
+          openAnswer: rawWork,
+          fileUploadUrl: fileUrl,
+          fileUploadName: fileName,
+        };
+      });
+
+      const isCbp = assessmentType === "CBP";
+      let graded: { score: number; maxScore: number; percentage: number } | undefined = undefined;
+
+      if (!isCbp) {
+        graded = await cbtDb.gradeExam(exam.id, answers);
+        setResult({ score: graded.score, maxScore: graded.maxScore, percentage: graded.percentage });
+      } else {
+        // CBP: Manual grading by teacher — do NOT auto-grade
+        setResult(null);
+      }
+
       await SyncQueue.submitExam(
         exam.id, student.id, answerPayload, startedAt.current, graded,
         isAppExit ? "APP_EXIT" : isTimeout ? "TIMEOUT" : "NORMAL",
         assessmentType
       );
-      setResult({ score: graded.score, maxScore: graded.maxScore, percentage: graded.percentage });
+
       if (forceClose) { getCurrentWindow().close().catch(console.error); return; }
     } catch (e) {
       console.error("[ExamPlayer] Submission error:", e);
@@ -458,21 +513,23 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   }
 
   // ── Result Screen ─────────────────────────────────────────────────────────
-  if (appState === "result" && result) {
-    const grade = getGrade(result.percentage);
+  if (appState === "result") {
     const isPracticalOnly = assessmentType === "CBP";
+    const grade = result ? getGrade(result.percentage) : null;
     return (
       <div className="h-screen flex flex-col items-center justify-center bg-slate-100/80 backdrop-blur-sm p-6 animate-in fade-in duration-500">
         <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-md text-center border border-slate-100 overflow-y-auto flex flex-col" style={{ maxHeight: "80vh" }}>
           <div className="p-8 space-y-5 flex flex-col items-center">
-            <div className={`h-16 w-16 rounded-full flex items-center justify-center border-4 ${grade.bg}`}>
-              <CheckCircle2 className={`h-8 w-8 ${grade.color}`} />
+            <div className={`h-16 w-16 rounded-full flex items-center justify-center border-4 ${isPracticalOnly ? "bg-violet-50 border-violet-200 text-violet-600" : grade?.bg ?? "bg-emerald-50 border-emerald-200 text-emerald-600"}`}>
+              {isPracticalOnly ? <FlaskConical className="h-8 w-8 text-violet-600" /> : <CheckCircle2 className={`h-8 w-8 ${grade?.color ?? "text-emerald-600"}`} />}
             </div>
             <div>
-              <h1 className="text-xl font-black text-slate-800">{assessmentType === "ASSIGNMENT" ? "Assignment Submitted!" : "Exam Submitted!"}</h1>
+              <h1 className="text-xl font-black text-slate-800">
+                {isPracticalOnly ? "Practical Exam Submitted!" : assessmentType === "ASSIGNMENT" ? "Assignment Submitted!" : "Exam Submitted!"}
+              </h1>
               <p className="text-slate-400 font-medium mt-1 text-sm">{exam.title} • {student.name}</p>
             </div>
-            {!isPracticalOnly && (
+            {!isPracticalOnly && result && grade && (
               <div className={`w-full rounded-2xl border-2 py-6 px-4 ${grade.bg}`}>
                 <p className={`text-4xl font-black ${grade.color}`}>{result.score} / {result.maxScore}</p>
                 <p className="text-slate-500 font-bold text-xs mt-1 uppercase tracking-widest">Score Obtained / Score Obtainable</p>
@@ -484,16 +541,22 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
               </div>
             )}
             {isPracticalOnly && (
-              <div className="w-full rounded-2xl border-2 py-6 px-4 bg-violet-50 border-violet-200">
-                <div className="flex items-center justify-center gap-2 mb-3">
-                  <FlaskConical className="h-6 w-6 text-violet-600" />
-                  <p className="text-xl font-black text-violet-700">Practical Work Submitted</p>
+              <div className="w-full rounded-2xl border-2 py-6 px-4 bg-violet-50 border-violet-200 text-center">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <span className="text-xs font-black uppercase tracking-wider text-violet-800 bg-violet-100 px-3 py-1 rounded-full">
+                    Awaiting Teacher Evaluation
+                  </span>
                 </div>
-                <p className="text-sm text-violet-600 leading-relaxed">Your practical work has been submitted for teacher review. Scores will be assigned by your teacher.</p>
-                <p className="text-xs text-violet-500 mt-3 font-bold">Tasks completed: {practicalQuestions.filter(q => workContent[q.id]).length} / {practicalQuestions.length}</p>
+                <p className="text-sm font-bold text-violet-900 mt-2">Manual Grading Required</p>
+                <p className="text-xs text-violet-600 mt-1 leading-relaxed">
+                  Your practical work across Word, Spreadsheet, and Slides has been securely submitted to your teacher for manual grading.
+                </p>
+                <p className="text-xs text-violet-500 mt-3 font-bold">
+                  Tasks submitted: {practicalQuestions.filter(q => workContent[q.id]).length} / {practicalQuestions.length}
+                </p>
               </div>
             )}
-            <p className="text-xs text-slate-400 font-medium leading-relaxed">Your results have been submitted to the school portal.</p>
+            <p className="text-xs text-slate-400 font-medium leading-relaxed">Your answers have been stored and queued for school portal sync.</p>
             <button onClick={onFinish} className="btn-primary w-full">Back to Dashboard</button>
           </div>
         </div>
@@ -616,6 +679,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
               activeQuestionIndex={activePracticalIndex}
               onQuestionChange={setActivePracticalIndex}
               isUrgent={timeLeft < 300}
+              allowFileUpload={exam.allowFileUpload ?? true}
             />
           </div>
         )}
@@ -754,6 +818,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
                   activeQuestionIndex={activePracticalIndex}
                   onQuestionChange={setActivePracticalIndex}
                   isUrgent={timeLeft < 300}
+                  allowFileUpload={exam.allowFileUpload ?? true}
                 />
               </div>
             )}

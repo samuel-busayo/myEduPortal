@@ -152,20 +152,20 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     if (type === "CBP") {
       return (
         <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-700 text-[10px] font-black uppercase tracking-wider">
-          <FlaskConical className="h-3 w-3" /> Practical Exam
+          <FlaskConical className="h-3 w-3" /> CBP • Practical Exam
         </span>
       );
     }
     if (type === "CBE") {
       return (
         <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 text-[10px] font-black uppercase tracking-wider">
-          <Layers className="h-3 w-3" /> Combined Exam
+          <Layers className="h-3 w-3" /> CBE • Combined Exam
         </span>
       );
     }
     return (
       <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-black uppercase tracking-wider">
-        <Monitor className="h-3 w-3" /> CBT Exam
+        <Monitor className="h-3 w-3" /> CBT • Objective Exam
       </span>
     );
   };
@@ -326,8 +326,20 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                   >
                     <div className="p-7 space-y-5">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="h-12 w-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 border border-indigo-100 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-300">
-                          <Monitor className="h-6 w-6" />
+                        <div className={`h-12 w-12 rounded-2xl flex items-center justify-center border transition-all duration-300 ${
+                          (exam.assessmentType || "CBT").toUpperCase() === "CBP"
+                            ? "bg-violet-50 text-violet-600 border-violet-100 group-hover:bg-violet-600 group-hover:text-white"
+                            : (exam.assessmentType || "CBT").toUpperCase() === "CBE"
+                            ? "bg-teal-50 text-teal-600 border-teal-100 group-hover:bg-teal-600 group-hover:text-white"
+                            : "bg-indigo-50 text-indigo-600 border-indigo-100 group-hover:bg-indigo-600 group-hover:text-white"
+                        }`}>
+                          {(exam.assessmentType || "CBT").toUpperCase() === "CBP" ? (
+                            <FlaskConical className="h-6 w-6" />
+                          ) : (exam.assessmentType || "CBT").toUpperCase() === "CBE" ? (
+                            <Layers className="h-6 w-6" />
+                          ) : (
+                            <Monitor className="h-6 w-6" />
+                          )}
                         </div>
                         {renderBadge(exam.assessmentType)}
                       </div>
@@ -336,10 +348,21 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                         <h3 className="text-lg font-black text-slate-800 tracking-tight group-hover:text-indigo-600 transition-colors line-clamp-1">
                           {exam.title}
                         </h3>
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1">
-                          <BookOpen className="h-3 w-3" />
-                          {exam.subjectName}
-                        </p>
+                        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                          <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded border ${
+                            (exam.assessmentType || "CBT").toUpperCase() === "CBP"
+                              ? "bg-violet-50 text-violet-700 border-violet-200"
+                              : (exam.assessmentType || "CBT").toUpperCase() === "CBE"
+                              ? "bg-teal-50 text-teal-700 border-teal-200"
+                              : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                          }`}>
+                            Category: {exam.assessmentType || "CBT"}
+                          </span>
+                          <span className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1">
+                            <BookOpen className="h-3 w-3" />
+                            {exam.subjectName}
+                          </span>
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-3 gap-2 py-4 border-y border-slate-100 text-center">
@@ -538,12 +561,14 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             <div className="space-y-3">
               {filteredSubmissions.length > 0 ? (
                 filteredSubmissions.map((sub: any) => {
+                  const isCbp = (sub.assessmentType || "").toUpperCase() === "CBP";
+                  const isUngraded = isCbp && (sub.score === null || sub.score === undefined);
                   const pct = sub.percentage ?? 0;
                   const isPassing = pct >= 70;
                   const isAverage = pct >= 50 && pct < 70;
-                  const gradeColor = isPassing ? "text-emerald-700" : isAverage ? "text-amber-700" : "text-rose-700";
-                  const gradeBg = isPassing ? "bg-emerald-50 border-emerald-200" : isAverage ? "bg-amber-50 border-amber-200" : "bg-rose-50 border-rose-200";
-                  const gradeLabel = isPassing ? "PASS" : isAverage ? "AVERAGE" : "FAIL";
+                  const gradeColor = isUngraded ? "text-violet-700" : isPassing ? "text-emerald-700" : isAverage ? "text-amber-700" : "text-rose-700";
+                  const gradeBg = isUngraded ? "bg-violet-50 border-violet-200" : isPassing ? "bg-emerald-50 border-emerald-200" : isAverage ? "bg-amber-50 border-amber-200" : "bg-rose-50 border-rose-200";
+                  const gradeLabel = isUngraded ? "UNGRADED" : isPassing ? "PASS" : isAverage ? "AVERAGE" : "FAIL";
 
                   return (
                     <div
@@ -552,7 +577,11 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                     >
                       <div className="flex items-center gap-4">
                         <div className={`h-14 w-14 rounded-2xl flex flex-col items-center justify-center border-2 shrink-0 ${gradeBg}`}>
-                          <span className={`text-xl font-black ${gradeColor}`}>{pct.toFixed(0)}%</span>
+                          {isUngraded ? (
+                            <FlaskConical className="h-6 w-6 text-violet-600" />
+                          ) : (
+                            <span className={`text-xl font-black ${gradeColor}`}>{pct.toFixed(0)}%</span>
+                          )}
                         </div>
                         <div>
                           <div className="flex items-center gap-2 mb-1">
@@ -563,7 +592,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                           </div>
                           <h3 className="font-black text-slate-800 text-base">{sub.examTitle || "Assessment"}</h3>
                           <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                            Score: <strong className="text-slate-700">{sub.score ?? 0} / {sub.maxScore ?? "?"} pts</strong>
+                            Score: <strong className="text-slate-700">{isUngraded ? "Awaiting Teacher Grading" : `${sub.score ?? 0} / ${sub.maxScore ?? "?"} pts`}</strong>
                             {sub.syncedAt && (
                               <span className="ml-3">
                                 • Submitted {new Date(sub.syncedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}

@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
@@ -571,6 +571,7 @@ export async function resetStudentAttempt(submissionId: string) {
 
         revalidatePath(`/admin/cbt/${submission.examId}/results`);
         revalidatePath(`/teacher/cbt/${submission.examId}/results`);
+        revalidatePath(`/student/cbt`);
         
         return { success: true };
     } catch (error) {
@@ -578,3 +579,65 @@ export async function resetStudentAttempt(submissionId: string) {
         return { success: false, error: "Failed to reset attempt." };
     }
 }
+
+export async function gradeExamSubmission(data: {
+    submissionId: string;
+    score: number;
+    questionScores?: { questionId: string; isCorrect: boolean }[];
+}) {
+    const user = await requireAdminOrTeacher();
+    try {
+        const submission = await (prisma as any).examSubmission.findUnique({
+            where: { id: data.submissionId },
+            include: { exam: true },
+        });
+
+        if (!submission) return { success: false, error: "Submission not found." };
+        if (submission.exam.schoolId !== user.schoolId) return { success: false, error: "Unauthorized access." };
+
+        const totalScore = Math.max(0, Math.min(data.score, submission.exam.totalScore));
+        const percentage = parseFloat(((totalScore / submission.exam.totalScore) * 100).toFixed(2));
+
+        function calculateGrade(pct: number): string {
+            if (pct >= 75) return "A";
+            if (pct >= 65) return "B";
+            if (pct >= 55) return "C";
+            if (pct >= 45) return "D";
+            if (pct >= 40) return "E";
+            return "F";
+        }
+        const grade = calculateGrade(percentage);
+
+        await (prisma as any).$transaction(async (tx: any) => {
+            await tx.examSubmission.update({
+                where: { id: data.submissionId },
+                data: {
+                    score: totalScore,
+                    percentage,
+                    grade,
+                    status: "GRADED",
+                },
+            });
+
+            if (data.questionScores && data.questionScores.length > 0) {
+                for (const qs of data.questionScores) {
+                    await tx.examAnswer.updateMany({
+                        where: { submissionId: data.submissionId, questionId: qs.questionId },
+                        data: { isCorrect: qs.isCorrect },
+                    });
+                }
+            }
+        });
+
+        revalidatePath(`/admin/cbt/${submission.examId}/results`);
+        revalidatePath(`/teacher/cbt/${submission.examId}/results`);
+        revalidatePath(`/student/cbt`);
+        revalidatePath(`/student`);
+
+        return { success: true, score: totalScore, percentage, grade };
+    } catch (error) {
+        console.error("Grade Exam Submission Error:", error);
+        return { success: false, error: "Failed to save grade." };
+    }
+}
+

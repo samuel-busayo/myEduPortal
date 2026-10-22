@@ -83,41 +83,57 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
             });
 
             if (answers && answers.length > 0) {
-                // Grade each answer
+                // Fetch exam totalScore and assessmentType
+                const exam = await tx.exam.findUnique({
+                    where: { id: examId },
+                    select: { totalScore: true, assessmentType: true }
+                });
+                const isCbp = (exam?.assessmentType || "").toUpperCase() === "CBP";
+
+                // Save each answer
                 for (const a of answers) {
                     const correctOption = await tx.option.findFirst({
                         where: { questionId: a.questionId, isCorrect: true }
                     });
                     const question = await tx.question.findUnique({
                         where: { id: a.questionId },
-                        select: { scoreValue: true }
+                        select: { scoreValue: true, questionType: true }
                     });
-                    const isCorrect = correctOption && a.selectedOptionId === correctOption.id;
-                    if (isCorrect && question) totalScore += question.scoreValue;
+
+                    const isMcq = (question?.questionType || "MCQ").toUpperCase() !== "PRACTICAL";
+                    const isCorrect = isMcq && correctOption && a.selectedOptionId === correctOption.id;
+                    if (isCorrect && question && !isCbp) totalScore += question.scoreValue;
                     
                     await tx.examAnswer.create({
                         data: {
                             submissionId: submission.id,
                             questionId: a.questionId,
                             selectedOptionId: a.selectedOptionId ?? null,
-                            isCorrect: !!isCorrect,
+                            isCorrect: isCbp ? null : !!isCorrect,
+                            openAnswer: a.openAnswer ?? null,
+                            fileUploadUrl: a.fileUploadUrl ?? null,
+                            fileUploadName: a.fileUploadName ?? null,
                         }
                     });
                 }
 
-                // Fetch exam totalScore to compute percentage
-                const exam = await tx.exam.findUnique({ where: { id: examId }, select: { totalScore: true } });
-                percentage = exam ? Math.round((totalScore / exam.totalScore) * 100) : 0;
-
-                // Persist score back on submission
-                await tx.examSubmission.update({
-                    where: { id: submission.id },
-                    data: { score: totalScore, percentage }
-                });
+                if (!isCbp) {
+                    percentage = exam ? Math.round((totalScore / exam.totalScore) * 100) : 0;
+                    await tx.examSubmission.update({
+                        where: { id: submission.id },
+                        data: { score: totalScore, percentage, status: "GRADED" }
+                    });
+                } else {
+                    // Pure CBP practical: keep status as SUBMITTED (ungraded) for manual review
+                    await tx.examSubmission.update({
+                        where: { id: submission.id },
+                        data: { score: null, percentage: null, grade: null, status: "SUBMITTED" }
+                    });
+                }
             }
         });
 
-        console.log(`[cbt-submit] Submission saved: ${submissionId} | Score: ${totalScore} (${percentage}%)`);
+        console.log(`[cbt-submit] Submission saved: ${submissionId}`);
         return res.status(201).json({ success: true, id: submissionId, score: totalScore, percentage });
     } catch (error: any) {
         console.error("[cbt-submit] Failed to process submission:", error);

@@ -44,10 +44,14 @@ export function RichContent({ html, className }: RichContentProps) {
     <div
       ref={containerRef}
       className={[
+        // Text wrapping & layout safety
+        "break-words whitespace-normal max-w-full overflow-hidden",
+        "[&_*]:break-words [&_p]:break-words [&_p]:leading-relaxed",
+        "[&_pre]:whitespace-pre-wrap [&_pre]:break-words",
         // Table rendering
-        "[&_table]:w-full [&_table]:border-collapse [&_table]:my-2",
-        "[&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_td]:align-top",
-        "[&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_th]:bg-slate-100 [&_th]:font-bold",
+        "[&_table]:w-full [&_table]:border-collapse [&_table]:my-2 [&_table]:table-auto",
+        "[&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_td]:align-top [&_td]:break-words",
+        "[&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_th]:bg-slate-100 [&_th]:font-bold [&_th]:break-words",
         // Images
         "[&_img]:max-w-full [&_img]:h-auto [&_img]:rounded",
         // Lists
@@ -58,6 +62,7 @@ export function RichContent({ html, className }: RichContentProps) {
       ]
         .join(" ")
         .trim()}
+      style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

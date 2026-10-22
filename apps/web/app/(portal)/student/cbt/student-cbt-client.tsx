@@ -10,6 +10,7 @@ import {
     BookOpenCheck, Search, Filter, Sparkles, Award, Layers, ArrowRight,
     CheckCircle, XCircle, HelpCircle, FileText
 } from "lucide-react";
+import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -37,9 +38,10 @@ export interface ExamForStudent {
 export interface SubmissionData {
     id: string;
     examId: string;
-    score: number;
-    percentage: number;
-    grade: string;
+    score: number | null;
+    percentage: number | null;
+    grade: string | null;
+    status: string;
     submittedAt: string;
     exam: {
         title: string;
@@ -52,7 +54,16 @@ export interface SubmissionData {
     answers: {
         questionId: string;
         isCorrect: boolean | null;
-        question: { id: string; body: string };
+        openAnswer?: string | null;
+        fileUploadUrl?: string | null;
+        fileUploadName?: string | null;
+        question: {
+            id: string;
+            body: string;
+            questionType?: string;
+            scoreValue?: number;
+            filePrompt?: string | null;
+        };
         selectedOption: { id: string; label: string; body: string } | null;
     }[];
 }
@@ -128,7 +139,9 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
                                 {hasSubmission ? (
                                     <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border text-emerald-700 bg-emerald-50 border-emerald-200 flex items-center gap-1">
                                         <CheckCircle className="h-3.5 w-3.5" />
-                                        Submitted · {(assignment.submission?.score ?? 0).toFixed(0)}/{assignment.totalScore} pts
+                                        {assignment.submission?.score !== null && assignment.submission?.score !== undefined
+                                            ? `Submitted · ${(assignment.submission.score).toFixed(0)}/${assignment.totalScore} pts`
+                                            : "Submitted · Ungraded"}
                                     </span>
                                 ) : (
                                     <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
@@ -234,7 +247,9 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
                                 {hasSubmission && (
                                     <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border text-emerald-700 bg-emerald-50 border-emerald-200 flex items-center gap-1">
                                         <CheckCircle className="h-3.5 w-3.5" />
-                                        Submitted
+                                        {exam.submission?.score !== null && exam.submission?.score !== undefined
+                                            ? `Submitted · ${(exam.submission.score).toFixed(0)}/${exam.totalScore} pts`
+                                            : "Submitted · Ungraded"}
                                     </span>
                                 )}
                             </div>
@@ -294,7 +309,8 @@ function AnalyticsCard({
     themeColor?: "emerald" | "indigo";
 }) {
     const [expanded, setExpanded] = useState(false);
-    const passed = (submission.percentage ?? 0) >= (submission.exam.passMark ?? 50);
+    const isGraded = submission.status === "GRADED" && submission.score !== null && submission.score !== undefined;
+    const passed = isGraded && (submission.percentage ?? 0) >= (submission.exam.passMark ?? 50);
     const correctCount = submission.answers.filter(a => a.isCorrect).length;
     const total = submission.answers.length;
 
@@ -305,9 +321,13 @@ function AnalyticsCard({
             <div className="p-4 sm:p-5">
                 <div className="flex items-start gap-3.5 sm:gap-4">
                     <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 font-black text-lg shadow-sm ${
-                        passed ? "bg-emerald-50 text-emerald-600 border border-emerald-200" : "bg-rose-50 text-rose-600 border border-rose-200"
+                        !isGraded
+                            ? "bg-amber-50 text-amber-600 border border-amber-200"
+                            : passed
+                            ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                            : "bg-rose-50 text-rose-600 border border-rose-200"
                     }`}>
-                        {submission.grade || "A"}
+                        {!isGraded ? <Clock className="h-6 w-6 text-amber-600" /> : (submission.grade || "A")}
                     </div>
 
                     <div className="flex-1 min-w-0">
@@ -322,21 +342,40 @@ function AnalyticsCard({
                                 </p>
                             </div>
 
-                            <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border ${
-                                passed ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-rose-600 bg-rose-50 border-rose-200"
+                            <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
+                                !isGraded
+                                    ? "text-amber-700 bg-amber-50 border-amber-200 animate-pulse"
+                                    : passed
+                                    ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                                    : "text-rose-600 bg-rose-50 border-rose-200"
                             }`}>
-                                {passed ? "Pass" : "Fail"}
+                                {!isGraded ? (
+                                    <>
+                                        <Clock className="h-3.5 w-3.5" />
+                                        Ungraded · Pending Review
+                                    </>
+                                ) : (
+                                    passed ? "Pass" : "Fail"
+                                )}
                             </span>
                         </div>
 
                         <div className="flex items-center gap-3 mt-3 flex-wrap text-[11px]">
-                            <span className={`font-black px-2.5 py-1 rounded-md border ${accentBg}`}>
-                                {(submission.score ?? 0).toFixed(1)} / {submission.exam.totalScore} pts · {(submission.percentage ?? 0).toFixed(1)}%
-                            </span>
-                            <span className="text-slate-500 font-bold flex items-center gap-1">
-                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                                {correctCount}/{total} correct
-                            </span>
+                            {isGraded ? (
+                                <span className={`font-black px-2.5 py-1 rounded-md border ${accentBg}`}>
+                                    {(submission.score ?? 0).toFixed(1)} / {submission.exam.totalScore} pts · {(submission.percentage ?? 0).toFixed(1)}%
+                                </span>
+                            ) : (
+                                <span className="font-black px-2.5 py-1 rounded-md border text-amber-800 bg-amber-50 border-amber-200">
+                                    Pending Teacher Grading · {submission.exam.totalScore} pts
+                                </span>
+                            )}
+                            {isGraded && (
+                                <span className="text-slate-500 font-bold flex items-center gap-1">
+                                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                                    {correctCount}/{total} correct
+                                </span>
+                            )}
                             <span className="text-slate-400 font-semibold flex items-center gap-1">
                                 <Calendar className="h-3.5 w-3.5" />
                                 {formatDate(submission.submittedAt)}
@@ -355,41 +394,70 @@ function AnalyticsCard({
                             </button>
 
                             {expanded && (
-                                <div className="mt-3 space-y-2.5">
+                                <div className="mt-3 space-y-3">
                                     {submission.answers.length === 0 ? (
                                         <p className="text-xs text-slate-400 italic">No question breakdown recorded.</p>
                                     ) : (
-                                        submission.answers.map((answer, i) => (
-                                            <div
-                                                key={answer.questionId || i}
-                                                className={`p-3.5 rounded-xl border text-xs ${
-                                                    answer.isCorrect
-                                                        ? "bg-emerald-50/70 border-emerald-200"
-                                                        : "bg-rose-50/70 border-rose-200"
-                                                }`}>
-                                                <div className="flex items-start gap-2">
-                                                    <span className="font-black text-slate-500 shrink-0">{i + 1}.</span>
-                                                    <div className="flex-1 min-w-0">
-                                                        <p className="font-bold text-slate-900 leading-snug">
-                                                            {answer.question?.body || "Question body"}
-                                                        </p>
-                                                        <div className="mt-1.5 flex items-center gap-2 flex-wrap">
-                                                            <span className={`font-black text-[11px] flex items-center gap-1 ${
-                                                                answer.isCorrect ? "text-emerald-700" : "text-rose-600"
-                                                            }`}>
-                                                                {answer.isCorrect ? <CheckCircle className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
-                                                                Your response:{" "}
-                                                                <span className="font-semibold text-slate-800">
-                                                                    {answer.selectedOption
-                                                                        ? `(${answer.selectedOption.label}) ${answer.selectedOption.body}`
-                                                                        : "Unanswered"}
-                                                                </span>
+                                        submission.answers.map((answer, i) => {
+                                            const isPractical = (answer.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!answer.openAnswer || !!answer.fileUploadUrl;
+                                            
+                                            if (isPractical) {
+                                                return (
+                                                    <div key={answer.questionId || i} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
+                                                        <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
+                                                            <span className="font-black text-slate-800 text-xs uppercase flex items-center gap-1">
+                                                                Task {i + 1} · Practical Submission
                                                             </span>
+                                                            {answer.question?.scoreValue !== undefined && (
+                                                                <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded">
+                                                                    {answer.question.scoreValue} pts
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <PracticalSubmissionViewer
+                                                            openAnswer={answer.openAnswer}
+                                                            fileUploadUrl={answer.fileUploadUrl}
+                                                            fileUploadName={answer.fileUploadName}
+                                                            questionBody={answer.question?.body}
+                                                            scoreValue={answer.question?.scoreValue}
+                                                            filePrompt={answer.question?.filePrompt}
+                                                        />
+                                                    </div>
+                                                );
+                                            }
+
+                                            return (
+                                                <div
+                                                    key={answer.questionId || i}
+                                                    className={`p-3.5 rounded-xl border text-xs ${
+                                                        answer.isCorrect
+                                                            ? "bg-emerald-50/70 border-emerald-200"
+                                                            : "bg-rose-50/70 border-rose-200"
+                                                    }`}>
+                                                    <div className="flex items-start gap-2">
+                                                        <span className="font-black text-slate-500 shrink-0">{i + 1}.</span>
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="font-bold text-slate-900 leading-snug">
+                                                                {answer.question?.body || "Question body"}
+                                                            </p>
+                                                            <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+                                                                <span className={`font-black text-[11px] flex items-center gap-1 ${
+                                                                    answer.isCorrect ? "text-emerald-700" : "text-rose-600"
+                                                                }`}>
+                                                                    {answer.isCorrect ? <CheckCircle className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
+                                                                    Your response:{" "}
+                                                                    <span className="font-semibold text-slate-800">
+                                                                        {answer.selectedOption
+                                                                            ? `(${answer.selectedOption.label}) ${answer.selectedOption.body}`
+                                                                            : "Unanswered"}
+                                                                    </span>
+                                                                </span>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        ))
+                                            );
+                                        })
                                     )}
                                 </div>
                             )}

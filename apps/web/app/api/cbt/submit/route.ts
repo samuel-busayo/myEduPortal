@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import jwt from "jsonwebtoken";
 
@@ -79,27 +79,32 @@ export async function POST(req: NextRequest) {
             include: { options: { where: { isCorrect: true } } },
         });
 
-        const correctMap = new Map<string, { correctOptionId: string | undefined; scoreValue: number }>(
-            questions.map((q: any) => [q.id, { correctOptionId: q.options[0]?.id as string | undefined, scoreValue: q.scoreValue as number }])
+        const correctMap = new Map<string, { correctOptionId: string | undefined; scoreValue: number; questionType: string }>(
+            questions.map((q: any) => [q.id, { correctOptionId: q.options[0]?.id as string | undefined, scoreValue: q.scoreValue as number, questionType: q.questionType }])
         );
+
+        const isCbp = (exam.assessmentType || "").toUpperCase() === "CBP";
 
         // ── Grade answers ────────────────────────────────────────────────────
         let totalScore = 0;
-        const gradedAnswers = answers.map((ans: { questionId: string; selectedOptionId: string | null }) => {
+        const mappedAnswers = answers.map((ans: { questionId: string; selectedOptionId?: string | null; openAnswer?: string | null; fileUploadUrl?: string | null; fileUploadName?: string | null }) => {
             const correct = correctMap.get(ans.questionId);
-            const isCorrect = correct && ans.selectedOptionId === correct.correctOptionId;
-            if (isCorrect) totalScore += correct!.scoreValue;
+            const isCorrect = !isCbp && correct && ans.selectedOptionId === correct.correctOptionId;
+            if (isCorrect && correct) totalScore += correct.scoreValue;
             return {
                 questionId: ans.questionId,
                 selectedOptionId: ans.selectedOptionId ?? null,
-                isCorrect: !!isCorrect,
+                isCorrect: isCbp ? null : !!isCorrect,
+                openAnswer: ans.openAnswer ?? null,
+                fileUploadUrl: ans.fileUploadUrl ?? null,
+                fileUploadName: ans.fileUploadName ?? null,
             };
         });
 
-        const percentage = parseFloat(((totalScore / exam.totalScore) * 100).toFixed(2));
-
-        // ── Determine Grade ──────────────────────────────────────────────────
-        const grade = calculateGrade(percentage);
+        const percentage = isCbp ? null : parseFloat(((totalScore / exam.totalScore) * 100).toFixed(2));
+        const grade = isCbp ? null : calculateGrade(percentage!);
+        const submissionStatus = isCbp ? "SUBMITTED" : "GRADED";
+        const finalScore = isCbp ? null : totalScore;
 
         // ── Persist Submission ───────────────────────────────────────────────
         const submission = await (prisma as any).$transaction(async (tx: any) => {
@@ -109,10 +114,10 @@ export async function POST(req: NextRequest) {
                 sub = await tx.examSubmission.update({
                     where: { id: existing.id },
                     data: {
-                        score: totalScore,
+                        score: finalScore,
                         percentage,
                         grade,
-                        status: "GRADED",
+                        status: submissionStatus,
                         syncStatus: "SYNCED",
                         submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
                         deviceId: deviceId ?? null,
@@ -127,10 +132,10 @@ export async function POST(req: NextRequest) {
                         schoolId: payload.schoolId,
                         startedAt: startedAt ? new Date(startedAt) : new Date(),
                         submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
-                        score: totalScore,
+                        score: finalScore,
                         percentage,
                         grade,
-                        status: "GRADED",
+                        status: submissionStatus,
                         syncStatus: "SYNCED",
                         submissionMethod: submissionMethod || "NORMAL",
                         deviceId: deviceId ?? null,
@@ -138,14 +143,17 @@ export async function POST(req: NextRequest) {
                 });
             }
 
-            // Save graded answers
+            // Save answers with openAnswer and attachments
             await tx.examAnswer.deleteMany({ where: { submissionId: sub.id } });
             await tx.examAnswer.createMany({
-                data: gradedAnswers.map(a => ({
+                data: mappedAnswers.map(a => ({
                     submissionId: sub.id,
                     questionId: a.questionId,
                     selectedOptionId: a.selectedOptionId,
                     isCorrect: a.isCorrect,
+                    openAnswer: a.openAnswer,
+                    fileUploadUrl: a.fileUploadUrl,
+                    fileUploadName: a.fileUploadName,
                 })),
             });
 
@@ -155,9 +163,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
             success: true,
             submissionId: submission.id,
-            score: totalScore,
+            score: finalScore,
             percentage,
             grade,
+            status: submissionStatus,
             totalScore: exam.totalScore,
         });
     } catch (error) {

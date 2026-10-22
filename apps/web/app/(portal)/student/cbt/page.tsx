@@ -82,7 +82,7 @@ export default async function StudentCBTPage() {
             },
             answers: {
                 include: {
-                    question: { select: { id: true, body: true } },
+                    question: { select: { id: true, body: true, questionType: true, scoreValue: true, filePrompt: true } },
                     selectedOption: { select: { id: true, label: true, body: true } },
                 },
             },
