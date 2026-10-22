@@ -54,9 +54,9 @@ export function CbtDownloadButton() {
             size="sm" 
             className="bg-white text-primary hover:bg-slate-100 font-bold uppercase tracking-widest text-[10px] h-8 px-3.5 rounded-lg shadow-lg"
           >
-            <a href="/downloads/schmgtportal-cbt-setup-x64-1.2.2.exe" download>
+            <a href="/downloads/schmgtportal-cbt-setup-x64-1.2.3.exe" download>
               <Download className="w-3.5 h-3.5 mr-1.5" />
-              Download x64 (v1.2.2)
+              Download x64 (v1.2.3)
             </a>
           </Button>
 
@@ -66,9 +66,9 @@ export function CbtDownloadButton() {
             size="sm" 
             className="bg-white/10 text-white hover:bg-white/20 font-bold uppercase tracking-widest text-[10px] h-8 px-3.5 rounded-lg border border-white/10 shadow-lg"
           >
-            <a href="/downloads/schmgtportal-cbt-setup-x86-1.2.2.exe" download>
+            <a href="/downloads/schmgtportal-cbt-setup-x86-1.2.3.exe" download>
               <Download className="w-3.5 h-3.5 mr-1.5" />
-              Download x86 (v1.2.2)
+              Download x86 (v1.2.3)
             </a>
           </Button>
         </div>

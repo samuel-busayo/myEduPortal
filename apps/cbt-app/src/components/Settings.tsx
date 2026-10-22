@@ -109,7 +109,7 @@ export function Settings({ student, onLogout }: SettingsProps) {
          <div className="grid grid-cols-2 gap-y-4 mt-8 opacity-80">
             <div className="space-y-1">
                <p className="text-[9px] font-black uppercase tracking-widest text-white/40">Engine Version</p>
-               <p className="text-sm font-bold">1.2.2 (Production Standalone)</p>
+               <p className="text-sm font-bold">1.2.3 (Production Standalone)</p>
             </div>
             <div className="space-y-1 text-right">
                <p className="text-[9px] font-black uppercase tracking-widest text-white/40">Hardware ID</p>
