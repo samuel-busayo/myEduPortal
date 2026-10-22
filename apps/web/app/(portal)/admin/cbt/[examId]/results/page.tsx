@@ -27,7 +27,13 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
     if (!exam) notFound();
 
     const submissions = await (prisma as any).examSubmission.findMany({
-        where: { examId, syncStatus: "SYNCED" },
+        where: {
+            examId,
+            OR: [
+                { syncStatus: "SYNCED" },
+                { rejectionReason: { not: null } }
+            ]
+        },
         include: {
             student: {
                 select: {

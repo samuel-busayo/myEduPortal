@@ -65,11 +65,14 @@ export default async function StudentCBTPage() {
         orderBy: { startAt: "asc" },
     });
 
-    // Student's completed submissions (synced from CBT app)
+    // Student's completed submissions (synced from CBT app or rejected for retake)
     const submissions = await (prisma as any).examSubmission.findMany({
         where: {
             studentId: studentProfile.id,
-            syncStatus: "SYNCED",
+            OR: [
+                { syncStatus: "SYNCED" },
+                { rejectionReason: { not: null } }
+            ]
         },
         include: {
             exam: {

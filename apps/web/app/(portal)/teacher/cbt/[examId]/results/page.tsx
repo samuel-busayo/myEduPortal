@@ -51,7 +51,13 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
     const hasFullClassAccess = assignments.some((a: any) => !a.classArmId);
     const assignedArmIds = assignments.map((a: any) => a.classArmId).filter(Boolean);
 
-    const submissionWhere: any = { examId, syncStatus: "SYNCED" };
+    const submissionWhere: any = {
+        examId,
+        OR: [
+            { syncStatus: "SYNCED" },
+            { rejectionReason: { not: null } }
+        ]
+    };
     if (!hasFullClassAccess && assignedArmIds.length > 0) {
         submissionWhere.student = {
             classArmId: { in: assignedArmIds }

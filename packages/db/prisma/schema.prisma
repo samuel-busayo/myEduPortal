@@ -638,6 +638,9 @@ model ExamSubmission {
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
   submissionMethod SubmissionMethod @default(NORMAL)
+  rejectionReason  String?
+  rejectedAt       DateTime?
+  rejectedBy       String?
   answers          ExamAnswer[]
   exam             Exam             @relation(fields: [examId], references: [id], onDelete: Cascade)
   school           School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)

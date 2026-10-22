@@ -8,7 +8,7 @@ import {
     Monitor, BookOpen, Clock, CheckCircle2, ChevronDown, ChevronUp,
     Calendar, AlertTriangle, Trophy, Target, BarChart3, Download,
     BookOpenCheck, Search, Filter, Sparkles, Award, Layers, ArrowRight,
-    CheckCircle, XCircle, HelpCircle, FileText
+    CheckCircle, XCircle, HelpCircle, FileText, RotateCcw
 } from "lucide-react";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 
@@ -42,7 +42,10 @@ export interface SubmissionData {
     percentage: number | null;
     grade: string | null;
     status: string;
-    submittedAt: string;
+    submittedAt: string | null;
+    rejectionReason?: string | null;
+    rejectedAt?: string | null;
+    rejectedBy?: string | null;
     exam: {
         title: string;
         totalScore: number;
@@ -70,11 +73,13 @@ export interface SubmissionData {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function formatDate(d: string) {
+function formatDate(d: string | null | undefined) {
+    if (!d) return "—";
     return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function formatDateTime(d: string) {
+function formatDateTime(d: string | null | undefined) {
+    if (!d) return "—";
     return new Date(d).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
@@ -216,7 +221,8 @@ export function computeSubmissionMetrics(submission: SubmissionData) {
 
 function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
     const [showInstructions, setShowInstructions] = useState(false);
-    const hasSubmission = !!assignment.submission;
+    const isRejected = !!assignment.submission?.rejectionReason && !assignment.submission.submittedAt;
+    const hasSubmission = !!assignment.submission && !isRejected;
     const dueLabel = getDueCountdown(assignment.endAt);
     const isPastDue = dueLabel === "Past Due";
 
@@ -225,11 +231,13 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
             <div className="p-4 sm:p-5">
                 <div className="flex items-start gap-3.5 sm:gap-4">
                     <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105 ${
-                        hasSubmission
+                        isRejected
+                            ? "bg-rose-50 text-rose-700 border border-rose-300"
+                            : hasSubmission
                             ? "bg-emerald-500 text-white"
                             : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                     }`}>
-                        {hasSubmission ? <CheckCircle2 className="h-6 w-6" /> : <BookOpenCheck className="h-6 w-6" />}
+                        {isRejected ? <AlertTriangle className="h-6 w-6 text-rose-600" /> : hasSubmission ? <CheckCircle2 className="h-6 w-6" /> : <BookOpenCheck className="h-6 w-6" />}
                     </div>
 
                     <div className="flex-1 min-w-0">
@@ -250,7 +258,12 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
                             </div>
 
                             <div className="flex items-center gap-1.5 flex-wrap">
-                                {hasSubmission ? (
+                                {isRejected ? (
+                                    <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border text-rose-700 bg-rose-50 border-rose-300 animate-pulse flex items-center gap-1">
+                                        <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
+                                        Rejected · Retake Required
+                                    </span>
+                                ) : hasSubmission ? (
                                     <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border text-emerald-700 bg-emerald-50 border-emerald-200 flex items-center gap-1">
                                         <CheckCircle className="h-3.5 w-3.5" />
                                         {(() => {
@@ -286,6 +299,38 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
                             </span>
                         </div>
 
+                        {/* Prominent Rejection Alert Callout Banner */}
+                        {isRejected && (
+                            <div className="mt-3.5 p-4 rounded-2xl bg-gradient-to-r from-rose-50 via-rose-50/80 to-amber-50/60 border border-rose-200 text-rose-950 space-y-2.5 shadow-xs">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <span className="text-xs font-black uppercase text-rose-900 flex items-center gap-1.5">
+                                        <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+                                        Practical Submission Rejected for Retake
+                                    </span>
+                                    {assignment.submission?.rejectedAt && (
+                                        <span className="text-[10px] font-bold text-rose-600 bg-white/90 px-2 py-0.5 rounded-md border border-rose-200">
+                                            {formatDateTime(assignment.submission.rejectedAt)}
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="p-3 rounded-xl bg-white/95 border border-rose-200 text-xs text-rose-900 font-medium leading-relaxed">
+                                    <span className="font-black block uppercase text-[10px] text-rose-700 mb-0.5">
+                                        Teacher Feedback & Correction Notes:
+                                    </span>
+                                    "{assignment.submission?.rejectionReason}"
+                                    {assignment.submission?.rejectedBy && (
+                                        <span className="block text-[10px] text-slate-500 font-semibold mt-1">
+                                            Returned by: {assignment.submission.rejectedBy}
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="flex items-center gap-2 text-[11px] font-bold text-rose-800">
+                                    <RotateCcw className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+                                    <span>Assessment has been reset for retake. Please review the feedback, redo your work, and resubmit before the deadline.</span>
+                                </div>
+                            </div>
+                        )}
+
                         {assignment.instructions && (
                             <div className="mt-3">
                                 <button
@@ -302,7 +347,7 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
                             </div>
                         )}
 
-                        {!hasSubmission && (
+                        {!hasSubmission && !isRejected && (
                             <div className="mt-3 flex items-start gap-2.5 p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 text-xs">
                                 <HelpCircle className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                                 <div>
@@ -323,7 +368,8 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
 function ExamCard({ exam }: { exam: ExamForStudent }) {
     const [showInstructions, setShowInstructions] = useState(false);
     const countdown = getCountdown(exam.startAt);
-    const hasSubmission = !!exam.submission;
+    const isRejected = !!exam.submission?.rejectionReason && !exam.submission.submittedAt;
+    const hasSubmission = !!exam.submission && !isRejected;
 
     const timeBadge = exam.isUpcoming
         ? { label: countdown ? `Starts in ${countdown}` : "Upcoming", className: "text-blue-700 bg-blue-50 border-blue-200" }
@@ -336,11 +382,13 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
             <div className="p-4 sm:p-5">
                 <div className="flex items-start gap-3.5 sm:gap-4">
                     <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105 ${
-                        hasSubmission
+                        isRejected
+                            ? "bg-rose-50 text-rose-700 border border-rose-300"
+                            : hasSubmission
                             ? "bg-emerald-500 text-white"
                             : "bg-indigo-50 text-indigo-700 border border-indigo-200"
                     }`}>
-                        {hasSubmission ? <CheckCircle2 className="h-6 w-6" /> : <Monitor className="h-6 w-6" />}
+                        {isRejected ? <AlertTriangle className="h-6 w-6 text-rose-600" /> : hasSubmission ? <CheckCircle2 className="h-6 w-6" /> : <Monitor className="h-6 w-6" />}
                     </div>
 
                     <div className="flex-1 min-w-0">
@@ -364,7 +412,12 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
                                 <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border ${timeBadge.className}`}>
                                     {timeBadge.label}
                                 </span>
-                                {hasSubmission && (
+                                {isRejected ? (
+                                    <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border text-rose-700 bg-rose-50 border-rose-300 animate-pulse flex items-center gap-1">
+                                        <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
+                                        Rejected · Retake Required
+                                    </span>
+                                ) : hasSubmission ? (
                                     <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border text-emerald-700 bg-emerald-50 border-emerald-200 flex items-center gap-1">
                                         <CheckCircle className="h-3.5 w-3.5" />
                                         {(() => {
@@ -383,7 +436,7 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
                                             return `Submitted · ${m.effectiveScore.toFixed(0)}/${exam.totalScore} pts`;
                                         })()}
                                     </span>
-                                )}
+                                ) : null}
                             </div>
                         </div>
 
@@ -396,6 +449,38 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
                                 {formatDateTime(exam.startAt)} – {formatDateTime(exam.endAt)}
                             </span>
                         </div>
+
+                        {/* Prominent Rejection Alert Callout Banner */}
+                        {isRejected && (
+                            <div className="mt-3.5 p-4 rounded-2xl bg-gradient-to-r from-rose-50 via-rose-50/80 to-amber-50/60 border border-rose-200 text-rose-950 space-y-2.5 shadow-xs">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <span className="text-xs font-black uppercase text-rose-900 flex items-center gap-1.5">
+                                        <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+                                        Practical Submission Rejected for Retake
+                                    </span>
+                                    {exam.submission?.rejectedAt && (
+                                        <span className="text-[10px] font-bold text-rose-600 bg-white/90 px-2 py-0.5 rounded-md border border-rose-200">
+                                            {formatDateTime(exam.submission.rejectedAt)}
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="p-3 rounded-xl bg-white/95 border border-rose-200 text-xs text-rose-900 font-medium leading-relaxed">
+                                    <span className="font-black block uppercase text-[10px] text-rose-700 mb-0.5">
+                                        Examiner Feedback & Correction Notes:
+                                    </span>
+                                    "{exam.submission?.rejectionReason}"
+                                    {exam.submission?.rejectedBy && (
+                                        <span className="block text-[10px] text-slate-500 font-semibold mt-1">
+                                            Returned by: {exam.submission.rejectedBy}
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="flex items-center gap-2 text-[11px] font-bold text-rose-800">
+                                    <RotateCcw className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+                                    <span>Assessment has been reset for retake. Please launch the CBT desktop application to retake and resubmit your exam.</span>
+                                </div>
+                            </div>
+                        )}
 
                         {exam.instructions && (
                             <div className="mt-3">
@@ -413,7 +498,7 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
                             </div>
                         )}
 
-                        {!hasSubmission && (exam.isActive || exam.isUpcoming) && (
+                        {!hasSubmission && !isRejected && (exam.isActive || exam.isUpcoming) && (
                             <div className="mt-3 flex items-start gap-2.5 p-3.5 bg-indigo-50/60 rounded-xl border border-indigo-100 text-slate-700">
                                 <AlertTriangle className="h-4 w-4 text-indigo-600 shrink-0 mt-0.5" />
                                 <div>
@@ -539,6 +624,7 @@ function AnalyticsCard({
     themeColor?: "emerald" | "indigo";
 }) {
     const [expanded, setExpanded] = useState(false);
+    const isRejected = !!submission.rejectionReason && !submission.submittedAt;
     const m = computeSubmissionMetrics(submission);
 
     const accentBg = themeColor === "emerald"
@@ -550,7 +636,11 @@ function AnalyticsCard({
             <div className="p-4 sm:p-5">
                 <div className="flex items-start gap-3.5 sm:gap-4">
                     {/* AVATAR DISPLAY */}
-                    {m.examType === "CBT" ? (
+                    {isRejected ? (
+                        <div className="h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 font-black text-lg shadow-sm bg-rose-50 text-rose-700 border border-rose-300">
+                            <AlertTriangle className="h-6 w-6 text-rose-600" />
+                        </div>
+                    ) : m.examType === "CBT" ? (
                         <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 font-black text-lg shadow-sm ${
                             m.isPassed
                                 ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
@@ -606,7 +696,12 @@ function AnalyticsCard({
                             </div>
 
                             {/* TOP BADGE: Strictly applies user grading display rules! */}
-                            {m.examType === "CBT" ? (
+                            {isRejected ? (
+                                <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 text-rose-700 bg-rose-50 border-rose-300 animate-pulse">
+                                    <AlertTriangle className="h-3.5 w-3.5" />
+                                    Rejected · Retake Required
+                                </span>
+                            ) : m.examType === "CBT" ? (
                                 /* CBT: ONLY Automatic Grading rules result display (Pass/Fail) - NEVER UNGRADED or GRADED badge */
                                 <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
                                     m.isPassed
@@ -663,9 +758,43 @@ function AnalyticsCard({
                             )}
                         </div>
 
+                        {/* Rejection Alert Box */}
+                        {isRejected && (
+                            <div className="mt-3.5 p-3.5 rounded-2xl bg-rose-50/80 border border-rose-200 text-rose-950 space-y-2">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <span className="text-xs font-black uppercase text-rose-800 flex items-center gap-1.5">
+                                        <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+                                        Examiner Feedback & Rejection Details
+                                    </span>
+                                    {submission.rejectedBy && (
+                                        <span className="text-[10px] font-bold text-rose-600">
+                                            Examiner: {submission.rejectedBy}
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="p-2.5 rounded-xl bg-white/90 border border-rose-200/80 text-xs text-rose-900 font-medium leading-relaxed">
+                                    <span className="font-bold block text-[10px] uppercase text-rose-700 mb-0.5">Feedback Provided:</span>
+                                    "{submission.rejectionReason}"
+                                </div>
+                                <p className="text-[11px] font-semibold text-rose-700 flex items-center gap-1.5">
+                                    <RotateCcw className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+                                    Assessment attempt has been reset. Please review the feedback, redo your practical work, and resubmit.
+                                </p>
+                            </div>
+                        )}
+
                         {/* SCORE PILLS & SUMMARY STATS */}
                         <div className="flex items-center gap-2.5 mt-3 flex-wrap text-[11px]">
-                            {m.examType === "CBT" ? (
+                            {isRejected ? (
+                                <>
+                                    <span className="font-black px-2.5 py-1 rounded-md border text-rose-700 bg-rose-50 border-rose-200 flex items-center gap-1">
+                                        <RotateCcw className="h-3 w-3 text-rose-600" /> Reset for Retake
+                                    </span>
+                                    <span className="text-slate-500 font-bold">
+                                        Previous attempt cleared
+                                    </span>
+                                </>
+                            ) : m.examType === "CBT" ? (
                                 <>
                                     <span className={`font-black px-2.5 py-1 rounded-md border ${accentBg}`}>
                                         {m.effectiveScore.toFixed(1)} / {submission.exam.totalScore} pts · {m.effectivePercentage.toFixed(1)}%
@@ -724,7 +853,7 @@ function AnalyticsCard({
 
                             <span className="text-slate-400 font-semibold flex items-center gap-1 ml-auto">
                                 <Calendar className="h-3.5 w-3.5" />
-                                {formatDate(submission.submittedAt)}
+                                {submission.submittedAt ? formatDate(submission.submittedAt) : submission.rejectedAt ? `Rejected ${formatDate(submission.rejectedAt)}` : "—"}
                             </span>
                         </div>
 

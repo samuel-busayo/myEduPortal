@@ -48,7 +48,7 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
         const existingByPair = await prisma.examSubmission.findUnique({
             where: { examId_studentId: { examId, studentId } }
         });
-        if (existingByPair) {
+        if (existingByPair && (existingByPair.status === "SUBMITTED" || existingByPair.status === "GRADED")) {
             console.log(`[cbt-submit] Student ${studentId} already submitted exam ${examId}. Returning existing.`);
             return res.status(409).json({ message: "Student already submitted this exam.", id: existingByPair.id });
         }
@@ -68,8 +68,19 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
         let percentage = 0;
 
         await prisma.$transaction(async (tx: any) => {
-            const submission = await tx.examSubmission.create({
-                data: {
+            const submission = await tx.examSubmission.upsert({
+                where: { examId_studentId: { examId, studentId } },
+                update: {
+                    startedAt: new Date(startedAt ?? submittedAt),
+                    submittedAt: new Date(submittedAt),
+                    status: "SUBMITTED",
+                    syncStatus: "SYNCED",
+                    submissionMethod: submissionMethod || "NORMAL",
+                    rejectionReason: null,
+                    rejectedAt: null,
+                    rejectedBy: null,
+                },
+                create: {
                     id: submissionId,
                     examId,
                     studentId,
@@ -78,9 +89,15 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
                     submittedAt: new Date(submittedAt),
                     status: "SUBMITTED",
                     syncStatus: "SYNCED",
-                    submissionMethod: submissionMethod || "NORMAL"
+                    submissionMethod: submissionMethod || "NORMAL",
+                    rejectionReason: null,
+                    rejectedAt: null,
+                    rejectedBy: null,
                 }
             });
+
+            // Wipe any previous answers for retake
+            await tx.examAnswer.deleteMany({ where: { submissionId: submission.id } });
 
             if (answers && answers.length > 0) {
                 // Fetch exam totalScore and assessmentType
@@ -392,11 +409,13 @@ app.post("/api/cbt/resets/:studentId", async (req: Request, res: Response) => {
             return res.json({ resetExamIds: [] });
         }
 
-        // Find which of these exams still have a valid server submission for this student
+        // Find which of these exams still have a valid completed submission for this student
         const existing = await prisma.examSubmission.findMany({
             where: {
                 studentId: studentId,
                 examId: { in: submittedExamIds },
+                submittedAt: { not: null },
+                status: { in: ["SUBMITTED", "GRADED"] },
             },
             select: { examId: true },
         });

@@ -641,3 +641,66 @@ export async function gradeExamSubmission(data: {
     }
 }
 
+export async function rejectPracticalSubmission(data: {
+    submissionId: string;
+    reason: string;
+}) {
+    const user = await requireAdminOrTeacher();
+    try {
+        if (!data.reason || !data.reason.trim()) {
+            return { success: false, error: "Rejection reason is required." };
+        }
+
+        const submission = await (prisma as any).examSubmission.findUnique({
+            where: { id: data.submissionId },
+            include: { exam: true, student: true },
+        });
+
+        if (!submission) return { success: false, error: "Submission not found." };
+        if (submission.exam.schoolId !== user.schoolId) return { success: false, error: "Unauthorized access." };
+
+        const trimmedReason = data.reason.trim();
+        const rejectedByName = user.name || (user.role === "TEACHER" ? "Subject Teacher" : "Examiner");
+
+        // Transaction:
+        // 1. Delete previous answers so the student can start fresh
+        // 2. Reset submission status, clear score and submittedAt, set rejection fields
+        await (prisma as any).$transaction(async (tx: any) => {
+            await tx.examAnswer.deleteMany({
+                where: { submissionId: data.submissionId },
+            });
+
+            await tx.examSubmission.update({
+                where: { id: data.submissionId },
+                data: {
+                    submittedAt: null,
+                    score: null,
+                    percentage: null,
+                    grade: null,
+                    status: "IN_PROGRESS",
+                    syncStatus: "PENDING",
+                    rejectionReason: trimmedReason,
+                    rejectedAt: new Date(),
+                    rejectedBy: rejectedByName,
+                },
+            });
+        });
+
+        revalidatePath(`/admin/cbt/${submission.examId}/results`);
+        revalidatePath(`/teacher/cbt/${submission.examId}/results`);
+        revalidatePath(`/student/cbt`);
+        revalidatePath(`/student`);
+
+        return {
+            success: true,
+            submissionId: data.submissionId,
+            reason: trimmedReason,
+            rejectedAt: new Date().toISOString(),
+            rejectedBy: rejectedByName,
+        };
+    } catch (error) {
+        console.error("Reject Practical Submission Error:", error);
+        return { success: false, error: "Failed to reject submission for retake." };
+    }
+}
+

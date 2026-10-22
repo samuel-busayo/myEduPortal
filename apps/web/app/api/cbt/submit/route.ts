@@ -126,6 +126,9 @@ export async function POST(req: NextRequest) {
                         submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
                         deviceId: deviceId ?? null,
                         submissionMethod: submissionMethod || "NORMAL",
+                        rejectionReason: null,
+                        rejectedAt: null,
+                        rejectedBy: null,
                     },
                 });
             } else {

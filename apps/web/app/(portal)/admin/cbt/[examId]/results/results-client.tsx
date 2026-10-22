@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
 import {
     Download, Trophy, Target, Users, CheckCircle2, XCircle,
     BarChart3, ArrowLeft, ChevronDown, ChevronUp, RotateCcw,
-    Eye, Clock, Award, X, FileEdit, CheckCircle
+    Eye, Clock, Award, X, FileEdit, CheckCircle, AlertTriangle, AlertCircle
 } from "lucide-react";
 import { toast } from "sonner";
-import { resetStudentAttempt, gradeExamSubmission } from "@/app/actions/cbt";
+import { resetStudentAttempt, gradeExamSubmission, rejectPracticalSubmission } from "@/app/actions/cbt";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 
@@ -53,6 +53,9 @@ interface Submission {
     grade: string | null;
     submittedAt: string;
     status: string;
+    rejectionReason?: string | null;
+    rejectedAt?: string | null;
+    rejectedBy?: string | null;
     student: Student;
     answers?: Answer[];
 }
@@ -245,6 +248,30 @@ export function ResultsClient({
                     percentage,
                     grade,
                     status: "GRADED",
+                    rejectionReason: null,
+                    rejectedAt: null,
+                    rejectedBy: null,
+                };
+            }
+            return s;
+        }));
+        router.refresh();
+    };
+
+    const handleRejected = (subId: string, reason: string, rejectedBy: string) => {
+        setSubmissions(prev => prev.map(s => {
+            if (s.id === subId) {
+                return {
+                    ...s,
+                    score: null,
+                    percentage: null,
+                    grade: null,
+                    status: "IN_PROGRESS",
+                    submittedAt: null as any,
+                    rejectionReason: reason,
+                    rejectedAt: new Date().toISOString(),
+                    rejectedBy: rejectedBy,
+                    answers: [],
                 };
             }
             return s;
@@ -380,7 +407,8 @@ export function ResultsClient({
                             </thead>
                             <tbody className="divide-y divide-slate-50">
                                 {sorted.map((sub, idx) => {
-                                    const isGraded = sub.status === "GRADED" && sub.score !== null;
+                                    const isRejected = !!sub.rejectionReason && !sub.submittedAt;
+                                    const isGraded = !isRejected && sub.status === "GRADED" && sub.score !== null;
                                     const passed = isGraded && (sub.percentage ?? 0) >= passMark;
                                     const gradeColor = sub.grade ? (GRADE_COLORS[sub.grade] ?? GRADE_COLORS.F) : "";
 
@@ -403,7 +431,11 @@ export function ResultsClient({
 
                                             {/* Grading Status Badge */}
                                             <td className="px-4 py-3 text-center">
-                                                {isGraded ? (
+                                                {isRejected ? (
+                                                    <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-rose-700 bg-rose-50 border-rose-300 animate-pulse">
+                                                        <AlertTriangle className="h-3 w-3 text-rose-600" /> Rejected · Retake Pending
+                                                    </span>
+                                                ) : isGraded ? (
                                                     <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-emerald-700 bg-emerald-50 border-emerald-200">
                                                         <CheckCircle className="h-3 w-3" /> Graded
                                                     </span>
@@ -416,7 +448,11 @@ export function ResultsClient({
 
                                             {/* Score */}
                                             <td className="px-4 py-3 text-center">
-                                                {isGraded ? (
+                                                {isRejected ? (
+                                                    <span className="text-[11px] font-bold text-rose-600 bg-rose-50/80 px-2 py-0.5 rounded border border-rose-200">
+                                                        Retake Pending
+                                                    </span>
+                                                ) : isGraded ? (
                                                     <>
                                                         <span className="font-black text-slate-900">{(sub.score ?? 0).toFixed(1)}</span>
                                                         <span className="text-[11px] text-slate-400 font-bold">/{exam.totalScore}</span>
@@ -435,7 +471,11 @@ export function ResultsClient({
 
                                             {/* Outcome */}
                                             <td className="px-4 py-3 text-center">
-                                                {isGraded ? (
+                                                {isRejected ? (
+                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-rose-600 bg-rose-50 border-rose-200">
+                                                        Rejected
+                                                    </span>
+                                                ) : isGraded ? (
                                                     <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${passed ? "text-emerald-600 bg-emerald-50 border-emerald-100" : "text-rose-500 bg-rose-50 border-rose-100"}`}>
                                                         {passed ? "Pass" : "Fail"} {sub.grade ? `(${sub.grade})` : ""}
                                                     </span>
@@ -448,9 +488,13 @@ export function ResultsClient({
 
                                             {/* Submitted Time */}
                                             <td className="px-4 py-3 text-right text-[10px] text-slate-400 font-bold">
-                                                {new Date(sub.submittedAt).toLocaleString("en-GB", {
-                                                    day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
-                                                })}
+                                                {sub.submittedAt ? (
+                                                    new Date(sub.submittedAt).toLocaleString("en-GB", {
+                                                        day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+                                                    })
+                                                ) : sub.rejectedAt ? (
+                                                    <span className="text-rose-500 font-bold">Rejected {new Date(sub.rejectedAt).toLocaleDateString("en-GB")}</span>
+                                                ) : "—"}
                                             </td>
 
                                             {/* Review & Grade Button */}
@@ -459,13 +503,15 @@ export function ResultsClient({
                                                     onClick={() => setGradingSubmission(sub)}
                                                     variant="outline"
                                                     className={`h-7 px-3 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${
-                                                        !isGraded
+                                                        isRejected
+                                                            ? "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300"
+                                                            : !isGraded
                                                             ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-600 shadow-xs"
                                                             : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                                                     }`}
                                                 >
                                                     <Eye className="h-3 w-3 mr-1" />
-                                                    {!isGraded ? "Grade Now" : "Review"}
+                                                    {isRejected ? "Review Rejection" : !isGraded ? "Grade Now" : "Review"}
                                                 </Button>
                                             </td>
 
@@ -496,6 +542,7 @@ export function ResultsClient({
                     submission={gradingSubmission}
                     exam={exam}
                     onGradeSaved={handleGradeSaved}
+                    onRejected={handleRejected}
                 />
             )}
 
@@ -520,15 +567,20 @@ function ReviewAndGradeModal({
     submission,
     exam,
     onGradeSaved,
+    onRejected,
 }: {
     isOpen: boolean;
     onClose: () => void;
     submission: Submission;
     exam: Exam;
     onGradeSaved: (subId: string, score: number, percentage: number, grade: string) => void;
+    onRejected?: (subId: string, reason: string, rejectedBy: string) => void;
 }) {
     const [scoreInput, setScoreInput] = useState<string>("");
     const [isSaving, setIsSaving] = useState(false);
+    const [isRejecting, setIsRejecting] = useState(false);
+    const [showRejectDialog, setShowRejectDialog] = useState(false);
+    const [rejectionReasonInput, setRejectionReasonInput] = useState("");
 
     useEffect(() => {
         if (submission) {
@@ -541,7 +593,8 @@ function ReviewAndGradeModal({
     const currentScore = parseFloat(scoreInput) || 0;
     const computedPercentage = parseFloat(((currentScore / exam.totalScore) * 100).toFixed(1));
     const computedGrade = computedPercentage >= 75 ? "A" : computedPercentage >= 65 ? "B" : computedPercentage >= 55 ? "C" : computedPercentage >= 45 ? "D" : computedPercentage >= 40 ? "E" : "F";
-    const isGraded = submission.status === "GRADED" && submission.score !== null;
+    const isRejected = !!submission.rejectionReason && !submission.submittedAt;
+    const isGraded = !isRejected && submission.status === "GRADED" && submission.score !== null;
 
     const handleSaveGrade = async () => {
         if (isNaN(currentScore) || currentScore < 0 || currentScore > exam.totalScore) {
@@ -570,9 +623,39 @@ function ReviewAndGradeModal({
         }
     };
 
+    const handleRejectConfirm = async () => {
+        if (!rejectionReasonInput.trim()) {
+            toast.error("Please enter a clear reason for rejecting the submission.");
+            return;
+        }
+
+        setIsRejecting(true);
+        try {
+            const res = await rejectPracticalSubmission({
+                submissionId: submission.id,
+                reason: rejectionReasonInput.trim(),
+            });
+
+            if (res.success) {
+                toast.success("Practical submission rejected. Assessment has been reset for student retake!");
+                if (onRejected) {
+                    onRejected(submission.id, res.reason!, res.rejectedBy!);
+                }
+                setShowRejectDialog(false);
+                onClose();
+            } else {
+                toast.error(res.error || "Failed to reject submission.");
+            }
+        } catch {
+            toast.error("An error occurred while rejecting the submission.");
+        } finally {
+            setIsRejecting(false);
+        }
+    };
+
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 relative">
                 {/* Modal Header */}
                 <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-4 bg-slate-50/50">
                     <div>
@@ -581,11 +664,13 @@ function ReviewAndGradeModal({
                                 {exam.assessmentType || "PRACTICAL"}
                             </span>
                             <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${
-                                isGraded
+                                isRejected
+                                    ? "text-rose-700 bg-rose-50 border-rose-300 animate-pulse"
+                                    : isGraded
                                     ? "text-emerald-700 bg-emerald-50 border-emerald-200"
                                     : "text-amber-700 bg-amber-50 border-amber-200 animate-pulse"
                             }`}>
-                                {isGraded ? "Graded Submission" : "Ungraded Submission"}
+                                {isRejected ? "Rejected · Retake Pending" : isGraded ? "Graded Submission" : "Ungraded Submission"}
                             </span>
                         </div>
                         <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight">
@@ -606,13 +691,36 @@ function ReviewAndGradeModal({
 
                 {/* Modal Body: Scrollable Question & Student Work */}
                 <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6">
+                    {/* Previous / Active Rejection Notice */}
+                    {submission.rejectionReason && (
+                        <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-900 space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="font-black uppercase tracking-wider text-[11px] text-rose-800 flex items-center gap-1.5">
+                                    <AlertTriangle className="h-3.5 w-3.5 text-rose-600" /> Practical Submission Feedback & Rejection Details
+                                </span>
+                                {submission.rejectedAt && (
+                                    <span className="text-[10px] font-bold text-rose-500">
+                                        {new Date(submission.rejectedAt).toLocaleString("en-GB")}
+                                    </span>
+                                )}
+                            </div>
+                            <p className="text-rose-800 font-medium leading-relaxed bg-white/80 p-2.5 rounded-xl border border-rose-100 mt-1">
+                                <span className="font-black block uppercase text-[10px] text-rose-700">Reason Provided:</span>
+                                "{submission.rejectionReason}"
+                            </p>
+                            <p className="text-[10px] text-rose-600 font-semibold pt-0.5">
+                                Rejection recorded by: {submission.rejectedBy || "Examiner"} · Student assessment has been reset for retake.
+                            </p>
+                        </div>
+                    )}
+
                     <div className="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-4 text-xs text-blue-900">
                         <p className="font-bold uppercase tracking-wider text-[11px] text-blue-800 flex items-center gap-1.5 mb-1">
                             <Eye className="h-3.5 w-3.5" /> Read-Only Student Work Inspection
                         </p>
                         <p className="text-blue-700/90 leading-relaxed">
                             Review the student's work in each format used (Word processor, Spreadsheet, Presentation slides, or Attached file).
-                            Award a score below based on the task accuracy and practical performance.
+                            Award a score below based on the task accuracy and practical performance, or reject the submission with feedback to reset the attempt for retake.
                         </p>
                     </div>
 
@@ -671,12 +779,14 @@ function ReviewAndGradeModal({
                         </div>
                     ) : (
                         <div className="p-12 text-center text-slate-400 text-xs italic bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                            No answer records attached to this submission.
+                            {isRejected
+                                ? "Answers cleared. Assessment has been reset for the student to retake."
+                                : "No answer records attached to this submission."}
                         </div>
                     )}
                 </div>
 
-                {/* Modal Footer: Floating Score & Grade Submitter */}
+                {/* Modal Footer: Floating Score & Grade Submitter & Rejection */}
                 <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-4 flex-wrap">
                     <div className="flex items-center gap-4 flex-wrap">
                         <div>
@@ -715,24 +825,123 @@ function ReviewAndGradeModal({
                     </div>
 
                     <div className="flex items-center gap-2">
+                        {/* Reject for Retake Button */}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setShowRejectDialog(true)}
+                            disabled={isSaving || isRejecting}
+                            className="h-10 text-xs font-black uppercase tracking-wider px-3.5 rounded-xl border-rose-300 text-rose-700 hover:bg-rose-50 hover:text-rose-800 transition-all flex items-center gap-1.5"
+                        >
+                            <AlertTriangle className="h-4 w-4 text-rose-600" />
+                            Reject for Retake
+                        </Button>
                         <Button
                             variant="outline"
                             onClick={onClose}
-                            disabled={isSaving}
+                            disabled={isSaving || isRejecting}
                             className="h-10 text-xs font-bold uppercase rounded-xl"
                         >
                             Cancel
                         </Button>
                         <Button
                             onClick={handleSaveGrade}
-                            disabled={isSaving}
+                            disabled={isSaving || isRejecting}
                             className="h-10 bg-slate-900 hover:bg-primary text-white text-xs font-black uppercase tracking-wider px-5 rounded-xl shadow-md transition-all"
                         >
                             {isSaving ? "Saving Grade..." : "Save Grade & Publish"}
                         </Button>
                     </div>
                 </div>
+
+                {/* Rejection Prompt & Reason Input Overlay Dialog */}
+                {showRejectDialog && (
+                    <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in duration-150">
+                        <div className="bg-white rounded-3xl border border-rose-200 shadow-2xl w-full max-w-lg p-5 sm:p-6 space-y-4 animate-in zoom-in-95 duration-150">
+                            <div className="flex items-start gap-3">
+                                <div className="h-10 w-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                                    <AlertTriangle className="h-5 w-5" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">
+                                        Reject Practical for Retake
+                                    </h3>
+                                    <p className="text-xs text-slate-500 font-medium mt-0.5">
+                                        This resets {submission.student.firstName}'s assessment, clears current answers, and notifies the student to retake with your feedback.
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Preset chips */}
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+                                    Quick Feedback Presets
+                                </label>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {[
+                                        "Incomplete practical submission",
+                                        "Wrong document / empty file attached",
+                                        "Practical instructions were not followed",
+                                        "Corrupted file or unreadable work",
+                                        "Plagiarism / unoriginal work detected",
+                                    ].map((preset) => (
+                                        <button
+                                            key={preset}
+                                            type="button"
+                                            onClick={() => setRejectionReasonInput(preset)}
+                                            className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 border border-slate-200 transition-colors"
+                                        >
+                                            {preset}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Reason Textarea */}
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-slate-600 block">
+                                    Rejection Reason & Student Instructions <span className="text-rose-600">*</span>
+                                </label>
+                                <textarea
+                                    rows={4}
+                                    value={rejectionReasonInput}
+                                    onChange={(e) => setRejectionReasonInput(e.target.value)}
+                                    placeholder="Detail specifically what was rejected and what corrections the student needs to make for the retake..."
+                                    className="w-full text-xs font-medium p-3 rounded-xl border border-slate-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-200 focus:outline-hidden"
+                                />
+                                <p className="text-[10px] text-slate-400">
+                                    The student will receive this exact feedback inside their Assignment Hub.
+                                </p>
+                            </div>
+
+                            {/* Dialog Actions */}
+                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                        setShowRejectDialog(false);
+                                        setRejectionReasonInput("");
+                                    }}
+                                    disabled={isRejecting}
+                                    className="h-9 text-xs font-bold uppercase rounded-xl"
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    type="button"
+                                    onClick={handleRejectConfirm}
+                                    disabled={isRejecting || !rejectionReasonInput.trim()}
+                                    className="h-9 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black uppercase tracking-wider px-4 rounded-xl shadow-md transition-all flex items-center gap-1.5"
+                                >
+                                    {isRejecting ? "Resetting Attempt..." : "Confirm Rejection & Reset"}
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );
 }
+
