@@ -207,6 +207,29 @@ class CBTDatabase {
     } catch {
       // Column already exists — safe to ignore
     }
+
+    // Migration: Add notifications table
+    try {
+      await this.db.execute(`
+        CREATE TABLE IF NOT EXISTS notifications (
+          id TEXT PRIMARY KEY,
+          studentId TEXT NOT NULL,
+          type TEXT NOT NULL,
+          examId TEXT,
+          title TEXT NOT NULL,
+          message TEXT NOT NULL,
+          reason TEXT,
+          score REAL,
+          maxScore REAL,
+          percentage REAL,
+          isRead INTEGER DEFAULT 0,
+          createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+          metadata_json TEXT
+        )
+      `);
+    } catch {
+      // Table already exists — safe to ignore
+    }
   }
 
   async queueSubmission(submission: any) {
@@ -690,6 +713,102 @@ class CBTDatabase {
       "SELECT DISTINCT examId FROM submissions"
     );
     return rows.map((r) => r.examId);
+  }
+
+  // ── Notification Center Methods ──────────────────────────────────────────
+
+  /**
+   * Retrieves all notifications for a student, newest first.
+   */
+  async getNotifications(studentId: string): Promise<any[]> {
+    const db = await this.getDb();
+    return db.select(
+      "SELECT * FROM notifications WHERE studentId = ? ORDER BY createdAt DESC",
+      [studentId]
+    );
+  }
+
+  /**
+   * Adds a notification with duplicate prevention.
+   * Returns the notification ID if added, or null if duplicate.
+   */
+  async addNotification(notification: {
+    id?: string;
+    studentId: string;
+    type: "RETAKE_RESET" | "GRADED" | "INFO";
+    examId?: string | null;
+    title: string;
+    message: string;
+    reason?: string | null;
+    score?: number | null;
+    maxScore?: number | null;
+    percentage?: number | null;
+    createdAt?: string;
+    metadata?: any;
+  }): Promise<string | null> {
+    const db = await this.getDb();
+    const id = notification.id || `notif_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+
+    // De-duplication check: avoid adding exact duplicate notification for same student, type, examId, and reason/score
+    let existing: any[] = [];
+    if (notification.examId) {
+      if (notification.type === "RETAKE_RESET") {
+        existing = await db.select(
+          "SELECT id FROM notifications WHERE studentId = ? AND type = ? AND examId = ? AND (reason = ? OR (reason IS NULL AND ? IS NULL))",
+          [notification.studentId, notification.type, notification.examId, notification.reason ?? null, notification.reason ?? null]
+        );
+      } else if (notification.type === "GRADED") {
+        existing = await db.select(
+          "SELECT id FROM notifications WHERE studentId = ? AND type = ? AND examId = ? AND (score = ? OR (score IS NULL AND ? IS NULL))",
+          [notification.studentId, notification.type, notification.examId, notification.score ?? null, notification.score ?? null]
+        );
+      }
+    }
+
+    if (existing && existing.length > 0) {
+      return null; // Already notified
+    }
+
+    await db.execute(
+      `INSERT INTO notifications (id, studentId, type, examId, title, message, reason, score, maxScore, percentage, isRead, createdAt, metadata_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+      [
+        id,
+        notification.studentId,
+        notification.type,
+        notification.examId ?? null,
+        notification.title,
+        notification.message,
+        notification.reason ?? null,
+        notification.score ?? null,
+        notification.maxScore ?? null,
+        notification.percentage ?? null,
+        notification.createdAt ?? new Date().toISOString(),
+        notification.metadata ? JSON.stringify(notification.metadata) : null,
+      ]
+    );
+
+    return id;
+  }
+
+  async markNotificationAsRead(id: string): Promise<void> {
+    const db = await this.getDb();
+    await db.execute("UPDATE notifications SET isRead = 1 WHERE id = ?", [id]);
+  }
+
+  async markAllNotificationsAsRead(studentId: string): Promise<void> {
+    const db = await this.getDb();
+    await db.execute("UPDATE notifications SET isRead = 1 WHERE studentId = ?", [studentId]);
+  }
+
+  async deleteNotification(id: string): Promise<void> {
+    const db = await this.getDb();
+    await db.execute("DELETE FROM notifications WHERE id = ?", [id]);
+  }
+
+  async clearNotifications(studentId: string): Promise<void> {
+    const db = await this.getDb();
+    await db.execute("DELETE FROM notifications WHERE studentId = ?", [studentId]);
   }
 }
 

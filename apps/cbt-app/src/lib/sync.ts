@@ -116,3 +116,132 @@ export async function syncStudentHistory(studentId: string): Promise<void> {
   }
 }
 
+export interface AssessmentNotification {
+  id?: string;
+  studentId: string;
+  type: "RETAKE_RESET" | "GRADED" | "INFO";
+  examId?: string | null;
+  title: string;
+  message: string;
+  reason?: string | null;
+  score?: number | null;
+  maxScore?: number | null;
+  percentage?: number | null;
+  createdAt?: string;
+  metadata?: any;
+}
+
+/**
+ * Checks for examiner retake rejections and graded assessments.
+ * Automatically saves new notifications to SQLite and triggers the toast callback.
+ */
+export async function checkAssessmentUpdates(
+  studentId: string,
+  onNotifyToast?: (notification: AssessmentNotification) => void
+): Promise<{ resetsCount: number; newGradesCount: number; newNotifications: AssessmentNotification[] }> {
+  const result = {
+    resetsCount: 0,
+    newGradesCount: 0,
+    newNotifications: [] as AssessmentNotification[],
+  };
+
+  try {
+    // 1. Check for resets / retake rejections
+    const submittedIds = await cbtDb.getSubmittedExamIds(studentId);
+    if (submittedIds.length > 0) {
+      try {
+        const resetUrl = `${ENDPOINTS.submissions.replace(/\/submissions$/, "")}/resets/${studentId}`;
+        const resetRes = await fetch(resetUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ submittedExamIds: submittedIds }),
+        });
+
+        if (resetRes.ok) {
+          const { resetExamIds, rejectedExams } = await resetRes.json();
+          if (Array.isArray(resetExamIds) && resetExamIds.length > 0) {
+            for (const examId of resetExamIds) {
+              await cbtDb.clearSubmission(examId, studentId);
+            }
+
+            const rejectedList = Array.isArray(rejectedExams) && rejectedExams.length > 0
+              ? rejectedExams
+              : resetExamIds.map((id: string) => ({ examId: id }));
+
+            for (const item of rejectedList) {
+              const examId = item.examId;
+              const title = item.examTitle || "Assessment";
+              const subject = item.subjectName || "Subject";
+              const reason = item.reason || "Examiner has reset your assessment attempt. You can now retake this assessment.";
+              
+              const notifData: AssessmentNotification = {
+                studentId,
+                type: "RETAKE_RESET",
+                examId,
+                title: `Retake Required: ${title}`,
+                message: `${title} (${subject}) was reset by examiner: "${reason}". Please retake your assessment.`,
+                reason,
+                metadata: item,
+              };
+
+              const addedId = await cbtDb.addNotification(notifData);
+              if (addedId) {
+                result.resetsCount++;
+                result.newNotifications.push({ ...notifData, id: addedId });
+                if (onNotifyToast) {
+                  onNotifyToast({ ...notifData, id: addedId });
+                }
+              }
+            }
+          }
+        }
+      } catch (resetErr) {
+        console.warn("[CBT] Reset check error:", resetErr);
+      }
+    }
+
+    // 2. Check for graded assessments from student history
+    try {
+      const historyUrl = ENDPOINTS.studentHistory(studentId);
+      const histRes = await fetch(historyUrl);
+      if (histRes.ok) {
+        const submissions: any[] = await histRes.json();
+        if (Array.isArray(submissions) && submissions.length > 0) {
+          await cbtDb.importSubmissions(submissions);
+
+          for (const sub of submissions) {
+            if (sub.score !== null && sub.score !== undefined) {
+              const notifData: AssessmentNotification = {
+                studentId,
+                type: "GRADED",
+                examId: sub.examId,
+                title: `Assessment Graded: ${sub.examTitle}`,
+                message: `${sub.examTitle} (${sub.subjectName}) has been graded! Final Score: ${sub.score} / ${sub.maxScore ?? 100} (${sub.percentage ?? 0}%)`,
+                score: sub.score,
+                maxScore: sub.maxScore,
+                percentage: sub.percentage,
+                metadata: sub,
+              };
+
+              const addedId = await cbtDb.addNotification(notifData);
+              if (addedId) {
+                result.newGradesCount++;
+                result.newNotifications.push({ ...notifData, id: addedId });
+                if (onNotifyToast) {
+                  onNotifyToast({ ...notifData, id: addedId });
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (histErr) {
+      console.warn("[CBT] History notification check error:", histErr);
+    }
+  } catch (err) {
+    console.warn("[CBT] checkAssessmentUpdates error:", err);
+  }
+
+  return result;
+}
+

@@ -442,8 +442,41 @@ app.post("/api/cbt/resets/:studentId", async (req: Request, res: Response) => {
         // Any exam the client thinks is submitted but the server has no record of = reset
         const resetExamIds = submittedExamIds.filter((id) => !existingIds.has(id));
 
-        console.log(`[CBT] Reset check for ${studentId}: ${resetExamIds.length} exam(s) reset`);
-        return res.json({ resetExamIds });
+        let rejectedExams: any[] = [];
+        if (resetExamIds.length > 0) {
+            const records = await prisma.examSubmission.findMany({
+                where: {
+                    studentId: studentId,
+                    examId: { in: resetExamIds },
+                },
+                include: {
+                    exam: { select: { title: true, subject: { select: { name: true } }, assessmentType: true } }
+                }
+            });
+
+            const examsMeta = await prisma.exam.findMany({
+                where: { id: { in: resetExamIds } },
+                select: { id: true, title: true, subject: { select: { name: true } }, assessmentType: true }
+            });
+            const examMetaMap = new Map(examsMeta.map((e: any) => [e.id, e]));
+
+            rejectedExams = resetExamIds.map((examId) => {
+                const sub = records.find((r: any) => r.examId === examId);
+                const exam = examMetaMap.get(examId) || sub?.exam;
+                return {
+                    examId,
+                    examTitle: exam?.title ?? sub?.exam?.title ?? "Assessment",
+                    subjectName: exam?.subject?.name ?? sub?.exam?.subject?.name ?? "General",
+                    assessmentType: exam?.assessmentType ?? sub?.exam?.assessmentType ?? "CBT",
+                    reason: sub?.rejectionReason ?? "Examiner has reset your assessment attempt. You can now retake this assessment.",
+                    rejectedBy: sub?.rejectedBy ?? "Examiner",
+                    rejectedAt: sub?.rejectedAt?.toISOString() ?? sub?.updatedAt?.toISOString() ?? new Date().toISOString(),
+                };
+            });
+        }
+
+        console.log(`[CBT] Reset check for ${studentId}: ${resetExamIds.length} exam(s) reset, ${rejectedExams.length} with details`);
+        return res.json({ resetExamIds, rejectedExams });
     } catch (error) {
         console.error("[CBT] Reset detection error:", error);
         return res.status(500).json({ error: "Failed to check resets." });
@@ -484,6 +517,9 @@ app.get("/api/cbt/students/:studentId/history", async (req: Request, res: Respon
             percentage: s.percentage ?? null,
             submittedAt: s.submittedAt?.toISOString() ?? s.createdAt?.toISOString(),
             assessmentType: s.exam?.assessmentType ?? "CBT",
+            status: s.status,
+            grade: s.grade ?? null,
+            gradedAt: s.updatedAt?.toISOString() ?? s.submittedAt?.toISOString(),
         })));
     } catch (error) {
         console.error("[CBT] History fetch error:", error);

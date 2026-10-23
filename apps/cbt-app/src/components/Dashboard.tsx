@@ -1,14 +1,15 @@
 import { useState, useEffect, useMemo } from "react";
 import {
   DownloadCloud, BookOpen, Play, History, Power, AlertTriangle, LogOut,
-  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock
+  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock, Bell
 } from "lucide-react";
 import { cbtDb } from "../lib/db";
-import { syncAvailableExams, syncStudentHistory } from "../lib/sync";
+import { syncAvailableExams, checkAssessmentUpdates, AssessmentNotification } from "../lib/sync";
 import { SyncQueue } from "../lib/syncQueue";
-import { API_BASE_URL } from "../lib/config";
 import { ConnectivityStatus } from "./ConnectivityStatus";
 import { UpdateChecker } from "./UpdateChecker";
+import { NotificationToast } from "./NotificationToast";
+import { NotificationCenter } from "./NotificationCenter";
 import { useNetwork } from "../hooks/useNetwork";
 import { logSecurityEvent } from "../lib/auth";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -24,11 +25,30 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   const isOnline = useNetwork();
   const [exams, setExams] = useState<any[]>([]);
   const [submissions, setSubmissions] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [showNotificationCenter, setShowNotificationCenter] = useState(false);
+  const [activeToasts, setActiveToasts] = useState<AssessmentNotification[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
   const [activeTab, setActiveTab] = useState<"tests" | "assignments" | "history">("tests");
   const [historyFilter, setHistoryFilter] = useState<"ALL" | "TESTS" | "ASSIGNMENTS">("ALL");
   const [showExitModal, setShowExitModal] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
+
+  const unreadCount = useMemo(() => {
+    return notifications.filter((n) => !n.isRead).length;
+  }, [notifications]);
+
+  const triggerToast = (notif: AssessmentNotification) => {
+    setActiveToasts((prev) => {
+      const id = notif.id || `${notif.type}_${notif.examId}`;
+      if (prev.some((t) => (t.id || `${t.type}_${t.examId}`) === id)) return prev;
+      return [notif, ...prev];
+    });
+  };
+
+  const dismissToast = (id: string) => {
+    setActiveToasts((prev) => prev.filter((t) => (t.id || `${t.type}_${t.examId}`) !== id));
+  };
 
   const getFullLogoUrl = (url?: string) => {
     if (!url) return null;
@@ -41,10 +61,11 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
 
   const loadDashboardData = async () => {
     try {
-      const [localExams, subs, submittedIds] = await Promise.all([
+      const [localExams, subs, submittedIds, notifs] = await Promise.all([
         cbtDb.getOfflineExams(student.id, student.classId, student.classArmId),
         cbtDb.getSubmissions(student.id),
         cbtDb.getSubmittedExamIds(student.id),
+        cbtDb.getNotifications(student.id),
       ]);
 
       const submittedIdSet = new Set<string>([
@@ -59,14 +80,63 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
 
       setSubmissions(subs as any[]);
       setExams(unsubmittedExams);
+      setNotifications(notifs as any[]);
     } catch (err) {
       console.error("[CBT] Error loading dashboard data:", err);
     }
   };
 
+  const checkForUpdates = async (showSyncingSpinner = false) => {
+    if (showSyncingSpinner) setIsSyncing(true);
+    try {
+      if (isOnline) {
+        // 1. Push any offline completed submissions to the server
+        try {
+          await SyncQueue.processQueue();
+        } catch (qErr) {
+          console.warn("[CBT] Queue flush error during sync:", qErr);
+        }
+
+        // 2. Check for assessment retake rejections and graded assessments
+        await checkAssessmentUpdates(student.id, triggerToast);
+
+        // 3. Download available exams (server excludes already submitted assessments)
+        await syncAvailableExams(student.id);
+      }
+
+      // 4. Reload offline exams, submission history, and notifications atomically
+      await loadDashboardData();
+    } catch (e) {
+      console.error("[CBT] Sync error:", e);
+    } finally {
+      if (showSyncingSpinner) setIsSyncing(false);
+    }
+  };
+
   useEffect(() => {
     loadDashboardData();
+    checkForUpdates(false);
   }, []);
+
+  // Periodic background check every 35s when online
+  useEffect(() => {
+    if (!isOnline) return;
+    const interval = setInterval(() => {
+      checkForUpdates(false);
+    }, 35000);
+    return () => clearInterval(interval);
+  }, [isOnline, student.id]);
+
+  // Window focus re-check
+  useEffect(() => {
+    const handleFocus = () => {
+      if (isOnline) {
+        checkForUpdates(false);
+      }
+    };
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [isOnline, student.id]);
 
   const handleStartAssessment = async (examId: string) => {
     const submittedIds = await cbtDb.getSubmittedExamIds(student.id);
@@ -84,50 +154,49 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
 
   const handleSync = async () => {
     if (!isOnline) return;
-    setIsSyncing(true);
-    try {
-      // 1. Push any offline completed submissions to the server
-      try {
-        await SyncQueue.processQueue();
-      } catch (qErr) {
-        console.warn("[CBT] Queue flush error during sync:", qErr);
+    await checkForUpdates(true);
+  };
+
+  const handleMarkNotificationRead = async (id: string) => {
+    await cbtDb.markNotificationAsRead(id);
+    const notifs = await cbtDb.getNotifications(student.id);
+    setNotifications(notifs);
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    await cbtDb.markAllNotificationsAsRead(student.id);
+    const notifs = await cbtDb.getNotifications(student.id);
+    setNotifications(notifs);
+  };
+
+  const handleClearAllNotifications = async () => {
+    await cbtDb.clearNotifications(student.id);
+    setNotifications([]);
+  };
+
+  const handleRetakeFromNotification = async (examId: string) => {
+    setShowNotificationCenter(false);
+    const targetExam = exams.find((e) => String(e.id).trim() === String(examId).trim());
+    if (targetExam) {
+      if (isAssignmentType(targetExam.assessmentType)) {
+        setActiveTab("assignments");
+      } else {
+        setActiveTab("tests");
       }
+    }
+    handleStartAssessment(examId);
+  };
 
-      // 2. Fetch submission history from server to keep local single-attempt records updated
-      await syncStudentHistory(student.id);
-
-      // 3. Pull reset info — clear local submissions for exams reset by examiner
-      const submittedIds = await cbtDb.getSubmittedExamIds(student.id);
-      if (submittedIds.length > 0) {
-        try {
-          const res = await fetch(`${API_BASE_URL}/api/cbt/resets/${student.id}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ submittedExamIds: submittedIds }),
-          });
-          if (res.ok) {
-            const { resetExamIds } = await res.json();
-            if (Array.isArray(resetExamIds) && resetExamIds.length > 0) {
-              for (const examId of resetExamIds) {
-                await cbtDb.clearSubmission(examId, student.id);
-                console.log(`[CBT] Exam ${examId} reset by admin — local record cleared.`);
-              }
-            }
-          }
-        } catch (resetErr) {
-          console.warn("[CBT] Reset check error:", resetErr);
-        }
+  const handleViewHistoryFromNotification = (examId?: string) => {
+    setShowNotificationCenter(false);
+    setActiveTab("history");
+    if (examId) {
+      const sub = submissions.find((s: any) => String(s.examId).trim() === String(examId).trim());
+      if (sub && isAssignmentType(sub.assessmentType)) {
+        setHistoryFilter("ASSIGNMENTS");
+      } else if (sub) {
+        setHistoryFilter("TESTS");
       }
-
-      // 4. Download available exams (server excludes already submitted assessments)
-      await syncAvailableExams(student.id);
-
-      // 5. Reload offline exams and submission history atomically
-      await loadDashboardData();
-    } catch (e) {
-      console.error("[CBT] Sync error:", e);
-    } finally {
-      setIsSyncing(false);
     }
   };
 
@@ -314,6 +383,20 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Notification Center button */}
+            <button
+              onClick={() => setShowNotificationCenter(true)}
+              title="Notification Center"
+              className="relative h-10 w-10 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200 transition-all shadow-xs"
+            >
+              <Bell className="h-4.5 w-4.5" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 h-5 min-w-[1.25rem] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs animate-pulse ring-2 ring-white">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </button>
+
             {/* Switch Student button */}
             <button
               onClick={() => setShowSignOutModal(true)}
@@ -933,6 +1016,27 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
           </div>
         </div>
       )}
+
+      {/* Toast Notifications */}
+      <NotificationToast
+        toasts={activeToasts}
+        onDismiss={dismissToast}
+        onRetake={handleRetakeFromNotification}
+        onViewHistory={handleViewHistoryFromNotification}
+      />
+
+      {/* Notification Center Slide-over Drawer */}
+      <NotificationCenter
+        isOpen={showNotificationCenter}
+        onClose={() => setShowNotificationCenter(false)}
+        notifications={notifications}
+        unreadCount={unreadCount}
+        onMarkAllRead={handleMarkAllNotificationsRead}
+        onClearAll={handleClearAllNotifications}
+        onMarkRead={handleMarkNotificationRead}
+        onRetake={handleRetakeFromNotification}
+        onViewHistory={handleViewHistoryFromNotification}
+      />
     </div>
   );
 }
