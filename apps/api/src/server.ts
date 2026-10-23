@@ -553,12 +553,12 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/version", (_req: Request, res: Response) => {
     res.json({
-        version: "1.2.3",
-        releaseNotes: "Release v1.2.3: Restrict Task numbering strictly to CBP Practical Assessments and standardize traditional question numbering (1, 2, 3...) for CBT assessments across board.",
+        version: "1.2.4",
+        releaseNotes: "Release v1.2.4: Introduced Notification Center and real-time on-screen toast alerts for retake exam rejections and graded assessments, automatic background sync checks, and single-attempt exam dashboard status enforcement.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.2.3.exe",
-            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.2.3.exe",
+            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.2.4.exe",
+            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.2.4.exe",
         }
     });
 });
