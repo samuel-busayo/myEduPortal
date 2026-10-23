@@ -345,8 +345,10 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
         const submittedRecords = await prisma.examSubmission.findMany({
             where: {
                 studentId: studentId as string,
-                submittedAt: { not: null },
-                status: { in: ["SUBMITTED", "GRADED"] }
+                OR: [
+                    { status: { in: ["SUBMITTED", "GRADED"] } },
+                    { submittedAt: { not: null } }
+                ]
             },
             select: { examId: true }
         });
@@ -459,8 +461,10 @@ app.get("/api/cbt/students/:studentId/history", async (req: Request, res: Respon
         const submissions = await prisma.examSubmission.findMany({
             where: {
                 studentId,
-                submittedAt: { not: null },
-                status: { in: ["SUBMITTED", "GRADED"] },
+                OR: [
+                    { status: { in: ["SUBMITTED", "GRADED"] } },
+                    { submittedAt: { not: null } }
+                ],
             },
             include: {
                 exam: { select: { title: true, subject: { select: { name: true } }, totalScore: true, assessmentType: true } },

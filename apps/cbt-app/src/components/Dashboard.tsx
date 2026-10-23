@@ -39,28 +39,44 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     return `${baseUrl}${url}`;
   };
 
-  const loadExams = async () => {
-    // PRIMARY KEY: pass student.id first so only THIS student's exams are returned.
-    const localExams = await cbtDb.getOfflineExams(student.id, student.classId, student.classArmId);
-    setExams(localExams as any[]);
-  };
+  const loadDashboardData = async () => {
+    try {
+      const [localExams, subs, submittedIds] = await Promise.all([
+        cbtDb.getOfflineExams(student.id, student.classId, student.classArmId),
+        cbtDb.getSubmissions(student.id),
+        cbtDb.getSubmittedExamIds(student.id),
+      ]);
 
-  const loadSubmissions = async () => {
-    const subs = await cbtDb.getSubmissions(student.id);
-    setSubmissions(subs as any[]);
+      const submittedIdSet = new Set<string>([
+        ...(subs as any[]).map((s: any) => String(s.examId || (s as any).exam_id || "").trim()).filter(Boolean),
+        ...submittedIds.map((id: string) => String(id || "").trim()).filter(Boolean),
+      ]);
+
+      // Filter out any exam that has been submitted immediately at the source
+      const unsubmittedExams = (localExams as any[]).filter(
+        (e: any) => !submittedIdSet.has(String(e.id || "").trim())
+      );
+
+      setSubmissions(subs as any[]);
+      setExams(unsubmittedExams);
+    } catch (err) {
+      console.error("[CBT] Error loading dashboard data:", err);
+    }
   };
 
   useEffect(() => {
-    loadExams();
-    loadSubmissions();
+    loadDashboardData();
   }, []);
 
   const handleStartAssessment = async (examId: string) => {
     const submittedIds = await cbtDb.getSubmittedExamIds(student.id);
-    if (submittedIds.includes(examId)) {
+    const submittedIdSet = new Set([
+      ...submittedIds.map((id: string) => String(id || "").trim()),
+      ...submissions.map((s: any) => String(s.examId || (s as any).exam_id || "").trim()),
+    ]);
+    if (submittedIdSet.has(String(examId).trim())) {
       alert("You have already submitted this assessment. Resitting is not permitted unless reset by your examiner.");
-      await loadExams();
-      await loadSubmissions();
+      await loadDashboardData();
       return;
     }
     onStartExam(examId);
@@ -106,9 +122,8 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
       // 4. Download available exams (server excludes already submitted assessments)
       await syncAvailableExams(student.id);
 
-      // 5. Reload offline exams and submission history
-      await loadExams();
-      await loadSubmissions();
+      // 5. Reload offline exams and submission history atomically
+      await loadDashboardData();
     } catch (e) {
       console.error("[CBT] Sync error:", e);
     } finally {
@@ -118,7 +133,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
 
   const handleTabChange = async (tab: "tests" | "assignments" | "history") => {
     setActiveTab(tab);
-    await loadSubmissions();
+    await loadDashboardData();
   };
 
   const isAssignmentType = (type?: string | null) => {
@@ -135,23 +150,37 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     return exams.filter((e) => isAssignmentType(e.assessmentType));
   }, [exams]);
 
+  // Set of submitted exam IDs to ensure instant, reactive card exclusion
+  const submittedSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const s of submissions) {
+      const id = String(s.examId || (s as any).exam_id || "").trim();
+      if (id) set.add(id);
+    }
+    return set;
+  }, [submissions]);
+
   // Available tests/exams (not expired, not already submitted)
+  // Assessment card is permanently hidden once taken, even if active in date span period
   const availableTestExams = useMemo(() => {
     const now = new Date();
     return testExams.filter((exam) => {
       const isExpired = exam.endTime ? new Date(exam.endTime) < now : false;
-      return !isExpired && !submissions.some((s: any) => s.examId === exam.id);
+      const examId = String(exam.id || "").trim();
+      return !isExpired && !submittedSet.has(examId);
     });
-  }, [testExams, submissions]);
+  }, [testExams, submittedSet]);
 
   // Available assignments (not expired, not already submitted)
+  // Assessment card is permanently hidden once taken, even if active in date span period
   const availableAssignments = useMemo(() => {
     const now = new Date();
     return assignments.filter((exam) => {
       const isExpired = exam.endTime ? new Date(exam.endTime) < now : false;
-      return !isExpired && !submissions.some((s: any) => s.examId === exam.id);
+      const examId = String(exam.id || "").trim();
+      return !isExpired && !submittedSet.has(examId);
     });
-  }, [assignments, submissions]);
+  }, [assignments, submittedSet]);
 
   // Filtered submissions for History tab
   const filteredSubmissions = useMemo(() => {

@@ -46,8 +46,10 @@ export async function GET(req: NextRequest) {
         const submissions = await (prisma as any).examSubmission.findMany({
             where: {
                 studentId: payload.studentId,
-                submittedAt: { not: null },
-                status: { in: ["SUBMITTED", "GRADED"] },
+                OR: [
+                    { status: { in: ["SUBMITTED", "GRADED"] } },
+                    { submittedAt: { not: null } }
+                ],
             },
             select: { examId: true, status: true, syncStatus: true },
         });

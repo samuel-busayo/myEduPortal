@@ -43,8 +43,17 @@ export async function syncAvailableExams(studentId: string): Promise<{ success: 
 
     let savedCount = 0;
 
+    // Fetch submitted exam IDs so we NEVER download or save an exam the student has already taken
+    const submittedIds = await cbtDb.getSubmittedExamIds(studentId);
+    const submittedIdSet = new Set(submittedIds.map((id) => String(id).trim()));
+
     // Deep sync each exam (fetch full question sets)
     for (const exam of exams) {
+        if (submittedIdSet.has(String(exam.id).trim())) {
+            console.log(`[CBT] Skipping exam "${exam.title}" (${exam.id}) — student has already submitted this assessment.`);
+            continue;
+        }
+
         try {
             const detailUrl = ENDPOINTS.examDetail(exam.id);
             console.log(`[CBT] Deep Syncing Exam: ${exam.title} from ${detailUrl}`);

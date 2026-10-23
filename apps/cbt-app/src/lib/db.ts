@@ -193,6 +193,12 @@ class CBTDatabase {
     try {
       await this.db.execute("ALTER TABLE submissions ADD COLUMN subjectName TEXT");
     } catch { /* exists */ }
+    try {
+      await this.db.execute("ALTER TABLE submissions ADD COLUMN cbtMaxScore REAL");
+    } catch { /* exists */ }
+    try {
+      await this.db.execute("ALTER TABLE submissions ADD COLUMN practicalMaxScore REAL");
+    } catch { /* exists */ }
 
     // Bug fix: Add scoreValue column to questions table for existing users
     // Without this, saving questions fails with "no column named scoreValue"
@@ -208,6 +214,8 @@ class CBTDatabase {
     let examTitle: string | null = null;
     let subjectName: string | null = null;
     let maxScore: number | null = null;
+    let cbtMaxScore: number | null = null;
+    let practicalMaxScore: number | null = null;
     try {
       const examRows: any[] = await db.select("SELECT title, subjectName, totalScore FROM exams WHERE id = ?", [submission.examId]);
       if (examRows && examRows.length > 0) {
@@ -215,10 +223,19 @@ class CBTDatabase {
         subjectName = examRows[0].subjectName;
         maxScore = examRows[0].totalScore;
       }
+      const scoreRows: any[] = await db.select(`
+        SELECT 
+          (SELECT SUM(scoreValue) FROM questions WHERE examId = ? AND (questionType IS NULL OR questionType != 'PRACTICAL')) as cbtMax,
+          (SELECT SUM(scoreValue) FROM questions WHERE examId = ? AND questionType = 'PRACTICAL') as practicalMax
+      `, [submission.examId, submission.examId]);
+      if (scoreRows && scoreRows.length > 0) {
+        cbtMaxScore = scoreRows[0].cbtMax;
+        practicalMaxScore = scoreRows[0].practicalMax;
+      }
     } catch {}
 
     await db.execute(
-      "INSERT INTO submissions (id, examId, studentId, status, submissionMethod, answers_json, startedAt, assessmentType, examTitle, subjectName, maxScore) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO submissions (id, examId, studentId, status, submissionMethod, answers_json, startedAt, assessmentType, examTitle, subjectName, maxScore, cbtMaxScore, practicalMaxScore) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         submission.id,
         submission.examId,
@@ -231,8 +248,24 @@ class CBTDatabase {
         examTitle,
         subjectName,
         maxScore,
+        cbtMaxScore,
+        practicalMaxScore,
       ]
     );
+
+    // CRITICAL: Immediately purge the completed assessment paper and its draft sessions from local cache.
+    // This ensures the assessment card vanishes immediately from Test & Exam Hub and Assignment Hub,
+    // preventing resitting even if the exam is still within its active date span period.
+    try {
+      await db.execute("DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ?)", [submission.examId]);
+      await db.execute("DELETE FROM questions WHERE examId = ?", [submission.examId]);
+      await db.execute("DELETE FROM exams WHERE id = ? AND (studentId = ? OR studentId IS NULL)", [submission.examId, submission.studentId]);
+      await db.execute("DELETE FROM exam_sessions WHERE examId = ? AND studentId = ?", [submission.examId, submission.studentId]);
+      await db.execute("DELETE FROM answers WHERE examId = ? AND studentId = ?", [submission.examId, submission.studentId]);
+      console.log(`[CBT] Purged local exam cache for completed exam ${submission.examId} (student ${submission.studentId}).`);
+    } catch (purgeErr) {
+      console.warn("[CBT] Error purging completed exam from local cache:", purgeErr);
+    }
   }
 
   async getPendingSubmissions() {
@@ -261,8 +294,8 @@ class CBTDatabase {
                COALESCE(e.subjectName, s.subjectName, 'General') as subjectName,
                COALESCE(e.totalScore, s.maxScore, 100) as maxScore,
                COALESCE(e.assessmentType, s.assessmentType, 'CBT') as assessmentType,
-               (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND (q.questionType IS NULL OR q.questionType != 'PRACTICAL')) as cbtMaxScore,
-               (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND q.questionType = 'PRACTICAL') as practicalMaxScore
+               COALESCE(s.cbtMaxScore, (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND (q.questionType IS NULL OR q.questionType != 'PRACTICAL'))) as cbtMaxScore,
+               COALESCE(s.practicalMaxScore, (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND q.questionType = 'PRACTICAL')) as practicalMaxScore
         FROM submissions s
         LEFT JOIN exams e ON s.examId = e.id
         WHERE s.studentId = ?
@@ -275,8 +308,8 @@ class CBTDatabase {
              COALESCE(e.subjectName, s.subjectName, 'General') as subjectName,
              COALESCE(e.totalScore, s.maxScore, 100) as maxScore,
              COALESCE(e.assessmentType, s.assessmentType, 'CBT') as assessmentType,
-             (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND (q.questionType IS NULL OR q.questionType != 'PRACTICAL')) as cbtMaxScore,
-             (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND q.questionType = 'PRACTICAL') as practicalMaxScore
+             COALESCE(s.cbtMaxScore, (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND (q.questionType IS NULL OR q.questionType != 'PRACTICAL'))) as cbtMaxScore,
+             COALESCE(s.practicalMaxScore, (SELECT SUM(q.scoreValue) FROM questions q WHERE q.examId = s.examId AND q.questionType = 'PRACTICAL')) as practicalMaxScore
       FROM submissions s
       LEFT JOIN exams e ON s.examId = e.id
       ORDER BY s.createdAt DESC
@@ -456,19 +489,24 @@ class CBTDatabase {
     const db = await this.getDb();
 
     // PRIMARY FILTER: Only exams tagged with this student's ID that HAVE NOT yet been submitted.
-    // This is the hard isolation and single-attempt boundary.
+    // Null-safe subquery: AND examId IS NOT NULL ensures SQL NOT IN never evaluates to UNKNOWN.
     const rows: any[] = await db.select(
       `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) as questionCount
        FROM exams e
-       WHERE e.studentId = ?
-         AND e.id NOT IN (SELECT examId FROM submissions WHERE studentId = ?)
+       WHERE (e.studentId = ? OR e.studentId IS NULL)
+         AND e.id NOT IN (SELECT examId FROM submissions WHERE studentId = ? AND examId IS NOT NULL)
        ORDER BY e.syncAt DESC`,
       [studentId, studentId]
     );
 
+    // Belt-and-suspenders secondary filter in JavaScript to ensure absolute isolation and zero card leakage
+    const submittedIds = await this.getSubmittedExamIds(studentId);
+    const submittedIdSet = new Set(submittedIds.map((id) => String(id).trim()));
+    const unsubmittedRows = rows.filter((r: any) => !submittedIdSet.has(String(r.id).trim()));
+
     // SECONDARY FILTER: arm-visibility as a belt-and-suspenders check
     // (mirrors the server-side arm logic)
-    return rows.filter((e: any) => {
+    return unsubmittedRows.filter((e: any) => {
       if (classId && e.classId && e.classId !== classId) return false;
 
       const targetArmIds: string[] = e.targetArmIds
@@ -626,6 +664,11 @@ class CBTDatabase {
             sub.subjectName ?? 'General'
           ]
         );
+        // Ensure local exam cache is wiped for any assessment already submitted on the server
+        await db.execute("DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ?)", [sub.examId]);
+        await db.execute("DELETE FROM questions WHERE examId = ?", [sub.examId]);
+        await db.execute("DELETE FROM exams WHERE id = ? AND (studentId = ? OR studentId IS NULL)", [sub.examId, sub.studentId]);
+        await db.execute("DELETE FROM exam_sessions WHERE examId = ? AND studentId = ?", [sub.examId, sub.studentId]);
       } catch (e) {
         console.warn(`[CBT] importSubmissions: skipped ${sub.id}`, e);
       }
