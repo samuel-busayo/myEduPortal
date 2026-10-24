@@ -18,13 +18,10 @@ import { toast } from "sonner";
 import { createExam } from "@/app/actions/cbt";
 
 export function getAssessmentCategory(item: { assessmentType?: string | null; allowFileUpload?: boolean }): "CBT" | "CBP" | "CBE" {
-    const raw = (item.assessmentType || "CBT").toUpperCase();
+    const raw = (item.assessmentType || "CBT").toUpperCase().trim();
+    if (raw.endsWith("_CBE") || raw === "CBE" || raw.includes("COMBINED")) return "CBE";
+    if (raw.endsWith("_CBP") || raw === "CBP" || raw.includes("CBP") || raw.includes("PRACTICAL") || raw === "ASSIGNMENT" || (raw.startsWith("ASSIGNMENT") && !raw.endsWith("_CBT"))) return "CBP";
     if (raw.endsWith("_CBT") || raw === "CBT") return "CBT";
-    if (raw.endsWith("_CBP") || raw === "CBP") return "CBP";
-    if (raw.endsWith("_CBE") || raw === "CBE") return "CBE";
-    if (raw.startsWith("ASSIGNMENT")) {
-        return item.allowFileUpload ? "CBP" : "CBT";
-    }
     return "CBT";
 }
 

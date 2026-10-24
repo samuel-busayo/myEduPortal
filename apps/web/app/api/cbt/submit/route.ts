@@ -83,18 +83,24 @@ export async function POST(req: NextRequest) {
             questions.map((q: any) => [q.id, { correctOptionId: q.options[0]?.id as string | undefined, scoreValue: q.scoreValue as number, questionType: q.questionType }])
         );
 
-        const rawType = (exam.assessmentType || "CBT").toUpperCase();
-        const isCbp = rawType.endsWith("_CBP") || rawType === "CBP";
-        const isCbe = rawType.endsWith("_CBE") || rawType === "CBE";
+        const rawType = (exam.assessmentType || "CBT").toUpperCase().trim();
+        const hasPracticalQuestion = questions.some((q: any) => (q.questionType || "").toUpperCase() === "PRACTICAL") ||
+            answers.some((a: any) => !!a.openAnswer || !!a.fileUploadUrl);
+        const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
+        const isCbp = !isCbe && (
+            rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+            rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
+            hasPracticalQuestion
+        );
         const hasPractical = isCbp || isCbe;
 
         // ── Grade answers ────────────────────────────────────────────────────
         let totalScore = 0;
         const mappedAnswers = answers.map((ans: { questionId: string; selectedOptionId?: string | null; openAnswer?: string | null; fileUploadUrl?: string | null; fileUploadName?: string | null }) => {
             const correct = correctMap.get(ans.questionId);
-            const isPracticalQ = correct?.questionType === "PRACTICAL" || isCbp;
-            const isCorrect = !isPracticalQ && correct && ans.selectedOptionId === correct.correctOptionId;
-            if (isCorrect && correct) totalScore += correct.scoreValue;
+            const isPracticalQ = correct?.questionType === "PRACTICAL" || isCbp || !!ans.openAnswer || !!ans.fileUploadUrl;
+            const isCorrect = !isPracticalQ && !isCbp && correct && ans.selectedOptionId === correct.correctOptionId;
+            if (isCorrect && correct && !isCbp) totalScore += correct.scoreValue;
             return {
                 questionId: ans.questionId,
                 selectedOptionId: ans.selectedOptionId ?? null,
@@ -108,7 +114,7 @@ export async function POST(req: NextRequest) {
         const percentage = isCbp ? null : parseFloat(((totalScore / exam.totalScore) * 100).toFixed(2));
         const grade = (isCbp || isCbe) ? null : calculateGrade(percentage!);
         const submissionStatus = hasPractical ? "SUBMITTED" : "GRADED";
-        const finalScore = isCbp ? null : totalScore;
+        const finalScore = isCbp ? null : (hasPractical ? (isCbe ? totalScore : null) : totalScore);
 
         // ── Persist Submission ───────────────────────────────────────────────
         const submission = await (prisma as any).$transaction(async (tx: any) => {

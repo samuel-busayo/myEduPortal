@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { RichContent } from "@/components/editor/rich-content";
 
 export interface AttachedFile {
     name: string;
@@ -146,7 +147,7 @@ export function PracticalSubmissionViewer({
                             </span>
                         )}
                     </div>
-                    <p className="font-medium whitespace-pre-wrap leading-relaxed">{questionBody}</p>
+                    <RichContent html={questionBody} className="font-medium leading-relaxed text-slate-800 text-xs sm:text-sm" />
                     {filePrompt && (
                         <p className="mt-1.5 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded p-1.5 font-medium">
                             <span className="font-bold">Instructions:</span> {filePrompt}

@@ -12,6 +12,7 @@ import {
     CheckCircle, XCircle, HelpCircle, FileText, RotateCcw
 } from "lucide-react";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
+import { RichContent } from "@/components/editor/rich-content";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -224,9 +225,12 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
     const [showInstructions, setShowInstructions] = useState(false);
     const isRejected = !!assignment.submission?.rejectionReason && !assignment.submission.submittedAt;
     const hasSubmission = !!assignment.submission && !isRejected;
-    const rawType = (assignment.assessmentType || "ASSIGNMENT").toUpperCase();
-    const isCbp = rawType.endsWith("CBP") || rawType === "CBP";
-    const isCbe = rawType.endsWith("CBE") || rawType === "CBE";
+    const rawType = (assignment.assessmentType || "ASSIGNMENT").toUpperCase().trim();
+    const isCbe = rawType.endsWith("CBE") || rawType === "CBE" || rawType.includes("COMBINED");
+    const isCbp = !isCbe && (
+        rawType.endsWith("CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+        rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("CBT"))
+    );
     const dueLabel = getDueCountdown(assignment.endAt);
     const isPastDue = dueLabel === "Past Due";
 
@@ -374,8 +378,12 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
     const countdown = getCountdown(exam.startAt);
     const isRejected = !!exam.submission?.rejectionReason && !exam.submission.submittedAt;
     const hasSubmission = !!exam.submission && !isRejected;
-    const isCbp = exam.assessmentType === "CBP" || exam.assessmentType === "ASSIGNMENT_CBP";
-    const isCbe = exam.assessmentType === "CBE" || exam.assessmentType === "ASSIGNMENT_CBE";
+    const rawExamType = (exam.assessmentType || "CBT").toUpperCase().trim();
+    const isCbe = rawExamType.endsWith("CBE") || rawExamType === "CBE" || rawExamType.includes("COMBINED");
+    const isCbp = !isCbe && (
+        rawExamType.endsWith("CBP") || rawExamType === "CBP" || rawExamType.includes("CBP") ||
+        rawExamType.includes("PRACTICAL") || rawExamType === "ASSIGNMENT" || (rawExamType.startsWith("ASSIGNMENT") && !rawExamType.endsWith("CBT"))
+    );
 
     const timeBadge = exam.isUpcoming
         ? { label: countdown ? `Starts in ${countdown}` : "Upcoming", className: "text-blue-700 bg-blue-50 border-blue-200" }
@@ -547,9 +555,10 @@ function ObjectiveAnswerItem({
                 <span className="font-black text-slate-500 shrink-0">{index + 1}.</span>
                 <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                        <p className="font-bold text-slate-900 leading-snug">
-                            {answer.question?.body || parentQuestion?.body || "Question body"}
-                        </p>
+                        <RichContent
+                            html={answer.question?.body || parentQuestion?.body || "Question body"}
+                            className="font-bold text-slate-900 leading-snug"
+                        />
                         {answer.question?.scoreValue !== undefined && (
                             <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded shrink-0">
                                 {answer.isCorrect ? `${answer.question.scoreValue} pts` : `0 / ${answer.question.scoreValue} pts`}

@@ -373,10 +373,15 @@ export async function parseDocxBuffer(
         const input = isBuffer ? { buffer: buffer as Buffer } : { arrayBuffer: buffer as ArrayBuffer };
         
         const result = await mammoth.extractRawText(input);
-        const raw = (assessmentType || "CBT").toUpperCase();
-        if (raw.endsWith("_CBP") || raw === "CBP" || raw === "ASSIGNMENT") {
+        const raw = (assessmentType || "CBT").toUpperCase().trim();
+        const isCbe = raw.endsWith("_CBE") || raw === "CBE" || raw.includes("COMBINED");
+        const isCbp = !isCbe && (
+            raw.endsWith("_CBP") || raw === "CBP" || raw.includes("CBP") ||
+            raw.includes("PRACTICAL") || raw === "ASSIGNMENT" || (raw.startsWith("ASSIGNMENT") && !raw.endsWith("_CBT"))
+        );
+        if (isCbp) {
             return parsePracticalTxtContent(result.value);
-        } else if (raw.endsWith("_CBE") || raw === "CBE") {
+        } else if (isCbe) {
             return parseCombinedTxtContent(result.value);
         } else {
             return parseTxtContent(result.value);
@@ -409,10 +414,15 @@ export async function parseQuestionFile(
     else if (content instanceof ArrayBuffer) text = new TextDecoder().decode(content);
     else text = content.toString("utf-8");
 
-    const raw = (assessmentType || "CBT").toUpperCase();
-    if (raw.endsWith("_CBP") || raw === "CBP" || raw === "ASSIGNMENT") {
+    const raw = (assessmentType || "CBT").toUpperCase().trim();
+    const isCbe = raw.endsWith("_CBE") || raw === "CBE" || raw.includes("COMBINED");
+    const isCbp = !isCbe && (
+        raw.endsWith("_CBP") || raw === "CBP" || raw.includes("CBP") ||
+        raw.includes("PRACTICAL") || raw === "ASSIGNMENT" || (raw.startsWith("ASSIGNMENT") && !raw.endsWith("_CBT"))
+    );
+    if (isCbp) {
         return parsePracticalTxtContent(text);
-    } else if (raw.endsWith("_CBE") || raw === "CBE") {
+    } else if (isCbe) {
         return parseCombinedTxtContent(text);
     } else {
         return parseTxtContent(text);

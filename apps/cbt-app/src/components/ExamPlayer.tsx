@@ -127,9 +127,14 @@ function WorkPreviewModal({
   allowFileUpload?: boolean;
 }) {
   const [activePreview, setActivePreview] = useState<string | null>(null);
-  const rawType = (assessmentType || "CBT").toUpperCase();
+  const rawType = (assessmentType || "CBT").toUpperCase().trim();
   const isAssignment = rawType.startsWith("ASSIGNMENT");
-  const examCat = rawType.endsWith("_CBP") || rawType === "CBP" ? "CBP" : rawType.endsWith("_CBE") || rawType === "CBE" ? "CBE" : "CBT";
+  const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
+  const isCbp = !isCbe && (
+    rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+    rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT"))
+  );
+  const examCat = isCbe ? "CBE" : isCbp ? "CBP" : "CBT";
 
   const isAttachmentOnly = Boolean(
     allowFileUpload &&
@@ -424,8 +429,16 @@ function WorkPreviewModal({
 // ── Inner Player ──────────────────────────────────────────────────────────────
 function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps) {
   const safeQuestions = normaliseQuestions(questions);
-  const rawType: string = (exam.assessmentType || "CBT").toUpperCase();
-  const examCat = rawType.endsWith("_CBP") || rawType === "CBP" ? "CBP" : rawType.endsWith("_CBE") || rawType === "CBE" ? "CBE" : "CBT";
+  const mcqQuestions = safeQuestions.filter(q => q.questionType !== "PRACTICAL");
+  const practicalQuestions = safeQuestions.filter(q => q.questionType === "PRACTICAL");
+  const rawType: string = (exam.assessmentType || "CBT").toUpperCase().trim();
+  const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED") || (practicalQuestions.length > 0 && mcqQuestions.length > 0);
+  const isCbp = !isCbe && (
+    rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+    rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
+    (practicalQuestions.length > 0 && mcqQuestions.length === 0)
+  );
+  const examCat = isCbe ? "CBE" : isCbp ? "CBP" : "CBT";
   const isAssignment = rawType.startsWith("ASSIGNMENT");
   const assessmentType: string = exam.assessmentType || "CBT";
   const isFileUploadActive = Boolean(
@@ -435,10 +448,6 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
     (exam.allowFileUpload as any) !== false &&
     (exam.allowFileUpload as any) !== "false"
   );
-
-  // Split questions by type
-  const mcqQuestions = safeQuestions.filter(q => q.questionType !== "PRACTICAL");
-  const practicalQuestions = safeQuestions.filter(q => q.questionType === "PRACTICAL");
 
   // Shuffle MCQ if required
   const [activeMcqQuestions] = useState<any[]>(() => {

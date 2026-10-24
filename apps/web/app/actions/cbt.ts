@@ -602,8 +602,13 @@ export async function gradeExamSubmission(data: {
         if (!submission) return { success: false, error: "Submission not found." };
         if (submission.exam.schoolId !== user.schoolId) return { success: false, error: "Unauthorized access." };
 
-        const rawType = (submission.exam.assessmentType || "CBT").toUpperCase();
-        const hasManualGrading = rawType === "CBP" || rawType === "ASSIGNMENT_CBP" || rawType === "CBE" || rawType === "ASSIGNMENT_CBE";
+        const rawType = (submission.exam.assessmentType || "CBT").toUpperCase().trim();
+        const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
+        const isCbp = !isCbe && (
+            rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+            rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT"))
+        );
+        const hasManualGrading = isCbp || isCbe;
         if (!hasManualGrading) {
             return { success: false, error: "CBT category assessments are automatically graded and do not support manual grading." };
         }
@@ -672,9 +677,12 @@ export async function rejectPracticalSubmission(data: {
         if (!submission) return { success: false, error: "Submission not found." };
         if (submission.exam.schoolId !== user.schoolId) return { success: false, error: "Unauthorized access." };
 
-        const rawType = (submission.exam.assessmentType || "CBT").toUpperCase();
-        const isCbp = rawType === "CBP" || rawType === "ASSIGNMENT_CBP";
-        const isCbe = rawType === "CBE" || rawType === "ASSIGNMENT_CBE";
+        const rawType = (submission.exam.assessmentType || "CBT").toUpperCase().trim();
+        const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
+        const isCbp = !isCbe && (
+            rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+            rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT"))
+        );
         if (!isCbp && !isCbe) {
             return { success: false, error: "Only practical (CBP) or combined (CBE) submissions can be rejected for retake." };
         }

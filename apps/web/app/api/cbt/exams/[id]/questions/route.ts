@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import jwt from "jsonwebtoken";
 
@@ -103,6 +103,8 @@ export async function GET(
                 startAt: exam.startAt,
                 endAt: exam.endAt,
                 instructions: exam.instructions,
+                assessmentType: exam.assessmentType,
+                allowFileUpload: exam.allowFileUpload,
             },
             questions,
         });

@@ -55,8 +55,12 @@ export function QuestionModal({
     assessmentType = "CBT",
     allowFileUpload = false
 }: QuestionModalProps) {
-    const isCbp = assessmentType === "CBP";
-    const isCbe = assessmentType === "CBE";
+    const rawAssessment = (assessmentType || "CBT").toUpperCase().trim();
+    const isCbe = rawAssessment.endsWith("_CBE") || rawAssessment === "CBE" || rawAssessment.includes("COMBINED");
+    const isCbp = !isCbe && (
+        rawAssessment.endsWith("_CBP") || rawAssessment === "CBP" || rawAssessment.includes("CBP") ||
+        rawAssessment.includes("PRACTICAL") || rawAssessment === "ASSIGNMENT" || (rawAssessment.startsWith("ASSIGNMENT") && !rawAssessment.endsWith("_CBT"))
+    );
 
     const [isPending, startTransition] = useTransition();
     const [questionType, setQuestionType] = useState<"MCQ" | "PRACTICAL">(isCbp ? "PRACTICAL" : "MCQ");

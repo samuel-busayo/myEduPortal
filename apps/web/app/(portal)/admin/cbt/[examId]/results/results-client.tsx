@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { resetStudentAttempt, gradeExamSubmission, rejectPracticalSubmission } from "@/app/actions/cbt";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
+import { RichContent } from "@/components/editor/rich-content";
 
 interface Student {
     id: string;
@@ -83,6 +84,7 @@ interface Exam {
     subject: { name: string };
     class: { name: string };
     classArm?: { name: string } | null;
+    questions?: { id: string; questionType?: string }[];
     _count: { questions: number };
 }
 
@@ -108,9 +110,15 @@ export function ResultsClient({
     role: string;
     examIdForBack?: string;
 }) {
-    const rawType = (exam.assessmentType || "CBT").toUpperCase();
-    const isCbp = rawType === "CBP" || rawType === "ASSIGNMENT_CBP";
-    const isCbe = rawType === "CBE" || rawType === "ASSIGNMENT_CBE";
+    const rawType = (exam.assessmentType || "CBT").toUpperCase().trim();
+    const hasPracticalQuestion = (exam.questions?.some((q: any) => (q.questionType || "").toUpperCase() === "PRACTICAL")) ||
+        initialSubmissions.some((s: any) => s.answers?.some((a: any) => (a.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl));
+    const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
+    const isCbp = !isCbe && (
+        rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+        rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
+        hasPracticalQuestion
+    );
     const hasManualGrading = isCbp || isCbe;
     const isCbt = !hasManualGrading;
 
@@ -651,8 +659,12 @@ function ReviewAndGradeModal({
     onGradeSaved: (subId: string, score: number, percentage: number, grade: string) => void;
     onRejected?: (subId: string, reason: string, rejectedBy: string) => void;
 }) {
-    const rawType = (exam?.assessmentType || "CBT").toUpperCase();
-    const isCbp = rawType === "CBP" || rawType === "ASSIGNMENT_CBP";
+    const rawType = (exam?.assessmentType || "CBT").toUpperCase().trim();
+    const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
+    const isCbp = !isCbe && (
+        rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+        rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT"))
+    );
 
     const [scoreInput, setScoreInput] = useState<string>("");
     const [isSaving, setIsSaving] = useState(false);
@@ -870,15 +882,20 @@ function ReviewAndGradeModal({
                                             />
                                         ) : (
                                             <div className="space-y-2 text-xs">
-                                                <p className="font-bold text-slate-800">{ans.question?.body}</p>
+                                                <RichContent html={ans.question?.body || ""} className="font-bold text-slate-800" />
                                                 <div className={`p-3 rounded-xl border flex items-center justify-between ${
                                                     ans.isCorrect ? "bg-emerald-50/40 border-emerald-200" : "bg-rose-50/40 border-rose-200"
                                                 }`}>
                                                     <div>
                                                         <span className="text-slate-400 font-bold block text-[10px] uppercase">Selected Option:</span>
-                                                        <span className="font-semibold text-slate-700">
-                                                            {ans.selectedOption ? `(${ans.selectedOption.label}) ${ans.selectedOption.body}` : "Unanswered"}
-                                                        </span>
+                                                        <div className="font-semibold text-slate-700 flex items-center gap-1.5 mt-0.5">
+                                                            {ans.selectedOption ? (
+                                                                <>
+                                                                    <span>({ans.selectedOption.label})</span>
+                                                                    <RichContent html={ans.selectedOption.body} className="inline-block" />
+                                                                </>
+                                                            ) : "Unanswered"}
+                                                        </div>
                                                     </div>
                                                     <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-md border ${
                                                         ans.isCorrect

@@ -395,8 +395,26 @@ class CBTDatabase {
       [examId]
     );
     const totalMaxScore: number = examRows[0]?.totalScore ?? 100;
-    const rawType = (examRows[0]?.assessmentType || "CBT").toUpperCase();
-    const isCbe = rawType.endsWith("_CBE") || rawType === "CBE";
+    const rawType = (examRows[0]?.assessmentType || "CBT").toUpperCase().trim();
+    const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
+    const isCbp = !isCbe && (
+      rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+      rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT"))
+    );
+
+    if (isCbp) {
+      return {
+        score: 0,
+        maxScore: totalMaxScore,
+        percentage: 0,
+        cbtScore: 0,
+        cbtMaxScore: 0,
+        cbtPercentage: 0,
+        practicalMaxScore: totalMaxScore,
+        totalMaxScore,
+        isCbe: false,
+      };
+    }
 
     // Obtainable CBT score
     const cbtQRows: any[] = await db.select(
@@ -595,11 +613,12 @@ class CBTDatabase {
         }
       }
 
-      // 4. True Upsert for each unique question and its options
       for (let i = 0; i < uniqueQuestions.length; i++) {
         const q = uniqueQuestions[i];
         const scoreVal = (q.scoreValue !== undefined && q.scoreValue !== null) ? Number(q.scoreValue) : 1;
-        const qType = q.questionType || (exam.assessmentType === 'CBP' ? 'PRACTICAL' : 'MCQ');
+        const rawExamType = (exam.assessmentType || 'CBT').toUpperCase().trim();
+        const isExamCbp = rawExamType.endsWith('_CBP') || rawExamType === 'CBP' || rawExamType.includes('CBP') || rawExamType.includes('PRACTICAL') || rawExamType === 'ASSIGNMENT' || (rawExamType.startsWith('ASSIGNMENT') && !rawExamType.endsWith('_CBT'));
+        const qType = q.questionType || (isExamCbp ? 'PRACTICAL' : 'MCQ');
         const orderIdx = (q.orderIndex !== undefined && q.orderIndex !== null) ? Number(q.orderIndex) : i + 1;
 
         await db.execute(

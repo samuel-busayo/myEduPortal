@@ -59,9 +59,9 @@ function emptyOptions() {
 }
 
 function getCategory(type?: string | null): "CBT" | "CBP" | "CBE" {
-    const raw = (type || "CBT").toUpperCase();
-    if (raw.endsWith("_CBP") || raw === "CBP") return "CBP";
-    if (raw.endsWith("_CBE") || raw === "CBE") return "CBE";
+    const raw = (type || "CBT").toUpperCase().trim();
+    if (raw.endsWith("_CBE") || raw === "CBE" || raw.includes("COMBINED")) return "CBE";
+    if (raw.endsWith("_CBP") || raw === "CBP" || raw.includes("CBP") || raw.includes("PRACTICAL") || raw === "ASSIGNMENT" || (raw.startsWith("ASSIGNMENT") && !raw.endsWith("_CBT"))) return "CBP";
     return "CBT";
 }
 
@@ -891,15 +891,15 @@ Answer: C`}</pre>
                             <div className="p-4 flex items-start justify-between gap-3">
                                 <div className="flex items-start gap-3 flex-1 min-w-0">
                                     <span className={`h-7 rounded-lg flex items-center justify-center shrink-0 font-black text-xs ${
-                                        (q.questionType === "PRACTICAL" || exam.assessmentType === "CBP")
+                                        (q.questionType === "PRACTICAL" || examCat === "CBP")
                                             ? "px-2.5 bg-purple-100 text-purple-800"
                                             : "w-7 bg-primary/10 text-primary"
                                     }`}>
-                                        {(q.questionType === "PRACTICAL" || exam.assessmentType === "CBP") ? `Task ${index + 1}` : index + 1}
+                                        {(q.questionType === "PRACTICAL" || examCat === "CBP") ? `Task ${index + 1}` : index + 1}
                                     </span>
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-2 mb-2 flex-wrap">
-                                            {(q.questionType === "PRACTICAL" || exam.assessmentType === "CBP") ? (
+                                            {(q.questionType === "PRACTICAL" || examCat === "CBP") ? (
                                                 <span className="text-[10px] uppercase font-black tracking-widest text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full flex items-center gap-1">
                                                     <FlaskConical className="h-3 w-3 text-purple-600" /> Practical Task
                                                 </span>
@@ -908,19 +908,19 @@ Answer: C`}</pre>
                                                     <CheckCircle2 className="h-3 w-3 text-blue-600" /> Multiple Choice
                                                 </span>
                                             )}
-                                            {(q.questionType === "PRACTICAL" || exam.assessmentType === "CBP") && q.filePrompt && (
+                                            {(q.questionType === "PRACTICAL" || examCat === "CBP") && q.filePrompt && (
                                                 <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
                                                     <FileUp className="h-3 w-3 text-amber-600" /> File Submission
                                                 </span>
                                             )}
                                             <span className="text-[11px] text-slate-400 font-bold ml-auto">
-                                                {q.scoreValue.toFixed(2)} pts {(q.questionType === "PRACTICAL" || exam.assessmentType === "CBP") ? "• Manual Grading" : "• Auto-Graded"}
+                                                {q.scoreValue.toFixed(2)} pts {(q.questionType === "PRACTICAL" || examCat === "CBP") ? "• Manual Grading" : "• Auto-Graded"}
                                             </span>
                                         </div>
 
                                         <RichContent html={q.body} className="text-sm font-bold text-slate-900 leading-snug" />
 
-                                        {(q.questionType === "PRACTICAL" || exam.assessmentType === "CBP") ? (
+                                        {(q.questionType === "PRACTICAL" || examCat === "CBP") ? (
                                             <div className="mt-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3.5">
                                                 {/* Student Answer & Submission Settings */}
                                                 <div className="flex items-start gap-3">

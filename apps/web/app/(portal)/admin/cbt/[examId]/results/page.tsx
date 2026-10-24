@@ -20,20 +20,27 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
             subject: { select: { name: true } },
             class: { select: { name: true } },
             classArm: { select: { name: true } },
+            questions: { select: { id: true, questionType: true } },
             _count: { select: { questions: true } },
         },
     });
 
     if (!exam) notFound();
 
-    const rawType = (exam.assessmentType || "CBT").toUpperCase();
-    const isCbp = rawType === "CBP" || rawType === "ASSIGNMENT_CBP";
-    const isCbe = rawType === "CBE" || rawType === "ASSIGNMENT_CBE";
+    const rawType = (exam.assessmentType || "CBT").toUpperCase().trim();
+    const hasPracticalQuestion = exam.questions?.some((q: any) => (q.questionType || "").toUpperCase() === "PRACTICAL");
+    const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
+    const isCbp = !isCbe && (
+        rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+        rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
+        hasPracticalQuestion
+    );
     const hasManualGrading = isCbp || isCbe;
     const isCbt = !hasManualGrading;
 
-    // For pure CBT: Auto-heal any legacy submissions that were marked as SUBMITTED instead of GRADED
-    if (isCbt) {
+    // For pure CBT ONLY: Auto-heal any legacy submissions that were marked as SUBMITTED instead of GRADED
+    // NEVER touch CBP or CBE submissions — they require manual teacher rubric evaluation!
+    if (isCbt && !hasPracticalQuestion) {
         try {
             await (prisma as any).examSubmission.updateMany({
                 where: {
@@ -94,9 +101,13 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
             : [{ score: "desc" }],
     });
 
-    // Auto-calculate any CBT submission missing score/percentage from objective answers
-    if (isCbt) {
+    // Auto-calculate any pure CBT submission missing score/percentage from objective answers
+    // STRICT GUARD: Practical (CBP) and Combined (CBE) coursework MUST NEVER be auto-graded here
+    if (isCbt && !hasPracticalQuestion) {
         for (const sub of submissions) {
+            const subHasPractical = sub.answers?.some((a: any) => (a.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl);
+            if (subHasPractical) continue;
+
             if (sub.score === null && sub.answers && sub.answers.length > 0) {
                 let computed = 0;
                 for (const ans of sub.answers) {
