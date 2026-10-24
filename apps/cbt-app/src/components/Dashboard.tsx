@@ -115,11 +115,20 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
         await checkAssessmentUpdates(student.id, triggerToast);
 
         // 3. Download available exams with bundled questions and atomic verification
-        await syncAvailableExams(student.id, (prog) => {
+        const syncRes = await syncAvailableExams(student.id, (prog) => {
           if (showProgress) {
             setSyncProgress(prog);
           }
         });
+
+        if (syncRes.failedExams && syncRes.failedExams.length > 0) {
+          triggerToast({
+            studentId: student.id,
+            type: "INFO",
+            title: "Sync Diagnostic Notice",
+            message: `${syncRes.failedExams.length} assessment(s) skipped: ${syncRes.failedExams.map(f => f.title).join(", ")}. Tap 'Sync' again or check network.`,
+          });
+        }
       }
 
       // 4. Reload offline exams, submission history, and notifications atomically

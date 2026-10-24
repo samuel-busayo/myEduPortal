@@ -20,9 +20,16 @@ export interface SyncProgressUpdate {
 export async function syncAvailableExams(
   studentId: string,
   onProgress?: (progress: SyncProgressUpdate) => void
-): Promise<{ success: boolean; count: number; totalQuestions: number; error?: string }> {
+): Promise<{
+  success: boolean;
+  count: number;
+  totalQuestions: number;
+  failedExams?: { title: string; reason: string }[];
+  error?: string;
+}> {
   let savedCount = 0;
   let totalQuestionsVerified = 0;
+  const failedExams: { title: string; reason: string }[] = [];
 
   try {
     onProgress?.({
@@ -75,7 +82,7 @@ export async function syncAvailableExams(
         completedExams: 0,
         totalQuestionsVerified: 0,
       });
-      return { success: true, count: 0, totalQuestions: 0 };
+      return { success: true, count: 0, totalQuestions: 0, failedExams: [] };
     }
 
     // Process each exam: questions are already bundled in the payload from server!
@@ -105,9 +112,13 @@ export async function syncAvailableExams(
       }
 
       // STRICT VALIDATION: If an assessment has 0 questions or failed to fetch,
-      // REJECT IT ENTIRELY. Do NOT commit an empty or broken exam to SQLite!
+      // record the diagnostic failure reason and continue with other exams
       if (!questions || questions.length === 0) {
-        console.warn(`[CBT] ⚠️ REJECTING exam "${exam.title}" (${exam.id}) — received 0 questions. Skipping to protect vault integrity.`);
+        console.warn(`[CBT] ⚠️ REJECTING exam "${exam.title}" (${exam.id}) — received 0 questions.`);
+        failedExams.push({
+          title: exam.title || "Untitled Assessment",
+          reason: "0 questions received from portal",
+        });
         continue;
       }
 
@@ -131,11 +142,16 @@ export async function syncAvailableExams(
         totalQuestionsVerified += questions.length;
       } catch (examSaveErr: any) {
         console.error(`[CBT] Error saving assessment "${exam.title}":`, examSaveErr);
+        failedExams.push({
+          title: exam.title || "Untitled Assessment",
+          reason: examSaveErr?.message || "Storage verification failed",
+        });
       }
     }
 
     if (candidateExams.length > 0 && savedCount === 0) {
-      throw new Error("Unable to save assessment questions to local database.");
+      const reasons = failedExams.map(f => `"${f.title}": ${f.reason}`).join("; ");
+      throw new Error(`Unable to save assessments to local vault (${reasons || "verification failed"}).`);
     }
 
     // Verifying phase
@@ -151,17 +167,27 @@ export async function syncAvailableExams(
     // Clean up any legacy orphan/0-question records from SQLite
     await cbtDb.cleanBrokenExams(studentId);
 
+    const hasFailures = failedExams.length > 0;
+    const completionMsg = hasFailures
+      ? `Synced ${savedCount}/${candidateExams.length} assessments (${failedExams.length} failed: ${failedExams.map(f => f.title).join(", ")})`
+      : `100% Synced • ${savedCount} Assessment(s) with ${totalQuestionsVerified} Questions 100% Verified Intact!`;
+
     onProgress?.({
       stage: "completed",
       percent: 100,
-      message: `100% Synced • ${savedCount} Assessment(s) with ${totalQuestionsVerified} Questions 100% Verified Intact!`,
-      totalExams: savedCount,
+      message: completionMsg,
+      totalExams: candidateExams.length,
       completedExams: savedCount,
       totalQuestionsVerified,
     });
 
-    console.log(`[CBT] Sync completed successfully: ${savedCount} assessment(s) saved with ${totalQuestionsVerified} total questions verified.`);
-    return { success: true, count: savedCount, totalQuestions: totalQuestionsVerified };
+    console.log(`[CBT] Sync completed: ${savedCount}/${candidateExams.length} saved (${failedExams.length} failed).`);
+    return {
+      success: true,
+      count: savedCount,
+      totalQuestions: totalQuestionsVerified,
+      failedExams,
+    };
   } catch (error: any) {
     console.error("[CBT] Sync Error:", error);
     onProgress?.({
@@ -172,7 +198,7 @@ export async function syncAvailableExams(
       completedExams: 0,
       totalQuestionsVerified: 0,
     });
-    return { success: false, count: 0, totalQuestions: 0, error: error.message };
+    return { success: false, count: 0, totalQuestions: 0, failedExams, error: error.message };
   }
 }
 
