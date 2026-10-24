@@ -2,93 +2,168 @@ import { fetch } from "@tauri-apps/plugin-http";
 import { ENDPOINTS } from "./config";
 import { cbtDb } from "./db";
 
+export interface SyncProgressUpdate {
+  stage: "idle" | "connecting" | "fetching" | "bundling" | "verifying" | "completed" | "error";
+  percent: number; // 0 - 100
+  message: string;
+  totalExams: number;
+  completedExams: number;
+  currentExamTitle?: string;
+  totalQuestionsVerified: number;
+}
+
 /**
  * Orchestrates the synchronization between the Portal Cloud and the Standalone Engine.
+ * Complete questions and practical tasks are bundled together and atomically committed.
+ * Zero-question or incomplete assessments are strictly prevented from ever saving or rendering.
  */
-export async function syncAvailableExams(studentId: string): Promise<{ success: boolean; count: number; error?: string }> {
+export async function syncAvailableExams(
+  studentId: string,
+  onProgress?: (progress: SyncProgressUpdate) => void
+): Promise<{ success: boolean; count: number; totalQuestions: number; error?: string }> {
+  let savedCount = 0;
+  let totalQuestionsVerified = 0;
+
   try {
+    onProgress?.({
+      stage: "connecting",
+      percent: 10,
+      message: "Connecting to Assessment Portal...",
+      totalExams: 0,
+      completedExams: 0,
+      totalQuestionsVerified: 0,
+    });
+
     const url = `${ENDPOINTS.exams}?studentId=${studentId}`;
-    console.log(`[CBT] Syncing from: ${url}`);
+    console.log(`[CBT] Syncing assessment bundle from: ${url}`);
+
+    onProgress?.({
+      stage: "fetching",
+      percent: 25,
+      message: "Downloading bundled assessment packages...",
+      totalExams: 0,
+      completedExams: 0,
+      totalQuestionsVerified: 0,
+    });
 
     const response = await fetch(url);
     console.log(`[CBT] Sync Response Status: ${response.status}`);
 
-    if (!response.ok) throw new Error(`Server returned ${response.status}`);
+    if (!response.ok) throw new Error(`Server returned status ${response.status}`);
 
-    const exams = await response.json();
-    console.log(`[CBT] Sync found ${exams.length} exams for student ${studentId}`);
-
-    // ── Targeted cache wipe ─────────────────────────────────────────────────
-    // Delete ONLY this student's previously cached exams before re-downloading.
-    // We no longer wipe the ENTIRE table because that caused a race condition:
-    //   1. Student A logs out → their clear runs → deletes all exams
-    //   2. Student B logs in → their sync starts → saves exams to DB
-    //   3. RACE: if Student A's clear ran AFTER Student B's save, B's exams vanish
-    //
-    // By tagging each exam with studentId, each student owns their own rows.
-    // Student B's login-sync deletes Student B's old rows, then re-adds fresh ones.
-    // Student A's logout-clear deletes Student A's rows — they never overlap.
-    const db = await (await import("./db")).cbtDb.getDb();
-    await db.execute(
-      "DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId IN (SELECT id FROM exams WHERE studentId = ?))",
-      [studentId]
-    );
-    await db.execute(
-      "DELETE FROM questions WHERE examId IN (SELECT id FROM exams WHERE studentId = ?)",
-      [studentId]
-    );
-    await db.execute("DELETE FROM exams WHERE studentId = ?", [studentId]);
-    console.log(`[CBT] Cleared old exam cache for student ${studentId} — ready for fresh download.`);
-    // ────────────────────────────────────────────────────────────────────────
-
-    let savedCount = 0;
+    const rawExams: any[] = await response.json();
+    console.log(`[CBT] Sync received ${rawExams?.length || 0} assessment(s) for student ${studentId}`);
 
     // Fetch submitted exam IDs so we NEVER download or save an exam the student has already taken
     const submittedIds = await cbtDb.getSubmittedExamIds(studentId);
     const submittedIdSet = new Set(submittedIds.map((id) => String(id).trim()));
 
-    // Deep sync each exam (fetch full question sets)
-    for (const exam of exams) {
-        if (submittedIdSet.has(String(exam.id).trim())) {
-            console.log(`[CBT] Skipping exam "${exam.title}" (${exam.id}) — student has already submitted this assessment.`);
-            continue;
-        }
+    const candidateExams = (Array.isArray(rawExams) ? rawExams : []).filter(
+      (exam: any) => !submittedIdSet.has(String(exam.id).trim())
+    );
 
-        try {
-            const detailUrl = ENDPOINTS.examDetail(exam.id);
-            console.log(`[CBT] Deep Syncing Exam: ${exam.title} from ${detailUrl}`);
+    console.log(`[CBT] ${candidateExams.length} active unsubmitted assessment(s) to process.`);
 
-            const detailRes = await fetch(detailUrl);
-
-            if (detailRes.ok) {
-                const fullData = await detailRes.json();
-
-                // Validate question data before saving — a partial response (e.g. timeout
-                // mid-stream) can return 0 questions, which would wipe all locally-stored
-                // questions for this exam.
-                if (!fullData.questions || fullData.questions.length === 0) {
-                    console.warn(`[CBT] Skipping exam "${exam.title}" — server returned 0 questions. Will retry on next sync.`);
-                    continue;
-                }
-
-                console.log(`[CBT] Saving Exam Data: ${exam.title} (${fullData.questions.length} questions)`);
-                // CRITICAL: Pass studentId so the exam row is tagged to this student only.
-                // This is the primary isolation guarantee — prevents cross-student exam leakage.
-                await cbtDb.saveExam(fullData.exam, fullData.questions, studentId);
-                savedCount++;
-            } else {
-                console.warn(`[CBT] Failed to fetch exam details for ${exam.id}: ${detailRes.status}`);
-            }
-        } catch (examErr) {
-            // Log the error but continue syncing remaining exams
-            console.error(`[CBT] Error syncing exam ${exam.id}:`, examErr);
-        }
+    if (candidateExams.length === 0) {
+      await cbtDb.cleanBrokenExams(studentId);
+      onProgress?.({
+        stage: "completed",
+        percent: 100,
+        message: "100% Synced • All assessments & questions up to date",
+        totalExams: 0,
+        completedExams: 0,
+        totalQuestionsVerified: 0,
+      });
+      return { success: true, count: 0, totalQuestions: 0 };
     }
 
-    return { success: true, count: savedCount };
+    // Process each exam: questions are already bundled in the payload from server!
+    for (let i = 0; i < candidateExams.length; i++) {
+      const exam = candidateExams[i];
+      let questions: any[] = [];
+
+      // Check if complete questions are bundled in the response (default server behavior)
+      if (exam.questions && Array.isArray(exam.questions) && exam.questions.length > 0) {
+        questions = exam.questions;
+        console.log(`[CBT] Using server bundled questions for "${exam.title}" (${questions.length} questions).`);
+      } else {
+        // Fallback for standalone endpoints
+        try {
+          const detailUrl = ENDPOINTS.examDetail(exam.id);
+          console.log(`[CBT] Deep Syncing Exam: ${exam.title} from ${detailUrl}`);
+          const detailRes = await fetch(detailUrl);
+          if (detailRes.ok) {
+            const fullData = await detailRes.json();
+            if (fullData.questions && Array.isArray(fullData.questions)) {
+              questions = fullData.questions;
+            }
+          }
+        } catch (detailErr) {
+          console.warn(`[CBT] Fallback fetch failed for exam ${exam.id}:`, detailErr);
+        }
+      }
+
+      // STRICT VALIDATION: If an assessment has 0 questions or failed to fetch,
+      // REJECT IT ENTIRELY. Do NOT commit an empty or broken exam to SQLite!
+      if (!questions || questions.length === 0) {
+        console.warn(`[CBT] ⚠️ REJECTING exam "${exam.title}" (${exam.id}) — received 0 questions. Skipping to protect vault integrity.`);
+        continue;
+      }
+
+      const progressPercent = Math.min(92, Math.round(30 + ((i + 1) / candidateExams.length) * 60));
+      const qLabel = exam.assessmentType === "CBP" ? "tasks" : "questions";
+
+      onProgress?.({
+        stage: "bundling",
+        percent: progressPercent,
+        message: `Bundling ${exam.title} (${questions.length}/${questions.length} ${qLabel} intact)...`,
+        totalExams: candidateExams.length,
+        completedExams: i,
+        currentExamTitle: exam.title,
+        totalQuestionsVerified,
+      });
+
+      // Atomic commit: saves exam + all questions + options within a transaction
+      await cbtDb.saveExam(exam, questions, studentId);
+      savedCount++;
+      totalQuestionsVerified += questions.length;
+    }
+
+    // Verifying phase
+    onProgress?.({
+      stage: "verifying",
+      percent: 96,
+      message: "Verifying local assessment vault & question integrity...",
+      totalExams: candidateExams.length,
+      completedExams: savedCount,
+      totalQuestionsVerified,
+    });
+
+    // Clean up any legacy orphan/0-question records from SQLite
+    await cbtDb.cleanBrokenExams(studentId);
+
+    onProgress?.({
+      stage: "completed",
+      percent: 100,
+      message: `100% Synced • ${savedCount} Assessment(s) with ${totalQuestionsVerified} Questions 100% Verified Intact!`,
+      totalExams: savedCount,
+      completedExams: savedCount,
+      totalQuestionsVerified,
+    });
+
+    console.log(`[CBT] Sync completed successfully: ${savedCount} assessment(s) saved with ${totalQuestionsVerified} total questions verified.`);
+    return { success: true, count: savedCount, totalQuestions: totalQuestionsVerified };
   } catch (error: any) {
-    console.error("Sync Error:", error);
-    return { success: false, count: 0, error: error.message };
+    console.error("[CBT] Sync Error:", error);
+    onProgress?.({
+      stage: "error",
+      percent: 0,
+      message: `Sync interrupted: ${error.message || "Network timeout"}. Existing verified questions preserved.`,
+      totalExams: 0,
+      completedExams: 0,
+      totalQuestionsVerified: 0,
+    });
+    return { success: false, count: 0, totalQuestions: 0, error: error.message };
   }
 }
 

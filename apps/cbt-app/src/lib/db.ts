@@ -439,19 +439,34 @@ class CBTDatabase {
     );
   }
 
+  /**
+   * Saves an exam and its complete bundled questions and options in a strict atomic transaction.
+   * If any question fails or count verification mismatches, the entire operation is rolled back.
+   * An exam with 0 questions or partial questions is NEVER committed to SQLite.
+   */
   async saveExam(exam: any, questions: any[], studentId?: string) {
+    if (!questions || !Array.isArray(questions) || questions.length === 0) {
+      throw new Error(`[CBT] Refusing to save exam "${exam?.title}" (${exam?.id}): questions payload is empty or invalid.`);
+    }
+
     const db = await this.getDb();
     const subjectName = exam.subjectName || exam.subject?.name || "General";
     const subjectId = exam.subjectId || exam.subject?.id || null;
     const ownerStudentId = studentId ?? exam.studentId ?? null;
 
-    console.log(`[CBT] DB: Saving exam "${exam.title}" | student="${ownerStudentId}" | subject="${subjectName}" | classId="${exam.classId}" | classArmId="${exam.classArmId}"`);
+    console.log(`[CBT] DB: Saving exam "${exam.title}" (${questions.length} questions bundled) | student="${ownerStudentId}"`);
 
-    // Bug 7: Wrap entire save in a transaction — either everything saves or nothing.
-    // Prevents partial exam states (e.g. exam row saved but questions truncated).
     try {
+      await db.execute("BEGIN TRANSACTION");
+
+      // 1. Clear previous records for this exam cleanly
+      await db.execute("DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ?)", [exam.id]);
+      await db.execute("DELETE FROM questions WHERE examId = ?", [exam.id]);
+      await db.execute("DELETE FROM exams WHERE id = ?", [exam.id]);
+
+      // 2. Insert fresh exam record
       await db.execute(
-        "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, classArmId, schoolId, studentId, subjectId, assessmentType, allowFileUpload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, classArmId, schoolId, studentId, subjectId, assessmentType, allowFileUpload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
           exam.id,
           exam.title,
@@ -471,53 +486,96 @@ class CBTDatabase {
         ]
       );
 
-      // First delete old questions/options (handles re-sync updates cleanly)
-      await db.execute("DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ?)", [exam.id]);
-      await db.execute("DELETE FROM questions WHERE examId = ?", [exam.id]);
+      // 3. Insert each question and its options
+      for (let i = 0; i < questions.length; i++) {
+        const q = questions[i];
+        const scoreVal = (q.scoreValue !== undefined && q.scoreValue !== null) ? Number(q.scoreValue) : 1;
+        const qType = q.questionType || (exam.assessmentType === 'CBP' ? 'PRACTICAL' : 'MCQ');
+        const orderIdx = (q.orderIndex !== undefined && q.orderIndex !== null) ? Number(q.orderIndex) : i + 1;
 
-      console.log(`[CBT] DB: Saving ${questions.length} questions for exam "${exam.title}"...`);
-
-      for (const q of questions) {
         await db.execute(
-          "INSERT OR REPLACE INTO questions (id, examId, body, imageUrl, orderIndex, scoreValue, questionType, filePrompt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-          [q.id, exam.id, q.body, q.imageUrl ?? null, q.orderIndex, q.scoreValue, q.questionType ?? 'MCQ', q.filePrompt ?? null]
+          "INSERT INTO questions (id, examId, body, imageUrl, orderIndex, scoreValue, questionType, filePrompt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          [q.id, exam.id, q.body ?? "", q.imageUrl ?? null, orderIdx, scoreVal, qType, q.filePrompt ?? null]
         );
 
-        for (const opt of q.options) {
+        const optionsList = Array.isArray(q.options) ? q.options : [];
+        for (const opt of optionsList) {
+          if (!opt || !opt.id) continue;
           await db.execute(
-            "INSERT OR REPLACE INTO options (id, questionId, body, imageUrl, label, isCorrect) VALUES (?, ?, ?, ?, ?, ?)",
-            [opt.id, q.id, opt.body, opt.imageUrl ?? null, opt.label, opt.isCorrect ? 1 : 0]
+            "INSERT INTO options (id, questionId, body, imageUrl, label, isCorrect) VALUES (?, ?, ?, ?, ?, ?)",
+            [opt.id, q.id, opt.body ?? "", opt.imageUrl ?? null, opt.label ?? "", (opt.isCorrect === 1 || opt.isCorrect === true) ? 1 : 0]
           );
         }
       }
 
-      console.log(`[CBT] DB: Successfully saved exam "${exam.title}" and its ${questions.length} questions.`);
+      // 4. Strict post-save integrity verification: ensure saved count matches expected bundle count
+      const countRows: any[] = await db.select(
+        "SELECT COUNT(*) as count FROM questions WHERE examId = ?",
+        [exam.id]
+      );
+      const savedCount = Number(countRows[0]?.count || 0);
+
+      if (savedCount !== questions.length) {
+        throw new Error(
+          `Integrity verification failed for exam "${exam.title}": expected ${questions.length} questions, but only ${savedCount} were saved.`
+        );
+      }
+
+      await db.execute("COMMIT");
+      console.log(`[CBT] DB: Atomic commit verified for "${exam.title}" (${savedCount}/${questions.length} questions 100% intact).`);
     } catch (err) {
-      console.error(`[CBT] DB: Failed to save exam "${exam.title}":`, err);
+      try {
+        await db.execute("ROLLBACK");
+      } catch (rbErr) {
+        console.warn("[CBT] DB: Rollback error:", rbErr);
+      }
+      console.error(`[CBT] DB: Atomic save aborted & rolled back for "${exam.title}":`, err);
       throw err;
     }
   }
 
   /**
-   * Returns ONLY the exams that belong to this specific student.
+   * Purges any corrupt/broken exam rows that have 0 questions, preventing empty cards from showing.
+   */
+  async cleanBrokenExams(studentId?: string) {
+    const db = await this.getDb();
+    try {
+      await db.execute(`
+        DELETE FROM exams 
+        WHERE (studentId = ? OR ? IS NULL)
+          AND id NOT IN (SELECT DISTINCT examId FROM questions)
+      `, [studentId ?? null, studentId ?? null]);
+
+      await db.execute("DELETE FROM options WHERE questionId NOT IN (SELECT id FROM questions)");
+      await db.execute("DELETE FROM questions WHERE examId NOT IN (SELECT id FROM exams)");
+      console.log("[CBT] DB: Cleaned any empty or orphan assessment rows.");
+    } catch (err) {
+      console.warn("[CBT] DB: cleanBrokenExams notice:", err);
+    }
+  }
+
+  /**
+   * Returns ONLY the exams that belong to this specific student and have questions verified intact.
    *
-   * ISOLATION GUARANTEE: Every exam row is tagged with the `studentId` of the
-   * student who downloaded it (set during syncAvailableExams). This means
-   * Student B on a shared café machine will NEVER see Student A's exam papers,
-   * regardless of whether logout/clear ran correctly.
-   *
-   * Secondary arm-level filter is still applied as a belt-and-suspenders check.
+   * ISOLATION & INTEGRITY GUARANTEES:
+   * 1. Every exam row is tagged with the studentId.
+   * 2. Zero-question or incomplete exams are strictly excluded.
+   * 3. Submitted exams are excluded.
    */
   async getOfflineExams(studentId: string, classId?: string, classArmId?: string | null) {
     const db = await this.getDb();
 
-    // PRIMARY FILTER: Only exams tagged with this student's ID that HAVE NOT yet been submitted.
-    // Null-safe subquery: AND examId IS NOT NULL ensures SQL NOT IN never evaluates to UNKNOWN.
+    // Clean broken / 0-question exams first
+    await this.cleanBrokenExams(studentId);
+
+    // PRIMARY FILTER: Only exams tagged with this student's ID that HAVE NOT yet been submitted
+    // AND have at least 1 verified question stored locally.
     const rows: any[] = await db.select(
       `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) as questionCount
        FROM exams e
        WHERE (e.studentId = ? OR e.studentId IS NULL)
          AND e.id NOT IN (SELECT examId FROM submissions WHERE studentId = ? AND examId IS NOT NULL)
+         AND (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) > 0
        ORDER BY e.syncAt DESC`,
       [studentId, studentId]
     );
@@ -525,7 +583,11 @@ class CBTDatabase {
     // Belt-and-suspenders secondary filter in JavaScript to ensure absolute isolation and zero card leakage
     const submittedIds = await this.getSubmittedExamIds(studentId);
     const submittedIdSet = new Set(submittedIds.map((id) => String(id).trim()));
-    const unsubmittedRows = rows.filter((r: any) => !submittedIdSet.has(String(r.id).trim()));
+    const unsubmittedRows = rows.filter((r: any) => {
+      const isUnsubmitted = !submittedIdSet.has(String(r.id).trim());
+      const hasQuestions = Number(r.questionCount || 0) > 0;
+      return isUnsubmitted && hasQuestions;
+    });
 
     // SECONDARY FILTER: arm-visibility as a belt-and-suspenders check
     // (mirrors the server-side arm logic)
@@ -586,10 +648,19 @@ class CBTDatabase {
         lastActiveIndex,
         timeLeftSeconds,
       },
-      questions: (questions as any[]).map((q) => ({
-        ...q,
-        options: JSON.parse(q.options_json),
-      })),
+      questions: (questions as any[]).map((q) => {
+        let options: any[] = [];
+        try {
+          const parsed = JSON.parse(q.options_json);
+          options = Array.isArray(parsed) ? parsed.filter(Boolean).filter((o: any) => o && o.id) : [];
+        } catch {
+          options = [];
+        }
+        return {
+          ...q,
+          options,
+        };
+      }),
     };
   }
 

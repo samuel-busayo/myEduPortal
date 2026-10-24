@@ -1,15 +1,16 @@
 import { useState, useEffect, useMemo } from "react";
 import {
-  DownloadCloud, BookOpen, Play, History, Power, AlertTriangle, LogOut,
-  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock, Bell
+  BookOpen, Play, History, Power, AlertTriangle, LogOut,
+  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock, Bell, CheckCircle2
 } from "lucide-react";
 import { cbtDb } from "../lib/db";
-import { syncAvailableExams, checkAssessmentUpdates, AssessmentNotification } from "../lib/sync";
+import { syncAvailableExams, checkAssessmentUpdates, AssessmentNotification, SyncProgressUpdate } from "../lib/sync";
 import { SyncQueue } from "../lib/syncQueue";
 import { ConnectivityStatus } from "./ConnectivityStatus";
 import { UpdateChecker } from "./UpdateChecker";
 import { NotificationToast } from "./NotificationToast";
 import { NotificationCenter } from "./NotificationCenter";
+import { SyncProgressBar } from "./SyncProgressBar";
 import { useNetwork } from "../hooks/useNetwork";
 import { logSecurityEvent } from "../lib/auth";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -29,6 +30,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [activeToasts, setActiveToasts] = useState<AssessmentNotification[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [syncProgress, setSyncProgress] = useState<SyncProgressUpdate | null>(null);
   const [activeTab, setActiveTab] = useState<"tests" | "assignments" | "history">("tests");
   const [historyFilter, setHistoryFilter] = useState<"ALL" | "TESTS" | "ASSIGNMENTS">("ALL");
   const [showExitModal, setShowExitModal] = useState(false);
@@ -74,8 +76,9 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
       ]);
 
       // Filter out any exam that has been submitted immediately at the source
+      // AND ensure it has at least 1 verified question (absolute zero-question elimination)
       const unsubmittedExams = (localExams as any[]).filter(
-        (e: any) => !submittedIdSet.has(String(e.id || "").trim())
+        (e: any) => !submittedIdSet.has(String(e.id || "").trim()) && Number(e.questionCount || 0) > 0
       );
 
       setSubmissions(subs as any[]);
@@ -86,8 +89,19 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     }
   };
 
-  const checkForUpdates = async (showSyncingSpinner = false) => {
-    if (showSyncingSpinner) setIsSyncing(true);
+  const checkForUpdates = async (showProgress = false) => {
+    if (showProgress) {
+      setIsSyncing(true);
+      setSyncProgress({
+        stage: "connecting",
+        percent: 10,
+        message: "Initiating cloud sync...",
+        totalExams: 0,
+        completedExams: 0,
+        totalQuestionsVerified: 0,
+      });
+    }
+
     try {
       if (isOnline) {
         // 1. Push any offline completed submissions to the server
@@ -100,16 +114,32 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
         // 2. Check for assessment retake rejections and graded assessments
         await checkAssessmentUpdates(student.id, triggerToast);
 
-        // 3. Download available exams (server excludes already submitted assessments)
-        await syncAvailableExams(student.id);
+        // 3. Download available exams with bundled questions and atomic verification
+        await syncAvailableExams(student.id, (prog) => {
+          if (showProgress) {
+            setSyncProgress(prog);
+          }
+        });
       }
 
       // 4. Reload offline exams, submission history, and notifications atomically
       await loadDashboardData();
-    } catch (e) {
+    } catch (e: any) {
       console.error("[CBT] Sync error:", e);
+      if (showProgress) {
+        setSyncProgress({
+          stage: "error",
+          percent: 0,
+          message: e.message || "Sync encountered an error",
+          totalExams: 0,
+          completedExams: 0,
+          totalQuestionsVerified: 0,
+        });
+      }
     } finally {
-      if (showSyncingSpinner) setIsSyncing(false);
+      if (showProgress) {
+        setIsSyncing(false);
+      }
     }
   };
 
@@ -139,6 +169,12 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   }, [isOnline, student.id]);
 
   const handleStartAssessment = async (examId: string) => {
+    const targetExam = exams.find((e) => String(e.id).trim() === String(examId).trim());
+    if (targetExam && (!targetExam.questionCount || Number(targetExam.questionCount) === 0)) {
+      alert("This assessment has no questions configured or was not completely synced. Please tap 'Sync Assessments' to retrieve the full question package.");
+      return;
+    }
+
     const submittedIds = await cbtDb.getSubmittedExamIds(student.id);
     const submittedIdSet = new Set([
       ...submittedIds.map((id: string) => String(id || "").trim()),
@@ -479,18 +515,13 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             </button>
           </div>
 
-          <button
-            onClick={handleSync}
-            disabled={isSyncing || !isOnline}
-            className={`h-12 px-7 bg-white border-2 border-slate-100 rounded-2xl flex items-center gap-3 transition-all active:scale-95 group shadow-sm ${
-              !isOnline ? "opacity-50 cursor-not-allowed" : "hover:border-primary/30"
-            }`}
-          >
-            <DownloadCloud className={`h-5 w-5 text-slate-400 group-hover:text-primary transition-colors ${isSyncing ? "animate-bounce" : ""}`} />
-            <span className="text-[11px] font-black text-slate-600 group-hover:text-primary uppercase tracking-widest">
-              {!isOnline ? "Offline Mode" : isSyncing ? "Syncing Cloud..." : "Sync Assessments"}
-            </span>
-          </button>
+          <SyncProgressBar
+            progress={syncProgress}
+            isSyncing={isSyncing}
+            isOnline={isOnline}
+            onSync={handleSync}
+            lastVerifiedCount={exams.reduce((acc, e) => acc + (Number(e.questionCount) || 0), 0)}
+          />
         </div>
 
         {/* ─── TAB 1: TEST & EXAM HUB ────────────────────────────────────────── */}
@@ -563,7 +594,10 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                         </div>
                         <div className="space-y-0.5">
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">{exam.assessmentType === "CBP" ? "Tasks" : "Questions"}</p>
-                          <p className="text-sm font-bold text-slate-700">{exam.questionCount > 0 ? exam.questionCount : "—"}</p>
+                          <p className="text-sm font-bold text-slate-800 flex items-center justify-center gap-1">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                            <span>{exam.questionCount} Intact</span>
+                          </p>
                         </div>
                         <div className="space-y-0.5">
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Marks</p>
@@ -644,7 +678,10 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
                             {(assignment.assessmentType || "").toUpperCase().endsWith("CBP") || (assignment.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}
                           </p>
-                          <p className="text-sm font-bold text-slate-700">{assignment.questionCount > 0 ? assignment.questionCount : "—"}</p>
+                          <p className="text-sm font-bold text-emerald-800 flex items-center justify-center gap-1">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                            <span>{assignment.questionCount} Intact</span>
+                          </p>
                         </div>
                         <div className="space-y-0.5">
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Marks</p>
@@ -920,7 +957,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
 
       {/* Footer */}
       <footer className="h-16 border-t px-10 flex items-center justify-between text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] bg-white shrink-0">
-        <span>Standalone Build v1.2.4</span>
+        <span>Standalone Build v1.2.5</span>
         <div className="flex gap-6">
           <span className="flex items-center gap-2">
             <div className="h-1.5 w-1.5 bg-emerald-500 rounded-full" /> Local Vault Encrypted

@@ -363,14 +363,26 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
                 subjectId: { in: enrolledSubjectIds },
                 ...(submittedExamIds.length > 0 ? { id: { notIn: submittedExamIds } } : {}),
                 ...armFilter,
+                // CRITICAL: Prevent 0-question / empty exams from ever being dispatched to student apps
+                questions: {
+                    some: {}
+                }
             },
             include: {
-                subject: { select: { id: true, name: true } }
+                subject: { select: { id: true, name: true } },
+                questions: {
+                    include: {
+                        options: true
+                    },
+                    orderBy: { orderIndex: 'asc' }
+                }
             }
         });
 
-        console.log(`[CBT] Found ${exams.length} available exam(s) after excluding submitted.`);
-        return res.json(exams);
+        // Verification safeguard: ensure all returned assessments have complete question arrays
+        const bundledExams = exams.filter(e => Array.isArray(e.questions) && e.questions.length > 0);
+        console.log(`[CBT] Found ${bundledExams.length} complete bundled assessment(s) with full questions after excluding submitted.`);
+        return res.json(bundledExams);
     } catch (error) {
         console.error("[CBT] Exam List Error:", error);
         return res.status(500).json({ error: "Failed to fetch exams." });
@@ -553,12 +565,12 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/version", (_req: Request, res: Response) => {
     res.json({
-        version: "1.2.4",
-        releaseNotes: "Release v1.2.4: Introduced Notification Center and real-time on-screen toast alerts for retake exam rejections and graded assessments, automatic background sync checks, and single-attempt exam dashboard status enforcement.",
+        version: "1.2.5",
+        releaseNotes: "Release v1.2.5: Bundled complete question and practical task sync, real-time sync progress status bar with 100% question integrity guarantee, and permanent elimination of 0-question/empty exam cards.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.2.4.exe",
-            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.2.4.exe",
+            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.2.5.exe",
+            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.2.5.exe",
         }
     });
 });

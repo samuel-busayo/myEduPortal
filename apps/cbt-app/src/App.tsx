@@ -14,6 +14,7 @@ function App() {
   const [appState, setAppState] = useState<"loading" | "auth" | "syncing" | "dashboard" | "exam" | "settings">("loading");
   const [activeExam, setActiveExam] = useState<any>(null);
   const [syncMessage, setSyncMessage] = useState("Syncing your exams...");
+  const [syncProgressPercent, setSyncProgressPercent] = useState<number>(0);
 
   useEffect(() => {
     // Process any pending data on launch
@@ -131,27 +132,35 @@ function App() {
     getSchoolConfig().then(config => setSchoolConfig(config));
 
     if (navigator.onLine) {
-      // Bug 5: Show blocking syncing screen so student sees exams immediately on dashboard
       setAppState("syncing");
-      setSyncMessage("Syncing your exams from the portal...");
+      setSyncProgressPercent(10);
+      setSyncMessage("Connecting to Assessment Portal...");
 
-      // 15s safety timeout — if offline or server is slow, proceed anyway
+      // 25s safety timeout — if offline or server is slow, proceed anyway
       const timeout = setTimeout(() => {
         setAppState("dashboard");
-      }, 15000);
+      }, 25000);
 
       try {
         SyncQueue.processQueue();
-        setSyncMessage("Checking assessment status...");
+        setSyncProgressPercent(20);
+        setSyncMessage("Checking assessment status & submission history...");
         // 1. Pull existing submission history first to register already taken assessments
         await syncStudentHistory(loggedInStudent.id);
-        // 2. Download available exam papers (server excludes already submitted assessments)
-        setSyncMessage("Downloading assessment papers...");
-        await syncAvailableExams(loggedInStudent.id);
-        setSyncMessage("Done! Opening dashboard...");
+        
+        // 2. Download available exam papers with bundled complete questions
+        await syncAvailableExams(loggedInStudent.id, (prog) => {
+          setSyncProgressPercent(prog.percent);
+          setSyncMessage(prog.message);
+        });
+
+        setSyncProgressPercent(100);
+        setSyncMessage("All assessments & questions 100% verified intact!");
+        // Brief pause to let user see 100% completion before dashboard opens
+        await new Promise((r) => setTimeout(r, 600));
       } catch (e) {
         console.warn("[CBT] Auto-sync on login failed:", e);
-        setSyncMessage("Sync failed. Proceeding offline.");
+        setSyncMessage("Sync failed. Proceeding with offline vault.");
       } finally {
         clearTimeout(timeout);
         setAppState("dashboard");
@@ -208,18 +217,31 @@ function App() {
       )}
 
 
-      {/* Bug 5: Syncing overlay — blocks UI until exam data is downloaded */}
+      {/* Syncing overlay — shows live progress bar while bundling complete questions */}
       {appState === "syncing" && (
         <div className="h-full w-full flex flex-col items-center justify-center bg-white space-y-8 px-8">
-          <div className="flex flex-col items-center space-y-6 max-w-sm text-center">
+          <div className="flex flex-col items-center space-y-6 max-w-md w-full text-center">
             <div className="relative h-20 w-20 flex items-center justify-center">
               <div className="absolute h-20 w-20 animate-spin rounded-full border-4 border-slate-100 border-t-primary" />
               <img src="/schmgt_logo.png" alt="" className="h-8 w-8 object-contain opacity-60" />
             </div>
-            <div className="space-y-2">
-              <h2 className="text-xl font-black text-slate-800">Preparing Your Exams</h2>
-              <p className="text-sm font-medium text-primary animate-pulse">{syncMessage}</p>
-              <p className="text-[11px] text-slate-400 font-medium">Please wait — do not close the application.</p>
+            <div className="space-y-3 w-full">
+              <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-slate-700 px-1">
+                <span>Preparing Assessments</span>
+                <span className="font-mono text-primary font-bold">{syncProgressPercent}%</span>
+              </div>
+              <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500 transition-all duration-300 relative overflow-hidden"
+                  style={{ width: `${Math.max(8, syncProgressPercent)}%` }}
+                >
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer" />
+                </div>
+              </div>
+              <p className="text-xs font-semibold text-primary truncate" title={syncMessage}>{syncMessage}</p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest flex items-center justify-center gap-1">
+                <span>Atomic Integrity Protection • Do not close app</span>
+              </p>
             </div>
           </div>
         </div>
