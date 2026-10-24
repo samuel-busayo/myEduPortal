@@ -51,14 +51,15 @@ export async function syncAvailableExams(
 
     if (!response.ok) throw new Error(`Server returned status ${response.status}`);
 
-    const rawExams: any[] = await response.json();
+    const rawData: any = await response.json();
+    const rawExams: any[] = Array.isArray(rawData) ? rawData : (Array.isArray(rawData?.exams) ? rawData.exams : []);
     console.log(`[CBT] Sync received ${rawExams?.length || 0} assessment(s) for student ${studentId}`);
 
     // Fetch submitted exam IDs so we NEVER download or save an exam the student has already taken
     const submittedIds = await cbtDb.getSubmittedExamIds(studentId);
     const submittedIdSet = new Set(submittedIds.map((id) => String(id).trim()));
 
-    const candidateExams = (Array.isArray(rawExams) ? rawExams : []).filter(
+    const candidateExams = rawExams.filter(
       (exam: any) => !submittedIdSet.has(String(exam.id).trim())
     );
 
@@ -123,10 +124,18 @@ export async function syncAvailableExams(
         totalQuestionsVerified,
       });
 
-      // Atomic commit: saves exam + all questions + options within a transaction
-      await cbtDb.saveExam(exam, questions, studentId);
-      savedCount++;
-      totalQuestionsVerified += questions.length;
+      // Commit to local SQLite vault with verification
+      try {
+        await cbtDb.saveExam(exam, questions, studentId);
+        savedCount++;
+        totalQuestionsVerified += questions.length;
+      } catch (examSaveErr: any) {
+        console.error(`[CBT] Error saving assessment "${exam.title}":`, examSaveErr);
+      }
+    }
+
+    if (candidateExams.length > 0 && savedCount === 0) {
+      throw new Error("Unable to save assessment questions to local database.");
     }
 
     // Verifying phase

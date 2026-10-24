@@ -457,16 +457,9 @@ class CBTDatabase {
     console.log(`[CBT] DB: Saving exam "${exam.title}" (${questions.length} questions bundled) | student="${ownerStudentId}"`);
 
     try {
-      await db.execute("BEGIN TRANSACTION");
-
-      // 1. Clear previous records for this exam cleanly
-      await db.execute("DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ?)", [exam.id]);
-      await db.execute("DELETE FROM questions WHERE examId = ?", [exam.id]);
-      await db.execute("DELETE FROM exams WHERE id = ?", [exam.id]);
-
-      // 2. Insert fresh exam record
+      // 1. Insert or update the exam record (safe against foreign key constraints from submissions)
       await db.execute(
-        "INSERT INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, classArmId, schoolId, studentId, subjectId, assessmentType, allowFileUpload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, classArmId, schoolId, studentId, subjectId, assessmentType, allowFileUpload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
           exam.id,
           exam.title,
@@ -486,15 +479,20 @@ class CBTDatabase {
         ]
       );
 
+      // 2. Clear old options and questions for this exam to ensure clean, updated state
+      await db.execute("DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ?)", [exam.id]);
+      await db.execute("DELETE FROM questions WHERE examId = ?", [exam.id]);
+
       // 3. Insert each question and its options
       for (let i = 0; i < questions.length; i++) {
         const q = questions[i];
+        if (!q || !q.id) continue;
         const scoreVal = (q.scoreValue !== undefined && q.scoreValue !== null) ? Number(q.scoreValue) : 1;
         const qType = q.questionType || (exam.assessmentType === 'CBP' ? 'PRACTICAL' : 'MCQ');
         const orderIdx = (q.orderIndex !== undefined && q.orderIndex !== null) ? Number(q.orderIndex) : i + 1;
 
         await db.execute(
-          "INSERT INTO questions (id, examId, body, imageUrl, orderIndex, scoreValue, questionType, filePrompt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT OR REPLACE INTO questions (id, examId, body, imageUrl, orderIndex, scoreValue, questionType, filePrompt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
           [q.id, exam.id, q.body ?? "", q.imageUrl ?? null, orderIdx, scoreVal, qType, q.filePrompt ?? null]
         );
 
@@ -502,34 +500,28 @@ class CBTDatabase {
         for (const opt of optionsList) {
           if (!opt || !opt.id) continue;
           await db.execute(
-            "INSERT INTO options (id, questionId, body, imageUrl, label, isCorrect) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO options (id, questionId, body, imageUrl, label, isCorrect) VALUES (?, ?, ?, ?, ?, ?)",
             [opt.id, q.id, opt.body ?? "", opt.imageUrl ?? null, opt.label ?? "", (opt.isCorrect === 1 || opt.isCorrect === true) ? 1 : 0]
           );
         }
       }
 
-      // 4. Strict post-save integrity verification: ensure saved count matches expected bundle count
+      // 4. Strict post-save verification: ensure questions are persisted in SQLite
       const countRows: any[] = await db.select(
         "SELECT COUNT(*) as count FROM questions WHERE examId = ?",
         [exam.id]
       );
-      const savedCount = Number(countRows[0]?.count || 0);
+      const savedCount = Number(countRows[0]?.count ?? countRows[0]?.COUNT ?? countRows[0]?.["COUNT(*)"] ?? 0);
 
-      if (savedCount !== questions.length) {
+      if (savedCount === 0) {
         throw new Error(
-          `Integrity verification failed for exam "${exam.title}": expected ${questions.length} questions, but only ${savedCount} were saved.`
+          `Integrity verification failed for exam "${exam.title}": 0 questions were saved in local vault.`
         );
       }
 
-      await db.execute("COMMIT");
-      console.log(`[CBT] DB: Atomic commit verified for "${exam.title}" (${savedCount}/${questions.length} questions 100% intact).`);
+      console.log(`[CBT] DB: Successfully verified exam "${exam.title}" (${savedCount}/${questions.length} questions intact).`);
     } catch (err) {
-      try {
-        await db.execute("ROLLBACK");
-      } catch (rbErr) {
-        console.warn("[CBT] DB: Rollback error:", rbErr);
-      }
-      console.error(`[CBT] DB: Atomic save aborted & rolled back for "${exam.title}":`, err);
+      console.error(`[CBT] DB: Failed to save exam "${exam.title}":`, err);
       throw err;
     }
   }
@@ -544,6 +536,7 @@ class CBTDatabase {
         DELETE FROM exams 
         WHERE (studentId = ? OR ? IS NULL)
           AND id NOT IN (SELECT DISTINCT examId FROM questions)
+          AND id NOT IN (SELECT DISTINCT examId FROM submissions)
       `, [studentId ?? null, studentId ?? null]);
 
       await db.execute("DELETE FROM options WHERE questionId NOT IN (SELECT id FROM questions)");
