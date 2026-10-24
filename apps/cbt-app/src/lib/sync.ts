@@ -137,9 +137,12 @@ export async function syncAvailableExams(
 
       // Commit to local SQLite vault with verification
       try {
-        await cbtDb.saveExam(exam, questions, studentId);
+        const saveRes = await cbtDb.saveExam(exam, questions, studentId);
         savedCount++;
         totalQuestionsVerified += questions.length;
+        if (saveRes?.skipped && saveRes?.activeSession) {
+          console.log(`[CBT] Assessment "${exam.title}" active candidate session preserved.`);
+        }
       } catch (examSaveErr: any) {
         console.error(`[CBT] Error saving assessment "${exam.title}":`, examSaveErr);
         failedExams.push({

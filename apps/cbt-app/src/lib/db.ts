@@ -18,13 +18,16 @@ class CBTDatabase {
   private async initSchema() {
     if (!this.db) return;
 
-    // Lock hardening: enable WAL, 5s busy timeout, and normal sync to eliminate connection pool deadlocks
+    // Concurrency hardening (User Fix #2, #3, #7):
+    // PRAGMA journal_mode = WAL persists directly in the SQLite database file header.
+    // Once set, all connections across the pool open in WAL mode automatically.
+    // In WAL mode, concurrent readers never block writers, and writers never block readers.
+    // True deadlock elimination is achieved by avoiding uncommitted multi-statement transactions:
+    // every statement is atomic and auto-committed, eliminating pool connection checkout starvation.
     try {
       await this.db.execute("PRAGMA journal_mode = WAL;");
-      await this.db.execute("PRAGMA busy_timeout = 5000;");
-      await this.db.execute("PRAGMA synchronous = NORMAL;");
     } catch (pragmaErr) {
-      console.warn("[CBT] PRAGMA setup notice:", pragmaErr);
+      console.warn("[CBT] PRAGMA journal_mode notice:", pragmaErr);
     }
 
     // Migrations: Migrate answers table to support studentId isolation
@@ -487,12 +490,30 @@ class CBTDatabase {
     const subjectId = exam.subjectId || exam.subject?.id || null;
     const ownerStudentId = studentId ?? exam.studentId ?? null;
 
+    // ACTIVE SESSION PROTECTION (User Fix #4):
+    // If a student has an active / in-progress session for this exam, do NOT re-sync or overwrite questions!
+    // Overwriting questions or flipping completeness while an assessment is being sat can disrupt candidate progress.
+    if (ownerStudentId) {
+      const activeSessionRows: any[] = await db.select(
+        "SELECT 1 FROM exam_sessions WHERE examId = ? AND studentId = ? LIMIT 1",
+        [exam.id, ownerStudentId]
+      );
+      if (activeSessionRows && activeSessionRows.length > 0) {
+        console.log(
+          `[CBT] 🛡️ Active session in progress for student "${ownerStudentId}" on exam "${exam.title}" (${exam.id}). Preserving candidate progress and skipping question re-sync.`
+        );
+        return { skipped: true, activeSession: true };
+      }
+    }
+
     console.log(`[CBT] DB: Saving exam "${exam.title}" (${expectedCount} unique questions) | student="${ownerStudentId}"`);
 
     try {
       // 2. True Upsert for exams table (ON CONFLICT DO UPDATE).
       // Zero DELETE executed: avoids cascading deletes on exam_sessions and foreign key violations on submissions.
-      // Initially marks isComplete = 0 until questions are verified intact on disk.
+      // USER FIX #4: For new exams, starts as isComplete = 0.
+      // For existing exams, preserve the current isComplete state (COALESCE(exams.isComplete, 0)) so a ready exam
+      // doesn't flip back to 0 during re-sync.
       const targetArmIdsStr = Array.isArray(exam.targetArmIds)
         ? JSON.stringify(exam.targetArmIds)
         : (typeof exam.targetArmIds === "string" ? exam.targetArmIds : "[]");
@@ -519,7 +540,7 @@ class CBTDatabase {
           assessmentType = excluded.assessmentType,
           allowFileUpload = excluded.allowFileUpload,
           targetArmIds = excluded.targetArmIds,
-          isComplete = 0`,
+          isComplete = COALESCE(exams.isComplete, 0)`,
         [
           exam.id,
           exam.title,
@@ -540,17 +561,39 @@ class CBTDatabase {
         ]
       );
 
-      // 3. Scoped cleanup of stale questions: delete only questions previously attached to this exam
-      // that no longer exist in the incoming unique payload.
-      const validQuestionIdList = uniqueQuestions.map(q => `'${String(q.id).replace(/'/g, "''")}'`).join(",");
-      await db.execute(
-        `DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ? AND id NOT IN (${validQuestionIdList}))`,
+      // 3. PARAMETERIZED STALE QUESTION & OPTION CLEANUP (User Fix #1, #5, #7):
+      // Delete questions previously attached to this exam that no longer exist in the incoming unique payload.
+      // Avoids raw string interpolation ('${q.id}') - uses bound ? parameters in batches of 50.
+      // Also explicitly deletes child options before deleting questions to guarantee zero orphaned options.
+      const existingQuestionRows: any[] = await db.select(
+        "SELECT id FROM questions WHERE examId = ?",
         [exam.id]
       );
-      await db.execute(
-        `DELETE FROM questions WHERE examId = ? AND id NOT IN (${validQuestionIdList})`,
-        [exam.id]
-      );
+      const incomingIdSet = new Set(uniqueQuestions.map((q) => String(q.id)));
+      const staleQuestionIds = existingQuestionRows
+        .map((r: any) => String(r.id))
+        .filter((id: string) => !incomingIdSet.has(id));
+
+      if (staleQuestionIds.length > 0) {
+        console.log(`[CBT] Purging ${staleQuestionIds.length} stale question(s) and child options for exam "${exam.title}"`);
+        const BATCH_SIZE = 50;
+        for (let i = 0; i < staleQuestionIds.length; i += BATCH_SIZE) {
+          const batch = staleQuestionIds.slice(i, i + BATCH_SIZE);
+          const placeholders = batch.map(() => "?").join(",");
+
+          // Explicitly delete child options for these stale questions first (User Fix #5)
+          await db.execute(
+            `DELETE FROM options WHERE questionId IN (${placeholders})`,
+            batch
+          );
+
+          // Delete stale questions with bound parameters
+          await db.execute(
+            `DELETE FROM questions WHERE examId = ? AND id IN (${placeholders})`,
+            [exam.id, ...batch]
+          );
+        }
+      }
 
       // 4. True Upsert for each unique question and its options
       for (let i = 0; i < uniqueQuestions.length; i++) {
@@ -590,7 +633,8 @@ class CBTDatabase {
         }
       }
 
-      // 5. Strict 100% unique question count integrity verification
+      // 5. Strict 100% unique question count integrity verification (User Fix #6)
+      // Since questions are deduplicated first, savedCount === expectedCount is reliable and safe.
       const countRows: any[] = await db.select(
         "SELECT COUNT(*) as count FROM questions WHERE examId = ?",
         [exam.id]
@@ -610,6 +654,7 @@ class CBTDatabase {
       );
 
       console.log(`[CBT] DB: Successfully verified exam "${exam.title}" (100% of ${savedCount}/${expectedCount} questions intact, isComplete=1).`);
+      return { skipped: false, savedCount };
     } catch (err) {
       console.error(`[CBT] DB: Failed to save exam "${exam.title}":`, err);
       throw err;
@@ -618,11 +663,37 @@ class CBTDatabase {
 
   /**
    * Purges any corrupt, incomplete (isComplete = 0), or broken exam rows that have 0 questions,
-   * preventing empty or partial cards from ever showing, while protecting completed submissions.
+   * preventing empty or partial cards from ever showing, while strictly protecting completed submissions
+   * and in-progress candidate sessions. Also cleans orphan options and questions.
    */
   async cleanBrokenExams(studentId?: string) {
     const db = await this.getDb();
     try {
+      // 1. Delete child options for incomplete exams (preserving active sessions & submissions)
+      await db.execute(`
+        DELETE FROM options WHERE questionId IN (
+          SELECT id FROM questions WHERE examId IN (
+            SELECT id FROM exams 
+            WHERE (studentId = ? OR ? IS NULL)
+              AND isComplete = 0
+              AND id NOT IN (SELECT DISTINCT examId FROM submissions)
+              AND id NOT IN (SELECT DISTINCT examId FROM exam_sessions)
+          )
+        )
+      `, [studentId ?? null, studentId ?? null]);
+
+      // 2. Delete questions for incomplete exams
+      await db.execute(`
+        DELETE FROM questions WHERE examId IN (
+          SELECT id FROM exams 
+          WHERE (studentId = ? OR ? IS NULL)
+            AND isComplete = 0
+            AND id NOT IN (SELECT DISTINCT examId FROM submissions)
+            AND id NOT IN (SELECT DISTINCT examId FROM exam_sessions)
+        )
+      `, [studentId ?? null, studentId ?? null]);
+
+      // 3. Delete incomplete or 0-question exams (protecting active sessions & submissions)
       await db.execute(`
         DELETE FROM exams 
         WHERE (studentId = ? OR ? IS NULL)
@@ -631,10 +702,12 @@ class CBTDatabase {
             OR isComplete = 0
           )
           AND id NOT IN (SELECT DISTINCT examId FROM submissions)
+          AND id NOT IN (SELECT DISTINCT examId FROM exam_sessions)
       `, [studentId ?? null, studentId ?? null]);
 
-      await db.execute("DELETE FROM options WHERE questionId NOT IN (SELECT id FROM questions)");
+      // 4. Sweep any residual orphan questions and orphan options in proper hierarchy
       await db.execute("DELETE FROM questions WHERE examId NOT IN (SELECT id FROM exams)");
+      await db.execute("DELETE FROM options WHERE questionId NOT IN (SELECT id FROM questions)");
       console.log("[CBT] DB: Cleaned any empty, incomplete, or orphan assessment rows.");
     } catch (err) {
       console.warn("[CBT] DB: cleanBrokenExams notice:", err);
