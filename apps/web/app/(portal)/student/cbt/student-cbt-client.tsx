@@ -1368,13 +1368,13 @@ export function StudentCBTClient({
                             </div>
                             <div className="flex items-center gap-2.5">
                                 <Button asChild size="sm" className="bg-white text-slate-900 hover:bg-slate-100 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-lg">
-                                    <a href="/downloads/schmgtportal-cbt-setup-x64-1.2.5.exe" download>
-                                        <Download className="h-3.5 w-3.5 mr-2" /> Download x64 (v1.2.5)
+                                    <a href="/downloads/schmgtportal-cbt-setup-x64-1.2.6.exe" download>
+                                        <Download className="h-3.5 w-3.5 mr-2" /> Download x64 (v1.2.6)
                                     </a>
                                 </Button>
                                 <Button asChild size="sm" className="bg-indigo-900/80 text-white hover:bg-indigo-800 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl border border-indigo-700/60 shadow-lg">
-                                    <a href="/downloads/schmgtportal-cbt-setup-x86-1.2.5.exe" download>
-                                        <Download className="h-3.5 w-3.5 mr-2" /> Download x86 (v1.2.5)
+                                    <a href="/downloads/schmgtportal-cbt-setup-x86-1.2.6.exe" download>
+                                        <Download className="h-3.5 w-3.5 mr-2" /> Download x86 (v1.2.6)
                                     </a>
                                 </Button>
                             </div>

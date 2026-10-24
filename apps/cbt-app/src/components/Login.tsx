@@ -197,7 +197,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
           <div className="mt-10 pt-6 border-t border-slate-100 w-full flex flex-col items-center gap-4">
             <p className="text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
               <span className="h-px w-8 bg-slate-200" />
-              SchMgtPortal Engine V1.2.5
+              SchMgtPortal Engine V1.2.6
             </p>
             
             <button 

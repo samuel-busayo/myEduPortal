@@ -543,12 +543,12 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/version", (_req: Request, res: Response) => {
     res.json({
-        version: "1.2.5",
-        releaseNotes: "Release v1.2.5: Bundled complete question and practical task sync, real-time sync progress status bar with 100% question integrity guarantee, and permanent elimination of 0-question/empty exam cards.",
+        version: "1.2.6",
+        releaseNotes: "Release v1.2.6: Fixes sync mechanism for newly published CBT exams, CBP practical tests, CBE combined examinations, and assignments, with robust arm targeting and exclusion filtering.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.2.5.exe",
-            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.2.5.exe",
+            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.2.6.exe",
+            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.2.6.exe",
         }
     });
 });
