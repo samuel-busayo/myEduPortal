@@ -173,6 +173,11 @@ class CBTDatabase {
       await this.db.execute("ALTER TABLE exams ADD COLUMN allowFileUpload INTEGER DEFAULT 0");
     } catch { /* exists */ }
 
+    // Migration: Add targetArmIds to exams table
+    try {
+      await this.db.execute("ALTER TABLE exams ADD COLUMN targetArmIds TEXT");
+    } catch { /* exists */ }
+
     // Migration: Add questionType + filePrompt to questions table
     try {
       await this.db.execute("ALTER TABLE questions ADD COLUMN questionType TEXT DEFAULT 'MCQ'");
@@ -458,16 +463,20 @@ class CBTDatabase {
 
     try {
       // 1. Insert or update the exam record (safe against foreign key constraints from submissions)
+      const targetArmIdsStr = Array.isArray(exam.targetArmIds)
+        ? JSON.stringify(exam.targetArmIds)
+        : (typeof exam.targetArmIds === "string" ? exam.targetArmIds : "[]");
+
       await db.execute(
-        "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, classArmId, schoolId, studentId, subjectId, assessmentType, allowFileUpload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO exams (id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems, classId, classArmId, schoolId, studentId, subjectId, assessmentType, allowFileUpload, targetArmIds) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
           exam.id,
           exam.title,
           subjectName,
           exam.duration,
           exam.totalScore,
-          exam.startAt ?? null,
-          exam.endAt ?? null,
+          exam.startAt ?? exam.startTime ?? null,
+          exam.endAt ?? exam.endTime ?? null,
           exam.shuffleItems ? 1 : 0,
           exam.classId ?? null,
           exam.classArmId ?? null,
@@ -476,6 +485,7 @@ class CBTDatabase {
           subjectId,
           exam.assessmentType ?? "CBT",
           exam.allowFileUpload ? 1 : 0,
+          targetArmIdsStr,
         ]
       );
 
@@ -587,9 +597,14 @@ class CBTDatabase {
     return unsubmittedRows.filter((e: any) => {
       if (classId && e.classId && e.classId !== classId) return false;
 
-      const targetArmIds: string[] = e.targetArmIds
-        ? (typeof e.targetArmIds === "string" ? JSON.parse(e.targetArmIds) : e.targetArmIds)
-        : [];
+      let targetArmIds: string[] = [];
+      try {
+        targetArmIds = e.targetArmIds
+          ? (typeof e.targetArmIds === "string" ? JSON.parse(e.targetArmIds) : e.targetArmIds)
+          : [];
+      } catch {
+        targetArmIds = [];
+      }
       const isClassWide = !e.classArmId && targetArmIds.length === 0;
 
       if (classArmId) {

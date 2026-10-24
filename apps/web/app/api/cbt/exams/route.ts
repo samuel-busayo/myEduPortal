@@ -22,24 +22,21 @@ export async function GET(req: NextRequest) {
     const now = new Date();
 
     try {
+        const classWideArmConditions: any[] = [
+            { classArmId: null, targetArmIds: { isEmpty: true } },
+            { classArmId: null, targetArmIds: { equals: [] } }
+        ];
+
         const armFilter = payload.classArmId
             ? {
                 OR: [
+                    { classArmId: payload.classArmId },
                     { targetArmIds: { has: payload.classArmId } },
-                    {
-                        AND: [
-                            { targetArmIds: { equals: [] } },
-                            { classArmId: null }
-                        ]
-                    },
-                    { classArmId: payload.classArmId }
+                    ...classWideArmConditions
                 ]
               }
             : {
-                AND: [
-                    { targetArmIds: { equals: [] } },
-                    { classArmId: null }
-                ]
+                OR: classWideArmConditions
               };
 
         // Check which exams the student has already submitted (and not reset)
@@ -54,7 +51,7 @@ export async function GET(req: NextRequest) {
             select: { examId: true, status: true, syncStatus: true },
         });
 
-        const submittedExamIds = submissions.map((s: any) => s.examId);
+        const submittedExamIds = submissions.map((s: any) => s.examId).filter(Boolean);
 
         const exams = await (prisma as any).exam.findMany({
             where: {
@@ -62,7 +59,6 @@ export async function GET(req: NextRequest) {
                 classId: payload.classId,
                 ...armFilter,
                 status: { in: ["PUBLISHED", "ACTIVE"] },
-                endAt: { gte: now }, // Only exams that haven't ended
                 ...(submittedExamIds.length > 0 ? { id: { notIn: submittedExamIds } } : {}),
             },
             select: {

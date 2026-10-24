@@ -265,25 +265,21 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     return set;
   }, [submissions]);
 
-  // Available tests/exams (not expired, not already submitted)
-  // Assessment card is permanently hidden once taken, even if active in date span period
+  // Available tests/exams (unsubmitted)
+  // Assessment card is permanently hidden once taken, but remains available until taken
   const availableTestExams = useMemo(() => {
-    const now = new Date();
     return testExams.filter((exam) => {
-      const isExpired = exam.endTime ? new Date(exam.endTime) < now : false;
       const examId = String(exam.id || "").trim();
-      return !isExpired && !submittedSet.has(examId);
+      return !submittedSet.has(examId);
     });
   }, [testExams, submittedSet]);
 
-  // Available assignments (not expired, not already submitted)
-  // Assessment card is permanently hidden once taken, even if active in date span period
+  // Available assignments (unsubmitted)
+  // Assessment card is permanently hidden once taken, but remains available until taken
   const availableAssignments = useMemo(() => {
-    const now = new Date();
     return assignments.filter((exam) => {
-      const isExpired = exam.endTime ? new Date(exam.endTime) < now : false;
       const examId = String(exam.id || "").trim();
-      return !isExpired && !submittedSet.has(examId);
+      return !submittedSet.has(examId);
     });
   }, [assignments, submittedSet]);
 

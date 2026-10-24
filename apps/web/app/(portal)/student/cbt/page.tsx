@@ -29,24 +29,21 @@ export default async function StudentCBTPage() {
     //   2. Arm-leak bug — students in arm-B were seeing exams created only for arm-A, because the query
     //      was using a plain equality filter (classArmId: studentProfile.classArmId ?? null) which matched
     //      null on both sides when the student had no arm, showing all exams regardless of target arm.
+    const classWideArmConditions: any[] = [
+        { classArmId: null, targetArmIds: { isEmpty: true } },
+        { classArmId: null, targetArmIds: { equals: [] } }
+    ];
+
     const armFilter = studentProfile.classArmId
         ? {
             OR: [
+                { classArmId: studentProfile.classArmId },
                 { targetArmIds: { has: studentProfile.classArmId } },
-                {
-                    AND: [
-                        { targetArmIds: { equals: [] } },
-                        { classArmId: null }
-                    ]
-                },
-                { classArmId: studentProfile.classArmId }
+                ...classWideArmConditions
             ]
           }
         : {
-            AND: [
-                { targetArmIds: { equals: [] } },
-                { classArmId: null }
-            ]
+            OR: classWideArmConditions
           };
 
     const exams = await (prisma as any).exam.findMany({

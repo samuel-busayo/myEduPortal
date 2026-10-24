@@ -282,60 +282,37 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
 
         console.log(`[CBT] Student found. ClassId: ${student.classId}, SchoolId: ${student.schoolId}, ClassArmId: ${student.classArmId}`);
 
-        // ── Subject Enrollment Filter ────────────────────────────────────────
-        // Fetch all active subjects for this student's class/arm, then subtract
-        // any the student has opted out of via StudentSubjectExclusion.
-        // This ensures we ONLY return exams for subjects the student actually takes.
-        const allClassSubjects = await prisma.subject.findMany({
-            where: {
-                classId: student.classId,
-                status: "ACTIVE",
-                OR: [
-                    { classArmId: null },
-                    ...(student.classArmId ? [{ classArmId: student.classArmId }] : [])
-                ]
-            },
-            select: { id: true }
-        });
-
+        // ── Subject Exclusion Filter ──────────────────────────────────────────
+        // In schools, students take all subjects offered to their class by default.
+        // StudentSubjectExclusion is an explicit opt-out table (e.g. elective exemptions).
+        // Any subject the student has explicitly opted out of will be excluded.
         const exclusions = await prisma.studentSubjectExclusion.findMany({
             where: { studentId: studentId as string },
             select: { subjectId: true }
         });
-        const excludedSubjectIds = new Set(exclusions.map((e: any) => e.subjectId));
+        const excludedSubjectIds = exclusions.map((e: any) => e.subjectId).filter(Boolean);
+        console.log(`[CBT] Student ${studentId} has ${excludedSubjectIds.length} opted-out subject exclusion(s).`);
 
-        const enrolledSubjectIds = allClassSubjects
-            .map((s: any) => s.id)
-            .filter((id: string) => !excludedSubjectIds.has(id));
+        // ── Robust Arm Targeting Filter ───────────────────────────────────────
+        // An assessment is eligible for the student if:
+        // 1. It specifically targets the student's arm (classArmId = student.classArmId OR targetArmIds has student.classArmId).
+        // 2. OR it is class-wide (classArmId is null AND targetArmIds is empty/unset).
+        // Both `isEmpty: true` and `equals: []` are checked to safely handle all PostgreSQL array representations.
+        const classWideArmConditions: any[] = [
+            { classArmId: null, targetArmIds: { isEmpty: true } },
+            { classArmId: null, targetArmIds: { equals: [] } }
+        ];
 
-        console.log(`[CBT] Student enrolled in ${enrolledSubjectIds.length}/${allClassSubjects.length} subject(s).`);
-
-        if (enrolledSubjectIds.length === 0) {
-            return res.json([]);
-        }
-        // ────────────────────────────────────────────────────────────────────
-
-        // Build arm filter:
-        //  - Student has an arm → show class-wide (classArmId=null) + their specific arm's exams
-        //  - Student has no arm → show class-wide exams only
         const armFilter = student.classArmId
             ? {
                 OR: [
+                    { classArmId: student.classArmId },
                     { targetArmIds: { has: student.classArmId } },
-                    {
-                        AND: [
-                            { targetArmIds: { equals: [] } },
-                            { classArmId: null }
-                        ]
-                    },
-                    { classArmId: student.classArmId }
+                    ...classWideArmConditions
                 ]
               }
             : {
-                AND: [
-                    { targetArmIds: { equals: [] } },
-                    { classArmId: null }
-                ]
+                OR: classWideArmConditions
               };
 
         // ── Single Attempt Enforcement ───────────────────────────────────────
@@ -352,7 +329,7 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
             },
             select: { examId: true }
         });
-        const submittedExamIds = submittedRecords.map((s: any) => s.examId);
+        const submittedExamIds = submittedRecords.map((s: any) => s.examId).filter(Boolean);
         console.log(`[CBT] Student ${studentId} has submitted ${submittedExamIds.length} exam(s).`);
 
         const exams = await prisma.exam.findMany({
@@ -360,7 +337,7 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
                 classId: student.classId,
                 schoolId: student.schoolId,
                 status: { in: ["PUBLISHED", "ACTIVE"] },
-                subjectId: { in: enrolledSubjectIds },
+                ...(excludedSubjectIds.length > 0 ? { subjectId: { notIn: excludedSubjectIds } } : {}),
                 ...(submittedExamIds.length > 0 ? { id: { notIn: submittedExamIds } } : {}),
                 ...armFilter,
                 // CRITICAL: Prevent 0-question / empty exams from ever being dispatched to student apps
@@ -376,12 +353,13 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
                     },
                     orderBy: { orderIndex: 'asc' }
                 }
-            }
+            },
+            orderBy: { createdAt: 'desc' }
         });
 
         // Verification safeguard: ensure all returned assessments have complete question arrays
         const bundledExams = exams.filter(e => Array.isArray(e.questions) && e.questions.length > 0);
-        console.log(`[CBT] Found ${bundledExams.length} complete bundled assessment(s) with full questions after excluding submitted.`);
+        console.log(`[CBT] Found ${bundledExams.length} complete bundled assessment(s) (CBT/CBP/CBE/Assignments) for student ${studentId}.`);
         return res.json(bundledExams);
     } catch (error) {
         console.error("[CBT] Exam List Error:", error);
