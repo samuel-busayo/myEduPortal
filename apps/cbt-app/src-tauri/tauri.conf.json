@@ -48,7 +48,7 @@
         "headerImage": "icons/installer-header.bmp",
         "sidebarImage": "icons/installer-sidebar.bmp",
         "installerIcon": "icons/icon.ico",
-        "installMode": "currentUser",
+        "installMode": "both",
         "languages": ["English"],
         "displayLanguageSelector": false
       },

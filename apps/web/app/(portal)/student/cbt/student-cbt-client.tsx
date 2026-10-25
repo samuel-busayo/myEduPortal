@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 import { RichContent } from "@/components/editor/rich-content";
+import { CbtInstallGuideModal } from "@/components/cbt/cbt-install-guide-modal";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -1375,17 +1376,22 @@ export function StudentCBTClient({
                                     To sit scheduled exams offline and sync your grades securely, download and install the official SchMgtPortal CBT App for Windows.
                                 </p>
                             </div>
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex items-center gap-2.5 flex-wrap">
                                 <Button asChild size="sm" className="bg-white text-slate-900 hover:bg-slate-100 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-lg">
-                                    <a href="/downloads/schmgtportal-cbt-setup-x64-1.2.6.exe" download>
-                                        <Download className="h-3.5 w-3.5 mr-2" /> Download x64 (v1.2.6)
+                                    <a href="/downloads/schmgtportal-cbt-setup-x64-1.2.7.exe" download>
+                                        <Download className="h-3.5 w-3.5 mr-2" /> Download x64 (v1.2.7)
                                     </a>
                                 </Button>
                                 <Button asChild size="sm" className="bg-indigo-900/80 text-white hover:bg-indigo-800 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl border border-indigo-700/60 shadow-lg">
-                                    <a href="/downloads/schmgtportal-cbt-setup-x86-1.2.6.exe" download>
-                                        <Download className="h-3.5 w-3.5 mr-2" /> Download x86 (v1.2.6)
+                                    <a href="/downloads/schmgtportal-cbt-setup-x86-1.2.7.exe" download>
+                                        <Download className="h-3.5 w-3.5 mr-2" /> Download x86 (v1.2.7)
                                     </a>
                                 </Button>
+                                <CbtInstallGuideModal>
+                                    <Button size="sm" variant="outline" className="bg-white/10 text-white hover:bg-white/20 border-white/20 font-bold text-[11px] px-3.5 py-2.5 h-10 rounded-xl">
+                                        <HelpCircle className="h-3.5 w-3.5 mr-1.5 text-indigo-300" /> Install Guide
+                                    </Button>
+                                </CbtInstallGuideModal>
                             </div>
                         </div>
                     </Card>

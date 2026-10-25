@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Download, X, MonitorPlay } from "lucide-react";
+import { Download, X, MonitorPlay, HelpCircle } from "lucide-react";
 import { Button } from "./ui/button";
+import { CbtInstallGuideModal } from "./cbt/cbt-install-guide-modal";
 
 export function CbtDownloadButton() {
   const [isVisible, setIsVisible] = useState(false);
@@ -71,6 +72,17 @@ export function CbtDownloadButton() {
               Download x86 (v1.2.7)
             </a>
           </Button>
+
+          {/* Security & Install Help Guide Modal */}
+          <CbtInstallGuideModal>
+            <button
+              className="h-8 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors border border-white/10 shadow-sm"
+              title="Installation Guide & Antivirus Prompts"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-indigo-300" />
+              <span className="hidden sm:inline">Help</span>
+            </button>
+          </CbtInstallGuideModal>
         </div>
       </div>
     </div>
