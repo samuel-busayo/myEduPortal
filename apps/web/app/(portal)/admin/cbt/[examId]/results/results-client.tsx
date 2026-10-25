@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import {
     Download, Trophy, Target, Users, CheckCircle2, XCircle,
     BarChart3, ArrowLeft, ChevronDown, ChevronUp, RotateCcw,
-    Eye, Clock, Award, X, FileEdit, CheckCircle, AlertTriangle, AlertCircle
+    Eye, Clock, Award, X, FileEdit, CheckCircle, AlertTriangle, AlertCircle, Layers
 } from "lucide-react";
 import { toast } from "sonner";
 import { resetStudentAttempt, gradeExamSubmission, rejectPracticalSubmission } from "@/app/actions/cbt";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 import { RichContent } from "@/components/editor/rich-content";
+import { resolveAssessmentCategory } from "@/lib/cbt-category";
 
 interface Student {
     id: string;
@@ -81,6 +82,7 @@ interface Exam {
     passMark?: number | null;
     duration: number;
     assessmentType?: string | null;
+    allowFileUpload?: boolean | null;
     subject: { name: string };
     class: { name: string };
     classArm?: { name: string } | null;
@@ -110,17 +112,16 @@ export function ResultsClient({
     role: string;
     examIdForBack?: string;
 }) {
-    const rawType = (exam.assessmentType || "CBT").toUpperCase().trim();
-    const hasPracticalQuestion = (exam.questions?.some((q: any) => (q.questionType || "").toUpperCase() === "PRACTICAL")) ||
-        initialSubmissions.some((s: any) => s.answers?.some((a: any) => (a.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl));
-    const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
-    const isCbp = !isCbe && (
-        rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
-        rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
-        hasPracticalQuestion
-    );
+    const examCategory = resolveAssessmentCategory({
+        assessmentType: exam.assessmentType,
+        allowFileUpload: exam.allowFileUpload,
+        questions: exam.questions,
+        answers: initialSubmissions.flatMap((s: any) => s.answers || []),
+    });
+    const isCbe = examCategory === "CBE";
+    const isCbp = examCategory === "CBP";
+    const isCbt = examCategory === "CBT";
     const hasManualGrading = isCbp || isCbe;
-    const isCbt = !hasManualGrading;
 
     const router = useRouter();
     const [submissions, setSubmissions] = useState<Submission[]>(initialSubmissions);
@@ -128,6 +129,21 @@ export function ResultsClient({
     const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
     const [isExporting, setIsExporting] = useState(false);
     const [isPending, startTransition] = useTransition();
+
+    // Helper: Compute objective score metrics for CBE coursework
+    const getSubObjMetrics = (s: Submission) => {
+        const objectiveAnswers = (s.answers || []).filter(
+            a => (a.question?.questionType || "MCQ").toUpperCase() !== "PRACTICAL" && !a.openAnswer && !a.fileUploadUrl
+        );
+        let objScore = 0;
+        let objTotal = 0;
+        for (const ans of objectiveAnswers) {
+            const val = ans.question?.scoreValue ?? (exam.totalScore / ((s.answers || []).length || 1));
+            objTotal += val;
+            if (ans.isCorrect) objScore += val;
+        }
+        return { objScore, objTotal };
+    };
 
     // Helper: Resolve effective score for any submission
     const getSubScore = (s: Submission): number => {
@@ -476,12 +492,13 @@ export function ResultsClient({
                                 {sorted.map((sub, idx) => {
                                     const isRejected = hasManualGrading && !!sub.rejectionReason && !sub.submittedAt;
                                     const isGraded = hasManualGrading
-                                        ? (!isRejected && sub.status === "GRADED" && sub.score !== null)
+                                        ? (!isRejected && sub.status === "GRADED" && sub.score !== null && (isCbe ? sub.percentage !== null : true))
                                         : (sub.score !== null || !!sub.submittedAt || sub.syncStatus === "SYNCED");
                                     const subScore = getSubScore(sub);
                                     const subPercentage = getSubPercentage(sub, subScore);
                                     const passed = isGraded && subPercentage >= passMark;
                                     const subGrade = sub.grade || (subPercentage >= 75 ? "A" : subPercentage >= 65 ? "B" : subPercentage >= 55 ? "C" : subPercentage >= 45 ? "D" : subPercentage >= 40 ? "E" : "F");
+                                    const objMetrics = isCbe ? getSubObjMetrics(sub) : null;
 
                                     return (
                                         <tr key={sub.id} className="hover:bg-slate-50/50 transition-colors group">
@@ -511,6 +528,10 @@ export function ResultsClient({
                                                         <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-emerald-700 bg-emerald-50 border-emerald-200">
                                                             <CheckCircle className="h-3 w-3" /> Graded
                                                         </span>
+                                                    ) : isCbe ? (
+                                                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-amber-700 bg-amber-50 border-amber-200 animate-pulse">
+                                                            <Clock className="h-3 w-3" /> Practical Ungraded
+                                                        </span>
                                                     ) : (
                                                         <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-amber-700 bg-amber-50 border-amber-200 animate-pulse">
                                                             <Clock className="h-3 w-3" /> Ungraded
@@ -530,9 +551,18 @@ export function ResultsClient({
                                                         <span className="font-black text-slate-900">{subScore.toFixed(1)}</span>
                                                         <span className="text-[11px] text-slate-400 font-bold">/{exam.totalScore}</span>
                                                     </>
+                                                ) : isCbe && objMetrics ? (
+                                                    <div className="flex flex-col items-center">
+                                                        <span className="text-[11px] font-black text-slate-700">
+                                                            {objMetrics.objScore.toFixed(1)} <span className="text-[10px] font-normal text-slate-400">/ {objMetrics.objTotal.toFixed(1)} (Obj)</span>
+                                                        </span>
+                                                        <span className="text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 mt-0.5">
+                                                            Practical Pending
+                                                        </span>
+                                                    </div>
                                                 ) : (
                                                     <span className="text-[11px] font-bold text-amber-600 bg-amber-50/80 px-2 py-0.5 rounded">
-                                                        Pending
+                                                        Pending Review
                                                     </span>
                                                 )}
                                             </td>
@@ -587,7 +617,7 @@ export function ResultsClient({
                                                 >
                                                     <Eye className="h-3 w-3 mr-1" />
                                                     {hasManualGrading
-                                                        ? (isRejected ? "Review Rejection" : !isGraded ? "Grade Now" : "Review")
+                                                        ? (isRejected ? "Review Rejection" : !isGraded ? (isCbe ? "Grade Practical" : "Grade Now") : "Review")
                                                         : "Review"}
                                                 </Button>
                                             </td>
@@ -620,6 +650,8 @@ export function ResultsClient({
                     exam={exam}
                     hasManualGrading={hasManualGrading}
                     isCbt={isCbt}
+                    isCbe={isCbe}
+                    isCbp={isCbp}
                     onGradeSaved={handleGradeSaved}
                     onRejected={handleRejected}
                 />
@@ -647,6 +679,8 @@ function ReviewAndGradeModal({
     exam,
     hasManualGrading = false,
     isCbt = true,
+    isCbe: propIsCbe,
+    isCbp: propIsCbp,
     onGradeSaved,
     onRejected,
 }: {
@@ -656,16 +690,42 @@ function ReviewAndGradeModal({
     exam: Exam;
     hasManualGrading?: boolean;
     isCbt?: boolean;
+    isCbe?: boolean;
+    isCbp?: boolean;
     onGradeSaved: (subId: string, score: number, percentage: number, grade: string) => void;
     onRejected?: (subId: string, reason: string, rejectedBy: string) => void;
 }) {
-    const rawType = (exam?.assessmentType || "CBT").toUpperCase().trim();
-    const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
-    const isCbp = !isCbe && (
-        rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
-        rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT"))
+    const examCat = resolveAssessmentCategory({
+        assessmentType: exam?.assessmentType,
+        allowFileUpload: exam?.allowFileUpload,
+        questions: exam?.questions,
+        answers: submission?.answers,
+    });
+    const isCbe = propIsCbe ?? (examCat === "CBE");
+    const isCbp = propIsCbp ?? (examCat === "CBP");
+    const effectiveIsCbt = !isCbe && !isCbp;
+
+    // Split answers for CBE dual-engine evaluation
+    const objectiveAnswers = (submission?.answers || []).filter(
+        a => (a.question?.questionType || "MCQ").toUpperCase() !== "PRACTICAL" && !a.openAnswer && !a.fileUploadUrl
+    );
+    const practicalAnswers = (submission?.answers || []).filter(
+        a => (a.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl
     );
 
+    let autoObjScore = 0;
+    let autoObjTotal = 0;
+    for (const ans of objectiveAnswers) {
+        const val = ans.question?.scoreValue ?? (exam.totalScore / ((submission?.answers || []).length || 1));
+        autoObjTotal += val;
+        if (ans.isCorrect) autoObjScore += val;
+    }
+    autoObjScore = parseFloat(autoObjScore.toFixed(2));
+    autoObjTotal = parseFloat(autoObjTotal.toFixed(2));
+    const practicalObtainable = Math.max(0, parseFloat((exam.totalScore - autoObjTotal).toFixed(2)));
+
+    const [practicalScoreInput, setPracticalScoreInput] = useState<string>("");
+    const [overrideTotal, setOverrideTotal] = useState<boolean>(false);
     const [scoreInput, setScoreInput] = useState<string>("");
     const [isSaving, setIsSaving] = useState(false);
     const [isRejecting, setIsRejecting] = useState(false);
@@ -674,21 +734,44 @@ function ReviewAndGradeModal({
 
     useEffect(() => {
         if (submission) {
-            setScoreInput(submission.score !== null && submission.score !== undefined ? String(submission.score) : "");
+            if (isCbe) {
+                if (submission.status === "GRADED" && submission.score !== null && submission.percentage !== null) {
+                    const existingPractical = Math.max(0, parseFloat((submission.score - autoObjScore).toFixed(2)));
+                    setPracticalScoreInput(String(existingPractical));
+                    setScoreInput(String(submission.score));
+                } else {
+                    setPracticalScoreInput("");
+                    setScoreInput(String(autoObjScore));
+                }
+            } else {
+                setScoreInput(submission.score !== null && submission.score !== undefined ? String(submission.score) : "");
+            }
         }
-    }, [submission]);
+    }, [submission, isCbe, autoObjScore]);
 
     if (!isOpen || !submission) return null;
 
-    const currentScore = parseFloat(scoreInput) || 0;
-    const computedPercentage = parseFloat(((currentScore / exam.totalScore) * 100).toFixed(1));
+    let finalCombinedScore = 0;
+    if (isCbe) {
+        if (overrideTotal) {
+            finalCombinedScore = parseFloat(scoreInput) || 0;
+        } else {
+            const practicalPart = parseFloat(practicalScoreInput) || 0;
+            finalCombinedScore = parseFloat((autoObjScore + practicalPart).toFixed(2));
+        }
+    } else {
+        finalCombinedScore = parseFloat(scoreInput) || 0;
+    }
+    finalCombinedScore = Math.max(0, Math.min(finalCombinedScore, exam.totalScore));
+
+    const computedPercentage = exam.totalScore > 0 ? parseFloat(((finalCombinedScore / exam.totalScore) * 100).toFixed(1)) : 0;
     const computedGrade = computedPercentage >= 75 ? "A" : computedPercentage >= 65 ? "B" : computedPercentage >= 55 ? "C" : computedPercentage >= 45 ? "D" : computedPercentage >= 40 ? "E" : "F";
     
     const subScore = submission.score !== null && submission.score !== undefined
         ? submission.score
-        : (isCbt && submission.answers && submission.answers.length > 0)
+        : (effectiveIsCbt && submission.answers && submission.answers.length > 0)
         ? submission.answers.reduce((acc, a) => acc + (a.isCorrect ? (a.question?.scoreValue ?? 0) : 0), 0)
-        : currentScore;
+        : finalCombinedScore;
     const subPercentage = submission.percentage !== null && submission.percentage !== undefined
         ? submission.percentage
         : exam.totalScore > 0 ? parseFloat(((subScore / exam.totalScore) * 100).toFixed(1)) : 0;
@@ -697,24 +780,35 @@ function ReviewAndGradeModal({
 
     const isRejected = hasManualGrading && !!submission.rejectionReason && !submission.submittedAt;
     const isGraded = hasManualGrading
-        ? (!isRejected && submission.status === "GRADED" && submission.score !== null)
+        ? (!isRejected && submission.status === "GRADED" && submission.score !== null && (isCbe ? submission.percentage !== null : true))
         : (submission.score !== null || !!submission.submittedAt);
 
     const handleSaveGrade = async () => {
-        if (isNaN(currentScore) || currentScore < 0 || currentScore > exam.totalScore) {
-            toast.error(`Please enter a valid score between 0 and ${exam.totalScore}`);
-            return;
+        if (isCbe && !overrideTotal) {
+            const practicalVal = parseFloat(practicalScoreInput);
+            if (isNaN(practicalVal) || practicalVal < 0 || practicalVal > practicalObtainable) {
+                toast.error(`Please enter a valid practical score between 0 and ${practicalObtainable} pts.`);
+                return;
+            }
+        } else {
+            if (isNaN(finalCombinedScore) || finalCombinedScore < 0 || finalCombinedScore > exam.totalScore) {
+                toast.error(`Please enter a valid score between 0 and ${exam.totalScore}`);
+                return;
+            }
         }
 
         setIsSaving(true);
         try {
             const res = await gradeExamSubmission({
                 submissionId: submission.id,
-                score: currentScore,
+                score: finalCombinedScore,
             });
 
             if (res.success) {
-                toast.success("Submission graded and analytics automatically updated across board!");
+                toast.success(isCbe
+                    ? `Combined exam graded! Obj (${autoObjScore.toFixed(1)}) + Practical (${(parseFloat(practicalScoreInput) || 0).toFixed(1)}) = ${finalCombinedScore.toFixed(1)}/${exam.totalScore} pts.`
+                    : "Submission graded and analytics automatically updated across board!"
+                );
                 onGradeSaved(submission.id, res.score!, res.percentage!, res.grade!);
                 onClose();
             } else {
@@ -767,7 +861,7 @@ function ReviewAndGradeModal({
                             <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-slate-900 text-white">
                                 {exam.assessmentType || "CBT"}
                             </span>
-                            {isCbt ? (
+                            {effectiveIsCbt ? (
                                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-emerald-700 bg-emerald-50 border-emerald-200 flex items-center gap-1">
                                     <CheckCircle className="h-3 w-3" /> Auto-Graded
                                 </span>
@@ -779,7 +873,13 @@ function ReviewAndGradeModal({
                                         ? "text-emerald-700 bg-emerald-50 border-emerald-200"
                                         : "text-amber-700 bg-amber-50 border-amber-200 animate-pulse"
                                 }`}>
-                                    {isRejected ? "Rejected · Retake Pending" : isGraded ? "Graded Submission" : "Ungraded Submission"}
+                                    {isRejected
+                                        ? "Rejected · Retake Pending"
+                                        : isGraded
+                                        ? "Graded Submission"
+                                        : isCbe
+                                        ? "Practical Ungraded · Awaiting Review"
+                                        : "Ungraded Submission"}
                                 </span>
                             )}
                         </div>
@@ -788,7 +888,7 @@ function ReviewAndGradeModal({
                         </h2>
                         <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">
                             Adm: {submission.student.admissionNumber || "—"} · Arm: {submission.student.classArm?.name || "—"} · Exam: {exam.title}
-                            {isCbt && ` · Score: ${subScore.toFixed(1)}/${exam.totalScore} (${subPercentage.toFixed(1)}%)`}
+                            {effectiveIsCbt && ` · Score: ${subScore.toFixed(1)}/${exam.totalScore} (${subPercentage.toFixed(1)}%)`}
                         </p>
                     </div>
 
@@ -825,7 +925,7 @@ function ReviewAndGradeModal({
                         </div>
                     )}
 
-                    {isCbt ? (
+                    {effectiveIsCbt ? (
                         <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-4 text-xs text-emerald-900">
                             <p className="font-bold uppercase tracking-wider text-[11px] text-emerald-800 flex items-center gap-1.5 mb-1">
                                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Objective CBT Assessment (Auto-Graded)
@@ -833,6 +933,57 @@ function ReviewAndGradeModal({
                             <p className="text-emerald-700/90 leading-relaxed">
                                 All multiple-choice questions are automatically evaluated and scored upon submission. Review student selections and answers below.
                             </p>
+                        </div>
+                    ) : isCbe ? (
+                        <div className="bg-gradient-to-r from-indigo-50/90 via-purple-50/80 to-blue-50/90 border border-indigo-200/90 rounded-2xl p-4 space-y-3">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <span className="font-black uppercase tracking-wider text-[11px] text-indigo-900 flex items-center gap-1.5">
+                                    <Layers className="h-4 w-4 text-indigo-600" /> Combined Examination (CBE Dual-Engine Scoring)
+                                </span>
+                                <span className="text-[10px] font-bold text-indigo-700 bg-white/80 px-2 py-0.5 rounded-md border border-indigo-200">
+                                    Part 1 MCQ + Part 2 Practical
+                                </span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div className="bg-white/95 rounded-xl border border-indigo-100 p-3 shadow-2xs">
+                                    <div className="flex items-center justify-between mb-1">
+                                        <span className="text-[10px] font-black uppercase text-slate-400">Part 1: Objective CBT</span>
+                                        <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Auto-Graded</span>
+                                    </div>
+                                    <div className="text-base font-black text-slate-900">
+                                        {autoObjScore.toFixed(1)} <span className="text-xs text-slate-400 font-bold">/ {autoObjTotal.toFixed(1)} pts</span>
+                                    </div>
+                                    <p className="text-[10px] text-slate-500 mt-0.5 font-medium">Scored from {objectiveAnswers.length} objective questions</p>
+                                </div>
+                                <div className="bg-white/95 rounded-xl border border-purple-200 p-3 shadow-2xs">
+                                    <div className="flex items-center justify-between mb-1">
+                                        <span className="text-[10px] font-black uppercase text-purple-600">Part 2: Practical CBP</span>
+                                        <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded font-bold ${
+                                            isGraded ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800 animate-pulse"
+                                        }`}>
+                                            {isGraded ? "Evaluated" : "Manual Grading"}
+                                        </span>
+                                    </div>
+                                    <div className="text-base font-black text-purple-700">
+                                        {practicalScoreInput !== "" ? (parseFloat(practicalScoreInput) || 0).toFixed(1) : "—"} <span className="text-xs text-slate-400 font-bold">/ {practicalObtainable.toFixed(1)} pts</span>
+                                    </div>
+                                    <p className="text-[10px] text-slate-500 mt-0.5 font-medium">{practicalAnswers.length} practical tasks to evaluate below</p>
+                                </div>
+                                <div className="bg-white/95 rounded-xl border border-indigo-200 p-3 shadow-2xs">
+                                    <div className="flex items-center justify-between mb-1">
+                                        <span className="text-[10px] font-black uppercase text-slate-400">Total Combined Score</span>
+                                        <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">
+                                            {computedPercentage.toFixed(1)}% ({computedGrade})
+                                        </span>
+                                    </div>
+                                    <div className="text-base font-black text-slate-900">
+                                        {finalCombinedScore.toFixed(1)} <span className="text-xs text-slate-400 font-bold">/ {exam.totalScore} pts</span>
+                                    </div>
+                                    <p className="text-[10px] text-slate-500 mt-0.5 font-medium">
+                                        Obj ({autoObjScore.toFixed(1)}) + Pract ({(parseFloat(practicalScoreInput) || 0).toFixed(1)})
+                                    </p>
+                                </div>
+                            </div>
                         </div>
                     ) : (
                         <div className="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-4 text-xs text-blue-900">
@@ -921,7 +1072,7 @@ function ReviewAndGradeModal({
                 </div>
 
                 {/* Modal Footer */}
-                {isCbt ? (
+                {effectiveIsCbt ? (
                     <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-4 flex-wrap">
                         <div className="flex items-center gap-4 flex-wrap">
                             <div>
@@ -946,6 +1097,102 @@ function ReviewAndGradeModal({
                         >
                             Close
                         </Button>
+                    </div>
+                ) : isCbe ? (
+                    <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-4 flex-wrap">
+                        <div className="flex items-center gap-4 flex-wrap">
+                            {!overrideTotal ? (
+                                <div>
+                                    <label className="text-[10px] font-black uppercase tracking-wider text-purple-700 block mb-1">
+                                        Award Part 2 Practical Score (Max {practicalObtainable} pts)
+                                    </label>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            max={practicalObtainable}
+                                            step="0.5"
+                                            value={practicalScoreInput}
+                                            onChange={e => setPracticalScoreInput(e.target.value)}
+                                            placeholder="Practical Score"
+                                            className="h-10 w-32 px-3 border border-purple-300 rounded-xl text-base font-black focus:outline-hidden focus:ring-2 focus:ring-purple-500 bg-white"
+                                        />
+                                        <span className="text-xs font-bold text-slate-400">/ {practicalObtainable} pts</span>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div>
+                                    <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1">
+                                        Override Total Combined Score (Max {exam.totalScore} pts)
+                                    </label>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            max={exam.totalScore}
+                                            step="0.5"
+                                            value={scoreInput}
+                                            onChange={e => setScoreInput(e.target.value)}
+                                            placeholder="Total Score"
+                                            className="h-10 w-32 px-3 border border-slate-300 rounded-xl text-base font-black focus:outline-hidden focus:ring-2 focus:ring-primary bg-white"
+                                        />
+                                        <span className="text-xs font-bold text-slate-400">/ {exam.totalScore} pts</span>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
+                                <div>
+                                    <span className="text-[10px] font-black uppercase text-slate-400 block">Calculation</span>
+                                    <span className="text-xs font-bold text-slate-700">
+                                        Obj ({autoObjScore.toFixed(1)}) + Pract ({(parseFloat(practicalScoreInput) || 0).toFixed(1)}) = <span className="font-black text-slate-900">{finalCombinedScore.toFixed(1)}</span>
+                                    </span>
+                                </div>
+                                <div className="text-center ml-2">
+                                    <span className="text-[10px] font-black uppercase text-slate-400 block">Grade</span>
+                                    <span className="text-base font-black text-primary px-2 py-0.5 rounded-lg bg-primary/10 border border-primary/20">
+                                        {computedGrade} ({computedPercentage.toFixed(1)}%)
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setOverrideTotal(!overrideTotal)}
+                                    className="text-[10px] text-slate-400 hover:text-slate-600 underline font-semibold ml-1"
+                                >
+                                    {overrideTotal ? "Use Practical Input" : "Override Total"}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            {/* Reject for Retake Button */}
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setShowRejectDialog(true)}
+                                disabled={isSaving || isRejecting}
+                                className="h-10 text-xs font-black uppercase tracking-wider px-3.5 rounded-xl border-rose-300 text-rose-700 hover:bg-rose-50 hover:text-rose-800 transition-all flex items-center gap-1.5"
+                            >
+                                <AlertTriangle className="h-4 w-4 text-rose-600" />
+                                Reject Practical
+                            </Button>
+                            <Button
+                                variant="outline"
+                                onClick={onClose}
+                                disabled={isSaving || isRejecting}
+                                className="h-10 text-xs font-bold uppercase rounded-xl"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                onClick={handleSaveGrade}
+                                disabled={isSaving || isRejecting}
+                                className="h-10 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black uppercase tracking-wider px-5 rounded-xl shadow-md transition-all flex items-center gap-1.5"
+                            >
+                                <CheckCircle className="h-3.5 w-3.5" />
+                                {isSaving ? "Saving Grade..." : "Save Grade & Publish"}
+                            </Button>
+                        </div>
                     </div>
                 ) : (
                     <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-4 flex-wrap">
@@ -973,7 +1220,7 @@ function ReviewAndGradeModal({
                                 <div className="text-center">
                                     <span className="text-[10px] font-black uppercase text-slate-400 block">Percentage</span>
                                     <span className="text-base font-black text-slate-900">
-                                        {isNaN(computedPercentage) ? "0.0" : computedPercentage}%
+                                        {isNaN(computedPercentage) ? "0.0" : computedPercentage.toFixed(1)}%
                                     </span>
                                 </div>
                                 <div className="text-center ml-2">

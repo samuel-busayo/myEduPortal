@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { EditExamModal } from "./edit-exam-modal";
 import { QuestionModal } from "./question-modal";
 import { BulkEditModal } from "./bulk-edit-modal";
+import { resolveAssessmentCategory } from "@/lib/cbt-category";
 import { RichContent } from "@/components/editor/rich-content";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -58,11 +59,8 @@ function emptyOptions() {
     return LABELS.map(label => ({ label, body: "", isCorrect: false }));
 }
 
-function getCategory(type?: string | null): "CBT" | "CBP" | "CBE" {
-    const raw = (type || "CBT").toUpperCase().trim();
-    if (raw.endsWith("_CBE") || raw === "CBE" || raw.includes("COMBINED")) return "CBE";
-    if (raw.endsWith("_CBP") || raw === "CBP" || raw.includes("CBP") || raw.includes("PRACTICAL") || raw === "ASSIGNMENT" || (raw.startsWith("ASSIGNMENT") && !raw.endsWith("_CBT"))) return "CBP";
-    return "CBT";
+function getCategory(type?: string | null, allowFileUpload?: boolean, questions?: any[]): "CBT" | "CBP" | "CBE" {
+    return resolveAssessmentCategory({ assessmentType: type, allowFileUpload, questions });
 }
 
 function isAssignmentHub(type?: string | null): boolean {
@@ -75,7 +73,7 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const exam = initialExam;
-    const examCat = getCategory(exam.assessmentType);
+    const examCat = getCategory(exam.assessmentType, exam.allowFileUpload, exam.questions);
     const isAssignment = isAssignmentHub(exam.assessmentType);
     const [questions, setQuestions] = useState<Question[]>(initialExam.questions);
 

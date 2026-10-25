@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { resolveAssessmentCategory } from "@/lib/cbt-category";
 
 // â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -302,7 +303,9 @@ export async function saveQuestion(data: {
     if (!perm.success) return { success: false, error: perm.error };
     const exam = perm.exam;
 
-    const isPractical = data.questionType === "PRACTICAL";
+    const examCat = resolveAssessmentCategory({ assessmentType: exam.assessmentType, allowFileUpload: exam.allowFileUpload });
+    const resolvedQuestionType = data.questionType || (examCat === "CBP" ? "PRACTICAL" : "MCQ");
+    const isPractical = resolvedQuestionType === "PRACTICAL";
 
     if (!isPractical) {
         const correctCount = (data.options ?? []).filter(o => o.isCorrect).length;
@@ -323,7 +326,7 @@ export async function saveQuestion(data: {
                 imageUrl: data.imageUrl ?? null,
                 orderIndex: data.orderIndex,
                 scoreValue,
-                questionType: data.questionType ?? "MCQ",
+                questionType: resolvedQuestionType,
                 filePrompt: data.filePrompt ?? null,
                 ...(!isPractical && (data.options ?? []).length > 0 ? {
                     options: {
@@ -479,6 +482,7 @@ export async function bulkCreateQuestions(
     if (!perm.success) return { success: false, error: perm.error };
     const exam = perm.exam;
     if (questions.length === 0) return { success: false, error: "No valid questions provided." };
+    const examCat = resolveAssessmentCategory({ assessmentType: exam.assessmentType, allowFileUpload: exam.allowFileUpload });
 
     try {
         await enforceDraftOnEdit(examId);
@@ -496,7 +500,8 @@ export async function bulkCreateQuestions(
                 const q = questions[i];
                 if (!q) continue;
 
-                const isPractical = q.questionType === "PRACTICAL";
+                const resolvedQuestionType = q.questionType || (examCat === "CBP" ? "PRACTICAL" : "MCQ");
+                const isPractical = resolvedQuestionType === "PRACTICAL";
 
                 await tx.question.create({
                     data: {
@@ -504,7 +509,7 @@ export async function bulkCreateQuestions(
                         body: q.body,
                         orderIndex: startOrderIndex + i,
                         scoreValue: 1, // Will be rebalanced after loop
-                        questionType: q.questionType ?? "MCQ",
+                        questionType: resolvedQuestionType,
                         filePrompt: q.filePrompt ?? null,
                         ...(!isPractical && q.options && q.options.length > 0 ? {
                             options: {
@@ -602,13 +607,11 @@ export async function gradeExamSubmission(data: {
         if (!submission) return { success: false, error: "Submission not found." };
         if (submission.exam.schoolId !== user.schoolId) return { success: false, error: "Unauthorized access." };
 
-        const rawType = (submission.exam.assessmentType || "CBT").toUpperCase().trim();
-        const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
-        const isCbp = !isCbe && (
-            rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
-            rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT"))
-        );
-        const hasManualGrading = isCbp || isCbe;
+        const examCat = resolveAssessmentCategory({
+            assessmentType: submission.exam.assessmentType,
+            allowFileUpload: submission.exam.allowFileUpload,
+        });
+        const hasManualGrading = examCat === "CBP" || examCat === "CBE";
         if (!hasManualGrading) {
             return { success: false, error: "CBT category assessments are automatically graded and do not support manual grading." };
         }
@@ -677,12 +680,12 @@ export async function rejectPracticalSubmission(data: {
         if (!submission) return { success: false, error: "Submission not found." };
         if (submission.exam.schoolId !== user.schoolId) return { success: false, error: "Unauthorized access." };
 
-        const rawType = (submission.exam.assessmentType || "CBT").toUpperCase().trim();
-        const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
-        const isCbp = !isCbe && (
-            rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
-            rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT"))
-        );
+        const examCat = resolveAssessmentCategory({
+            assessmentType: submission.exam.assessmentType,
+            allowFileUpload: submission.exam.allowFileUpload,
+        });
+        const isCbe = examCat === "CBE";
+        const isCbp = examCat === "CBP";
         if (!isCbp && !isCbe) {
             return { success: false, error: "Only practical (CBP) or combined (CBE) submissions can be rejected for retake." };
         }

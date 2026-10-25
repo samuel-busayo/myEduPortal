@@ -14,6 +14,7 @@ import {
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 import { RichContent } from "@/components/editor/rich-content";
 import { CbtInstallGuideModal } from "@/components/cbt/cbt-install-guide-modal";
+import { resolveAssessmentCategory } from "@/lib/cbt-category";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -21,6 +22,7 @@ export interface ExamForStudent {
     id: string;
     title: string;
     assessmentType?: string | null;
+    allowFileUpload?: boolean | null;
     duration: number;
     totalScore: number;
     passMark?: number | null;
@@ -54,6 +56,7 @@ export interface SubmissionData {
         totalScore: number;
         passMark?: number | null;
         assessmentType?: string | null;
+        allowFileUpload?: boolean | null;
         subject: { name: string };
         questions: { id: string; body: string; options: { id: string; label: string; body: string; isCorrect?: boolean }[] }[];
     };
@@ -118,7 +121,11 @@ function getDueCountdown(endAt: string) {
  *    while CBP portion follows Manual Grading rules (displays Pending Review or Graded).
  */
 export function computeSubmissionMetrics(submission: SubmissionData) {
-    const rawType = (submission.exam?.assessmentType || (submission.exam as any)?.category || "").toUpperCase();
+    const examType = resolveAssessmentCategory({
+        assessmentType: submission.exam?.assessmentType || (submission.exam as any)?.category,
+        allowFileUpload: submission.exam?.allowFileUpload,
+        answers: submission.answers,
+    });
     const answers = submission.answers || [];
     const practicalAnswers = answers.filter(
         a => (a.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl
@@ -129,16 +136,7 @@ export function computeSubmissionMetrics(submission: SubmissionData) {
     const hasPractical = practicalAnswers.length > 0;
     const hasObjective = objectiveAnswers.length > 0;
 
-    let examType: "CBT" | "CBP" | "CBE" = "CBT";
-    if (rawType.endsWith("CBP") || rawType === "CBP" || (hasPractical && !hasObjective)) {
-        examType = "CBP";
-    } else if (rawType.endsWith("CBE") || rawType === "CBE" || (hasPractical && hasObjective)) {
-        examType = "CBE";
-    } else {
-        examType = "CBT";
-    }
-
-    const isManuallyGraded = submission.status === "GRADED" && submission.score !== null && submission.score !== undefined;
+    const isManuallyGraded = submission.status === "GRADED" && submission.score !== null && submission.score !== undefined && (examType === "CBE" ? submission.percentage !== null : true);
 
     // Auto-calculate objective score
     let autoObjScore = 0;
@@ -226,12 +224,12 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
     const [showInstructions, setShowInstructions] = useState(false);
     const isRejected = !!assignment.submission?.rejectionReason && !assignment.submission.submittedAt;
     const hasSubmission = !!assignment.submission && !isRejected;
-    const rawType = (assignment.assessmentType || "ASSIGNMENT").toUpperCase().trim();
-    const isCbe = rawType.endsWith("CBE") || rawType === "CBE" || rawType.includes("COMBINED");
-    const isCbp = !isCbe && (
-        rawType.endsWith("CBP") || rawType === "CBP" || rawType.includes("CBP") ||
-        rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("CBT"))
-    );
+    const examCat = resolveAssessmentCategory({
+        assessmentType: assignment.assessmentType,
+        allowFileUpload: assignment.allowFileUpload,
+    });
+    const isCbe = examCat === "CBE";
+    const isCbp = examCat === "CBP";
     const dueLabel = getDueCountdown(assignment.endAt);
     const isPastDue = dueLabel === "Past Due";
 
@@ -280,7 +278,12 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
                                             if (m.examType === "CBP") {
                                                 return m.isManuallyGraded
                                                     ? `Graded · ${m.effectiveScore.toFixed(0)}/${assignment.totalScore} pts`
-                                                    : "Submitted · Ungraded";
+                                                    : "Submitted · Ungraded (Review Pending)";
+                                            }
+                                            if (m.examType === "CBE") {
+                                                return m.isManuallyGraded
+                                                    ? `Graded (CBE) · ${m.effectiveScore.toFixed(0)}/${assignment.totalScore} pts`
+                                                    : `Submitted · CBT ${m.autoObjScore.toFixed(0)}/${m.autoObjTotal.toFixed(0)} pts (Practical Pending)`;
                                             }
                                             return `Submitted · ${m.effectiveScore.toFixed(0)}/${assignment.totalScore} pts`;
                                         })()}
@@ -379,12 +382,12 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
     const countdown = getCountdown(exam.startAt);
     const isRejected = !!exam.submission?.rejectionReason && !exam.submission.submittedAt;
     const hasSubmission = !!exam.submission && !isRejected;
-    const rawExamType = (exam.assessmentType || "CBT").toUpperCase().trim();
-    const isCbe = rawExamType.endsWith("CBE") || rawExamType === "CBE" || rawExamType.includes("COMBINED");
-    const isCbp = !isCbe && (
-        rawExamType.endsWith("CBP") || rawExamType === "CBP" || rawExamType.includes("CBP") ||
-        rawExamType.includes("PRACTICAL") || rawExamType === "ASSIGNMENT" || (rawExamType.startsWith("ASSIGNMENT") && !rawExamType.endsWith("CBT"))
-    );
+    const examCat = resolveAssessmentCategory({
+        assessmentType: exam.assessmentType,
+        allowFileUpload: exam.allowFileUpload,
+    });
+    const isCbe = examCat === "CBE";
+    const isCbp = examCat === "CBP";
 
     const timeBadge = exam.isUpcoming
         ? { label: countdown ? `Starts in ${countdown}` : "Upcoming", className: "text-blue-700 bg-blue-50 border-blue-200" }

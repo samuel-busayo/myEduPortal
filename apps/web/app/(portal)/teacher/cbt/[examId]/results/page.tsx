@@ -6,6 +6,8 @@ import { ResultsClient } from "@/app/(portal)/admin/cbt/[examId]/results/results
 import { Monitor, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
+import { resolveAssessmentCategory } from "@/lib/cbt-category";
+
 export default async function TeacherExamResultsPage({ params }: { params: Promise<{ examId: string }> }) {
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
@@ -24,27 +26,26 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
             subject: { select: { name: true } },
             class: { select: { name: true } },
             classArm: { select: { name: true } },
-            questions: { select: { id: true, questionType: true } },
+            questions: { select: { id: true, questionType: true, scoreValue: true } },
             _count: { select: { questions: true } },
         },
     });
 
     if (!exam) notFound();
  
-    const rawType = (exam.assessmentType || "CBT").toUpperCase().trim();
-    const hasPracticalQuestion = exam.questions?.some((q: any) => (q.questionType || "").toUpperCase() === "PRACTICAL");
-    const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
-    const isCbp = !isCbe && (
-        rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
-        rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
-        hasPracticalQuestion
-    );
+    const examCategory = resolveAssessmentCategory({
+        assessmentType: exam.assessmentType,
+        allowFileUpload: exam.allowFileUpload,
+        questions: exam.questions,
+    });
+    const isCbe = examCategory === "CBE";
+    const isCbp = examCategory === "CBP";
+    const isCbt = examCategory === "CBT";
     const hasManualGrading = isCbp || isCbe;
-    const isCbt = !hasManualGrading;
 
     // For pure CBT ONLY: Auto-heal any legacy submissions that were marked as SUBMITTED instead of GRADED
     // NEVER touch CBP or CBE submissions — they require manual teacher rubric evaluation!
-    if (isCbt && !hasPracticalQuestion) {
+    if (isCbt) {
         try {
             await (prisma as any).examSubmission.updateMany({
                 where: {
@@ -56,6 +57,44 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
             });
         } catch (e) {
             console.warn("Auto-heal legacy CBT submissions skipped:", e);
+        }
+    } else if (isCbp) {
+        // Auto-heal CBP submissions falsely marked as GRADED by the auto-heal bug with score 0
+        try {
+            await (prisma as any).examSubmission.updateMany({
+                where: {
+                    examId,
+                    status: "GRADED",
+                    OR: [
+                        { score: null },
+                        { score: 0, percentage: 0 },
+                    ],
+                },
+                data: {
+                    status: "SUBMITTED",
+                    score: null,
+                    percentage: null,
+                    grade: null,
+                },
+            });
+        } catch (e) {
+            console.warn("CBP auto-reset error:", e);
+        }
+    } else if (isCbe) {
+        // Auto-heal CBE submissions falsely marked as GRADED when practical portion is still ungraded (percentage is null)
+        try {
+            await (prisma as any).examSubmission.updateMany({
+                where: {
+                    examId,
+                    status: "GRADED",
+                    percentage: null,
+                },
+                data: {
+                    status: "SUBMITTED",
+                },
+            });
+        } catch (e) {
+            console.warn("CBE auto-reset error:", e);
         }
     }
 
@@ -133,7 +172,7 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
 
     // Auto-calculate any pure CBT submission missing score/percentage from objective answers
     // STRICT GUARD: Practical (CBP) and Combined (CBE) coursework MUST NEVER be auto-graded here
-    if (isCbt && !hasPracticalQuestion) {
+    if (isCbt) {
         for (const sub of submissions) {
             const subHasPractical = sub.answers?.some((a: any) => (a.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl);
             if (subHasPractical) continue;
@@ -160,8 +199,8 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
     const passMark = exam.passMark ?? 50;
     let stats;
     if (hasManualGrading) {
-        const gradedSubmissions = submissions.filter((s: any) => s.status === "GRADED" && s.score !== null);
-        const ungradedCount = submissions.filter((s: any) => s.status !== "GRADED" || s.score === null).length;
+        const gradedSubmissions = submissions.filter((s: any) => s.status === "GRADED" && s.score !== null && (isCbe ? s.percentage !== null : true));
+        const ungradedCount = submissions.filter((s: any) => s.status !== "GRADED" || s.score === null || (isCbe && s.percentage === null)).length;
         const scores = gradedSubmissions.map((s: any) => s.score ?? 0);
         stats = {
             total: submissions.length,

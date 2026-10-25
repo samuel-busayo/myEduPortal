@@ -10,6 +10,7 @@ import { Check, FlaskConical, Monitor, FileUp, FileText, CheckCircle2 } from "lu
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { resolveAssessmentCategory } from "@/lib/cbt-category";
 import {
     Dialog,
     DialogContent,
@@ -55,12 +56,9 @@ export function QuestionModal({
     assessmentType = "CBT",
     allowFileUpload = false
 }: QuestionModalProps) {
-    const rawAssessment = (assessmentType || "CBT").toUpperCase().trim();
-    const isCbe = rawAssessment.endsWith("_CBE") || rawAssessment === "CBE" || rawAssessment.includes("COMBINED");
-    const isCbp = !isCbe && (
-        rawAssessment.endsWith("_CBP") || rawAssessment === "CBP" || rawAssessment.includes("CBP") ||
-        rawAssessment.includes("PRACTICAL") || rawAssessment === "ASSIGNMENT" || (rawAssessment.startsWith("ASSIGNMENT") && !rawAssessment.endsWith("_CBT"))
-    );
+    const examCat = resolveAssessmentCategory({ assessmentType, allowFileUpload });
+    const isCbe = examCat === "CBE";
+    const isCbp = examCat === "CBP";
 
     const [isPending, startTransition] = useTransition();
     const [questionType, setQuestionType] = useState<"MCQ" | "PRACTICAL">(isCbp ? "PRACTICAL" : "MCQ");

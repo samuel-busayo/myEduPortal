@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import jwt from "jsonwebtoken";
+import { resolveAssessmentCategory } from "@/lib/cbt-category";
 
 const JWT_SECRET = process.env.NEXTAUTH_SECRET || "cbt-fallback-secret";
 
@@ -83,15 +84,15 @@ export async function POST(req: NextRequest) {
             questions.map((q: any) => [q.id, { correctOptionId: q.options[0]?.id as string | undefined, scoreValue: q.scoreValue as number, questionType: q.questionType }])
         );
 
-        const rawType = (exam.assessmentType || "CBT").toUpperCase().trim();
-        const hasPracticalQuestion = questions.some((q: any) => (q.questionType || "").toUpperCase() === "PRACTICAL") ||
-            answers.some((a: any) => !!a.openAnswer || !!a.fileUploadUrl);
-        const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
-        const isCbp = !isCbe && (
-            rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
-            rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
-            hasPracticalQuestion
-        );
+        const examCategory = resolveAssessmentCategory({
+            assessmentType: exam.assessmentType,
+            allowFileUpload: exam.allowFileUpload,
+            questions,
+            answers,
+        });
+        const isCbp = examCategory === "CBP";
+        const isCbe = examCategory === "CBE";
+        const isCbt = examCategory === "CBT";
         const hasPractical = isCbp || isCbe;
 
         // ── Grade answers ────────────────────────────────────────────────────
@@ -111,10 +112,14 @@ export async function POST(req: NextRequest) {
             };
         });
 
-        const percentage = isCbp ? null : parseFloat(((totalScore / exam.totalScore) * 100).toFixed(2));
+        // CBP & CBE submissions MUST NEVER be marked as GRADED or have finalized percentage/grade upon initial submission
+        // For CBP: score is null, percentage is null, grade is null, status is "SUBMITTED"
+        // For CBE: score is the auto-graded objective part, percentage is null (pending practical), grade is null, status is "SUBMITTED"
+        // For pure CBT: fully graded upon submission
+        const percentage = (isCbp || isCbe) ? null : parseFloat(((totalScore / exam.totalScore) * 100).toFixed(2));
         const grade = (isCbp || isCbe) ? null : calculateGrade(percentage!);
         const submissionStatus = hasPractical ? "SUBMITTED" : "GRADED";
-        const finalScore = isCbp ? null : (hasPractical ? (isCbe ? totalScore : null) : totalScore);
+        const finalScore = isCbp ? null : totalScore;
 
         // ── Persist Submission ───────────────────────────────────────────────
         const submission = await (prisma as any).$transaction(async (tx: any) => {

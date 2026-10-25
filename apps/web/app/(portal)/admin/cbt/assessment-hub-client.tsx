@@ -16,13 +16,10 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { createExam } from "@/app/actions/cbt";
+import { resolveAssessmentCategory } from "@/lib/cbt-category";
 
-export function getAssessmentCategory(item: { assessmentType?: string | null; allowFileUpload?: boolean }): "CBT" | "CBP" | "CBE" {
-    const raw = (item.assessmentType || "CBT").toUpperCase().trim();
-    if (raw.endsWith("_CBE") || raw === "CBE" || raw.includes("COMBINED")) return "CBE";
-    if (raw.endsWith("_CBP") || raw === "CBP" || raw.includes("CBP") || raw.includes("PRACTICAL") || raw === "ASSIGNMENT" || (raw.startsWith("ASSIGNMENT") && !raw.endsWith("_CBT"))) return "CBP";
-    if (raw.endsWith("_CBT") || raw === "CBT") return "CBT";
-    return "CBT";
+export function getAssessmentCategory(item: { assessmentType?: string | null; allowFileUpload?: boolean; questions?: any[] }): "CBT" | "CBP" | "CBE" {
+    return resolveAssessmentCategory(item);
 }
 
 export interface AssessmentRecord {
