@@ -49,12 +49,12 @@ export function RichContent({ html, className }: RichContentProps) {
     <div
       ref={containerRef}
       className={cn(
-        // Base Quill content styles
-        "ql-editor-display",
+        "ql-editor-display break-words [overflow-wrap:anywhere] max-w-full",
+        "[&_p]:break-words [&_p]:[overflow-wrap:anywhere] [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_span]:break-words",
         // Table styles: Quill tables don't carry styles when rendered outside Quill
         "[&_table]:w-full [&_table]:border-collapse [&_table]:my-3",
-        "[&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_td]:align-top",
-        "[&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_th]:bg-slate-50 [&_th]:font-bold",
+        "[&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_td]:align-top [&_td]:break-words",
+        "[&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_th]:bg-slate-50 [&_th]:font-bold [&_th]:break-words",
         "[&_img]:max-w-full [&_img]:h-auto [&_img]:rounded",
         "[&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5",
         "[&_p]:m-0 [&_strong]:font-bold [&_em]:italic",

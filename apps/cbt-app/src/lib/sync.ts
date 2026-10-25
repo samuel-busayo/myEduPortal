@@ -259,8 +259,8 @@ export async function checkAssessmentUpdates(
   };
 
   try {
-    // 1. Check for resets / retake rejections
-    const submittedIds = await cbtDb.getSubmittedExamIds(studentId);
+    // 1. Check for resets / retake rejections (ONLY for submissions previously synced to the cloud)
+    const submittedIds = await cbtDb.getSyncedExamIds(studentId);
     if (submittedIds.length > 0) {
       try {
         const resetUrl = `${ENDPOINTS.submissions.replace(/\/submissions$/, "")}/resets/${studentId}`;

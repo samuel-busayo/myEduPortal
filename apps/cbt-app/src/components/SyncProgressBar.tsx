@@ -7,6 +7,7 @@ interface SyncProgressBarProps {
   isSyncing: boolean;
   isOnline: boolean;
   onSync: () => void;
+  availableExamsCount?: number;
   lastVerifiedCount?: number;
 }
 
@@ -15,6 +16,7 @@ export function SyncProgressBar({
   isSyncing,
   isOnline,
   onSync,
+  availableExamsCount = 0,
   lastVerifiedCount = 0,
 }: SyncProgressBarProps) {
   // Show full success banner for 6 seconds after 100% completion
@@ -67,10 +69,10 @@ export function SyncProgressBar({
         {/* Footer Guarantee Subtext */}
         <div className="flex items-center justify-between text-[9px] font-black uppercase tracking-widest text-slate-400">
           <span className="flex items-center gap-1 text-indigo-600 font-bold">
-            <ShieldCheck className="h-3 w-3" /> Atomic Question Verification
+            <ShieldCheck className="h-3 w-3" /> Atomic Assessment Verification
           </span>
           <span>
-            {progress?.totalQuestionsVerified ? `${progress.totalQuestionsVerified} Questions Intact` : "Bundling..."}
+            {progress?.totalExams ? `${progress.totalExams} Available Assessment${progress.totalExams === 1 ? "" : "s"}` : "Bundling..."}
           </span>
         </div>
       </div>
@@ -88,10 +90,10 @@ export function SyncProgressBar({
             </div>
             <div>
               <p className="text-[11px] font-black uppercase tracking-wider text-emerald-950">
-                100% Synced & Verified Intact
+                100% Synced & Verified
               </p>
               <p className="text-[10px] font-bold text-emerald-700">
-                {progress.totalExams} Assessment(s) with {progress.totalQuestionsVerified} Questions ready offline
+                {progress.totalExams} Available Assessment{progress.totalExams === 1 ? "" : "s"} Ready Offline
               </p>
             </div>
           </div>
@@ -157,7 +159,13 @@ export function SyncProgressBar({
           {isOnline ? (
             <>
               <ShieldCheck className="h-2.5 w-2.5 text-emerald-500" />
-              <span>{lastVerifiedCount > 0 ? `${lastVerifiedCount} Questions Verified` : "100% Integrity"}</span>
+              <span>
+                {availableExamsCount > 0
+                  ? `${availableExamsCount} Available Assessment${availableExamsCount === 1 ? "" : "s"}`
+                  : lastVerifiedCount > 0
+                  ? `${lastVerifiedCount} Assessments Synced`
+                  : "All Assessments Synced"}
+              </span>
             </>
           ) : (
             <span>Vault Encrypted</span>

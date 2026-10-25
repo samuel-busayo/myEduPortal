@@ -856,11 +856,15 @@ class CBTDatabase {
   async clearSubmission(examId: string, studentId?: string) {
     const db = await this.getDb();
     if (studentId) {
-      await db.execute("DELETE FROM submissions WHERE examId = ? AND studentId = ?", [examId, studentId]);
+      // NEVER delete a submission that is pending sync (awaiting upload to cloud)
+      await db.execute(
+        "DELETE FROM submissions WHERE examId = ? AND studentId = ? AND status != 'pending_sync'",
+        [examId, studentId]
+      );
       await db.execute("DELETE FROM answers WHERE examId = ? AND studentId = ?", [examId, studentId]);
       await db.execute("DELETE FROM exam_sessions WHERE examId = ? AND studentId = ?", [examId, studentId]);
     } else {
-      await db.execute("DELETE FROM submissions WHERE examId = ?", [examId]);
+      await db.execute("DELETE FROM submissions WHERE examId = ? AND status != 'pending_sync'", [examId]);
       await db.execute("DELETE FROM answers WHERE examId = ?", [examId]);
       await db.execute("DELETE FROM exam_sessions WHERE examId = ?", [examId]);
       await db.execute(
@@ -921,28 +925,62 @@ class CBTDatabase {
     percentage: number | null;
     submittedAt: string;
     assessmentType?: string | null;
+    status?: string | null;
   }[]): Promise<void> {
     const db = await this.getDb();
     for (const sub of submissions) {
       try {
-        await db.execute(
-          `INSERT OR REPLACE INTO submissions
-           (id, examId, studentId, status, submissionMethod, answers_json, score, maxScore, percentage, syncedAt, createdAt, assessmentType, examTitle, subjectName)
-           VALUES (?, ?, ?, 'synced', 'NORMAL', '[]', ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            sub.id,
-            sub.examId,
-            sub.studentId,
-            sub.score ?? null,
-            sub.maxScore ?? null,
-            sub.percentage ?? null,
-            sub.submittedAt,
-            sub.submittedAt,
-            sub.assessmentType ?? 'CBT',
-            sub.examTitle ?? 'Assessment',
-            sub.subjectName ?? 'General'
-          ]
+        const finalStatus = sub.score !== null && sub.score !== undefined ? "GRADED" : (sub.status || "synced");
+
+        // Check if a submission record already exists for this (examId, studentId)
+        const existing: any[] = await db.select(
+          "SELECT id FROM submissions WHERE examId = ? AND studentId = ?",
+          [sub.examId, sub.studentId]
         );
+
+        if (existing && existing.length > 0) {
+          // Update existing row with new score, percentage, status, and metadata
+          await db.execute(
+            `UPDATE submissions
+             SET score = ?, maxScore = ?, percentage = ?, status = ?, syncedAt = ?,
+                 examTitle = COALESCE(?, examTitle), subjectName = COALESCE(?, subjectName),
+                 assessmentType = COALESCE(?, assessmentType)
+             WHERE examId = ? AND studentId = ?`,
+            [
+              sub.score ?? null,
+              sub.maxScore ?? null,
+              sub.percentage ?? null,
+              finalStatus,
+              sub.submittedAt,
+              sub.examTitle ?? null,
+              sub.subjectName ?? null,
+              sub.assessmentType ?? null,
+              sub.examId,
+              sub.studentId,
+            ]
+          );
+        } else {
+          await db.execute(
+            `INSERT INTO submissions
+             (id, examId, studentId, status, submissionMethod, answers_json, score, maxScore, percentage, syncedAt, createdAt, assessmentType, examTitle, subjectName)
+             VALUES (?, ?, ?, ?, 'NORMAL', '[]', ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              sub.id,
+              sub.examId,
+              sub.studentId,
+              finalStatus,
+              sub.score ?? null,
+              sub.maxScore ?? null,
+              sub.percentage ?? null,
+              sub.submittedAt,
+              sub.submittedAt,
+              sub.assessmentType ?? 'CBT',
+              sub.examTitle ?? 'Assessment',
+              sub.subjectName ?? 'General'
+            ]
+          );
+        }
+
         // Ensure local exam cache is wiped for any assessment already submitted on the server
         await db.execute("DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ?)", [sub.examId]);
         await db.execute("DELETE FROM questions WHERE examId = ?", [sub.examId]);
@@ -952,10 +990,10 @@ class CBTDatabase {
         console.warn(`[CBT] importSubmissions: skipped ${sub.id}`, e);
       }
     }
-    console.log(`[CBT] Imported ${submissions.length} submission(s) from server.`);
+    console.log(`[CBT] Imported / updated ${submissions.length} submission(s) from server.`);
   }
 
-  /** Returns the set of examIds the student has a local submission for. */
+  /** Returns the set of examIds the student has a local submission for (both pending and synced). */
   async getSubmittedExamIds(studentId?: string): Promise<string[]> {
     const db = await this.getDb();
     if (studentId) {
@@ -967,6 +1005,22 @@ class CBTDatabase {
     }
     const rows: any[] = await db.select(
       "SELECT DISTINCT examId FROM submissions"
+    );
+    return rows.map((r) => r.examId);
+  }
+
+  /** Returns ONLY examIds that have been successfully synced to the cloud server. */
+  async getSyncedExamIds(studentId?: string): Promise<string[]> {
+    const db = await this.getDb();
+    if (studentId) {
+      const rows: any[] = await db.select(
+        "SELECT DISTINCT examId FROM submissions WHERE studentId = ? AND status != 'pending_sync'",
+        [studentId]
+      );
+      return rows.map((r) => r.examId);
+    }
+    const rows: any[] = await db.select(
+      "SELECT DISTINCT examId FROM submissions WHERE status != 'pending_sync'"
     );
     return rows.map((r) => r.examId);
   }

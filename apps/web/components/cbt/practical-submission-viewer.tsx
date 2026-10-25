@@ -136,22 +136,25 @@ export function PracticalSubmissionViewer({
         <div className="space-y-4">
             {/* Task Prompt / Question Header */}
             {questionBody && (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-800">
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-800 break-words [overflow-wrap:anywhere] max-w-full overflow-hidden">
+                    <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
                         <span className="font-black uppercase tracking-wider text-[10px] text-primary flex items-center gap-1">
-                            <Layers className="h-3 w-3" /> Practical Task Prompt
+                            <Layers className="h-3 w-3 shrink-0" /> Practical Task Prompt
                         </span>
                         {scoreValue !== undefined && (
-                            <span className="font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded text-[10px]">
+                            <span className="font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded text-[10px] shrink-0">
                                 {scoreValue} pts
                             </span>
                         )}
                     </div>
-                    <RichContent html={questionBody} className="font-medium leading-relaxed text-slate-800 text-xs sm:text-sm" />
+                    <div className="text-slate-800 text-xs sm:text-sm leading-relaxed break-words [overflow-wrap:anywhere] whitespace-normal max-w-full">
+                        <RichContent html={questionBody} className="font-medium leading-relaxed text-slate-800 text-xs sm:text-sm break-words [overflow-wrap:anywhere] whitespace-normal max-w-full" />
+                    </div>
                     {filePrompt && (
-                        <p className="mt-1.5 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded p-1.5 font-medium">
-                            <span className="font-bold">Instructions:</span> {filePrompt}
-                        </p>
+                        <div className="mt-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 font-medium break-words [overflow-wrap:anywhere] whitespace-normal max-w-full">
+                            <span className="font-black uppercase tracking-wider text-[10px] text-amber-900 block mb-0.5">Instructions:</span>
+                            <span>{filePrompt}</span>
+                        </div>
                     )}
                 </div>
             )}

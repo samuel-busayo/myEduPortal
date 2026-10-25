@@ -8,11 +8,11 @@ import { cbtDb } from "./db";
  * Handles the background queueing and execution of exam submissions.
  */
 export class SyncQueue {
-  private static isSyncing = false;
+  private static currentSyncPromise: Promise<void> | null = null;
 
   /**
    * Finalizes an exam locally and adds it to the persistent sync queue.
-   * The score is saved locally immediately; server sync happens in the background.
+   * The score is saved locally immediately; server sync is triggered and awaited if online.
    */
   static async submitExam(
     examId: string,
@@ -40,33 +40,42 @@ export class SyncQueue {
       await cbtDb.saveLocalScore(submissionId, graded.score, graded.maxScore, graded.percentage);
     }
 
-    // Fire-and-forget server sync
-    this.processQueue();
+    // Attempt immediate cloud upload so server has record before student returns to dashboard
+    try {
+      await this.processQueue();
+    } catch (err) {
+      console.warn("[CBT] Immediate submit sync deferred to background:", err);
+    }
   }
 
   /**
    * Background runner that pushes pending submissions to the cloud whenever online.
+   * If a sync is already in flight, callers will await the ongoing promise.
    */
   static async processQueue(): Promise<void> {
-    if (this.isSyncing) return;
+    if (this.currentSyncPromise) {
+      return this.currentSyncPromise;
+    }
     if (!navigator.onLine) return;
 
-    this.isSyncing = true;
+    this.currentSyncPromise = (async () => {
+      try {
+        const pending = await cbtDb.getPendingSubmissions();
 
-    try {
-      const pending = await cbtDb.getPendingSubmissions();
-
-      for (const sub of pending as any[]) {
-        const result = await this.uploadToCloud(sub);
-        if (result.success) {
-          await cbtDb.markAsSynced(sub.id, result.score, result.percentage);
+        for (const sub of pending as any[]) {
+          const result = await this.uploadToCloud(sub);
+          if (result.success) {
+            await cbtDb.markAsSynced(sub.id, result.score, result.percentage);
+          }
         }
+      } catch (e) {
+        console.error("Queue Processing Error:", e);
+      } finally {
+        this.currentSyncPromise = null;
       }
-    } catch (e) {
-      console.error("Queue Processing Error:", e);
-    } finally {
-      this.isSyncing = false;
-    }
+    })();
+
+    return this.currentSyncPromise;
   }
 
   private static async uploadToCloud(submission: any): Promise<{ success: boolean; score?: number; percentage?: number }> {

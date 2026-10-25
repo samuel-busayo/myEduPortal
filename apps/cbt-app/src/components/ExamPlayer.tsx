@@ -617,21 +617,27 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
     // Single point of truth: verify that if file attachment was mandated by examiner, a file is actually attached!
     if (!forceClose && !isAppExit && !isTimeout) {
       const missingTasks = practicalQuestions.filter((q) => {
-        const isMandated = isFileUploadActive || Boolean(q.filePrompt && q.filePrompt.trim().length > 0);
+        const isMandated = Boolean(q.filePrompt && q.filePrompt.trim().length > 0);
         if (!isMandated) return false;
         const c = workContent[q.id] || openAnswers[q.id] || "";
         if (!c) return true;
         try {
           const p = JSON.parse(c);
-          return !(
+          const hasFile = Boolean(
             p &&
             p.__multiTool &&
             p.fileAttachment &&
             p.fileAttachment.name &&
             (p.fileAttachment.dataUrl || p.fileAttachment.size > 0)
           );
+          const hasSuiteWork = Boolean(
+            (p.word && p.word.replace(/<[^>]*>/g, "").trim().length > 0) ||
+            (p.spreadsheet && p.spreadsheet !== "{}" && p.spreadsheet !== "") ||
+            (p.presentation && p.presentation !== "[]" && p.presentation !== "")
+          );
+          return !(hasFile || hasSuiteWork);
         } catch {
-          return true;
+          return !c.trim();
         }
       });
 
