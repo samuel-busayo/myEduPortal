@@ -84,7 +84,9 @@ export function CreateAssignmentForm({ classes, role, defaultType }: { classes: 
                 : "CBP"; // CBP practical/project is the preferred default for assignments
 
     const [category, setCategory] = useState<"CBT" | "CBP" | "CBE">(initialCategory);
-    const [allowFileUpload, setAllowFileUpload] = useState(true);
+    const [cbeCbtScore, setCbeCbtScore] = useState<number>(10);
+    const [cbePracticalScore, setCbePracticalScore] = useState<number>(10);
+    const [standardTotalScore, setStandardTotalScore] = useState<number>(20);
     const [title, setTitle] = useState("");
     const [selectedClassId, setSelectedClassId] = useState("");
     const [targetArmIds, setTargetArmIds] = useState<string[]>([]);
@@ -111,6 +113,9 @@ export function CreateAssignmentForm({ classes, role, defaultType }: { classes: 
         }
 
         const finalAssessmentType = `ASSIGNMENT_${category}`;
+        const totalScoreVal = category === "CBE"
+            ? (Number(cbeCbtScore) + Number(cbePracticalScore))
+            : (parseFloat(form.get("totalScore") as string) || standardTotalScore);
 
         startTransition(async () => {
             const result = await createExam({
@@ -119,7 +124,9 @@ export function CreateAssignmentForm({ classes, role, defaultType }: { classes: 
                 classId: selectedClassId,
                 classArmId: targetArmIds.length === 1 ? targetArmIds[0] : null,
                 targetArmIds,
-                totalScore: parseFloat(form.get("totalScore") as string),
+                totalScore: totalScoreVal,
+                cbtScore: category === "CBE" ? Number(cbeCbtScore) : undefined,
+                practicalScore: category === "CBE" ? Number(cbePracticalScore) : undefined,
                 duration: parseInt(form.get("duration") as string),
                 startAt,
                 endAt,
@@ -127,7 +134,7 @@ export function CreateAssignmentForm({ classes, role, defaultType }: { classes: 
                 instructions: (form.get("instructions") as string) || null,
                 shuffleItems: category === "CBT" || category === "CBE" ? form.get("shuffleItems") === "on" : false,
                 assessmentType: finalAssessmentType,
-                allowFileUpload: isPractical ? allowFileUpload : false,
+                allowFileUpload: isPractical,
             });
 
             if (result.success && result.exam) {
@@ -170,7 +177,6 @@ export function CreateAssignmentForm({ classes, role, defaultType }: { classes: 
                                 type="button"
                                 onClick={() => {
                                     setCategory(fmt.id as any);
-                                    if (fmt.id === "CBP") setAllowFileUpload(true);
                                 }}
                                 className={cn(
                                     "relative text-left p-4 rounded-2xl border-2 transition-all duration-200 hover:shadow-md",
@@ -261,10 +267,72 @@ export function CreateAssignmentForm({ classes, role, defaultType }: { classes: 
                     </select>
                 </Field>
 
+                {category === "CBE" ? (
+                    <div className="p-4 rounded-2xl bg-cyan-50/60 border border-cyan-200/80 space-y-3">
+                        <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-black text-cyan-950 uppercase tracking-widest flex items-center gap-1.5">
+                                <Layers className="h-3.5 w-3.5 text-cyan-600" />
+                                CBE Category Score Allocation
+                            </span>
+                            <span className="text-xs font-black text-cyan-900 bg-white px-2.5 py-1 rounded-lg border border-cyan-200 shadow-xs">
+                                Total: {cbeCbtScore + cbePracticalScore} Points
+                            </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 font-medium">
+                            Allocate separate total marks for each question section in this combined assignment:
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                            <Field label="MCQ / Objective Section Total (CBT Part)" hint="Auto-graded questions will share this score">
+                                <Input
+                                    type="number"
+                                    min="1"
+                                    max="1000"
+                                    value={cbeCbtScore}
+                                    onChange={(e) => setCbeCbtScore(Math.max(1, parseFloat(e.target.value) || 0))}
+                                    required
+                                    className="rounded-xl font-bold h-10 bg-white border-blue-200 text-blue-900 focus:border-blue-500"
+                                />
+                            </Field>
+                            <Field label="Practical Tasks Section Total (CBP Part)" hint="Teacher-evaluated tasks will share this score">
+                                <Input
+                                    type="number"
+                                    min="1"
+                                    max="1000"
+                                    value={cbePracticalScore}
+                                    onChange={(e) => setCbePracticalScore(Math.max(1, parseFloat(e.target.value) || 0))}
+                                    required
+                                    className="rounded-xl font-bold h-10 bg-white border-teal-200 text-teal-900 focus:border-teal-500"
+                                />
+                            </Field>
+                        </div>
+                    </div>
+                ) : null}
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <Field label="Total Marks" hint="Max possible score for this assignment">
-                        <Input name="totalScore" type="number" min="1" max="1000" defaultValue="20" required className="rounded-xl font-semibold h-10" />
-                    </Field>
+                    {category !== "CBE" ? (
+                        <Field label="Total Marks" hint="Max possible score for this assignment">
+                            <Input
+                                name="totalScore"
+                                type="number"
+                                min="1"
+                                max="1000"
+                                value={standardTotalScore}
+                                onChange={(e) => setStandardTotalScore(parseFloat(e.target.value) || 20)}
+                                required
+                                className="rounded-xl font-semibold h-10"
+                            />
+                        </Field>
+                    ) : (
+                        <Field label="Combined Total Score" hint="Sum of MCQ + Practical marks">
+                            <Input
+                                type="number"
+                                readOnly
+                                disabled
+                                value={cbeCbtScore + cbePracticalScore}
+                                className="rounded-xl font-black h-10 bg-slate-50 text-slate-800 border-slate-200 cursor-not-allowed"
+                            />
+                        </Field>
+                    )}
                     <Field label="Expected Duration (mins)" hint="e.g. 1440 for 1 day, 4320 for 3 days">
                         <Input name="duration" type="number" min="5" max="43200" defaultValue="1440" required className="rounded-xl font-semibold h-10" />
                     </Field>
@@ -299,37 +367,6 @@ export function CreateAssignmentForm({ classes, role, defaultType }: { classes: 
                         Submission & Evaluation Settings
                     </p>
                 </div>
-
-                {/* Practical / Project: file upload toggle */}
-                {isPractical && (
-                    <div
-                        onClick={() => setAllowFileUpload(v => !v)}
-                        className={cn(
-                            "flex items-center space-x-3 p-4 rounded-xl border-2 cursor-pointer transition-all",
-                            allowFileUpload ? "border-emerald-300 bg-emerald-50/60" : "border-slate-100 bg-slate-50/50 hover:border-slate-200"
-                        )}
-                    >
-                        <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center shrink-0 transition-colors", allowFileUpload ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400")}>
-                            <Upload className="h-5 w-5" />
-                        </div>
-                        <div className="flex-1 space-y-1 leading-none">
-                            <div className="flex items-center gap-2">
-                                <p className="text-sm font-bold text-slate-700">File Attachment Submission Mode</p>
-                                <span className={cn("text-[9px] font-black uppercase px-2 py-0.5 rounded-full", allowFileUpload ? "bg-emerald-200 text-emerald-800" : "bg-slate-200 text-slate-600")}>
-                                    {allowFileUpload ? "File Upload Active" : "Practical Suite Active"}
-                                </span>
-                            </div>
-                            <p className="text-[11px] font-bold text-slate-400 mt-1">
-                                {allowFileUpload
-                                    ? "Active: Students will upload coursework documents/files (up to 10 MB). The in-app Practical Suite editors are automatically deactivated."
-                                    : "Inactive: Students will use the built-in Practical Suite (Word Processor, Spreadsheet, Presentation) to complete their coursework."}
-                            </p>
-                        </div>
-                        <div className={cn("h-5 w-9 rounded-full transition-colors flex items-center px-0.5 shrink-0", allowFileUpload ? "bg-emerald-500 justify-end" : "bg-slate-300 justify-start")}>
-                            <div className="h-4 w-4 rounded-full bg-white shadow" />
-                        </div>
-                    </div>
-                )}
 
                 {/* CBT + CBE: shuffle toggle */}
                 {(category === "CBT" || category === "CBE") && (

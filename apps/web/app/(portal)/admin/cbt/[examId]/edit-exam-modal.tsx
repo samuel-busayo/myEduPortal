@@ -268,36 +268,6 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
                             </div>
                         </div>
 
-                        {/* CBP + CBE: File Attachment vs Practical Suite mode toggle */}
-                        {isPractical && (
-                            <div
-                                onClick={() => setFormData(prev => ({ ...prev, allowFileUpload: !prev.allowFileUpload }))}
-                                className={cn(
-                                    "flex items-center space-x-3 p-4 rounded-xl border-2 cursor-pointer transition-all mt-2",
-                                    formData.allowFileUpload ? "border-purple-300 bg-purple-50/60" : "border-slate-100 bg-slate-50/50 hover:border-slate-200"
-                                )}
-                            >
-                                <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center shrink-0 transition-colors", formData.allowFileUpload ? "bg-purple-100 text-purple-600" : "bg-slate-100 text-slate-400")}>
-                                    <Upload className="h-5 w-5" />
-                                </div>
-                                <div className="flex-1 space-y-1 leading-none">
-                                    <div className="flex items-center gap-2">
-                                        <p className="text-sm font-bold text-slate-700">File Attachment Submission Mode</p>
-                                        <span className={cn("text-[9px] font-black uppercase px-2 py-0.5 rounded-full", formData.allowFileUpload ? "bg-purple-200 text-purple-800" : "bg-slate-200 text-slate-600")}>
-                                            {formData.allowFileUpload ? "File Upload Active" : "Practical Suite Active"}
-                                        </span>
-                                    </div>
-                                    <p className="text-[11px] font-bold text-slate-400 mt-1">
-                                        {formData.allowFileUpload
-                                            ? "Active: Candidates submit external files (Word, PDF, Excel, Images up to 10 MB). The in-app Practical Suite editors are automatically deactivated."
-                                            : "Inactive: Candidates use the built-in Practical Suite (Word Processor, Spreadsheet, Presentation) to complete their practical work."}
-                                    </p>
-                                </div>
-                                <div className={cn("h-5 w-9 rounded-full transition-colors flex items-center px-0.5 shrink-0", formData.allowFileUpload ? "bg-purple-600 justify-end" : "bg-slate-300 justify-start")}>
-                                    <div className="h-4 w-4 rounded-full bg-white shadow" />
-                                </div>
-                            </div>
-                        )}
                     </div>
 
                     <DialogFooter className="shrink-0 mt-6 pt-4 border-t border-slate-100">

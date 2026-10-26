@@ -82,7 +82,6 @@ export function CreateExamForm({ classes, role, defaultType }: { classes: ClassI
             : "CBT";
 
     const [category, setCategory] = useState<"CBT" | "CBP" | "CBE">(initialCategory);
-    const [allowFileUpload, setAllowFileUpload] = useState(initialCategory === "CBP");
     const [cbeCbtScore, setCbeCbtScore] = useState<number>(50);
     const [cbePracticalScore, setCbePracticalScore] = useState<number>(50);
     const [standardTotalScore, setStandardTotalScore] = useState<number>(100);
@@ -133,7 +132,7 @@ export function CreateExamForm({ classes, role, defaultType }: { classes: ClassI
                 instructions: (form.get("instructions") as string) || null,
                 shuffleItems: category === "CBT" || category === "CBE" ? form.get("shuffleItems") === "on" : false,
                 assessmentType: finalAssessmentType,
-                allowFileUpload: isPractical ? allowFileUpload : false,
+                allowFileUpload: isPractical,
             });
 
             if (result.success && result.exam) {
@@ -176,7 +175,6 @@ export function CreateExamForm({ classes, role, defaultType }: { classes: ClassI
                                 type="button"
                                 onClick={() => {
                                     setCategory(fmt.id as any);
-                                    if (fmt.id === "CBP") setAllowFileUpload(true);
                                 }}
                                 className={cn(
                                     "relative text-left p-4 rounded-2xl border-2 transition-all duration-200 hover:shadow-md",
@@ -383,36 +381,6 @@ export function CreateExamForm({ classes, role, defaultType }: { classes: ClassI
                     </div>
                 )}
 
-                {/* CBP + CBE: file upload toggle */}
-                {isPractical && (
-                    <div
-                        onClick={() => setAllowFileUpload(v => !v)}
-                        className={cn(
-                            "flex items-center space-x-3 p-4 rounded-xl border-2 cursor-pointer transition-all",
-                            allowFileUpload ? "border-purple-300 bg-purple-50/60" : "border-slate-100 bg-slate-50/50 hover:border-slate-200"
-                        )}
-                    >
-                        <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center shrink-0 transition-colors", allowFileUpload ? "bg-purple-100 text-purple-600" : "bg-slate-100 text-slate-400")}>
-                            <Upload className="h-5 w-5" />
-                        </div>
-                        <div className="flex-1 space-y-1 leading-none">
-                            <div className="flex items-center gap-2">
-                                <p className="text-sm font-bold text-slate-700">File Attachment Submission Mode</p>
-                                <span className={cn("text-[9px] font-black uppercase px-2 py-0.5 rounded-full", allowFileUpload ? "bg-purple-200 text-purple-800" : "bg-slate-200 text-slate-600")}>
-                                    {allowFileUpload ? "File Upload Active" : "Practical Suite Active"}
-                                </span>
-                            </div>
-                            <p className="text-[11px] font-bold text-slate-400 mt-1">
-                                {allowFileUpload
-                                    ? "Active: Candidates will submit external files (Word, PDF, Excel, Images up to 10 MB). The in-app Practical Suite editors are automatically deactivated."
-                                    : "Inactive: Candidates will use the built-in Practical Suite (Word Processor, Spreadsheet, Presentation) to complete their practical work."}
-                            </p>
-                        </div>
-                        <div className={cn("h-5 w-9 rounded-full transition-colors flex items-center px-0.5 shrink-0", allowFileUpload ? "bg-purple-600 justify-end" : "bg-slate-300 justify-start")}>
-                            <div className="h-4 w-4 rounded-full bg-white shadow" />
-                        </div>
-                    </div>
-                )}
 
                 {/* Status Notice */}
                 <div className="p-3.5 rounded-xl border border-indigo-100 bg-indigo-50/70 text-indigo-900 text-[11px] font-medium leading-relaxed flex items-start gap-2.5">

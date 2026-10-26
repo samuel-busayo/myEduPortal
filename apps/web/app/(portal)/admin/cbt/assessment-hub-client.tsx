@@ -140,7 +140,6 @@ export function AssessmentHubClient({
     const [quickCbeCbtScore, setQuickCbeCbtScore] = useState(10);
     const [quickCbePracticalScore, setQuickCbePracticalScore] = useState(10);
     const [quickFormat, setQuickFormat] = useState<"CBT" | "CBP" | "CBE">("CBT");
-    const [quickAllowUpload, setQuickAllowUpload] = useState(true);
     const [quickInstructions, setQuickInstructions] = useState("");
 
     // Sync URL shallowly without triggering Next.js server re-renders
@@ -303,7 +302,7 @@ export function AssessmentHubClient({
                 endAt,
                 instructions: quickInstructions.trim() || null,
                 assessmentType: finalType,
-                allowFileUpload: quickFormat === "CBP" || quickFormat === "CBE" || (isAssignment && quickAllowUpload),
+                allowFileUpload: quickFormat === "CBP" || quickFormat === "CBE",
             });
 
             if (res.success && res.exam) {
@@ -792,11 +791,6 @@ export function AssessmentHubClient({
                                                     </span>
                                                 )}
                                                 {getStatusBadge(item.status)}
-                                                {item.allowFileUpload && (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-purple-700 bg-purple-50 border-purple-200 flex items-center gap-1">
-                                                        <FileUp className="h-3 w-3 text-purple-600" /> Files Allowed
-                                                    </span>
-                                                )}
                                             </div>
 
                                             {/* Details Badges */}
@@ -816,9 +810,20 @@ export function AssessmentHubClient({
                                                     Due: {dueDate}
                                                 </span>
                                                 <span className="text-slate-300">•</span>
-                                                <span className="text-[11px] font-black uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
-                                                    {item._count.questions} {item.assessmentType === "CBP" ? "Tasks" : item.assessmentType === "CBE" ? "Tasks / Qs" : "Questions"} • {item.totalScore} Pts
-                                                </span>
+                                                {(() => {
+                                                    const itemCat = getAssessmentCategory(item);
+                                                    const cbeScores = itemCat === "CBE" ? extractCbeScores(item) : null;
+                                                    return (
+                                                        <span className="text-[11px] font-black uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
+                                                            {item._count.questions} {itemCat === "CBP" ? "Tasks" : itemCat === "CBE" ? "Tasks / Qs" : "Questions"} • {item.totalScore} Pts
+                                                            {cbeScores && (
+                                                                <span className="text-emerald-950 font-bold ml-1">
+                                                                    (MCQ: {cbeScores.cbtScore} • Prac: {cbeScores.practicalScore})
+                                                                </span>
+                                                            )}
+                                                        </span>
+                                                    );
+                                                })()}
                                             </div>
 
                                             {/* Student Submission Progress */}
@@ -1122,9 +1127,20 @@ export function AssessmentHubClient({
                                                     {item.duration} mins
                                                 </span>
                                                 <span className="text-slate-300">•</span>
-                                                <span className="text-[11px] font-black uppercase text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
-                                                    {item._count.questions} Qs • {item.totalScore} Pts
-                                                </span>
+                                                {(() => {
+                                                    const itemCat = (item.assessmentType || "CBT").toUpperCase();
+                                                    const cbeScores = itemCat === "CBE" ? extractCbeScores(item) : null;
+                                                    return (
+                                                        <span className="text-[11px] font-black uppercase text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
+                                                            {item._count.questions} Qs • {item.totalScore} Pts
+                                                            {cbeScores && (
+                                                                <span className="text-indigo-950 font-bold ml-1">
+                                                                    (MCQ: {cbeScores.cbtScore} • Prac: {cbeScores.practicalScore})
+                                                                </span>
+                                                            )}
+                                                        </span>
+                                                    );
+                                                })()}
                                                 {item._count.submissions > 0 && (
                                                     <>
                                                         <span className="text-slate-300">•</span>
@@ -1583,21 +1599,6 @@ export function AssessmentHubClient({
                                     </span>
                                 </div>
                             </div>
-
-                            {createHubTarget === "ASSIGNMENT" && (
-                                <div className="flex items-center gap-2 pt-1">
-                                    <input 
-                                        type="checkbox"
-                                        id="quickAllowUpload"
-                                        checked={quickAllowUpload}
-                                        onChange={(e) => setQuickAllowUpload(e.target.checked)}
-                                        className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                                    />
-                                    <label htmlFor="quickAllowUpload" className="text-xs font-bold text-slate-700 select-none cursor-pointer">
-                                        Allow students to attach files (Word, PDF, Images up to 10MB)
-                                    </label>
-                                </div>
-                            )}
 
                             <div className="space-y-1.5">
                                 <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">

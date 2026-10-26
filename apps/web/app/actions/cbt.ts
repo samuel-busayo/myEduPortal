@@ -123,7 +123,7 @@ export async function createExam(data: {
                 endAt: new Date(data.endAt),
                 shuffleItems: data.shuffleItems ?? false,
                 assessmentType,
-                allowFileUpload: data.allowFileUpload ?? false,
+                allowFileUpload: data.allowFileUpload !== undefined ? Boolean(data.allowFileUpload) : (assessmentType.includes("CBP") || assessmentType.includes("CBE")),
             },
         });
         revalidatePath("/admin/cbt");
@@ -377,6 +377,14 @@ export async function saveQuestion(data: {
             include: { options: true },
         });
 
+        // If question requires file upload, ensure parent exam has allowFileUpload set to true
+        if (data.filePrompt && data.filePrompt.trim() && !exam.allowFileUpload) {
+            await (prisma as any).exam.update({
+                where: { id: data.examId },
+                data: { allowFileUpload: true },
+            });
+        }
+
         // Recalculate all question scores to stay balanced
         await rebalanceQuestionScores(data.examId, exam.totalScore);
 
@@ -428,6 +436,13 @@ export async function updateQuestion(questionId: string, data: {
                 ...(data.filePrompt !== undefined && { filePrompt: data.filePrompt }),
             },
         });
+
+        if (data.filePrompt && data.filePrompt.trim() && !question.exam?.allowFileUpload) {
+            await (prisma as any).exam.update({
+                where: { id: question.examId },
+                data: { allowFileUpload: true },
+            });
+        }
 
         if (isPractical) {
             await (prisma as any).option.deleteMany({ where: { questionId } });
