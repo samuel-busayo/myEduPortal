@@ -13,6 +13,7 @@ function App() {
   const [schoolConfig, setSchoolConfig] = useState<SchoolConfig | null>(null);
   const [appState, setAppState] = useState<"loading" | "auth" | "syncing" | "dashboard" | "exam" | "settings">("loading");
   const [activeExam, setActiveExam] = useState<any>(null);
+  const [isAntiCheatActive, setIsAntiCheatActive] = useState<boolean>(true);
   const [syncMessage, setSyncMessage] = useState("Syncing your exams...");
   const [syncProgressPercent, setSyncProgressPercent] = useState<number>(0);
 
@@ -55,9 +56,9 @@ function App() {
     restoreSession();
   }, []);
 
-  // --- ANTI-CHEAT: only active during an exam session ---
+  // --- ANTI-CHEAT: only active during an exam session when anti-cheat is enabled ---
   useEffect(() => {
-    if (appState !== "exam") return;
+    if (appState !== "exam" || !isAntiCheatActive) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // Block Navigation & Refresh
@@ -66,10 +67,7 @@ function App() {
         return false;
       }
       // Block Copy / Paste / Cut / Select-All
-      // EXCEPTION: allow clipboard in practical (CBP/CBE) and assignment mode
-      const rawType = (activeExam?.exam?.assessmentType || "CBT").toUpperCase();
-      const isPracticalOrAssignment = rawType.startsWith("ASSIGNMENT") || rawType.endsWith("_CBP") || rawType === "CBP" || rawType.endsWith("_CBE") || rawType === "CBE";
-      if (!isPracticalOrAssignment && (e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "v" || e.key === "x" || e.key === "a")) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "v" || e.key === "x" || e.key === "a")) {
         e.preventDefault();
         return false;
       }
@@ -91,10 +89,7 @@ function App() {
     };
 
     const preventAction = (e: any) => {
-      // Allow clipboard events in practical exam mode & assignments
-      const rawType = (activeExam?.exam?.assessmentType || "CBT").toUpperCase();
-      const isPractical = rawType.startsWith("ASSIGNMENT") || rawType.endsWith("_CBP") || rawType === "CBP" || rawType.endsWith("_CBE") || rawType === "CBE";
-      if (!isPractical) e.preventDefault();
+      e.preventDefault();
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -116,7 +111,7 @@ function App() {
       window.removeEventListener("dragstart", preventAction);
       window.removeEventListener("drop", preventAction);
     };
-  }, [appState]);
+  }, [appState, isAntiCheatActive]);
 
   // Update brand colors dynamically
   useEffect(() => {
@@ -179,11 +174,24 @@ function App() {
       }
     }
     const details = await cbtDb.getExamDetails(examId, student?.id);
+    const rawType = (details?.exam?.assessmentType || "CBT").toUpperCase().trim();
+    const safeQs = Array.isArray(details?.questions) ? details.questions : [];
+    const mcqs = safeQs.filter((q: any) => q.questionType !== "PRACTICAL");
+    const practicals = safeQs.filter((q: any) => q.questionType === "PRACTICAL");
+    const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED") || (practicals.length > 0 && mcqs.length > 0);
+    const isCbp = !isCbe && (
+      rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+      rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
+      (practicals.length > 0 && mcqs.length === 0)
+    );
+    // CBP starts with anti-cheat deactivated; CBT and CBE start with anti-cheat active
+    setIsAntiCheatActive(!isCbp);
     setActiveExam(details);
     setAppState("exam");
   };
 
   const handleFinishExam = () => {
+    setIsAntiCheatActive(true);
     setAppState("dashboard");
     setActiveExam(null);
   };
@@ -282,6 +290,7 @@ function App() {
           questions={activeExam.questions} 
           student={student} 
           onFinish={handleFinishExam}
+          onAntiCheatChange={setIsAntiCheatActive}
         />
       )}
     </div>

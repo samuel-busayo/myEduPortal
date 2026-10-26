@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, Component, useCallback } from "react";
 import {
   ChevronLeft, ChevronRight, Clock, Save, Monitor, CheckCircle2,
   AlertTriangle, Power, RefreshCw, FlaskConical,
-  Eye, Layers, BookOpenCheck, Paperclip,
+  Eye, Layers, BookOpenCheck, Paperclip, Lock,
 } from "lucide-react";
 import { cbtDb } from "../lib/db";
 import { SyncQueue } from "../lib/syncQueue";
@@ -17,6 +17,7 @@ interface ExamPlayerProps {
   questions: any[];
   student: any;
   onFinish: () => void;
+  onAntiCheatChange?: (active: boolean) => void;
 }
 
 type AppState = "playing" | "confirming" | "submitting" | "result";
@@ -422,7 +423,7 @@ function WorkPreviewModal({
 }
 
 // ── Inner Player ──────────────────────────────────────────────────────────────
-function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps) {
+function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange }: ExamPlayerProps) {
   const safeQuestions = normaliseQuestions(questions);
   const mcqQuestions = safeQuestions.filter(q => q.questionType !== "PRACTICAL");
   const practicalQuestions = safeQuestions.filter(q => q.questionType === "PRACTICAL");
@@ -484,6 +485,12 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
   const [activePanel, setActivePanel] = useState<"mcq" | "practical">(
     examCat === "CBP" ? "practical" : "mcq"
   );
+  const [hasTransitionedToPractical, setHasTransitionedToPractical] = useState<boolean>(
+    examCat === "CBP"
+  );
+  const [showIncompleteMcqModal, setShowIncompleteMcqModal] = useState<boolean>(false);
+  const [showProceedPracticalModal, setShowProceedPracticalModal] = useState<boolean>(false);
+
   const startedAt = useRef(new Date().toISOString());
   const hasSubmitted = useRef(false);
   const currentIndexRef = useRef(currentIndex);
@@ -494,9 +501,39 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
 
   const currentQuestion = activeMcqQuestions[currentIndex] ?? null;
 
+  // MCQ completion calculations
+  const answeredMcqCount = activeMcqQuestions.filter(q => Boolean(answers[q.id])).length;
+  const totalMcqCount = activeMcqQuestions.length;
+  const isMcqFinished = totalMcqCount === 0 || answeredMcqCount >= totalMcqCount;
+
+  // Anti-cheat status:
+  // - CBP: Deactivated
+  // - CBE: Active while in MCQ part, DEACTIVATED once in Practical part
+  // - CBT: Active
+  const isAntiCheatActive = examCat === "CBT" || (examCat === "CBE" && activePanel === "mcq" && !hasTransitionedToPractical);
+
+  useEffect(() => {
+    onAntiCheatChange?.(isAntiCheatActive);
+  }, [isAntiCheatActive, onAntiCheatChange]);
+
   // ── KIOSK MODE ────────────────────────────────────────────────────────────
   useEffect(() => {
-    const enter = async () => {
+    if (!isAntiCheatActive || appState === "result") {
+      const exitKiosk = async () => {
+        try {
+          const win = getCurrentWindow();
+          await win.setFullscreen(false);
+          await win.setAlwaysOnTop(false);
+          await win.setResizable(true);
+          await win.setSkipTaskbar(false);
+          await win.setDecorations(true);
+        } catch (e) { console.warn("[Kiosk Exit]", e); }
+      };
+      exitKiosk();
+      return;
+    }
+
+    const enterKiosk = async () => {
       try {
         const win = getCurrentWindow();
         await win.setFullscreen(true);
@@ -504,9 +541,10 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
         await win.setResizable(false);
         await win.setSkipTaskbar(true);
         await win.setDecorations(false);
-      } catch (e) { console.warn("[Kiosk]", e); }
+      } catch (e) { console.warn("[Kiosk Enter]", e); }
     };
-    enter();
+    enterKiosk();
+
     return () => {
       const exit = async () => {
         try {
@@ -520,22 +558,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
       };
       exit();
     };
-  }, []);
-
-  useEffect(() => {
-    if (appState !== "result") return;
-    const release = async () => {
-      try {
-        const win = getCurrentWindow();
-        await win.setFullscreen(false);
-        await win.setAlwaysOnTop(false);
-        await win.setResizable(true);
-        await win.setSkipTaskbar(false);
-        await win.setDecorations(true);
-      } catch {}
-    };
-    release();
-  }, [appState]);
+  }, [isAntiCheatActive, appState]);
 
   // Heartbeat
   useEffect(() => {
@@ -568,6 +591,17 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
           if (openMap[q.id]) wc[q.id] = openMap[q.id];
         });
         setWorkContent(wc);
+
+        // If CBE and all MCQs were answered AND practical work exists, restore directly to practical
+        if (isCbe) {
+          const mcqAnswered = activeMcqQuestions.filter(q => Boolean(mcqMap[q.id])).length;
+          const allAnswered = activeMcqQuestions.length > 0 && mcqAnswered >= activeMcqQuestions.length;
+          const hasPracticalWork = Object.values(wc).some(val => Boolean(val && val.trim() && val !== "{}" && val !== "[]"));
+          if (allAnswered && hasPracticalWork) {
+            setHasTransitionedToPractical(true);
+            setActivePanel("practical");
+          }
+        }
       } catch (e) { console.error("[ExamPlayer] Failed to load saved answers:", e); }
     };
     load();
@@ -584,6 +618,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
 
   const handleSelectOption = async (optionId: string) => {
     if (!currentQuestion) return;
+    if (examCat === "CBE" && hasTransitionedToPractical) return;
     setIsSyncing(true);
     const qId = currentQuestion.id;
     setAnswers(prev => ({ ...prev, [qId]: optionId }));
@@ -595,6 +630,33 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
       );
     } catch (e) { console.error("[ExamPlayer] Auto-save MCQ failed:", e); }
     finally { setIsSyncing(false); }
+  };
+
+  const handleAttemptSwitchToPractical = () => {
+    if (!isMcqFinished) {
+      setShowIncompleteMcqModal(true);
+      return;
+    }
+    if (!hasTransitionedToPractical) {
+      setShowProceedPracticalModal(true);
+      return;
+    }
+    setActivePanel("practical");
+  };
+
+  const handleConfirmProceedToPractical = () => {
+    setShowProceedPracticalModal(false);
+    setHasTransitionedToPractical(true);
+    setActivePanel("practical");
+  };
+
+  const handleJumpToFirstUnanswered = () => {
+    const firstUnansweredIndex = activeMcqQuestions.findIndex(q => !answers[q.id]);
+    if (firstUnansweredIndex >= 0) {
+      setCurrentIndex(firstUnansweredIndex);
+    }
+    setShowIncompleteMcqModal(false);
+    setActivePanel("mcq");
   };
 
   const handleWorkChange = useCallback(async (questionId: string, content: string, _fileAttachment?: any) => {
@@ -929,11 +991,19 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
           onClose={() => setShowPreview(false)}
           onConfirmSubmit={() => { setShowPreview(false); handleSubmit(false); }}
           onNavigateToTask={(idx) => {
+            if (examCat === "CBE" && !isMcqFinished) {
+              setShowPreview(false);
+              setShowIncompleteMcqModal(true);
+              return;
+            }
             setShowPreview(false);
             setActivePracticalIndex(idx);
-            if (examCat === "CBE") setActivePanel("practical");
+            if (examCat === "CBE") {
+              setHasTransitionedToPractical(true);
+              setActivePanel("practical");
+            }
           }}
-          answeredMcq={Object.keys(answers).length}
+          answeredMcq={answeredMcqCount}
           totalMcq={activeMcqQuestions.length}
           assessmentType={assessmentType}
           allowFileUpload={isFileUploadActive}
@@ -952,15 +1022,59 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
 
         {/* CBE panel switcher */}
         {examCat === "CBE" && (
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-            <button onClick={() => setActivePanel("mcq")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activePanel === "mcq" ? "bg-primary text-white shadow" : "text-slate-500 hover:text-primary"}`}>
-              <Monitor className="h-3 w-3" /> MCQ
+          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setActivePanel("mcq")}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
+                activePanel === "mcq" ? "bg-primary text-white shadow" : "text-slate-500 hover:text-primary"
+              }`}
+            >
+              <Monitor className="h-3 w-3" />
+              <span>MCQ {hasTransitionedToPractical ? "(Locked)" : ""}</span>
+              {hasTransitionedToPractical && <CheckCircle2 className="h-3 w-3 text-emerald-400" />}
             </button>
-            <button onClick={() => setActivePanel("practical")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activePanel === "practical" ? "bg-violet-600 text-white shadow" : "text-slate-500 hover:text-violet-600"}`}>
-              <FlaskConical className="h-3 w-3 text-violet-600" /> {isFileUploadActive ? "File Submission" : "Practical"}
+            <button
+              type="button"
+              onClick={handleAttemptSwitchToPractical}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
+                activePanel === "practical"
+                  ? "bg-violet-600 text-white shadow"
+                  : !isMcqFinished
+                  ? "text-slate-400 hover:bg-slate-200/50 cursor-pointer"
+                  : "text-slate-600 hover:text-violet-600 font-bold"
+              }`}
+              title={
+                !isMcqFinished
+                  ? `Finish all MCQ questions first (${answeredMcqCount}/${totalMcqCount} answered)`
+                  : "Switch to Practical Section"
+              }
+            >
+              {!isMcqFinished ? (
+                <Lock className="h-3 w-3 text-amber-500" />
+              ) : (
+                <FlaskConical className="h-3 w-3 text-violet-400" />
+              )}
+              <span>Practical</span>
+              {!isMcqFinished && (
+                <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-bold">
+                  {answeredMcqCount}/{totalMcqCount}
+                </span>
+              )}
             </button>
+          </div>
+        )}
+
+        {/* Anti-cheat status badge in header */}
+        {!isAntiCheatActive ? (
+          <div className="hidden lg:flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="text-[10px] font-black uppercase tracking-wider">Anti-Cheat: Deactivated</span>
+          </div>
+        ) : (
+          <div className="hidden lg:flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 border border-slate-200 text-slate-600">
+            <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse" />
+            <span className="text-[10px] font-black uppercase tracking-wider">Anti-Cheat: Active</span>
           </div>
         )}
 
@@ -1080,6 +1194,30 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
               <>
                 <main className="flex-1 overflow-auto p-8">
                   <div className="max-w-4xl mx-auto space-y-8">
+                    {/* If transitioned to practical, show locked notice banner */}
+                    {hasTransitionedToPractical && (
+                      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+                          <div>
+                            <p className="text-xs font-black uppercase tracking-wider text-amber-950">
+                              MCQ Section Completed & Locked
+                            </p>
+                            <p className="text-xs text-amber-800 font-medium mt-0.5">
+                              You have finished the MCQ part and unlocked the Practical part with Anti-Cheat deactivated. MCQ answers are finalized and cannot be modified.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActivePanel("practical")}
+                          className="h-9 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-colors shadow-sm"
+                        >
+                          <span>Return to Practical</span> &rarr;
+                        </button>
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap gap-2 justify-center pb-6 border-b border-slate-100">
                       {activeMcqQuestions.map((q, idx) => (
                         <button key={idx} onClick={() => setCurrentIndex(idx)}
@@ -1093,17 +1231,30 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
                     {currentQuestion ? (
                       <div className="space-y-10 animate-in fade-in duration-300">
                         <div className="space-y-4">
-                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Question {currentIndex + 1} of {activeMcqQuestions.length}</span>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Question {currentIndex + 1} of {activeMcqQuestions.length}</span>
+                            {hasTransitionedToPractical && (
+                              <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1.5">
+                                <Lock className="h-3 w-3" /> Answer Locked
+                              </span>
+                            )}
+                          </div>
                           <RichContent html={currentQuestion.body ?? ""} className="text-xl font-medium leading-relaxed text-slate-800" />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any) => (
-                            <button key={option.id} onClick={() => handleSelectOption(option.id)}
+                            <button
+                              key={option.id}
+                              disabled={hasTransitionedToPractical}
+                              onClick={() => handleSelectOption(option.id)}
                               className={`relative p-4 rounded-2xl border-2 text-left transition-all group ${
+                                hasTransitionedToPractical ? "cursor-default opacity-80" : ""
+                              } ${
                                 answers[currentQuestion.id] === option.id
                                   ? "border-primary bg-primary/5 ring-2 ring-primary/20"
                                   : "border-slate-100 bg-white hover:border-primary/20 hover:bg-slate-50"
-                              }`}>
+                              }`}
+                            >
                               <div className="flex items-start gap-3">
                                 <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs ${
                                   answers[currentQuestion.id] === option.id
@@ -1121,12 +1272,41 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
                     )}
                   </div>
                 </main>
-                <footer className="h-14 bg-white border-t px-8 flex items-center justify-between shrink-0">
+                <footer className="h-16 bg-white border-t px-8 flex items-center justify-between shrink-0">
                   <button disabled={currentIndex === 0} onClick={() => setCurrentIndex(p => Math.max(0, p - 1))}
                     className="flex items-center gap-2 text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest">
                     <ChevronLeft className="h-5 w-5" /> Previous
                   </button>
-                  {isSyncing && <div className="flex items-center gap-2 text-[10px] font-black text-emerald-500 uppercase tracking-widest animate-pulse"><Save className="h-3 w-3" /> Auto-saving</div>}
+
+                  <div className="flex items-center gap-3">
+                    {isSyncing && <div className="flex items-center gap-2 text-[10px] font-black text-emerald-500 uppercase tracking-widest animate-pulse"><Save className="h-3 w-3" /> Auto-saving</div>}
+
+                    {!hasTransitionedToPractical ? (
+                      isMcqFinished ? (
+                        <button
+                          type="button"
+                          onClick={handleAttemptSwitchToPractical}
+                          className="h-10 px-5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-black text-xs uppercase tracking-widest flex items-center gap-2 shadow-md shadow-violet-200 transition-all animate-pulse"
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          <span>Finish MCQ & Proceed to Practical →</span>
+                        </button>
+                      ) : (
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                          Answer all MCQs to unlock Practical ({answeredMcqCount}/{totalMcqCount})
+                        </span>
+                      )
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setActivePanel("practical")}
+                        className="h-10 px-5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-black text-xs uppercase tracking-widest flex items-center gap-2 shadow-md transition-all"
+                      >
+                        <span>Return to Practical Part →</span>
+                      </button>
+                    )}
+                  </div>
+
                   <button disabled={currentIndex === activeMcqQuestions.length - 1} onClick={() => setCurrentIndex(p => Math.min(activeMcqQuestions.length - 1, p + 1))}
                     className="flex items-center gap-2 text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest">
                     Next <ChevronRight className="h-5 w-5" />
@@ -1151,6 +1331,85 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
         )}
       </div>
 
+      {/* Incomplete MCQ Alert Modal */}
+      {showIncompleteMcqModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-[2rem] w-full max-w-sm overflow-hidden shadow-2xl border border-slate-100 p-8 text-center space-y-5 animate-in zoom-in-95 duration-200">
+            <div className="mx-auto w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center border-2 border-amber-200 text-amber-600">
+              <Lock className="h-8 w-8" />
+            </div>
+            <div>
+              <h3 className="text-lg font-black text-slate-800">Finish MCQ Part First</h3>
+              <p className="text-xs text-slate-500 font-medium mt-2 leading-relaxed">
+                You must answer all <strong className="text-slate-800">{totalMcqCount}</strong> MCQ questions before you can switch to the Practical section.
+              </p>
+              <div className="mt-3 p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs font-bold">
+                {answeredMcqCount} answered • {totalMcqCount - answeredMcqCount} remaining
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowIncompleteMcqModal(false)}
+                className="flex-1 h-11 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs uppercase tracking-wider hover:bg-slate-50 transition-colors"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={handleJumpToFirstUnanswered}
+                className="flex-1 h-11 rounded-xl bg-primary text-white font-black text-xs uppercase tracking-wider hover:bg-primary/90 transition-colors shadow-md"
+              >
+                Go to Unanswered →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation to Proceed to Practical Modal */}
+      {showProceedPracticalModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-[2rem] w-full max-w-md overflow-hidden shadow-2xl border border-slate-100 p-8 text-center space-y-5 animate-in zoom-in-95 duration-200">
+            <div className="mx-auto w-16 h-16 bg-violet-50 rounded-2xl flex items-center justify-center border-2 border-violet-200 text-violet-600">
+              <FlaskConical className="h-8 w-8" />
+            </div>
+            <div>
+              <h3 className="text-xl font-black text-slate-800">Proceed to Practical Part?</h3>
+              <p className="text-xs text-slate-500 font-medium mt-2 leading-relaxed">
+                You have answered all <strong className="text-slate-800">{totalMcqCount}</strong> MCQ questions.
+              </p>
+              <div className="mt-4 p-4 bg-slate-50 rounded-2xl border border-slate-200 text-left space-y-2 text-xs text-slate-600">
+                <div className="flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span><strong>Anti-Cheat will be deactivated</strong> so you can work with external files, applications, and practical tools.</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Lock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span><strong>MCQ answers will be locked & finalized</strong> and cannot be altered once you enter the Practical section.</span>
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowProceedPracticalModal(false)}
+                className="flex-1 h-12 rounded-xl border-2 border-slate-200 text-slate-600 font-black text-xs uppercase tracking-wider hover:bg-slate-50 transition-colors"
+              >
+                Review MCQ
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmProceedToPractical}
+                className="flex-1 h-12 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-black text-xs uppercase tracking-wider transition-colors shadow-lg shadow-violet-200 flex items-center justify-center gap-1.5"
+              >
+                <span>Yes, Proceed to Practical</span> &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Exit Modal */}
       {showExitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
@@ -1159,9 +1418,13 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
               <div className="mx-auto w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center border-2 border-red-100 text-red-500 mb-6 animate-pulse">
                 <Power className="h-8 w-8" />
               </div>
-              <h3 className="text-xl font-black text-slate-800">Anti-Cheat Warning</h3>
+              <h3 className="text-xl font-black text-slate-800">
+                {isAntiCheatActive ? "Anti-Cheat Warning" : "Exit Assessment"}
+              </h3>
               <p className="text-sm font-medium text-slate-500 leading-relaxed px-2">
-                Exiting during an active exam will automatically submit and grade your current progress.
+                {isAntiCheatActive
+                  ? "Exiting during an active exam will automatically submit and grade your current progress."
+                  : "Are you sure you want to exit? Your progress will be saved and submitted."}
               </p>
             </div>
             <div className="p-4 bg-slate-50 border-t flex gap-3">
@@ -1170,7 +1433,9 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
               </button>
               <button onClick={async () => {
                 setShowExitModal(false);
-                await logSecurityEvent(student, "APP_CLOSED_DURING_EXAM", { examId: exam.id, examTitle: exam.title });
+                if (isAntiCheatActive) {
+                  await logSecurityEvent(student, "APP_CLOSED_DURING_EXAM", { examId: exam.id, examTitle: exam.title });
+                }
                 await handleSubmit(true, true);
               }} className="flex-1 h-12 bg-red-600 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200">
                 Yes, Submit & Exit
