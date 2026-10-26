@@ -126,6 +126,7 @@ function WorkPreviewModal({
   assessmentType: string;
   allowFileUpload?: boolean;
 }) {
+  void allowFileUpload;
   const [activePreview, setActivePreview] = useState<string | null>(null);
   const rawType = (assessmentType || "CBT").toUpperCase().trim();
   const isAssignment = rawType.startsWith("ASSIGNMENT");
@@ -136,16 +137,8 @@ function WorkPreviewModal({
   );
   const examCat = isCbe ? "CBE" : isCbp ? "CBP" : "CBT";
 
-  const isAttachmentOnly = Boolean(
-    allowFileUpload &&
-    allowFileUpload !== (0 as any) &&
-    (allowFileUpload as any) !== "0" &&
-    (allowFileUpload as any) !== false &&
-    (allowFileUpload as any) !== "false"
-  );
-
   const isTaskAttachmentMandated = (q: any) => {
-    return isAttachmentOnly || Boolean(q.filePrompt && q.filePrompt.trim().length > 0);
+    return Boolean(q.filePrompt && q.filePrompt.trim().length > 0);
   };
 
   const hasFileAttached = (qId: string) => {
@@ -185,9 +178,11 @@ function WorkPreviewModal({
     return true;
   };
 
-  const getPreviewText = (qId: string): string => {
+  const getPreviewText = (q: any): string => {
+    const qId = q.id;
+    const isMandated = isTaskAttachmentMandated(q);
     const c = workContent[qId] ?? "";
-    if (!c) return isAttachmentOnly ? "No file attached yet" : "No work saved";
+    if (!c) return isMandated ? "No file attached yet" : "No work saved";
     try {
       const parsed = JSON.parse(c);
       if (parsed.__multiTool) {
@@ -195,7 +190,7 @@ function WorkPreviewModal({
           const sz = Math.round((parsed.fileAttachment.size || 0) / 1024);
           return `📎 Attached File: ${parsed.fileAttachment.name} (${sz} KB)`;
         }
-        if (isAttachmentOnly) {
+        if (isMandated) {
           return "No file attached yet";
         }
         const parts: string[] = [];
@@ -220,7 +215,7 @@ function WorkPreviewModal({
             parts.push("🖥️ Presentation: Slides recorded");
           }
         }
-        return parts.length > 0 ? parts.join("\n") : "Empty task";
+        return parts.length > 0 ? parts.join("\n") : (isMandated ? "No file attached yet" : "Empty task");
       }
       if (Array.isArray(parsed)) {
         // Presentation slides
@@ -371,7 +366,7 @@ function WorkPreviewModal({
                   {isOpen && (
                     <div className="px-4 pb-4 space-y-2">
                       <div className="bg-white rounded-xl p-3 border border-slate-100 max-h-32 overflow-y-auto">
-                        <p className="text-xs font-mono text-slate-600 whitespace-pre-wrap break-words">{getPreviewText(q.id)}</p>
+                        <p className="text-xs font-mono text-slate-600 whitespace-pre-wrap break-words">{getPreviewText(q)}</p>
                       </div>
                       {isMissingFile && onNavigateToTask && (
                         <button
@@ -630,14 +625,9 @@ function ExamPlayerInner({ exam, questions, student, onFinish }: ExamPlayerProps
             p.fileAttachment.name &&
             (p.fileAttachment.dataUrl || p.fileAttachment.size > 0)
           );
-          const hasSuiteWork = Boolean(
-            (p.word && p.word.replace(/<[^>]*>/g, "").trim().length > 0) ||
-            (p.spreadsheet && p.spreadsheet !== "{}" && p.spreadsheet !== "") ||
-            (p.presentation && p.presentation !== "[]" && p.presentation !== "")
-          );
-          return !(hasFile || hasSuiteWork);
+          return !hasFile;
         } catch {
-          return !c.trim();
+          return true;
         }
       });
 

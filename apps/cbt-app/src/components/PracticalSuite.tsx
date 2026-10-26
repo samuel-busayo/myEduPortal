@@ -1678,16 +1678,14 @@ function TaskPanel({
   activeIndex,
   taskWorks,
   onSelect,
-  isAttachmentOnly = false,
 }: {
   questions: PracticalQuestion[];
   activeIndex: number;
   taskWorks: Record<string, TaskWorkItem>;
   onSelect: (idx: number) => void;
-  isAttachmentOnly?: boolean;
 }) {
   const isQuestionAttachmentMandated = (q: PracticalQuestion) => {
-    return isAttachmentOnly || Boolean(q.filePrompt && q.filePrompt.trim().length > 0);
+    return Boolean(q.filePrompt && q.filePrompt.trim().length > 0);
   };
 
   const hasWork = (q: PracticalQuestion) => {
@@ -1747,14 +1745,16 @@ function TaskPanel({
               <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-white/10 text-[9px] opacity-70">
                 <span>{q.scoreValue} marks</span>
                 <div className="flex items-center gap-1">
-                  {!isAttachmentOnly && w?.word && <span className="text-blue-300 font-bold">DOC</span>}
-                  {!isAttachmentOnly && w?.spreadsheet && <span className="text-emerald-300 font-bold">XLS</span>}
-                  {!isAttachmentOnly && w?.presentation && <span className="text-orange-300 font-bold">PPT</span>}
-                  {w?.fileAttachment ? (
-                    <span className="text-purple-300 font-bold">FILE ✓</span>
-                  ) : isMandated ? (
-                    <span className="text-red-400 font-bold uppercase text-[8px] px-1 bg-red-500/20 rounded">FILE REQ</span>
-                  ) : null}
+                  {!isMandated && w?.word && <span className="text-blue-300 font-bold">DOC</span>}
+                  {!isMandated && w?.spreadsheet && <span className="text-emerald-300 font-bold">XLS</span>}
+                  {!isMandated && w?.presentation && <span className="text-orange-300 font-bold">PPT</span>}
+                  {isMandated && (
+                    w?.fileAttachment ? (
+                      <span className="text-purple-300 font-bold">FILE ✓</span>
+                    ) : (
+                      <span className="text-red-400 font-bold uppercase text-[8px] px-1 bg-red-500/20 rounded">FILE REQ</span>
+                    )
+                  )}
                 </div>
               </div>
             </button>
@@ -1775,19 +1775,30 @@ export function PracticalSuite({
   isUrgent,
   allowFileUpload = false,
 }: PracticalSuiteProps) {
-  const isAttachmentSupported = Boolean(
-    allowFileUpload &&
-    allowFileUpload !== (0 as any) &&
-    (allowFileUpload as any) !== "0" &&
-    (allowFileUpload as any) !== false &&
-    (allowFileUpload as any) !== "false"
+  void allowFileUpload;
+  // Current practical question
+  const currentQuestion = practicalQuestions[activeQuestionIndex] ?? null;
+
+  // Single source of truth per task:
+  // Examiner activates file attachment for this specific task via filePrompt
+  const isTaskAttachmentMode = Boolean(
+    currentQuestion && Boolean(currentQuestion.filePrompt && currentQuestion.filePrompt.trim().length > 0)
   );
 
-  // Practical Suite (Word, Spreadsheet, Presentation) is active by default
-  const [activeModule, setActiveModule] = useState<AppModule>("word");
+  // Practical Suite (Word, Spreadsheet, Presentation) vs File Attachment module
+  const [activeModule, setActiveModule] = useState<AppModule>(isTaskAttachmentMode ? "attachment" : "word");
   const [isQuestionExpanded, setIsQuestionExpanded] = useState<boolean>(false);
 
-  const currentQuestion = practicalQuestions[activeQuestionIndex] ?? null;
+  // When task or mode changes:
+  // - If examiner turned on file attachment: deactivate practical suite, leave file attachment activated
+  // - If file attachment not activated by examiner: activate practical suite, deactivate file attachment
+  useEffect(() => {
+    if (isTaskAttachmentMode) {
+      setActiveModule("attachment");
+    } else {
+      setActiveModule((prev) => (prev === "attachment" ? "word" : prev));
+    }
+  }, [activeQuestionIndex, isTaskAttachmentMode]);
 
   // Parse all tasks into multi-tool items
   const taskWorks = useMemo(() => {
@@ -1835,53 +1846,49 @@ export function PracticalSuite({
     };
     const serialized = serializeTaskWork(updated);
     onWorkChange(currentQuestion.id, serialized, null);
-  }, [currentQuestion, taskWorks, onWorkChange]
-  );
+  }, [currentQuestion, taskWorks, onWorkChange]);
 
   const hasWord = Boolean(currentTaskWork.word && currentTaskWork.word.replace(/<[^>]*>/g, "").trim().length > 0);
   const hasSpreadsheet = Boolean(currentTaskWork.spreadsheet && currentTaskWork.spreadsheet !== "{}");
   const hasPresentation = Boolean(currentTaskWork.presentation && currentTaskWork.presentation !== "[]");
   const hasAttachment = Boolean(currentTaskWork.fileAttachment);
-  const isCurrentTaskAttachmentMandated = Boolean(
-    currentQuestion && Boolean(currentQuestion.filePrompt && currentQuestion.filePrompt.trim().length > 0)
-  );
 
-  // Practical Suite editors are always active; Attach File is also available if supported or prompted
-  const isAttachmentAvailable = isAttachmentSupported || Boolean(currentQuestion?.filePrompt);
-  const modules = [
-    {
-      key: "word" as AppModule,
-      label: "Word Processor",
-      icon: FileText,
-      activeCls: "bg-blue-600 text-white shadow-md shadow-blue-600/30",
-      hasContent: hasWord,
-    },
-    {
-      key: "spreadsheet" as AppModule,
-      label: "Spreadsheet",
-      icon: Table2,
-      activeCls: "bg-emerald-600 text-white shadow-md shadow-emerald-600/30",
-      hasContent: hasSpreadsheet,
-    },
-    {
-      key: "presentation" as AppModule,
-      label: "Presentation",
-      icon: Presentation,
-      activeCls: "bg-orange-600 text-white shadow-md shadow-orange-600/30",
-      hasContent: hasPresentation,
-    },
-    ...(isAttachmentAvailable
-      ? [
-          {
-            key: "attachment" as AppModule,
-            label: "Attach File",
-            icon: Paperclip,
-            activeCls: "bg-purple-600 text-white shadow-md shadow-purple-600/30",
-            hasContent: hasAttachment,
-          },
-        ]
-      : []),
-  ];
+  // Per task determination:
+  // - Examiner activated file attachment: only Attachment tab is active (Practical suite deactivated)
+  // - Examiner did not activate file attachment: Practical suite (Word, Spreadsheet, Presentation) active, Attachment tab deactivated
+  const modules = isTaskAttachmentMode
+    ? [
+        {
+          key: "attachment" as AppModule,
+          label: "Attach File",
+          icon: Paperclip,
+          activeCls: "bg-purple-600 text-white shadow-md shadow-purple-600/30",
+          hasContent: hasAttachment,
+        },
+      ]
+    : [
+        {
+          key: "word" as AppModule,
+          label: "Word Processor",
+          icon: FileText,
+          activeCls: "bg-blue-600 text-white shadow-md shadow-blue-600/30",
+          hasContent: hasWord,
+        },
+        {
+          key: "spreadsheet" as AppModule,
+          label: "Spreadsheet",
+          icon: Table2,
+          activeCls: "bg-emerald-600 text-white shadow-md shadow-emerald-600/30",
+          hasContent: hasSpreadsheet,
+        },
+        {
+          key: "presentation" as AppModule,
+          label: "Presentation",
+          icon: Presentation,
+          activeCls: "bg-orange-600 text-white shadow-md shadow-orange-600/30",
+          hasContent: hasPresentation,
+        },
+      ];
 
   return (
     <div className="flex flex-col h-full bg-slate-100 select-none overflow-hidden">
@@ -1910,10 +1917,17 @@ export function PracticalSuite({
           })}
         </div>
 
-        <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-blue-950/70 border border-blue-700/60 rounded-xl text-blue-200">
-          <FlaskConical className="h-3 w-3 text-blue-400 shrink-0" />
-          <span className="text-[10px] font-black uppercase tracking-wider">Practical Suite</span>
-        </div>
+        {isTaskAttachmentMode ? (
+          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-purple-950/80 border border-purple-700/60 rounded-xl text-purple-200">
+            <Paperclip className="h-3 w-3 text-purple-400 shrink-0" />
+            <span className="text-[10px] font-black uppercase tracking-wider">File Attachment Task</span>
+          </div>
+        ) : (
+          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-blue-950/70 border border-blue-700/60 rounded-xl text-blue-200">
+            <FlaskConical className="h-3 w-3 text-blue-400 shrink-0" />
+            <span className="text-[10px] font-black uppercase tracking-wider">Practical Suite</span>
+          </div>
+        )}
 
         {currentQuestion && (
           <div className="ml-2 flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-xl text-white">
@@ -1958,30 +1972,32 @@ export function PracticalSuite({
                 </span>
 
                 <div className="flex items-center gap-1.5">
-                  {hasWord && (
+                  {!isTaskAttachmentMode && hasWord && (
                     <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-blue-100 text-blue-700 border border-blue-200">
                       Word Saved
                     </span>
                   )}
-                  {hasSpreadsheet && (
+                  {!isTaskAttachmentMode && hasSpreadsheet && (
                     <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-200">
                       Sheet Saved
                     </span>
                   )}
-                  {hasPresentation && (
+                  {!isTaskAttachmentMode && hasPresentation && (
                     <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-orange-100 text-orange-700 border border-orange-200">
                       Slide Saved
                     </span>
                   )}
-                  {hasAttachment ? (
-                    <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-purple-100 text-purple-700 border border-purple-200">
-                      File Attached
-                    </span>
-                  ) : isCurrentTaskAttachmentMandated ? (
-                    <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-red-100 text-red-700 border border-red-200 animate-pulse flex items-center gap-1">
-                      <AlertTriangle className="h-2.5 w-2.5" /> File Required
-                    </span>
-                  ) : null}
+                  {isTaskAttachmentMode && (
+                    hasAttachment ? (
+                      <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-purple-100 text-purple-700 border border-purple-200">
+                        File Attached
+                      </span>
+                    ) : (
+                      <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-red-100 text-red-700 border border-red-200 animate-pulse flex items-center gap-1">
+                        <AlertTriangle className="h-2.5 w-2.5" /> File Required
+                      </span>
+                    )
+                  )}
                 </div>
 
                 {/* Drop Down / Collapse Toggle Button */}
@@ -2085,34 +2101,37 @@ export function PracticalSuite({
           <div className="flex-1 overflow-hidden relative">
             {currentQuestion && (
               <>
-                {activeModule === "word" && (
-                  <WordProcessor
-                    key={`${currentQuestion.id}-word`}
-                    content={currentTaskWork.word || ""}
-                    onChange={(v) => handleToolWorkChange("word", v)}
-                  />
-                )}
-                {activeModule === "spreadsheet" && (
-                  <SpreadsheetApp
-                    key={`${currentQuestion.id}-spreadsheet`}
-                    content={currentTaskWork.spreadsheet || ""}
-                    onChange={(v) => handleToolWorkChange("spreadsheet", v)}
-                  />
-                )}
-                {activeModule === "presentation" && (
-                  <PresentationApp
-                    key={`${currentQuestion.id}-presentation`}
-                    content={currentTaskWork.presentation || ""}
-                    onChange={(v) => handleToolWorkChange("presentation", v)}
-                  />
-                )}
-                {activeModule === "attachment" && (
+                {isTaskAttachmentMode ? (
                   <FileAttachmentSuite
                     key={`${currentQuestion.id}-attachment`}
                     attachment={currentTaskWork.fileAttachment || null}
                     onAttach={handleFileAttach}
                     onRemove={handleFileRemove}
                   />
+                ) : (
+                  <>
+                    {activeModule === "word" && (
+                      <WordProcessor
+                        key={`${currentQuestion.id}-word`}
+                        content={currentTaskWork.word || ""}
+                        onChange={(v) => handleToolWorkChange("word", v)}
+                      />
+                    )}
+                    {activeModule === "spreadsheet" && (
+                      <SpreadsheetApp
+                        key={`${currentQuestion.id}-spreadsheet`}
+                        content={currentTaskWork.spreadsheet || ""}
+                        onChange={(v) => handleToolWorkChange("spreadsheet", v)}
+                      />
+                    )}
+                    {activeModule === "presentation" && (
+                      <PresentationApp
+                        key={`${currentQuestion.id}-presentation`}
+                        content={currentTaskWork.presentation || ""}
+                        onChange={(v) => handleToolWorkChange("presentation", v)}
+                      />
+                    )}
+                  </>
                 )}
               </>
             )}
