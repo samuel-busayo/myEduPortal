@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { createExam } from "@/app/actions/cbt";
-import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { resolveAssessmentCategory, extractCbeScores } from "@/lib/cbt-category";
 
 export function getAssessmentCategory(item: { assessmentType?: string | null; allowFileUpload?: boolean; questions?: any[] }): "CBT" | "CBP" | "CBE" {
     return resolveAssessmentCategory(item);
@@ -137,6 +137,8 @@ export function AssessmentHubClient({
     const [quickSubjectId, setQuickSubjectId] = useState("");
     const [quickDuration, setQuickDuration] = useState(1440); // default 1 day for assignment
     const [quickTotalScore, setQuickTotalScore] = useState(20);
+    const [quickCbeCbtScore, setQuickCbeCbtScore] = useState(10);
+    const [quickCbePracticalScore, setQuickCbePracticalScore] = useState(10);
     const [quickFormat, setQuickFormat] = useState<"CBT" | "CBP" | "CBE">("CBT");
     const [quickAllowUpload, setQuickAllowUpload] = useState(true);
     const [quickInstructions, setQuickInstructions] = useState("");
@@ -286,11 +288,16 @@ export function AssessmentHubClient({
         startQuickTransition(async () => {
             const isAssignment = createHubTarget === "ASSIGNMENT";
             const finalType = isAssignment ? `ASSIGNMENT_${quickFormat}` : quickFormat;
+            const isCbe = quickFormat === "CBE";
+            const finalScore = isCbe ? (Number(quickCbeCbtScore) + Number(quickCbePracticalScore)) : quickTotalScore;
+
             const res = await createExam({
                 title: quickTitle.trim(),
                 subjectId: quickSubjectId,
                 classId: quickClassId,
-                totalScore: quickTotalScore,
+                totalScore: finalScore,
+                cbtScore: isCbe ? Number(quickCbeCbtScore) : undefined,
+                practicalScore: isCbe ? Number(quickCbePracticalScore) : undefined,
                 duration: quickDuration,
                 startAt,
                 endAt,
@@ -1492,19 +1499,71 @@ export function AssessmentHubClient({
                                 </div>
                             </div>
 
+                            {quickFormat === "CBE" ? (
+                                <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-2.5">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[10px] font-black text-indigo-950 uppercase tracking-widest flex items-center gap-1.5">
+                                            <Layers className="h-3 w-3 text-indigo-600" />
+                                            CBE Dual-Category Score Allocation
+                                        </span>
+                                        <span className="text-[11px] font-black text-indigo-900 bg-white px-2 py-0.5 rounded-md border border-indigo-200">
+                                            Total: {quickCbeCbtScore + quickCbePracticalScore} pts
+                                        </span>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        <div className="space-y-1">
+                                            <label className="text-[9px] font-black uppercase tracking-wider text-blue-900">
+                                                MCQ / CBT Part Points *
+                                            </label>
+                                            <Input
+                                                type="number"
+                                                required
+                                                min={1}
+                                                value={quickCbeCbtScore}
+                                                onChange={(e) => setQuickCbeCbtScore(Math.max(1, parseFloat(e.target.value) || 0))}
+                                                className="h-9 rounded-xl text-xs font-bold bg-white border-blue-200 text-blue-950"
+                                            />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <label className="text-[9px] font-black uppercase tracking-wider text-purple-900">
+                                                Practical Part Points *
+                                            </label>
+                                            <Input
+                                                type="number"
+                                                required
+                                                min={1}
+                                                value={quickCbePracticalScore}
+                                                onChange={(e) => setQuickCbePracticalScore(Math.max(1, parseFloat(e.target.value) || 0))}
+                                                className="h-9 rounded-xl text-xs font-bold bg-white border-purple-200 text-purple-950"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : null}
+
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div className="space-y-1.5">
                                     <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                                        Total Points *
+                                        {quickFormat === "CBE" ? "Combined Total Points" : "Total Points *"}
                                     </label>
-                                    <Input
-                                        type="number"
-                                        required
-                                        min={1}
-                                        value={quickTotalScore}
-                                        onChange={(e) => setQuickTotalScore(parseFloat(e.target.value) || 20)}
-                                        className="h-10 rounded-xl text-xs font-semibold"
-                                    />
+                                    {quickFormat === "CBE" ? (
+                                        <Input
+                                            type="number"
+                                            readOnly
+                                            disabled
+                                            value={quickCbeCbtScore + quickCbePracticalScore}
+                                            className="h-10 rounded-xl text-xs font-black bg-slate-50 text-slate-800 border-slate-200 cursor-not-allowed"
+                                        />
+                                    ) : (
+                                        <Input
+                                            type="number"
+                                            required
+                                            min={1}
+                                            value={quickTotalScore}
+                                            onChange={(e) => setQuickTotalScore(parseFloat(e.target.value) || 20)}
+                                            className="h-10 rounded-xl text-xs font-semibold"
+                                        />
+                                    )}
                                 </div>
 
                                 <div className="space-y-1.5">

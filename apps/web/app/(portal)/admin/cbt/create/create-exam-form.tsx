@@ -83,6 +83,9 @@ export function CreateExamForm({ classes, role, defaultType }: { classes: ClassI
 
     const [category, setCategory] = useState<"CBT" | "CBP" | "CBE">(initialCategory);
     const [allowFileUpload, setAllowFileUpload] = useState(initialCategory === "CBP");
+    const [cbeCbtScore, setCbeCbtScore] = useState<number>(50);
+    const [cbePracticalScore, setCbePracticalScore] = useState<number>(50);
+    const [standardTotalScore, setStandardTotalScore] = useState<number>(100);
     const [title, setTitle] = useState("");
     const [selectedClassId, setSelectedClassId] = useState("");
     const [targetArmIds, setTargetArmIds] = useState<string[]>([]);
@@ -109,6 +112,9 @@ export function CreateExamForm({ classes, role, defaultType }: { classes: ClassI
         }
 
         const finalAssessmentType = category;
+        const totalScoreVal = category === "CBE" 
+            ? (Number(cbeCbtScore) + Number(cbePracticalScore)) 
+            : (parseFloat(form.get("totalScore") as string) || standardTotalScore);
 
         startTransition(async () => {
             const result = await createExam({
@@ -117,7 +123,9 @@ export function CreateExamForm({ classes, role, defaultType }: { classes: ClassI
                 classId: selectedClassId,
                 classArmId: targetArmIds.length === 1 ? targetArmIds[0] : null,
                 targetArmIds,
-                totalScore: parseFloat(form.get("totalScore") as string),
+                totalScore: totalScoreVal,
+                cbtScore: category === "CBE" ? Number(cbeCbtScore) : undefined,
+                practicalScore: category === "CBE" ? Number(cbePracticalScore) : undefined,
                 duration: parseInt(form.get("duration") as string),
                 startAt,
                 endAt,
@@ -259,10 +267,72 @@ export function CreateExamForm({ classes, role, defaultType }: { classes: ClassI
                     </select>
                 </Field>
 
+                {category === "CBE" ? (
+                    <div className="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 space-y-3">
+                        <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-black text-indigo-950 uppercase tracking-widest flex items-center gap-1.5">
+                                <Layers className="h-3.5 w-3.5 text-indigo-600" />
+                                CBE Category Score Allocation
+                            </span>
+                            <span className="text-xs font-black text-indigo-900 bg-white px-2.5 py-1 rounded-lg border border-indigo-200 shadow-xs">
+                                Total: {cbeCbtScore + cbePracticalScore} Points
+                            </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 font-medium">
+                            Allocate separate total marks for each question category in this combined examination:
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                            <Field label="MCQ / Objective Section Total (CBT Part)" hint="Auto-graded questions will share this score">
+                                <Input
+                                    type="number"
+                                    min="1"
+                                    max="1000"
+                                    value={cbeCbtScore}
+                                    onChange={(e) => setCbeCbtScore(Math.max(1, parseFloat(e.target.value) || 0))}
+                                    required
+                                    className="rounded-xl font-bold h-10 bg-white border-blue-200 text-blue-900 focus:border-blue-500"
+                                />
+                            </Field>
+                            <Field label="Practical Tasks Section Total (CBP Part)" hint="Teacher-evaluated tasks will share this score">
+                                <Input
+                                    type="number"
+                                    min="1"
+                                    max="1000"
+                                    value={cbePracticalScore}
+                                    onChange={(e) => setCbePracticalScore(Math.max(1, parseFloat(e.target.value) || 0))}
+                                    required
+                                    className="rounded-xl font-bold h-10 bg-white border-purple-200 text-purple-900 focus:border-purple-500"
+                                />
+                            </Field>
+                        </div>
+                    </div>
+                ) : null}
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <Field label="Total Score">
-                        <Input name="totalScore" type="number" min="1" max="1000" defaultValue="100" required className="rounded-xl font-semibold h-10" />
-                    </Field>
+                    {category !== "CBE" ? (
+                        <Field label="Total Score">
+                            <Input
+                                name="totalScore"
+                                type="number"
+                                min="1"
+                                max="1000"
+                                value={standardTotalScore}
+                                onChange={(e) => setStandardTotalScore(parseFloat(e.target.value) || 100)}
+                                required
+                                className="rounded-xl font-semibold h-10"
+                            />
+                        </Field>
+                    ) : (
+                        <Field label="Combined Total Score" hint="Sum of MCQ + Practical marks">
+                            <Input
+                                type="number"
+                                readOnly
+                                disabled
+                                value={cbeCbtScore + cbePracticalScore}
+                                className="rounded-xl font-black h-10 bg-slate-50 text-slate-800 border-slate-200 cursor-not-allowed"
+                            />
+                        </Field>
+                    )}
                     <Field label="Duration (mins)" hint="Exact examination time limit">
                         <Input name="duration" type="number" min="5" max="43200" defaultValue="60" required className="rounded-xl font-semibold h-10" />
                     </Field>

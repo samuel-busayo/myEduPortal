@@ -23,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { EditExamModal } from "./edit-exam-modal";
 import { QuestionModal } from "./question-modal";
 import { BulkEditModal } from "./bulk-edit-modal";
-import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { resolveAssessmentCategory, extractCbeScores, stripCbeConfig } from "@/lib/cbt-category";
 import { RichContent } from "@/components/editor/rich-content";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -328,6 +328,8 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
     };
 
     const s = STATUS_CONFIG[exam.status] ?? STATUS_FALLBACK;
+    const cbeScores = examCat === "CBE" ? extractCbeScores(exam) : null;
+    const cleanInstructions = stripCbeConfig(exam.instructions);
 
     const activeArmNames = exam.targetArmIds && exam.targetArmIds.length > 0
         ? exam.class.arms?.filter((a: any) => exam.targetArmIds.includes(a.id)).map((a: any) => a.name).join(", ")
@@ -355,11 +357,28 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
                         </div>
                         <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
                             {exam.subject.name} · {exam.class.name} <span className="text-slate-300 mx-1">/</span> {activeArmNames} ·{" "}
-                            {exam.duration} mins · {exam.totalScore} pts{exam.passMark ? ` · Pass: ${exam.passMark}%` : ""}
+                            {exam.duration} mins ·{" "}
+                            {cbeScores ? (
+                                <span className="text-indigo-600 font-black">
+                                    {exam.totalScore} pts (MCQ: {cbeScores.cbtScore} pts • Practical: {cbeScores.practicalScore} pts)
+                                </span>
+                            ) : (
+                                `${exam.totalScore} pts`
+                            )}
+                            {exam.passMark ? ` · Pass: ${exam.passMark}%` : ""}
                         </p>
                         <p className="text-[11px] text-slate-400 font-bold mt-1">
-                            {questions.length} question{questions.length !== 1 ? "s" : ""}
-                            {questions.length > 0 && ` · ${(exam.totalScore / questions.length).toFixed(1)} pts each`}
+                            {examCat === "CBE" && cbeScores ? (
+                                <>
+                                    {questions.filter(q => q.questionType !== "PRACTICAL").length} MCQ ({cbeScores.cbtScore} pts) ·{" "}
+                                    {questions.filter(q => q.questionType === "PRACTICAL").length} Practical ({cbeScores.practicalScore} pts)
+                                </>
+                            ) : (
+                                <>
+                                    {questions.length} question{questions.length !== 1 ? "s" : ""}
+                                    {questions.length > 0 && ` · ${(exam.totalScore / questions.length).toFixed(1)} pts each`}
+                                </>
+                            )}
                             {hasSubmissions && ` · ${exam._count.submissions} submission${exam._count.submissions !== 1 ? "s" : ""}`}
                         </p>
                     </div>
@@ -393,10 +412,10 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
                     </div>
                 </div>
 
-                {exam.instructions && (
+                {cleanInstructions && (
                     <div className="mt-4 p-3 bg-slate-50 rounded-xl border border-slate-100">
                         <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">Instructions</p>
-                        <p className="text-sm text-slate-600 font-medium">{exam.instructions}</p>
+                        <p className="text-sm text-slate-600 font-medium whitespace-pre-wrap">{cleanInstructions}</p>
                     </div>
                 )}
             </Card>

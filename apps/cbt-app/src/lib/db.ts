@@ -246,12 +246,20 @@ class CBTDatabase {
           maxScore REAL,
           percentage REAL,
           isRead INTEGER DEFAULT 0,
+          isDeleted INTEGER DEFAULT 0,
           createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
           metadata_json TEXT
         )
       `);
     } catch {
       // Table already exists — safe to ignore
+    }
+
+    // Migration: Add isDeleted column if upgrading existing DB
+    try {
+      await this.db.execute("ALTER TABLE notifications ADD COLUMN isDeleted INTEGER DEFAULT 0");
+    } catch {
+      // Column already exists — safe to ignore
     }
   }
 
@@ -1033,7 +1041,7 @@ class CBTDatabase {
   async getNotifications(studentId: string): Promise<any[]> {
     const db = await this.getDb();
     return db.select(
-      "SELECT * FROM notifications WHERE studentId = ? ORDER BY createdAt DESC",
+      "SELECT * FROM notifications WHERE studentId = ? AND (isDeleted IS NULL OR isDeleted = 0) ORDER BY createdAt DESC",
       [studentId]
     );
   }
@@ -1076,12 +1084,12 @@ class CBTDatabase {
     }
 
     if (existing && existing.length > 0) {
-      return null; // Already notified
+      return null; // Already notified (even if deleted/dismissed by user, never resurrect)
     }
 
     await db.execute(
-      `INSERT INTO notifications (id, studentId, type, examId, title, message, reason, score, maxScore, percentage, isRead, createdAt, metadata_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+      `INSERT INTO notifications (id, studentId, type, examId, title, message, reason, score, maxScore, percentage, isRead, isDeleted, createdAt, metadata_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)`,
       [
         id,
         notification.studentId,
@@ -1113,12 +1121,12 @@ class CBTDatabase {
 
   async deleteNotification(id: string): Promise<void> {
     const db = await this.getDb();
-    await db.execute("DELETE FROM notifications WHERE id = ?", [id]);
+    await db.execute("UPDATE notifications SET isDeleted = 1 WHERE id = ?", [id]);
   }
 
   async clearNotifications(studentId: string): Promise<void> {
     const db = await this.getDb();
-    await db.execute("DELETE FROM notifications WHERE studentId = ?", [studentId]);
+    await db.execute("UPDATE notifications SET isDeleted = 1 WHERE studentId = ?", [studentId]);
   }
 }
 

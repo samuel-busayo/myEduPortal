@@ -5,7 +5,7 @@ import {
   List, ListOrdered, Superscript, Subscript, Type,
   Minus, Plus, Undo2, Redo2, BarChart3, X,
   ZoomIn, ZoomOut, Copy, Clipboard,
-  Strikethrough, PaintBucket, ChevronDown,
+  Strikethrough, PaintBucket, ChevronDown, ChevronUp,
   Paperclip, Upload, Download, Trash2,
   Play, Scissors, Presentation, Indent, Outdent, FlaskConical, AlertTriangle
 } from "lucide-react";
@@ -1785,6 +1785,7 @@ export function PracticalSuite({
 
   // Practical Suite (Word, Spreadsheet, Presentation) is active by default
   const [activeModule, setActiveModule] = useState<AppModule>("word");
+  const [isQuestionExpanded, setIsQuestionExpanded] = useState<boolean>(false);
 
   const currentQuestion = practicalQuestions[activeQuestionIndex] ?? null;
 
@@ -1944,18 +1945,19 @@ export function PracticalSuite({
         )}
 
         {/* Right Active Workspace */}
-        <div className="flex flex-col flex-1 overflow-hidden">
-          {/* Task Instructions Banner - Full Text Wrap, No Cutoff, No Horizontal Scroll */}
+        <div className="flex flex-col flex-1 overflow-hidden relative">
+          {/* Task Instructions Banner - Compact with Dropdown Toggle */}
           {currentQuestion && (
-            <div className="shrink-0 bg-amber-50 border-b border-amber-200 px-6 py-3.5 max-h-40 overflow-y-auto overflow-x-hidden w-full max-w-full">
-              <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+            <div className="shrink-0 bg-amber-50/90 border-b border-amber-200 px-6 py-2.5 w-full max-w-full">
+              <div className="flex items-center gap-2 flex-wrap">
                 <div className="h-5 w-5 rounded-lg bg-amber-500 flex items-center justify-center text-white shrink-0">
                   <span className="text-[10px] font-black">{activeQuestionIndex + 1}</span>
                 </div>
                 <span className="text-[10px] font-black text-amber-900 uppercase tracking-widest">
                   Task Instructions • {currentQuestion.scoreValue} mark{currentQuestion.scoreValue !== 1 ? "s" : ""}
                 </span>
-                <div className="ml-auto flex items-center gap-1.5">
+
+                <div className="flex items-center gap-1.5">
                   {hasWord && (
                     <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-blue-100 text-blue-700 border border-blue-200">
                       Word Saved
@@ -1981,22 +1983,101 @@ export function PracticalSuite({
                     </span>
                   ) : null}
                 </div>
+
+                {/* Drop Down / Collapse Toggle Button */}
+                <div className="ml-auto flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsQuestionExpanded(prev => !prev)}
+                    className={`h-7 px-3 rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-xs ${
+                      isQuestionExpanded
+                        ? "bg-amber-800 text-white hover:bg-amber-900 ring-2 ring-amber-400"
+                        : "bg-amber-600 hover:bg-amber-700 text-white"
+                    }`}
+                    title={isQuestionExpanded ? "Collapse question section" : "Drop down full question view"}
+                  >
+                    <span>{isQuestionExpanded ? "Drop Up (Collapse)" : "Read Full Question"}</span>
+                    {isQuestionExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                  </button>
+                </div>
               </div>
 
-              {/* Rich text body with enforced wrapping */}
-              <div className="text-sm text-amber-950 font-medium leading-relaxed break-words whitespace-normal max-w-full">
-                <RichContent html={currentQuestion.body} className="text-sm text-amber-950 break-words whitespace-normal" />
-              </div>
-
-              {currentQuestion.filePrompt && (
-                <div className="mt-2 text-xs text-purple-950 bg-purple-50 rounded-xl px-3 py-2 border border-purple-200 break-words flex items-start gap-2">
-                  <Paperclip className="h-4 w-4 text-purple-600 shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="text-purple-900 uppercase text-[10px] tracking-wider block font-black">Mandatory File Upload Instructions:</strong>
-                    <span className="text-purple-900 font-medium">{currentQuestion.filePrompt}</span>
-                  </div>
+              {/* Compact 1-line preview when collapsed */}
+              {!isQuestionExpanded && (
+                <div 
+                  onClick={() => setIsQuestionExpanded(true)}
+                  className="mt-1.5 text-xs text-amber-950/80 font-medium line-clamp-1 truncate cursor-pointer hover:text-amber-900 transition-colors"
+                  title="Click to drop down full question"
+                >
+                  <RichContent html={currentQuestion.body} className="text-xs text-amber-950/80 line-clamp-1 inline" />
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Dropped Down Question Overlay */}
+          {currentQuestion && isQuestionExpanded && (
+            <div className="absolute inset-x-0 top-0 z-40 max-h-[82vh] bg-amber-50/98 backdrop-blur-md border-b-2 border-amber-300 shadow-2xl flex flex-col animate-in slide-in-from-top-3 duration-200">
+              {/* Header inside dropped down view */}
+              <div className="px-6 py-3 bg-amber-100/90 border-b border-amber-200 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-6 w-6 rounded-lg bg-amber-600 flex items-center justify-center text-white shrink-0">
+                    <span className="text-[11px] font-black">{activeQuestionIndex + 1}</span>
+                  </div>
+                  <div>
+                    <span className="text-xs font-black text-amber-950 uppercase tracking-widest block leading-none">
+                      Task {activeQuestionIndex + 1} • Complete Question & Instructions
+                    </span>
+                    <span className="text-[10px] text-amber-800 font-bold mt-0.5 block">
+                      {currentQuestion.scoreValue} Mark{currentQuestion.scoreValue !== 1 ? "s" : ""} Obtainable
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsQuestionExpanded(false)}
+                  className="h-8 px-3.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-black text-[10px] uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all"
+                  title="Collapse full question view"
+                >
+                  <span>Drop Up (Collapse)</span>
+                  <ChevronUp className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Scrollable Rich Question Content */}
+              <div className="p-6 overflow-y-auto space-y-5 max-w-4xl mx-auto w-full select-text">
+                <div className="text-base text-amber-950 font-medium leading-relaxed break-words whitespace-normal">
+                  <RichContent html={currentQuestion.body} className="text-base text-amber-950 break-words whitespace-normal leading-relaxed" />
+                </div>
+
+                {currentQuestion.filePrompt && (
+                  <div className="mt-4 p-4 bg-purple-50 rounded-2xl border border-purple-200 text-xs text-purple-950 flex items-start gap-3">
+                    <Paperclip className="h-5 w-5 text-purple-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <strong className="text-purple-900 uppercase text-[11px] tracking-wider block font-black">
+                        Mandatory File Upload Instructions:
+                      </strong>
+                      <p className="text-purple-900 font-medium leading-relaxed">{currentQuestion.filePrompt}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Bottom Done Reading Button */}
+                <div className="pt-4 border-t border-amber-200/80 flex items-center justify-between flex-wrap gap-2">
+                  <span className="text-[11px] text-amber-800 font-medium italic">
+                    When you are done reading, click collapse or the button to return to your workspace.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsQuestionExpanded(false)}
+                    className="h-9 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs uppercase tracking-widest flex items-center gap-2 shadow-md transition-all ml-auto"
+                  >
+                    <ChevronUp className="h-4 w-4" />
+                    <span>Done Reading • Drop Up</span>
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 

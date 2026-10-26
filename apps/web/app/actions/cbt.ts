@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { resolveAssessmentCategory, extractCbeScores, injectCbeScores, stripCbeConfig } from "@/lib/cbt-category";
 
 // â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -66,6 +66,8 @@ export async function createExam(data: {
     shuffleItems?: boolean;
     assessmentType?: string;
     allowFileUpload?: boolean;
+    cbtScore?: number;
+    practicalScore?: number;
 }) {
     const user = await requireAdminOrTeacher();
 
@@ -93,10 +95,25 @@ export async function createExam(data: {
         }
     }
 
+    const assessmentType = data.assessmentType ?? "CBT";
+    const isCbe = assessmentType.toUpperCase().includes("CBE");
+    let finalInstructions = data.instructions ?? null;
+    let finalTotalScore = data.totalScore;
+
+    if (isCbe && data.cbtScore !== undefined && data.practicalScore !== undefined) {
+        const cbt = Number(data.cbtScore) || 0;
+        const practical = Number(data.practicalScore) || 0;
+        finalTotalScore = cbt + practical;
+        finalInstructions = injectCbeScores(finalInstructions, cbt, practical);
+    }
+
     try {
+        const { cbtScore: _c, practicalScore: _p, ...cleanData } = data;
         const exam = await (prisma as any).exam.create({
             data: {
-                ...data,
+                ...cleanData,
+                totalScore: finalTotalScore,
+                instructions: finalInstructions,
                 classArmId: data.classArmId ?? (data.targetArmIds && data.targetArmIds.length === 1 ? data.targetArmIds[0] : null),
                 targetArmIds: data.targetArmIds ?? [],
                 schoolId: user.schoolId,
@@ -105,7 +122,7 @@ export async function createExam(data: {
                 startAt: new Date(data.startAt),
                 endAt: new Date(data.endAt),
                 shuffleItems: data.shuffleItems ?? false,
-                assessmentType: data.assessmentType ?? "CBT",
+                assessmentType,
                 allowFileUpload: data.allowFileUpload ?? false,
             },
         });
@@ -136,6 +153,8 @@ export async function updateExam(examId: string, data: Partial<{
     targetArmIds: string[];
     shuffleItems: boolean;
     allowFileUpload: boolean;
+    cbtScore?: number;
+    practicalScore?: number;
 }>) {
     const user = await requireAdminOrTeacher();
     const perm = await checkExamPermission(examId, user);
@@ -160,13 +179,29 @@ export async function updateExam(examId: string, data: Partial<{
         if (hasSubmissions > 0) return { success: false, error: "Cannot edit a closed exam that has submissions." };
     }
 
+    const rawType = (exam.assessmentType || "CBT").toUpperCase();
+    const isCbe = rawType.includes("CBE");
+    let finalInstructions = data.instructions;
+    let finalTotalScore = data.totalScore;
+
+    if (isCbe && data.cbtScore !== undefined && data.practicalScore !== undefined) {
+        const cbt = Number(data.cbtScore) || 0;
+        const practical = Number(data.practicalScore) || 0;
+        finalTotalScore = cbt + practical;
+        const baseInst = data.instructions !== undefined ? data.instructions : exam.instructions;
+        finalInstructions = injectCbeScores(baseInst, cbt, practical);
+    }
+
     try {
         await enforceDraftOnEdit(examId);
 
+        const { cbtScore: _c, practicalScore: _p, ...cleanData } = data;
         const updated = await (prisma as any).exam.update({
             where: { id: examId },
             data: {
-                ...data,
+                ...cleanData,
+                ...(finalTotalScore !== undefined && { totalScore: finalTotalScore }),
+                ...(finalInstructions !== undefined && { instructions: finalInstructions }),
                 ...(data.startAt && { startAt: new Date(data.startAt) }),
                 ...(data.endAt && { endAt: new Date(data.endAt) }),
                 ...(data.classId && { classId: data.classId }),
@@ -179,9 +214,9 @@ export async function updateExam(examId: string, data: Partial<{
             },
         });
 
-        // If the allocated score changed, rebalance all question scoreValues
-        if (data.totalScore !== undefined) {
-            await rebalanceQuestionScores(examId, data.totalScore);
+        // If the allocated score or CBE category scores changed, rebalance all question scoreValues
+        if (finalTotalScore !== undefined || (isCbe && data.cbtScore !== undefined && data.practicalScore !== undefined)) {
+            await rebalanceQuestionScores(examId, finalTotalScore ?? exam.totalScore);
         }
 
         revalidatePath(`/admin/cbt/${examId}`);
@@ -542,11 +577,56 @@ export async function bulkCreateQuestions(
 // â”€â”€â”€ Internal Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 async function rebalanceQuestionScores(examId: string, totalScore: number) {
-    const questions = await (prisma as any).question.findMany({ where: { examId } });
-    if (questions.length === 0) return;
-    const scoreValue = parseFloat((totalScore / questions.length).toFixed(4));
+    const exam = await (prisma as any).exam.findUnique({
+        where: { id: examId },
+        include: { questions: true }
+    });
+    if (!exam || !exam.questions || exam.questions.length === 0) return;
+
+    const examCat = resolveAssessmentCategory({
+        assessmentType: exam.assessmentType,
+        allowFileUpload: exam.allowFileUpload,
+        questions: exam.questions
+    });
+
+    if (examCat === "CBE") {
+        const config = extractCbeScores({ totalScore: totalScore ?? exam.totalScore, instructions: exam.instructions });
+        const mcqQuestions = exam.questions.filter((q: any) => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL");
+        const practicalQuestions = exam.questions.filter((q: any) => (q.questionType || "").toUpperCase() === "PRACTICAL");
+
+        const updates: any[] = [];
+        if (mcqQuestions.length > 0) {
+            const mcqScoreVal = parseFloat((config.cbtScore / mcqQuestions.length).toFixed(4));
+            for (const q of mcqQuestions) {
+                updates.push(
+                    (prisma as any).question.update({
+                        where: { id: q.id },
+                        data: { scoreValue: mcqScoreVal }
+                    })
+                );
+            }
+        }
+        if (practicalQuestions.length > 0) {
+            const practicalScoreVal = parseFloat((config.practicalScore / practicalQuestions.length).toFixed(4));
+            for (const q of practicalQuestions) {
+                updates.push(
+                    (prisma as any).question.update({
+                        where: { id: q.id },
+                        data: { scoreValue: practicalScoreVal }
+                    })
+                );
+            }
+        }
+
+        if (updates.length > 0) {
+            await (prisma as any).$transaction(updates, { timeout: 20000 });
+        }
+        return;
+    }
+
+    const scoreValue = parseFloat((totalScore / exam.questions.length).toFixed(4));
     await (prisma as any).$transaction(
-        questions.map((q: any) =>
+        exam.questions.map((q: any) =>
             (prisma as any).question.update({ where: { id: q.id }, data: { scoreValue } })
         ),
         { timeout: 20000 }

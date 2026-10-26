@@ -8,8 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { updateExam } from "@/app/actions/cbt";
-import { Upload } from "lucide-react";
+import { Upload, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { extractCbeScores, stripCbeConfig } from "@/lib/cbt-category";
 import {
     Dialog,
     DialogContent,
@@ -36,9 +37,10 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
     const [isPending, startTransition] = useTransition();
     const rawType = ((exam?.assessmentType as string) || "CBT").toUpperCase();
     const isPractical = rawType.includes("CBP") || rawType.includes("CBE");
+    const isCbe = rawType.includes("CBE");
 
     const [formData, setFormData] = useState<{
-        title: string; duration: number; passMark: number; totalScore: number; startAt: string; endAt: string; instructions: string; classId: string; targetArmIds: string[]; shuffleItems: boolean; allowFileUpload: boolean;
+        title: string; duration: number; passMark: number; totalScore: number; startAt: string; endAt: string; instructions: string; classId: string; targetArmIds: string[]; shuffleItems: boolean; allowFileUpload: boolean; cbtScore: number; practicalScore: number;
     }>({
         title: "",
         duration: 0,
@@ -51,6 +53,8 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
         targetArmIds: [],
         shuffleItems: false,
         allowFileUpload: false,
+        cbtScore: 50,
+        practicalScore: 50,
     });
 
     // Converts a UTC ISO string to a local datetime-local input value (YYYY-MM-DDTHH:mm).
@@ -63,6 +67,7 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
 
     useEffect(() => {
         if (exam) {
+            const cbeConfig = extractCbeScores(exam);
             setFormData({
                 title: exam.title || "",
                 duration: exam.duration || 0,
@@ -70,11 +75,13 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
                 totalScore: exam.totalScore ?? 100,
                 startAt: toLocalInput(exam.startAt),
                 endAt: toLocalInput(exam.endAt),
-                instructions: exam.instructions || "",
+                instructions: stripCbeConfig(exam.instructions),
                 classId: exam.classId || "",
                 targetArmIds: exam.targetArmIds || [],
                 shuffleItems: exam.shuffleItems ?? false,
                 allowFileUpload: Boolean(exam.allowFileUpload),
+                cbtScore: cbeConfig.cbtScore,
+                practicalScore: cbeConfig.practicalScore,
             });
         }
     }, [exam]);
@@ -84,11 +91,17 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         startTransition(async () => {
+            const finalTotal = isCbe 
+                ? (Number(formData.cbtScore) + Number(formData.practicalScore))
+                : Number(formData.totalScore);
+
             const result = await updateExam(exam.id, {
                 title: formData.title,
                 duration: Number(formData.duration),
                 passMark: Number(formData.passMark),
-                totalScore: Number(formData.totalScore),
+                totalScore: finalTotal,
+                cbtScore: isCbe ? Number(formData.cbtScore) : undefined,
+                practicalScore: isCbe ? Number(formData.practicalScore) : undefined,
                 startAt: new Date(formData.startAt).toISOString(),
                 endAt: new Date(formData.endAt).toISOString(),
                 instructions: formData.instructions,
@@ -169,17 +182,59 @@ export function EditExamModal({ isOpen, onClose, exam, classes }: EditExamModalP
                                 <Label>Pass Mark (%)</Label>
                                 <Input type="number" value={formData.passMark} onChange={e => setFormData({...formData, passMark: Number(e.target.value)})} min={0} max={100} required />
                             </div>
-                            <div className="space-y-1.5 col-span-2">
-                                <Label>Allocated Score <span className="text-[10px] font-bold text-slate-400 normal-case tracking-normal ml-1">(Total marks for this exam — redistributes per question)</span></Label>
-                                <Input
-                                    type="number"
-                                    value={formData.totalScore}
-                                    onChange={e => setFormData({...formData, totalScore: Number(e.target.value)})}
-                                    min={1}
-                                    required
-                                    placeholder="e.g. 100"
-                                />
-                            </div>
+                            {isCbe ? (
+                                <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-2.5 col-span-2">
+                                    <div className="flex items-center justify-between">
+                                        <Label className="text-[10px] font-black text-indigo-950 uppercase tracking-widest flex items-center gap-1.5">
+                                            <Layers className="h-3 w-3 text-indigo-600" />
+                                            CBE Dual-Category Score Allocation
+                                        </Label>
+                                        <span className="text-[11px] font-black text-indigo-900 bg-white px-2 py-0.5 rounded-md border border-indigo-200 shadow-xs">
+                                            Total: {Number(formData.cbtScore) + Number(formData.practicalScore)} pts
+                                        </span>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="space-y-1">
+                                            <Label className="text-[10px] text-blue-900 font-bold uppercase tracking-wider">
+                                                MCQ / CBT Section Total
+                                            </Label>
+                                            <Input
+                                                type="number"
+                                                min={1}
+                                                value={formData.cbtScore}
+                                                onChange={e => setFormData({ ...formData, cbtScore: Math.max(1, Number(e.target.value)) })}
+                                                required
+                                                className="bg-white border-blue-200 text-blue-950 font-bold"
+                                            />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-[10px] text-purple-900 font-bold uppercase tracking-wider">
+                                                Practical Tasks Section Total
+                                            </Label>
+                                            <Input
+                                                type="number"
+                                                min={1}
+                                                value={formData.practicalScore}
+                                                onChange={e => setFormData({ ...formData, practicalScore: Math.max(1, Number(e.target.value)) })}
+                                                required
+                                                className="bg-white border-purple-200 text-purple-950 font-bold"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="space-y-1.5 col-span-2">
+                                    <Label>Allocated Score <span className="text-[10px] font-bold text-slate-400 normal-case tracking-normal ml-1">(Total marks for this exam — redistributes per question)</span></Label>
+                                    <Input
+                                        type="number"
+                                        value={formData.totalScore}
+                                        onChange={e => setFormData({...formData, totalScore: Number(e.target.value)})}
+                                        min={1}
+                                        required
+                                        placeholder="e.g. 100"
+                                    />
+                                </div>
+                            )}
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-1.5">

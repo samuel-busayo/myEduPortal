@@ -214,9 +214,16 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     setNotifications(notifs);
   };
 
+  const handleDeleteNotification = async (id: string) => {
+    await cbtDb.deleteNotification(id);
+    const notifs = await cbtDb.getNotifications(student.id);
+    setNotifications(notifs);
+  };
+
   const handleClearAllNotifications = async () => {
     await cbtDb.clearNotifications(student.id);
-    setNotifications([]);
+    const notifs = await cbtDb.getNotifications(student.id);
+    setNotifications(notifs);
   };
 
   const handleRetakeFromNotification = async (examId: string) => {
@@ -1178,6 +1185,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
         onMarkAllRead={handleMarkAllNotificationsRead}
         onClearAll={handleClearAllNotifications}
         onMarkRead={handleMarkNotificationRead}
+        onDelete={handleDeleteNotification}
         onRetake={handleRetakeFromNotification}
         onViewHistory={handleViewHistoryFromNotification}
       />
