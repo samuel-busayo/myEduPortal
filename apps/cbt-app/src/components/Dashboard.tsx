@@ -318,8 +318,14 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     // Gradable submissions (exclude CBP assessments that are awaiting manual teacher grading)
     const gradableSubmissions = submissions.filter((s: any) => {
       const raw = (s.assessmentType || "CBT").toUpperCase();
-      const isCbp = raw.endsWith("_CBP") || raw === "CBP";
-      return !isCbp;
+      const isCbe = raw.endsWith("_CBE") || raw === "CBE";
+      const isCbp = !isCbe && (raw.endsWith("_CBP") || raw === "CBP" || raw.includes("PRACTICAL") || raw.includes("CBP"));
+      if (isCbp) return false;
+      if (isCbe) {
+        // Only include in final grades when fully evaluated by examiner
+        return s.status === "GRADED" && s.percentage !== null;
+      }
+      return true;
     });
 
     const gradableCount = gradableSubmissions.length;
@@ -902,7 +908,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                   if (isCbe) {
                     const cbtObtainable = Number(sub.cbtMaxScore) > 0 ? Number(sub.cbtMaxScore) : (Number(sub.maxScore) > 0 ? Math.round(Number(sub.maxScore) / 2) : 100);
                     const practicalObtainable = Number(sub.practicalMaxScore) > 0 ? Number(sub.practicalMaxScore) : Math.max(0, (Number(sub.maxScore) || 100) - cbtObtainable);
-                    const isFullyGraded = sub.percentage !== null && sub.percentage !== undefined && (sub.status === "GRADED" || sub.percentage > 0);
+                    const isFullyGraded = sub.percentage !== null && sub.percentage !== undefined && sub.status === "GRADED";
 
                     if (isFullyGraded) {
                       // Final Combined Score

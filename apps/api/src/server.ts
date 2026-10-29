@@ -103,9 +103,17 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
                 // Fetch exam totalScore and assessmentType
                 const exam = await tx.exam.findUnique({
                     where: { id: examId },
-                    select: { totalScore: true, assessmentType: true }
+                    select: { totalScore: true, assessmentType: true, allowFileUpload: true }
                 });
-                const isCbp = (exam?.assessmentType || "").toUpperCase() === "CBP";
+                
+                const rawType = (exam?.assessmentType || "CBT").toUpperCase().trim();
+                const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
+                const isCbp = !isCbe && (
+                    rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+                    rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" ||
+                    (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
+                    Boolean(exam?.allowFileUpload && !rawType.endsWith("_CBT") && rawType !== "CBT")
+                );
 
                 // Save each answer
                 for (const a of answers) {
@@ -117,8 +125,9 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
                         select: { scoreValue: true, questionType: true }
                     });
 
-                    const isMcq = (question?.questionType || "MCQ").toUpperCase() !== "PRACTICAL";
-                    const isCorrect = isMcq && correctOption && a.selectedOptionId === correctOption.id;
+                    const isPracticalQ = (question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl || isCbp;
+                    const isMcq = !isPracticalQ;
+                    const isCorrect = isMcq && !isCbp && correctOption && a.selectedOptionId === correctOption.id;
                     if (isCorrect && question && !isCbp) totalScore += question.scoreValue;
                     
                     await tx.examAnswer.create({
@@ -126,7 +135,7 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
                             submissionId: submission.id,
                             questionId: a.questionId,
                             selectedOptionId: a.selectedOptionId ?? null,
-                            isCorrect: isCbp ? null : !!isCorrect,
+                            isCorrect: isPracticalQ ? null : !!isCorrect,
                             openAnswer: a.openAnswer ?? null,
                             fileUploadUrl: a.fileUploadUrl ?? null,
                             fileUploadName: a.fileUploadName ?? null,
@@ -134,24 +143,50 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
                     });
                 }
 
-                if (!isCbp) {
-                    percentage = exam ? Math.round((totalScore / exam.totalScore) * 100) : 0;
-                    await tx.examSubmission.update({
-                        where: { id: submission.id },
-                        data: { score: totalScore, percentage, status: "GRADED" }
-                    });
-                } else {
-                    // Pure CBP practical: keep status as SUBMITTED (ungraded) for manual review
+                if (isCbp) {
+                    // Pure CBP practical: score is null, percentage is null, grade is null, status is SUBMITTED
+                    // Examiner grades manually on portal
                     await tx.examSubmission.update({
                         where: { id: submission.id },
                         data: { score: null, percentage: null, grade: null, status: "SUBMITTED" }
+                    });
+                    totalScore = 0;
+                    percentage = null as any;
+                } else if (isCbe) {
+                    // CBE Combined: Objective score saved, but percentage is null & status remains SUBMITTED
+                    // Examiner manually grades the practical section on the web portal
+                    await tx.examSubmission.update({
+                        where: { id: submission.id },
+                        data: { score: totalScore, percentage: null, grade: null, status: "SUBMITTED" }
+                    });
+                    percentage = null as any;
+                } else {
+                    // Pure CBT: fully auto-graded upon submission
+                    percentage = exam && exam.totalScore > 0 ? Math.round((totalScore / exam.totalScore) * 100) : 0;
+                    function calculateGrade(pct: number): string {
+                        if (pct >= 75) return "A";
+                        if (pct >= 65) return "B";
+                        if (pct >= 55) return "C";
+                        if (pct >= 45) return "D";
+                        if (pct >= 40) return "E";
+                        return "F";
+                    }
+                    const grade = calculateGrade(percentage);
+                    await tx.examSubmission.update({
+                        where: { id: submission.id },
+                        data: { score: totalScore, percentage, grade, status: "GRADED" }
                     });
                 }
             }
         });
 
-        console.log(`[cbt-submit] Submission saved: ${submissionId}`);
-        return res.status(201).json({ success: true, id: submissionId, score: totalScore, percentage });
+        console.log(`[cbt-submit] Submission processed: ${submissionId}`);
+        return res.status(201).json({
+            success: true,
+            id: submissionId,
+            score: (percentage === null) ? (totalScore > 0 ? totalScore : null) : totalScore,
+            percentage: percentage ?? null
+        });
     } catch (error: any) {
         console.error("[cbt-submit] Failed to process submission:", error);
         return res.status(500).json({ error: "Failed to process submission." });

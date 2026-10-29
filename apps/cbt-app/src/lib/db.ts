@@ -388,7 +388,7 @@ class CBTDatabase {
   ): Promise<{
     score: number;
     maxScore: number;
-    percentage: number;
+    percentage: number | null;
     cbtScore: number;
     cbtMaxScore: number;
     cbtPercentage: number;
@@ -414,7 +414,7 @@ class CBTDatabase {
       return {
         score: 0,
         maxScore: totalMaxScore,
-        percentage: 0,
+        percentage: null,
         cbtScore: 0,
         cbtMaxScore: 0,
         cbtPercentage: 0,
@@ -461,9 +461,10 @@ class CBTDatabase {
 
     const cbtPercentage = cbtMaxScore > 0 ? Math.round((score / cbtMaxScore) * 100) : 0;
     const maxScore = isCbe ? cbtMaxScore : totalMaxScore;
-    const percentage = isCbe ? cbtPercentage : (totalMaxScore > 0 ? Math.round((score / totalMaxScore) * 100) : 0);
+    // For CBE, overall percentage is pending manual practical evaluation by examiner
+    const percentage = isCbe ? null : (totalMaxScore > 0 ? Math.round((score / totalMaxScore) * 100) : 0);
 
-    console.log(`[CBT] Client Grade: score=${score}, cbtMax=${cbtMaxScore}, cbt%=${cbtPercentage}%, totalMax=${totalMaxScore}, isCbe=${isCbe}`);
+    console.log(`[CBT] Client Grade: score=${score}, cbtMax=${cbtMaxScore}, cbt%=${cbtPercentage}%, totalMax=${totalMaxScore}, isCbe=${isCbe}, overallPct=${percentage}`);
     return {
       score,
       maxScore,
@@ -480,7 +481,7 @@ class CBTDatabase {
   /**
    * Saves the locally-computed score so UI & history reflect it instantly.
    */
-  async saveLocalScore(submissionId: string, score: number, maxScore: number, percentage: number) {
+  async saveLocalScore(submissionId: string, score: number, maxScore: number, percentage: number | null) {
     const db = await this.getDb();
     await db.execute(
       "UPDATE submissions SET score = ?, maxScore = ?, percentage = ? WHERE id = ?",

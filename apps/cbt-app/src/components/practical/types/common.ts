@@ -42,9 +42,11 @@ export interface PracticalSuiteProps {
   scoreInfo?: {
     score?: number;
     maxScore?: number;
+    cbtMaxScore?: number;
     percentage?: number;
     gradeLabel?: string;
     isCbp?: boolean;
+    isCbe?: boolean;
     tasksCompleted?: number;
     totalTasks?: number;
   };

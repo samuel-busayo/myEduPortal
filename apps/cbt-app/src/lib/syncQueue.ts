@@ -19,7 +19,7 @@ export class SyncQueue {
     studentId: string,
     answers: any,
     startedAt: string,
-    graded?: { score: number; maxScore: number; percentage: number },
+    graded?: { score: number; maxScore: number; percentage: number | null; isCbe?: boolean },
     submissionMethod: "NORMAL" | "APP_EXIT" | "TIMEOUT" = "NORMAL",
     assessmentType?: string
   ): Promise<void> {
@@ -37,7 +37,8 @@ export class SyncQueue {
 
     // Save local score immediately so history tab shows it right away
     if (graded) {
-      await cbtDb.saveLocalScore(submissionId, graded.score, graded.maxScore, graded.percentage);
+      const localPercentage = graded.isCbe ? null : (graded.percentage ?? null);
+      await cbtDb.saveLocalScore(submissionId, graded.score, graded.maxScore, localPercentage);
     }
 
     // Attempt immediate cloud upload so server has record before student returns to dashboard

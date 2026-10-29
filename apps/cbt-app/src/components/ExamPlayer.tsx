@@ -473,7 +473,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
   const [result, setResult] = useState<{
     score: number;
     maxScore: number;
-    percentage: number;
+    percentage: number | null;
     cbtScore?: number;
     cbtMaxScore?: number;
     cbtPercentage?: number;
@@ -1340,9 +1340,12 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
                   examTitle={exam.title}
                   scoreInfo={{
                     isCbp: false,
+                    isCbe: true,
                     score: result?.cbtScore ?? result?.score,
+                    cbtMaxScore: result?.cbtMaxScore,
                     maxScore: exam.totalScore ?? 100,
-                    percentage: result?.cbtPercentage ?? result?.percentage,
+                    percentage: result?.cbtPercentage,
+                    gradeLabel: result ? getGrade(result?.cbtPercentage ?? 0).label : undefined,
                     tasksCompleted: practicalQuestions.filter(q => Boolean(workContent[q.id]?.trim())).length,
                     totalTasks: practicalQuestions.length,
                   }}

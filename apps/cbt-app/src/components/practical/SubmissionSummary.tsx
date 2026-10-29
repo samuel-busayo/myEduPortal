@@ -115,10 +115,17 @@ export function SubmissionSummary({
               <span className="font-black text-slate-800">{new Date().toLocaleTimeString()}</span>
             </div>
           </div>
-          <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 font-bold">
-            <Lock className="h-4 w-4 shrink-0" />
-            Your answers are now locked. Do not close this window until instructed.
+          <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-800 font-bold">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            Your answers have been securely synced to the school portal.
           </div>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="w-full h-11 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-all cursor-pointer"
+          >
+            <Home className="h-4 w-4" /> Return to Dashboard
+          </button>
         </div>
       </div>
     );
@@ -346,17 +353,20 @@ interface ExamLockProps {
   scoreInfo?: {
     score?: number;
     maxScore?: number;
+    cbtMaxScore?: number;
     percentage?: number;
     gradeLabel?: string;
     isCbp?: boolean;
+    isCbe?: boolean;
     tasksCompleted?: number;
     totalTasks?: number;
   };
 }
 
 export function ExamLock({ studentName, examTitle, submittedAt, onReturnToDashboard, scoreInfo }: ExamLockProps) {
-  const isPracticalOnly = scoreInfo?.isCbp ?? true;
-  const hasGrade = scoreInfo && scoreInfo.score !== undefined && scoreInfo.maxScore !== undefined && !isPracticalOnly;
+  const isCbe = Boolean(scoreInfo?.isCbe);
+  const isPracticalOnly = Boolean(scoreInfo?.isCbp) || !isCbe;
+  const hasObjectiveScore = isCbe && scoreInfo?.score !== undefined && scoreInfo?.score !== null;
 
   return (
     <div className="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center text-center p-6 select-none overflow-y-auto">
@@ -402,14 +412,14 @@ export function ExamLock({ studentName, examTitle, submittedAt, onReturnToDashbo
             </div>
           )}
 
-          {/* ── Grade Display (if scored) ── */}
-          {hasGrade && (
+          {/* ── CBE: Objective Part Score Display ── */}
+          {hasObjectiveScore && (
             <div className="mt-3 pt-3 border-t border-slate-800 text-center space-y-2">
               <div className="flex items-center justify-center gap-1.5 text-slate-400 text-xs font-semibold uppercase tracking-wider">
-                <Award className="h-3.5 w-3.5 text-amber-400" /> Objective Part Score
+                <Award className="h-3.5 w-3.5 text-amber-400" /> Objective (CBT) Part Score
               </div>
               <div className="text-3xl font-black text-white">
-                {scoreInfo.score} <span className="text-base text-slate-400 font-bold">/ {scoreInfo.maxScore}</span>
+                {scoreInfo.score} <span className="text-base text-slate-400 font-bold">/ {scoreInfo.cbtMaxScore ?? scoreInfo.maxScore}</span>
               </div>
               {scoreInfo.percentage !== undefined && (
                 <div className="text-emerald-400 font-black text-lg">
@@ -424,13 +434,23 @@ export function ExamLock({ studentName, examTitle, submittedAt, onReturnToDashbo
             </div>
           )}
 
-          {/* ── Evaluation Notice for Practical Exams ── */}
-          {isPracticalOnly && (
-            <div className="mt-2 pt-2 border-t border-slate-800 text-left bg-violet-950/30 border-violet-800/40 rounded-xl p-3 text-[11px] text-violet-300 leading-relaxed">
-              <span className="font-black uppercase tracking-wider block text-violet-200 mb-0.5">
-                Teacher Evaluation Required:
+          {/* ── CBE: Practical Section Callout ── */}
+          {isCbe && (
+            <div className="mt-2 pt-2 border-t border-slate-800 text-left bg-amber-950/30 border border-amber-800/40 rounded-xl p-3 text-[11px] text-amber-200 leading-relaxed">
+              <span className="font-black uppercase tracking-wider block text-amber-300 mb-0.5">
+                Practical Section · Pending Teacher Grading
               </span>
-              Your practical work (documents, sheets, slides, and attachments) has been safely transmitted to your examiner for grading.
+              The practical portion of this combined exam will be evaluated manually by your examiner on the web portal. Your overall combined grade will be awarded after practical evaluation.
+            </div>
+          )}
+
+          {/* ── Pure CBP: Evaluation Notice for Practical Exams ── */}
+          {isPracticalOnly && (
+            <div className="mt-2 pt-2 border-t border-slate-800 text-left bg-violet-950/30 border border-violet-800/40 rounded-xl p-3 text-[11px] text-violet-200 leading-relaxed">
+              <span className="font-black uppercase tracking-wider block text-violet-300 mb-0.5">
+                Manual Examiner Grading Required
+              </span>
+              Practical assessments are not automatically scored. Your practical work (documents, sheets, slides, and attachments) has been safely transmitted to your examiner for manual grading.
             </div>
           )}
         </div>
