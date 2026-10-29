@@ -17,6 +17,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { RichContent } from "@/components/editor/rich-content";
+import DOMPurify from "dompurify";
 
 export interface AttachedFile {
     name: string;
@@ -45,6 +46,14 @@ export function parseTaskWork(raw: string | null | undefined): TaskWorkItem {
                     presentation: parsed.presentation || "",
                     fileAttachment: parsed.fileAttachment || null,
                 };
+            }
+            // v2 spreadsheet: { version:2, sheets:[...] }
+            if (parsed.version === 2 && Array.isArray(parsed.sheets)) {
+                return { spreadsheet: raw };
+            }
+            // v2 presentation: { version:2, slides:[...] }
+            if (parsed.version === 2 && Array.isArray(parsed.slides)) {
+                return { presentation: raw };
             }
             if (Array.isArray(parsed)) {
                 return { presentation: raw };
@@ -82,25 +91,76 @@ export function PracticalSubmissionViewer({
     // Check which tools have content
     const hasWord = !!(work.word && work.word.trim() && work.word !== "<p></p>" && work.word !== "<p><br></p>");
     
+    const [activeSheetIdx, setActiveSheetIdx] = useState(0);
+
     const spreadsheetData = useMemo(() => {
         if (!work.spreadsheet) return null;
         try {
-            const data = JSON.parse(work.spreadsheet);
-            return typeof data === "object" && Object.keys(data).length > 0 ? data : null;
+            const raw = JSON.parse(work.spreadsheet);
+            // v2 format: { version: 2, sheets: [{ name, cells: { A1: { v, style } } }] }
+            if (raw && raw.version === 2 && Array.isArray(raw.sheets)) {
+                const sheets = raw.sheets.map((sheet: any) => {
+                    const cells: Record<string, { value: string; formula: string; style?: any }> = {};
+                    for (const [key, cell] of Object.entries(sheet.cells as Record<string, { v: string; style?: any }>)) {
+                        cells[key] = {
+                            value: cell.v ?? "",
+                            formula: String(cell.v ?? "").startsWith("=") ? String(cell.v) : "",
+                            style: cell.style,
+                        };
+                    }
+                    return { name: sheet.name || "Sheet", cells };
+                });
+                return sheets.length > 0 ? sheets : null;
+            }
+            // v1 format: flat { A1: "value" }
+            if (raw && typeof raw === "object" && !Array.isArray(raw) && !raw.__multiTool) {
+                const cells: Record<string, { value: string; formula: string }> = {};
+                for (const [key, val] of Object.entries(raw as Record<string, string>)) {
+                    if (/^[A-Z]{1,3}\d+$/.test(key)) {
+                        cells[key] = {
+                            value: String(val),
+                            formula: String(val).startsWith("=") ? String(val) : "",
+                        };
+                    }
+                }
+                return Object.keys(cells).length > 0 ? [{ name: "Sheet1", cells }] : null;
+            }
         } catch {
             return null;
         }
+        return null;
     }, [work.spreadsheet]);
+
+    const activeSheetData = spreadsheetData?.[activeSheetIdx]?.cells ?? null;
     const hasSpreadsheet = !!spreadsheetData;
 
     const presentationSlides = useMemo(() => {
         if (!work.presentation) return null;
         try {
-            const slides = JSON.parse(work.presentation);
-            return Array.isArray(slides) && slides.length > 0 ? slides : null;
+            const parsed = JSON.parse(work.presentation);
+            // v2 format: { version: 2, slides: [...], master: {...} }
+            if (parsed && parsed.version === 2 && Array.isArray(parsed.slides)) {
+                return parsed.slides.map((slide: any) => {
+                    const titleEl = slide.elements?.find((e: any) => e.type === "text" && e.style?.bold);
+                    const bodyEls = slide.elements?.filter((e: any) => e.type === "text" && !e.style?.bold) ?? [];
+                    const imgEls = slide.elements?.filter((e: any) => e.type === "image" && e.content) ?? [];
+                    return {
+                        id: slide.id,
+                        title: titleEl?.content?.split("\n")[0] || "Untitled Slide",
+                        content: bodyEls.map((e: any) => e.content).join("\n"),
+                        images: imgEls.map((e: any) => e.content as string),
+                        layout: slide.layout,
+                        notes: slide.notes || "",
+                        bgColor: parsed.master?.bgColor || "#ffffff",
+                    };
+                });
+            }
+            // v1 format: Slide[] = [{ id, title, content, bgColor, titleColor }]
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
         } catch {
             return null;
         }
+        return null;
     }, [work.presentation]);
     const hasPresentation = !!presentationSlides;
 
@@ -123,7 +183,7 @@ export function PracticalSubmissionViewer({
 
     const [activeTab, setActiveTab] = useState<"word" | "spreadsheet" | "presentation" | "attachment">(initialTab);
 
-    // Spreadsheet inspector state
+    // Spreadsheet state
     const [selectedCell, setSelectedCell] = useState<string>("A1");
 
     // Presentation slide state
@@ -239,7 +299,14 @@ export function PracticalSubmissionViewer({
                             <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-h-[480px] overflow-y-auto">
                                 <div
                                     className="prose prose-sm prose-slate max-w-none break-words whitespace-pre-wrap leading-relaxed select-text"
-                                    dangerouslySetInnerHTML={{ __html: work.word || "" }}
+                                    dangerouslySetInnerHTML={{
+                                        __html: DOMPurify.sanitize(work.word || "", {
+                                            ALLOWED_TAGS: ["p","br","div","span","h1","h2","h3","h4","b","strong","i","em","u","s","sub","sup","ul","ol","li","table","thead","tbody","tr","th","td","img","hr","blockquote","code","pre","font"],
+                                            ALLOWED_ATTR: ["style","class","src","alt","width","height","border","cellpadding","cellspacing","colspan","rowspan","color","size","face","align","valign"],
+                                            FORBID_TAGS: ["script","iframe","object","embed","form","input","a"],
+                                            FORBID_ATTR: ["onerror","onclick","onload","onmouseover","href"],
+                                        })
+                                    }}
                                 />
                             </div>
                         ) : (
@@ -255,6 +322,22 @@ export function PracticalSubmissionViewer({
                     <div className="space-y-2">
                         {hasSpreadsheet ? (
                             <div className="space-y-2">
+                                {/* Sheet Tabs */}
+                                {spreadsheetData && spreadsheetData.length > 1 && (
+                                    <div className="flex gap-1 overflow-x-auto pb-1">
+                                        {spreadsheetData.map((sheet: { name: string; cells: Record<string, any> }, si: number) => (
+                                            <button key={si} type="button"
+                                                onClick={() => { setActiveSheetIdx(si); setSelectedCell("A1"); }}
+                                                className={`px-3 py-1 rounded-t-lg text-xs font-bold border-b-2 transition-all whitespace-nowrap ${
+                                                    activeSheetIdx === si
+                                                        ? "border-emerald-600 text-emerald-800 bg-emerald-50"
+                                                        : "border-transparent text-slate-500 hover:bg-slate-100"
+                                                }`}>
+                                                {sheet.name}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                                 {/* Formula Bar */}
                                 <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-mono">
                                     <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
@@ -262,7 +345,7 @@ export function PracticalSubmissionViewer({
                                     </span>
                                     <span className="text-slate-400">fx:</span>
                                     <span className="text-slate-800 font-medium truncate flex-1">
-                                        {spreadsheetData?.[selectedCell]?.formula || spreadsheetData?.[selectedCell]?.value || "—"}
+                                        {activeSheetData?.[selectedCell]?.formula || activeSheetData?.[selectedCell]?.value || "—"}
                                     </span>
                                 </div>
 
@@ -292,7 +375,7 @@ export function PracticalSubmissionViewer({
                                                     </td>
                                                     {cols.map(c => {
                                                         const cellKey = `${c}${r}`;
-                                                        const cell = spreadsheetData?.[cellKey];
+                                                        const cell = activeSheetData?.[cellKey];
                                                         const isSelected = selectedCell === cellKey;
                                                         const hasVal = !!cell && (cell.value !== "" || cell.formula !== "");
                                                         return (
@@ -303,9 +386,19 @@ export function PracticalSubmissionViewer({
                                                                     isSelected
                                                                         ? "bg-emerald-100/60 ring-2 ring-emerald-500 ring-inset"
                                                                         : hasVal
-                                                                        ? "bg-emerald-50/40 text-slate-900 font-medium"
+                                                                        ? "bg-emerald-50/40"
                                                                         : "text-slate-600"
                                                                 }`}
+                                                                style={{
+                                                                    fontWeight: cell?.style?.bold ? "bold" : "normal",
+                                                                    fontStyle: cell?.style?.italic ? "italic" : "normal",
+                                                                    textDecoration: cell?.style?.underline ? "underline" : "none",
+                                                                    textAlign: cell?.style?.align || "left",
+                                                                    color: cell?.style?.color || undefined,
+                                                                    backgroundColor: isSelected
+                                                                        ? undefined
+                                                                        : cell?.style?.bgColor || undefined,
+                                                                }}
                                                             >
                                                                 {cell?.value || ""}
                                                             </td>
@@ -356,28 +449,39 @@ export function PracticalSubmissionViewer({
 
                                 {/* Slide Stage Display */}
                                 <div className="md:col-span-3 space-y-2">
-                                    {presentationSlides && presentationSlides[activeSlideIndex] && (
-                                        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 aspect-[16/10] flex flex-col justify-between">
-                                            <div>
-                                                <h2 className="text-xl font-black text-slate-900 border-b border-slate-100 pb-2 mb-4">
-                                                    {presentationSlides[activeSlideIndex].title || "Untitled Slide"}
-                                                </h2>
-                                                <div className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
-                                                    {presentationSlides[activeSlideIndex].content || (
-                                                        <span className="text-slate-400 italic">No slide content.</span>
+                                    {presentationSlides && presentationSlides[activeSlideIndex] && (() => {
+                                        const slide = presentationSlides[activeSlideIndex];
+                                        return (
+                                            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 aspect-[16/10] flex flex-col justify-between"
+                                                style={{ backgroundColor: slide.bgColor || "#ffffff" }}>
+                                                <div className="flex-1">
+                                                    <h2 className="text-xl font-black border-b border-slate-100 pb-2 mb-3 truncate"
+                                                        style={{ color: slide.titleColor || "#1e293b" }}>
+                                                        {slide.title || "Untitled Slide"}
+                                                    </h2>
+                                                    {/* Images */}
+                                                    {slide.images && slide.images.length > 0 && (
+                                                        <div className="flex gap-2 mb-3 flex-wrap">
+                                                            {slide.images.slice(0, 3).map((src: string, ii: number) => (
+                                                                <img key={ii} src={src} alt="slide image"
+                                                                    className="h-20 w-auto rounded-lg object-cover border border-slate-200" />
+                                                            ))}
+                                                        </div>
                                                     )}
+                                                    <div className="text-sm whitespace-pre-wrap leading-relaxed opacity-80"
+                                                        style={{ color: slide.titleColor || "#475569" }}>
+                                                        {slide.content || <span className="italic opacity-50">No slide content.</span>}
+                                                    </div>
                                                 </div>
+                                                {slide.notes && (
+                                                    <div className="mt-3 pt-3 border-t border-slate-100 bg-amber-50/60 rounded-lg p-2.5 text-xs text-amber-900">
+                                                        <span className="font-bold uppercase tracking-wider text-[10px] text-amber-700 block mb-0.5">Speaker Notes:</span>
+                                                        {slide.notes}
+                                                    </div>
+                                                )}
                                             </div>
-                                            {presentationSlides[activeSlideIndex].notes && (
-                                                <div className="mt-4 pt-3 border-t border-slate-100 bg-amber-50/60 rounded-lg p-2.5 text-xs text-amber-900">
-                                                    <span className="font-bold uppercase tracking-wider text-[10px] text-amber-700 block mb-0.5">
-                                                        Speaker Notes:
-                                                    </span>
-                                                    {presentationSlides[activeSlideIndex].notes}
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
+                                        );
+                                    })()}
                                 </div>
                             </div>
                         ) : (

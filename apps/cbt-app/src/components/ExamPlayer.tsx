@@ -10,7 +10,7 @@ import { ConnectivityStatus } from "./ConnectivityStatus";
 import { logSecurityEvent } from "../lib/auth";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { RichContent } from "./RichContent";
-import { PracticalSuite } from "./PracticalSuite";
+import { PracticalSuite } from "./practical/PracticalSuite";
 
 interface ExamPlayerProps {
   exam: any;

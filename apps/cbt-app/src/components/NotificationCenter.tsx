@@ -21,6 +21,7 @@ interface NotificationCenterProps {
   onMarkAllRead: () => void;
   onClearAll: () => void;
   onMarkRead: (id: string) => void;
+  onDelete?: (id: string) => void;
   onRetake: (examId: string) => void;
   onViewHistory: (examId?: string) => void;
 }
@@ -33,6 +34,7 @@ export function NotificationCenter({
   onMarkAllRead,
   onClearAll,
   onMarkRead,
+  onDelete,
   onRetake,
   onViewHistory,
 }: NotificationCenterProps) {
@@ -269,7 +271,7 @@ export function NotificationCenter({
                             onRetake(notif.examId);
                           }
                         }}
-                        className="w-full h-9 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+                        className="flex-1 h-9 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs transition-colors"
                       >
                         <Play className="h-3 w-3 fill-white" /> Retake Assessment
                       </button>
@@ -281,12 +283,25 @@ export function NotificationCenter({
                           onClose();
                           onViewHistory(notif.examId || undefined);
                         }}
-                        className="w-full h-9 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+                        className="flex-1 h-9 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs transition-colors"
                       >
                         View in History <ArrowRight className="h-3 w-3" />
                       </button>
                     )}
+                    {onDelete && (
+                      <button
+                        title="Delete notification"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete(notif.id);
+                        }}
+                        className="h-9 w-9 shrink-0 flex items-center justify-center rounded-xl border border-red-200 text-red-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
                   </div>
+
                 </div>
               );
             })

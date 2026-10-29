@@ -1071,7 +1071,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
 
       {/* Footer */}
       <footer className="h-16 border-t px-10 flex items-center justify-between text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] bg-white shrink-0">
-        <span>Standalone Build v1.2.6</span>
+        <span>Standalone Build v1.2.8</span>
         <div className="flex gap-6">
           <span className="flex items-center gap-2">
             <div className="h-1.5 w-1.5 bg-emerald-500 rounded-full" /> Local Vault Encrypted
