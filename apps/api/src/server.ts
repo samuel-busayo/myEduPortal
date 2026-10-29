@@ -63,19 +63,96 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
             return res.status(404).json({ error: "Student not found." });
         }
 
-        // 3. Atomic Submission + Score Calculation
-        let totalScore = 0;
-        let percentage = 0;
+        // 3. Batch fetch exam metadata, questions, and correct options OUTSIDE the transaction
+        const exam = await prisma.exam.findUnique({
+            where: { id: examId },
+            select: { totalScore: true, assessmentType: true, allowFileUpload: true }
+        });
 
+        if (!exam) {
+            return res.status(404).json({ error: "Exam not found." });
+        }
+
+        const questions = await prisma.question.findMany({
+            where: { examId },
+            include: { options: true }
+        });
+
+        const rawType = (exam.assessmentType || "CBT").toUpperCase().trim();
+        const hasPracticalQ = questions.some(q => (q.questionType || "").toUpperCase() === "PRACTICAL");
+        const hasMcqQ = questions.some(q => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL");
+        const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED") || (hasPracticalQ && hasMcqQ);
+        const isCbp = !isCbe && (
+            rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
+            rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" ||
+            (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
+            Boolean(exam.allowFileUpload && !rawType.endsWith("_CBT") && rawType !== "CBT") ||
+            (hasPracticalQ && !hasMcqQ)
+        );
+        const hasPractical = isCbp || isCbe;
+
+        const qMap = new Map(questions.map(q => [q.id, q]));
+        const correctOptionMap = new Map(
+            questions.map(q => [q.id, q.options.find(o => o.isCorrect === true || (o as any).isCorrect === 1)])
+        );
+        const validQuestionIds = new Set(questions.map(q => q.id));
+
+        let totalScore = 0;
+        const mappedAnswers: {
+            questionId: string;
+            selectedOptionId: string | null;
+            isCorrect: boolean | null;
+            openAnswer: string | null;
+            fileUploadUrl: string | null;
+            fileUploadName: string | null;
+        }[] = [];
+
+        for (const a of (answers || [])) {
+            if (!a || !a.questionId || !validQuestionIds.has(a.questionId)) continue;
+            const q = qMap.get(a.questionId);
+            const correctOpt = correctOptionMap.get(a.questionId);
+            const isPracticalQ = (q?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl || isCbp;
+            const isMcq = !isPracticalQ;
+            const isCorrect = isMcq && !isCbp && Boolean(correctOpt && a.selectedOptionId === correctOpt.id);
+            if (isCorrect && q && !isCbp) {
+                totalScore += (q.scoreValue || 0);
+            }
+            mappedAnswers.push({
+                questionId: a.questionId,
+                selectedOptionId: a.selectedOptionId || null,
+                isCorrect: isPracticalQ ? null : isCorrect,
+                openAnswer: a.openAnswer || null,
+                fileUploadUrl: a.fileUploadUrl || null,
+                fileUploadName: a.fileUploadName || null,
+            });
+        }
+
+        const percentage = hasPractical ? null : (exam.totalScore > 0 ? Math.round((totalScore / exam.totalScore) * 100) : 0);
+        function calculateGrade(pct: number): string {
+            if (pct >= 75) return "A";
+            if (pct >= 65) return "B";
+            if (pct >= 55) return "C";
+            if (pct >= 45) return "D";
+            if (pct >= 40) return "E";
+            return "F";
+        }
+        const grade = (hasPractical || percentage === null) ? null : calculateGrade(percentage);
+        const submissionStatus = hasPractical ? "SUBMITTED" : "GRADED";
+        const finalScore = isCbp ? null : totalScore;
+
+        // 4. Fast, atomic database transaction with explicit timeout
         await prisma.$transaction(async (tx: any) => {
             const submission = await tx.examSubmission.upsert({
                 where: { examId_studentId: { examId, studentId } },
                 update: {
-                    startedAt: new Date(startedAt ?? submittedAt),
-                    submittedAt: new Date(submittedAt),
-                    status: "SUBMITTED",
+                    startedAt: startedAt ? new Date(startedAt) : (submittedAt ? new Date(submittedAt) : new Date()),
+                    submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
+                    status: submissionStatus,
                     syncStatus: "SYNCED",
                     submissionMethod: submissionMethod || "NORMAL",
+                    score: finalScore,
+                    percentage,
+                    grade,
                     rejectionReason: null,
                     rejectedAt: null,
                     rejectedBy: null,
@@ -85,107 +162,40 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
                     examId,
                     studentId,
                     schoolId: student.schoolId,
-                    startedAt: new Date(startedAt ?? submittedAt),
-                    submittedAt: new Date(submittedAt),
-                    status: "SUBMITTED",
+                    startedAt: startedAt ? new Date(startedAt) : (submittedAt ? new Date(submittedAt) : new Date()),
+                    submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
+                    status: submissionStatus,
                     syncStatus: "SYNCED",
                     submissionMethod: submissionMethod || "NORMAL",
+                    score: finalScore,
+                    percentage,
+                    grade,
                     rejectionReason: null,
                     rejectedAt: null,
                     rejectedBy: null,
                 }
             });
 
-            // Wipe any previous answers for retake
+            // Wipe previous answers and bulk-insert new answers in ONE query
             await tx.examAnswer.deleteMany({ where: { submissionId: submission.id } });
-
-            if (answers && answers.length > 0) {
-                // Fetch exam totalScore and assessmentType
-                const exam = await tx.exam.findUnique({
-                    where: { id: examId },
-                    select: { totalScore: true, assessmentType: true, allowFileUpload: true }
+            if (mappedAnswers.length > 0) {
+                await tx.examAnswer.createMany({
+                    data: mappedAnswers.map(ans => ({
+                        ...ans,
+                        submissionId: submission.id,
+                    }))
                 });
-                
-                const rawType = (exam?.assessmentType || "CBT").toUpperCase().trim();
-                const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
-                const isCbp = !isCbe && (
-                    rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
-                    rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" ||
-                    (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
-                    Boolean(exam?.allowFileUpload && !rawType.endsWith("_CBT") && rawType !== "CBT")
-                );
-
-                // Save each answer
-                for (const a of answers) {
-                    const correctOption = await tx.option.findFirst({
-                        where: { questionId: a.questionId, isCorrect: true }
-                    });
-                    const question = await tx.question.findUnique({
-                        where: { id: a.questionId },
-                        select: { scoreValue: true, questionType: true }
-                    });
-
-                    const isPracticalQ = (question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl || isCbp;
-                    const isMcq = !isPracticalQ;
-                    const isCorrect = isMcq && !isCbp && correctOption && a.selectedOptionId === correctOption.id;
-                    if (isCorrect && question && !isCbp) totalScore += question.scoreValue;
-                    
-                    await tx.examAnswer.create({
-                        data: {
-                            submissionId: submission.id,
-                            questionId: a.questionId,
-                            selectedOptionId: a.selectedOptionId ?? null,
-                            isCorrect: isPracticalQ ? null : !!isCorrect,
-                            openAnswer: a.openAnswer ?? null,
-                            fileUploadUrl: a.fileUploadUrl ?? null,
-                            fileUploadName: a.fileUploadName ?? null,
-                        }
-                    });
-                }
-
-                if (isCbp) {
-                    // Pure CBP practical: score is null, percentage is null, grade is null, status is SUBMITTED
-                    // Examiner grades manually on portal
-                    await tx.examSubmission.update({
-                        where: { id: submission.id },
-                        data: { score: null, percentage: null, grade: null, status: "SUBMITTED" }
-                    });
-                    totalScore = 0;
-                    percentage = null as any;
-                } else if (isCbe) {
-                    // CBE Combined: Objective score saved, but percentage is null & status remains SUBMITTED
-                    // Examiner manually grades the practical section on the web portal
-                    await tx.examSubmission.update({
-                        where: { id: submission.id },
-                        data: { score: totalScore, percentage: null, grade: null, status: "SUBMITTED" }
-                    });
-                    percentage = null as any;
-                } else {
-                    // Pure CBT: fully auto-graded upon submission
-                    percentage = exam && exam.totalScore > 0 ? Math.round((totalScore / exam.totalScore) * 100) : 0;
-                    function calculateGrade(pct: number): string {
-                        if (pct >= 75) return "A";
-                        if (pct >= 65) return "B";
-                        if (pct >= 55) return "C";
-                        if (pct >= 45) return "D";
-                        if (pct >= 40) return "E";
-                        return "F";
-                    }
-                    const grade = calculateGrade(percentage);
-                    await tx.examSubmission.update({
-                        where: { id: submission.id },
-                        data: { score: totalScore, percentage, grade, status: "GRADED" }
-                    });
-                }
             }
-        });
+        }, { timeout: 30000, maxWait: 10000 });
 
-        console.log(`[cbt-submit] Submission processed: ${submissionId}`);
+        console.log(`[cbt-submit] Submission processed: ${submissionId} (status: ${submissionStatus}, score: ${finalScore}, answers: ${mappedAnswers.length})`);
         return res.status(201).json({
             success: true,
             id: submissionId,
-            score: (percentage === null) ? (totalScore > 0 ? totalScore : null) : totalScore,
-            percentage: percentage ?? null
+            score: finalScore,
+            percentage,
+            grade,
+            status: submissionStatus
         });
     } catch (error: any) {
         console.error("[cbt-submit] Failed to process submission:", error);

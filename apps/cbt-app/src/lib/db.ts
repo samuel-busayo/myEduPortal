@@ -96,6 +96,7 @@ class CBTDatabase {
         examId TEXT NOT NULL,
         lastActiveIndex INTEGER DEFAULT 0,
         timeLeftSeconds INTEGER,
+        hasTransitionedToPractical INTEGER DEFAULT 0,
         updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (studentId, examId),
         FOREIGN KEY (examId) REFERENCES exams (id) ON DELETE CASCADE
@@ -221,6 +222,11 @@ class CBTDatabase {
     } catch { /* exists */ }
     try {
       await this.db.execute("ALTER TABLE submissions ADD COLUMN practicalMaxScore REAL");
+    } catch { /* exists */ }
+
+    // Migration: Add hasTransitionedToPractical to exam_sessions table
+    try {
+      await this.db.execute("ALTER TABLE exam_sessions ADD COLUMN hasTransitionedToPractical INTEGER DEFAULT 0");
     } catch { /* exists */ }
 
     // Bug fix: Add scoreValue column to questions table for existing users
@@ -370,11 +376,38 @@ class CBTDatabase {
     `);
   }
 
-  async updateExamSession(studentId: string, examId: string, lastActiveIndex: number, timeLeftSeconds: number) {
+  async updateExamSession(
+    studentId: string,
+    examId: string,
+    lastActiveIndex: number,
+    timeLeftSeconds: number,
+    hasTransitionedToPractical: number = 0
+  ) {
     const db = await this.getDb();
     await db.execute(
-      "INSERT OR REPLACE INTO exam_sessions (studentId, examId, lastActiveIndex, timeLeftSeconds) VALUES (?, ?, ?, ?)",
-      [studentId, examId, lastActiveIndex, timeLeftSeconds]
+      `INSERT INTO exam_sessions (studentId, examId, lastActiveIndex, timeLeftSeconds, hasTransitionedToPractical)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(studentId, examId) DO UPDATE SET
+         lastActiveIndex = excluded.lastActiveIndex,
+         timeLeftSeconds = excluded.timeLeftSeconds,
+         hasTransitionedToPractical = CASE
+           WHEN exam_sessions.hasTransitionedToPractical = 1 THEN 1
+           ELSE excluded.hasTransitionedToPractical
+         END,
+         updatedAt = CURRENT_TIMESTAMP`,
+      [studentId, examId, lastActiveIndex, timeLeftSeconds, hasTransitionedToPractical]
+    );
+  }
+
+  async recordPracticalTransition(studentId: string, examId: string) {
+    const db = await this.getDb();
+    await db.execute(
+      `INSERT INTO exam_sessions (studentId, examId, lastActiveIndex, timeLeftSeconds, hasTransitionedToPractical)
+       VALUES (?, ?, 0, NULL, 1)
+       ON CONFLICT(studentId, examId) DO UPDATE SET
+         hasTransitionedToPractical = 1,
+         updatedAt = CURRENT_TIMESTAMP`,
+      [studentId, examId]
     );
   }
 
@@ -811,15 +844,17 @@ class CBTDatabase {
     
     let lastActiveIndex = 0;
     let timeLeftSeconds = null;
+    let hasTransitionedToPractical = false;
 
     if (studentId) {
       const sessionRows: any[] = await db.select(
-        "SELECT lastActiveIndex, timeLeftSeconds FROM exam_sessions WHERE studentId = ? AND examId = ?",
+        "SELECT lastActiveIndex, timeLeftSeconds, hasTransitionedToPractical FROM exam_sessions WHERE studentId = ? AND examId = ?",
         [studentId, examId]
       );
       if (sessionRows[0]) {
         lastActiveIndex = sessionRows[0].lastActiveIndex ?? 0;
         timeLeftSeconds = sessionRows[0].timeLeftSeconds ?? null;
+        hasTransitionedToPractical = Boolean(sessionRows[0].hasTransitionedToPractical);
       }
     } else {
       lastActiveIndex = (exam as any[])[0]?.lastActiveIndex ?? 0;
@@ -841,6 +876,7 @@ class CBTDatabase {
         ...(exam as any[])[0],
         lastActiveIndex,
         timeLeftSeconds,
+        hasTransitionedToPractical,
       },
       questions: (questions as any[]).map((q) => {
         let options: any[] = [];

@@ -481,13 +481,25 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
     totalMaxScore?: number;
     isCbe?: boolean;
   } | null>(null);
+  const localTransitionKey = `cbe_trans_${student.id}_${exam.id}`;
+  const isInitiallyTransitioned = Boolean(
+    examCat === "CBP" ||
+    exam.hasTransitionedToPractical ||
+    (typeof window !== "undefined" && window.localStorage.getItem(localTransitionKey) === "true")
+  );
+
   // CBE: which panel is active — "mcq" or "practical"
   const [activePanel, setActivePanel] = useState<"mcq" | "practical">(
-    examCat === "CBP" ? "practical" : "mcq"
+    isInitiallyTransitioned ? "practical" : "mcq"
   );
   const [hasTransitionedToPractical, setHasTransitionedToPractical] = useState<boolean>(
-    examCat === "CBP"
+    isInitiallyTransitioned
   );
+  const hasTransitionedRef = useRef<boolean>(isInitiallyTransitioned);
+  useEffect(() => {
+    hasTransitionedRef.current = hasTransitionedToPractical;
+  }, [hasTransitionedToPractical]);
+
   const [showIncompleteMcqModal, setShowIncompleteMcqModal] = useState<boolean>(false);
   const [showProceedPracticalModal, setShowProceedPracticalModal] = useState<boolean>(false);
 
@@ -560,10 +572,16 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
     };
   }, [isAntiCheatActive, appState]);
 
-  // Heartbeat
+  // Heartbeat — persist timer and transition state
   useEffect(() => {
     const hb = setInterval(() => {
-      cbtDb.updateExamSession(student.id, exam.id, currentIndexRef.current, timeLeftRef.current);
+      cbtDb.updateExamSession(
+        student.id,
+        exam.id,
+        currentIndexRef.current,
+        timeLeftRef.current,
+        hasTransitionedRef.current ? 1 : 0
+      );
     }, 5000);
     return () => clearInterval(hb);
   }, [exam.id, student.id]);
@@ -592,14 +610,24 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
         });
         setWorkContent(wc);
 
-        // If CBE and all MCQs were answered AND practical work exists, restore directly to practical
+        // If CBE: restore practical transition from DB or work presence
         if (isCbe) {
-          const mcqAnswered = activeMcqQuestions.filter(q => Boolean(mcqMap[q.id])).length;
-          const allAnswered = activeMcqQuestions.length > 0 && mcqAnswered >= activeMcqQuestions.length;
+          const session = await db.select(
+            "SELECT hasTransitionedToPractical FROM exam_sessions WHERE studentId = ? AND examId = ?",
+            [student.id, exam.id]
+          ) as any[];
+          const isTransitionedDb = Boolean(session[0]?.hasTransitionedToPractical);
+          const isTransitionedLocal = typeof window !== "undefined" && window.localStorage.getItem(localTransitionKey) === "true";
           const hasPracticalWork = Object.values(wc).some(val => Boolean(val && val.trim() && val !== "{}" && val !== "[]"));
-          if (allAnswered && hasPracticalWork) {
+
+          if (isTransitionedDb || isTransitionedLocal || hasPracticalWork) {
             setHasTransitionedToPractical(true);
+            hasTransitionedRef.current = true;
             setActivePanel("practical");
+            if (typeof window !== "undefined") {
+              window.localStorage.setItem(localTransitionKey, "true");
+            }
+            cbtDb.recordPracticalTransition(student.id, exam.id).catch(console.warn);
           }
         }
       } catch (e) { console.error("[ExamPlayer] Failed to load saved answers:", e); }
@@ -616,9 +644,26 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft, appState]);
 
+  const markTransitionedToPractical = useCallback(async () => {
+    setHasTransitionedToPractical(true);
+    hasTransitionedRef.current = true;
+    setActivePanel("practical");
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(localTransitionKey, "true");
+      }
+      await cbtDb.recordPracticalTransition(student.id, exam.id);
+    } catch (err) {
+      console.warn("[ExamPlayer] Failed to record practical transition:", err);
+    }
+  }, [student.id, exam.id, localTransitionKey]);
+
   const handleSelectOption = async (optionId: string) => {
     if (!currentQuestion) return;
-    if (examCat === "CBE" && hasTransitionedToPractical) return;
+    if (examCat === "CBE" && (hasTransitionedToPractical || hasTransitionedRef.current)) {
+      console.warn("[ExamPlayer] MCQ option selection blocked: practical section has started.");
+      return;
+    }
     setIsSyncing(true);
     const qId = currentQuestion.id;
     setAnswers(prev => ({ ...prev, [qId]: optionId }));
@@ -646,8 +691,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
 
   const handleConfirmProceedToPractical = () => {
     setShowProceedPracticalModal(false);
-    setHasTransitionedToPractical(true);
-    setActivePanel("practical");
+    markTransitionedToPractical();
   };
 
   const handleJumpToFirstUnanswered = () => {
@@ -768,6 +812,12 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
         isAppExit ? "APP_EXIT" : isTimeout ? "TIMEOUT" : "NORMAL",
         assessmentType
       );
+
+      try {
+        if (typeof window !== "undefined") {
+          window.localStorage.removeItem(localTransitionKey);
+        }
+      } catch {}
 
       if (forceClose) { getCurrentWindow().close().catch(console.error); return; }
     } catch (e) {
@@ -999,8 +1049,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
             setShowPreview(false);
             setActivePracticalIndex(idx);
             if (examCat === "CBE") {
-              setHasTransitionedToPractical(true);
-              setActivePanel("practical");
+              markTransitionedToPractical();
             }
           }}
           answeredMcq={answeredMcqCount}
