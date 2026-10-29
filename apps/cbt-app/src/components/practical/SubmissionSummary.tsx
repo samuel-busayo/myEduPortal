@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import {
   CheckCircle2, AlertCircle, Clock, FileText, Table2,
   Presentation, Paperclip, Lock, Send, ShieldAlert, ShieldCheck,
-  X, ChevronRight,
+  X, ChevronRight, Home, Award,
 } from "lucide-react";
 import type { IntegrityReport } from "./hooks/useIntegrity";
 import { parseTaskWork } from "./types/common";
@@ -342,41 +342,128 @@ interface ExamLockProps {
   studentName: string;
   examTitle: string;
   submittedAt: Date;
+  onReturnToDashboard?: () => void;
+  scoreInfo?: {
+    score?: number;
+    maxScore?: number;
+    percentage?: number;
+    gradeLabel?: string;
+    isCbp?: boolean;
+    tasksCompleted?: number;
+    totalTasks?: number;
+  };
 }
 
-export function ExamLock({ studentName, examTitle, submittedAt }: ExamLockProps) {
+export function ExamLock({ studentName, examTitle, submittedAt, onReturnToDashboard, scoreInfo }: ExamLockProps) {
+  const isPracticalOnly = scoreInfo?.isCbp ?? true;
+  const hasGrade = scoreInfo && scoreInfo.score !== undefined && scoreInfo.maxScore !== undefined && !isPracticalOnly;
+
   return (
-    <div className="fixed inset-0 z-[100] bg-slate-900 flex flex-col items-center justify-center text-center p-6 select-none">
-      <div className="max-w-md w-full space-y-6">
-        <div className="h-24 w-24 rounded-full bg-emerald-900/40 border-2 border-emerald-500/40 flex items-center justify-center mx-auto">
-          <Lock className="h-12 w-12 text-emerald-400" />
+    <div className="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center text-center p-6 select-none overflow-y-auto">
+      <div className="max-w-md w-full space-y-6 my-auto animate-in fade-in zoom-in-95 duration-300">
+        <div className="h-20 w-20 rounded-3xl bg-emerald-500/10 border-2 border-emerald-500/40 flex items-center justify-center mx-auto shadow-xl shadow-emerald-950/40">
+          <CheckCircle2 className="h-10 w-10 text-emerald-400" />
         </div>
+
         <div>
-          <h1 className="text-3xl font-black text-white">Exam Submitted</h1>
-          <p className="text-slate-400 mt-2 text-sm">
-            <strong className="text-slate-200">{studentName}</strong> — {examTitle}
+          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Exam Submitted Successfully</h1>
+          <p className="text-slate-400 mt-1.5 text-xs sm:text-sm font-medium">
+            <strong className="text-slate-100">{studentName}</strong> — {examTitle}
           </p>
         </div>
-        <div className="bg-slate-800 rounded-2xl border border-slate-700 p-5 text-sm space-y-3">
-          <div className="flex justify-between">
-            <span className="text-slate-400 font-medium">Status</span>
+
+        {/* ── Submission Details ── */}
+        <div className="bg-slate-900/90 rounded-2xl border border-slate-800 p-5 text-xs sm:text-sm space-y-3 shadow-xl">
+          <div className="flex justify-between items-center pb-2 border-b border-slate-800">
+            <span className="text-slate-400 font-medium">Portal Sync Status</span>
             <span className="font-black text-emerald-400 flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4" /> Successfully Submitted
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              Synced to School Portal
             </span>
           </div>
-          <div className="flex justify-between">
+
+          <div className="flex justify-between items-center">
             <span className="text-slate-400 font-medium">Submitted at</span>
-            <span className="font-bold text-white">{submittedAt.toLocaleTimeString()}</span>
+            <span className="font-bold text-white font-mono">{submittedAt.toLocaleTimeString()}</span>
           </div>
-          <div className="flex justify-between">
+
+          <div className="flex justify-between items-center">
             <span className="text-slate-400 font-medium">Date</span>
             <span className="font-bold text-white">{submittedAt.toLocaleDateString()}</span>
           </div>
+
+          {/* ── Practical Work Info ── */}
+          {scoreInfo?.tasksCompleted !== undefined && scoreInfo.totalTasks !== undefined && (
+            <div className="flex justify-between items-center pt-2 border-t border-slate-800">
+              <span className="text-slate-400 font-medium">Practical Tasks Done</span>
+              <span className="font-black text-indigo-400">
+                {scoreInfo.tasksCompleted} of {scoreInfo.totalTasks} Tasks
+              </span>
+            </div>
+          )}
+
+          {/* ── Grade Display (if scored) ── */}
+          {hasGrade && (
+            <div className="mt-3 pt-3 border-t border-slate-800 text-center space-y-2">
+              <div className="flex items-center justify-center gap-1.5 text-slate-400 text-xs font-semibold uppercase tracking-wider">
+                <Award className="h-3.5 w-3.5 text-amber-400" /> Objective Part Score
+              </div>
+              <div className="text-3xl font-black text-white">
+                {scoreInfo.score} <span className="text-base text-slate-400 font-bold">/ {scoreInfo.maxScore}</span>
+              </div>
+              {scoreInfo.percentage !== undefined && (
+                <div className="text-emerald-400 font-black text-lg">
+                  {scoreInfo.percentage}%
+                  {scoreInfo.gradeLabel && (
+                    <span className="ml-2 px-2.5 py-0.5 rounded-full text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      {scoreInfo.gradeLabel}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── Evaluation Notice for Practical Exams ── */}
+          {isPracticalOnly && (
+            <div className="mt-2 pt-2 border-t border-slate-800 text-left bg-violet-950/30 border-violet-800/40 rounded-xl p-3 text-[11px] text-violet-300 leading-relaxed">
+              <span className="font-black uppercase tracking-wider block text-violet-200 mb-0.5">
+                Teacher Evaluation Required:
+              </span>
+              Your practical work (documents, sheets, slides, and attachments) has been safely transmitted to your examiner for grading.
+            </div>
+          )}
         </div>
-        <div className="bg-amber-900/30 border border-amber-700/40 rounded-xl p-4 text-xs text-amber-300 font-medium leading-relaxed">
-          Do not close this window until your examiner has collected your submission.
-          Your answers have been locked and cannot be modified.
+
+        {/* ── Cloud Delivery Notice ── */}
+        <div className="bg-emerald-950/30 border border-emerald-700/40 rounded-2xl p-4 text-xs text-emerald-300 font-medium leading-relaxed flex items-start gap-3 text-left">
+          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold text-emerald-200">Delivered to Examiner</p>
+            <p className="text-[11px] text-emerald-300/90 mt-0.5">
+              Your results and working files are available on the school web portal. You do not need to wait for physical collection.
+            </p>
+          </div>
         </div>
+
+        {/* ── Action Button: Return to Dashboard ── */}
+        {onReturnToDashboard ? (
+          <button
+            type="button"
+            onClick={onReturnToDashboard}
+            className="w-full h-12 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-xl shadow-emerald-950/50 transition-all hover:scale-[1.02] cursor-pointer"
+          >
+            <Home className="h-4 w-4" /> Return to Dashboard
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="w-full h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-all cursor-pointer"
+          >
+            <Home className="h-4 w-4" /> Return to Dashboard
+          </button>
+        )}
       </div>
     </div>
   );

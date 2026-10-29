@@ -165,17 +165,24 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
 app.get("/api/cbt/provision/:subdomain", async (req: Request, res: Response) => {
     console.log(`[CBT] Provisioning request for: ${req.params.subdomain}`);
     try {
-        const { subdomain } = req.params;
-        console.log(`[CBT] DB Client initialized.`);
+        const cleanSub = String(req.params.subdomain || "").trim().toLowerCase();
+        console.log(`[CBT] DB Client initialized for: ${cleanSub}`);
 
-        const school = await prisma.school.findUnique({
-            where: { subdomain: subdomain as string },
+        let school = await prisma.school.findUnique({
+            where: { subdomain: cleanSub },
             select: { subdomain: true, name: true, logoUrl: true, themePrimary: true }
         });
 
         if (!school) {
-            console.warn(`[CBT] School not found: ${subdomain}`);
-            return res.status(404).json({ error: "School not found." });
+            school = await prisma.school.findFirst({
+                where: { subdomain: { equals: cleanSub, mode: "insensitive" } },
+                select: { subdomain: true, name: true, logoUrl: true, themePrimary: true }
+            });
+        }
+
+        if (!school) {
+            console.warn(`[CBT] School not found: ${cleanSub}`);
+            return res.status(404).json({ error: "School not found. Please verify your School ID." });
         }
 
         console.log(`[CBT] School found: ${school.name}`);
@@ -194,16 +201,19 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
     try {
         const { subdomain, admissionNumber, pin } = req.body;
 
-        if (!subdomain || !admissionNumber || !pin) {
+        const cleanSubdomain = String(subdomain || "").trim().toLowerCase();
+        const cleanAdmission = String(admissionNumber || "").trim();
+        const cleanPin = String(pin || "").trim();
+
+        if (!cleanSubdomain || !cleanAdmission || !cleanPin) {
             return res.status(400).json({ error: "Missing required fields." });
         }
 
-        // 1. Resolve student by admission number + school subdomain
-        //    Also fetch hashedPassword from the User record for verification.
+        // 1. Resolve student by admission number + school subdomain (case-insensitive)
         const student = await prisma.studentProfile.findFirst({
             where: {
-                admissionNumber,
-                user: { school: { subdomain } }
+                admissionNumber: { equals: cleanAdmission, mode: "insensitive" },
+                user: { school: { subdomain: { equals: cleanSubdomain, mode: "insensitive" } } }
             },
             include: {
                 user: {

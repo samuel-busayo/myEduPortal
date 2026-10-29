@@ -8,6 +8,7 @@ interface LoginProps {
 
 export function Login({ onLoginSuccess }: LoginProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   
   // App State: Provisioning vs Login
@@ -31,15 +32,21 @@ export function Login({ onLoginSuccess }: LoginProps) {
 
   const handleProvision = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanSub = subdomainInput.trim().toLowerCase();
+    if (!cleanSub) return;
+
     setIsLoading(true);
     setError(null);
+    setStatusMessage("Connecting to school portal...");
 
-    const result = await fetchSchoolMetadata(subdomainInput);
+    const result = await fetchSchoolMetadata(cleanSub, (msg) => setStatusMessage(msg));
     if (result.success && result.config) {
       await saveSchoolConfig(result.config);
       setSchoolConfig(result.config);
+      setStatusMessage(null);
     } else {
       setError(result.error || "Provisioning failed");
+      setStatusMessage(null);
     }
     setIsLoading(false);
   };
@@ -50,13 +57,16 @@ export function Login({ onLoginSuccess }: LoginProps) {
 
     setIsLoading(true);
     setError(null);
+    setStatusMessage("Verifying credentials...");
 
-    const result = await loginStudent(schoolConfig.subdomain, admissionNumber, pin);
+    const result = await loginStudent(schoolConfig.subdomain, admissionNumber, pin, (msg) => setStatusMessage(msg));
 
     if (result.success && result.student) {
+      setStatusMessage(null);
       onLoginSuccess(result.student);
     } else {
       setError(result.error || "Login failed");
+      setStatusMessage(null);
       setIsLoading(false);
     }
   };
@@ -110,6 +120,14 @@ export function Login({ onLoginSuccess }: LoginProps) {
           {error && (
             <div className="w-full p-4 bg-red-50 border border-red-100 text-red-600 text-[11px] font-bold rounded-2xl animate-shake mb-6">
               {error}
+            </div>
+          )}
+
+          {/* Connection / Progress Status */}
+          {isLoading && statusMessage && (
+            <div className="w-full p-3.5 bg-blue-50/90 border border-blue-200 text-blue-700 text-xs font-semibold rounded-2xl flex items-center justify-center gap-2.5 mb-6 animate-pulse">
+              <Loader2 className="h-4 w-4 animate-spin text-blue-600 shrink-0" />
+              <span>{statusMessage}</span>
             </div>
           )}
 

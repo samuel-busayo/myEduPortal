@@ -37,6 +37,11 @@ export function PracticalSuite({
   isUrgent,
   allowFileUpload = false,
   readOnly = false,
+  onSubmit,
+  onFinish,
+  studentName = "Student",
+  examTitle = "Practical Examination",
+  scoreInfo,
 }: PracticalSuiteProps) {
   void allowFileUpload;
 
@@ -457,14 +462,19 @@ export function PracticalSuite({
             scoreValue: q.scoreValue,
           }))}
           integrityReport={getReport()}
+          studentName={studentName}
+          examTitle={examTitle}
           onCancel={() => setShowSubmitSummary(false)}
           onSubmit={async () => {
             // Flush any pending debounced saves first
             flushSave();
-            // Delegate to parent — PracticalSuiteProps may not have onSubmit
-            // so we just mark submitted. The ExamPlayer handles the actual submission.
-            setSubmittedAt(new Date());
-            setShowSubmitSummary(false);
+            if (onSubmit) {
+              setShowSubmitSummary(false);
+              await onSubmit();
+            } else {
+              setSubmittedAt(new Date());
+              setShowSubmitSummary(false);
+            }
           }}
         />
       )}
@@ -472,9 +482,16 @@ export function PracticalSuite({
       {/* ── Exam Lock Overlay (after submission) ── */}
       {submittedAt && (
         <ExamLock
-          studentName="Student"
-          examTitle="Practical Examination"
+          studentName={studentName}
+          examTitle={examTitle}
           submittedAt={submittedAt}
+          onReturnToDashboard={onFinish}
+          scoreInfo={scoreInfo ?? {
+            isCbp: true,
+            tasksCompleted: practicalQuestions.filter(q => Boolean(workContent[q.id]?.trim())).length,
+            totalTasks: practicalQuestions.length,
+            maxScore: practicalQuestions.reduce((sum, q) => sum + (q.scoreValue || 0), 0)
+          }}
         />
       )}
     </div>

@@ -1119,6 +1119,16 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
               onQuestionChange={setActivePracticalIndex}
               isUrgent={timeLeft < 300}
               allowFileUpload={isFileUploadActive}
+              onSubmit={() => handleSubmit(false)}
+              onFinish={onFinish}
+              studentName={student.name}
+              examTitle={exam.title}
+              scoreInfo={{
+                isCbp: true,
+                maxScore: exam.totalScore ?? 100,
+                tasksCompleted: practicalQuestions.filter(q => Boolean(workContent[q.id]?.trim())).length,
+                totalTasks: practicalQuestions.length,
+              }}
             />
           </div>
         )}
@@ -1324,6 +1334,18 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
                   onQuestionChange={setActivePracticalIndex}
                   isUrgent={timeLeft < 300}
                   allowFileUpload={isFileUploadActive}
+                  onSubmit={() => handleSubmit(false)}
+                  onFinish={onFinish}
+                  studentName={student.name}
+                  examTitle={exam.title}
+                  scoreInfo={{
+                    isCbp: false,
+                    score: result?.cbtScore ?? result?.score,
+                    maxScore: exam.totalScore ?? 100,
+                    percentage: result?.cbtPercentage ?? result?.percentage,
+                    tasksCompleted: practicalQuestions.filter(q => Boolean(workContent[q.id]?.trim())).length,
+                    totalTasks: practicalQuestions.length,
+                  }}
                 />
               </div>
             )}

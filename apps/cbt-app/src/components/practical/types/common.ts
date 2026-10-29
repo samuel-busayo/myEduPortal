@@ -35,6 +35,19 @@ export interface PracticalSuiteProps {
   isUrgent?: boolean;
   allowFileUpload?: boolean;
   readOnly?: boolean;
+  onSubmit?: () => Promise<void> | void;
+  onFinish?: () => void;
+  studentName?: string;
+  examTitle?: string;
+  scoreInfo?: {
+    score?: number;
+    maxScore?: number;
+    percentage?: number;
+    gradeLabel?: string;
+    isCbp?: boolean;
+    tasksCompleted?: number;
+    totalTasks?: number;
+  };
 }
 
 // ── Serialisation ────────────────────────────────────────────────────────────
