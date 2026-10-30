@@ -43,14 +43,17 @@ export function PracticalSuite({
   examTitle = "Practical Examination",
   scoreInfo,
 }: PracticalSuiteProps) {
-  void allowFileUpload;
-
   // Current practical question
   const currentQuestion = practicalQuestions[activeQuestionIndex] ?? null;
 
-  // Per-task: examiner activates file attachment via filePrompt
+  // File Submission Mode:
+  // - When File submission is required (allowFileUpload is enabled for the exam, or task has filePrompt):
+  //   In-app Practical Suite (Word, Spreadsheet, Presentation) is DEACTIVATED.
+  //   Students complete their work in external applications and submit their file via FileAttachmentSuite.
+  // - When File submission is NOT required (allowFileUpload is false):
+  //   In-app Practical Suite (Word, Spreadsheet, Presentation) is ACTIVATED.
   const isTaskAttachmentMode = Boolean(
-    currentQuestion && Boolean(currentQuestion.filePrompt && currentQuestion.filePrompt.trim().length > 0)
+    allowFileUpload || (currentQuestion && Boolean(currentQuestion.filePrompt && currentQuestion.filePrompt.trim().length > 0))
   );
 
   // Active module selector
@@ -209,12 +212,12 @@ export function PracticalSuite({
         {isTaskAttachmentMode ? (
           <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-purple-950/80 border border-purple-700/60 rounded-xl text-purple-200">
             <Paperclip className="h-3 w-3 text-purple-400 shrink-0" />
-            <span className="text-[10px] font-black uppercase tracking-wider">File Attachment Task</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">File Submission Required • External Workspace</span>
           </div>
         ) : (
           <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-blue-950/70 border border-blue-700/60 rounded-xl text-blue-200">
             <FlaskConical className="h-3 w-3 text-blue-400 shrink-0" />
-            <span className="text-[10px] font-black uppercase tracking-wider">Practical Suite</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">In-App Practical Suite</span>
           </div>
         )}
 

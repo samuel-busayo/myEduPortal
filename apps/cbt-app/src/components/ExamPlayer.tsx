@@ -425,16 +425,21 @@ function WorkPreviewModal({
 // ── Inner Player ──────────────────────────────────────────────────────────────
 function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange }: ExamPlayerProps) {
   const safeQuestions = normaliseQuestions(questions);
-  const mcqQuestions = safeQuestions.filter(q => q.questionType !== "PRACTICAL");
-  const practicalQuestions = safeQuestions.filter(q => q.questionType === "PRACTICAL");
   const rawType: string = (exam.assessmentType || "CBT").toUpperCase().trim();
-  const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED") || (practicalQuestions.length > 0 && mcqQuestions.length > 0);
-  const isCbp = !isCbe && (
-    rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
-    rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
-    (practicalQuestions.length > 0 && mcqQuestions.length === 0)
-  );
+  const hasPracticalQuestion = safeQuestions.some(q => (q.questionType || "").toUpperCase() === "PRACTICAL");
+  const hasObjectiveQuestion = safeQuestions.some(q => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL");
+
+  const isExplicitCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
+  const isExplicitCbp = rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") || rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT"));
+
+  const isCbe = isExplicitCbe || (hasPracticalQuestion && hasObjectiveQuestion && !isExplicitCbp);
+  const isCbp = !isCbe && (isExplicitCbp || (hasPracticalQuestion && !hasObjectiveQuestion));
   const examCat = isCbe ? "CBE" : isCbp ? "CBP" : "CBT";
+
+  // In CBP exams, all questions are practical tasks
+  const mcqQuestions = isCbp ? [] : safeQuestions.filter(q => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL");
+  const practicalQuestions = isCbp ? safeQuestions : safeQuestions.filter(q => (q.questionType || "").toUpperCase() === "PRACTICAL");
+
   const isAssignment = rawType.startsWith("ASSIGNMENT");
   const assessmentType: string = exam.assessmentType || "CBT";
   const isFileUploadActive = Boolean(
@@ -533,6 +538,9 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
     if (!isAntiCheatActive || appState === "result") {
       const exitKiosk = async () => {
         try {
+          if (typeof window !== "undefined") {
+            (window as any).AndroidAntiCheat?.setExamActive(false);
+          }
           const win = getCurrentWindow();
           await win.setFullscreen(false);
           await win.setAlwaysOnTop(false);
@@ -547,6 +555,9 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
 
     const enterKiosk = async () => {
       try {
+        if (typeof window !== "undefined") {
+          (window as any).AndroidAntiCheat?.setExamActive(true);
+        }
         const win = getCurrentWindow();
         await win.setFullscreen(true);
         await win.setAlwaysOnTop(true);
@@ -560,6 +571,9 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
     return () => {
       const exit = async () => {
         try {
+          if (typeof window !== "undefined") {
+            (window as any).AndroidAntiCheat?.setExamActive(false);
+          }
           const win = getCurrentWindow();
           await win.setFullscreen(false);
           await win.setAlwaysOnTop(false);
@@ -1026,8 +1040,8 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
               </p>
             </div>
             <div className="flex gap-3">
-              <button onClick={() => setAppState("playing")} className="flex-1 h-12 rounded-xl border-2 border-slate-200 text-slate-500 font-black text-sm hover:border-slate-300 transition-colors">Go Back</button>
-              <button onClick={() => handleSubmit(false)} className="flex-1 h-12 rounded-xl bg-red-600 text-white font-black text-sm hover:bg-red-700 transition-colors shadow-lg shadow-red-200">Yes, Submit</button>
+              <button onClick={() => setAppState("playing")} className="flex-1 h-11 sm:h-12 rounded-xl border-2 border-slate-200 text-slate-500 font-black text-xs sm:text-sm hover:border-slate-300 transition-colors">Go Back</button>
+              <button onClick={() => handleSubmit(false)} className="flex-1 h-11 sm:h-12 rounded-xl bg-red-600 text-white font-black text-xs sm:text-sm hover:bg-red-700 transition-colors shadow-lg shadow-red-200">Yes, Submit</button>
             </div>
           </div>
         </div>
@@ -1060,23 +1074,23 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
       )}
 
       {/* Header */}
-      <header data-tauri-drag-region className="h-16 bg-white border-b px-6 flex items-center justify-between shrink-0 gap-4">
-        <div className="flex items-center gap-3">
+      <header data-tauri-drag-region className="h-12 sm:h-14 lg:h-16 bg-white border-b px-2.5 sm:px-6 flex items-center justify-between shrink-0 gap-2 sm:gap-4 safe-area-pl safe-area-pr safe-area-pt">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <AssessmentBadge type={assessmentType} />
-          <div>
-            <h3 className="text-sm font-black text-primary uppercase tracking-tight line-clamp-1">{exam.title}</h3>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{student.name} • {student.admissionNumber}</p>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-black text-primary uppercase tracking-tight truncate max-w-[120px] sm:max-w-xs md:max-w-md">{exam.title}</h3>
+            <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate">{student.name} • {student.admissionNumber}</p>
           </div>
         </div>
 
         {/* CBE panel switcher */}
         {examCat === "CBE" && (
-          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <div className="flex items-center gap-1 bg-slate-100 p-0.5 sm:p-1 rounded-lg sm:rounded-xl">
             <button
               type="button"
               onClick={() => setActivePanel("mcq")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
-                activePanel === "mcq" ? "bg-primary text-white shadow" : "text-slate-500 hover:text-primary"
+              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all ${
+                activePanel === "mcq" ? "bg-primary text-white shadow-xs" : "text-slate-500 hover:text-primary"
               }`}
             >
               <Monitor className="h-3 w-3" />
@@ -1086,9 +1100,9 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
             <button
               type="button"
               onClick={handleAttemptSwitchToPractical}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
+              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all ${
                 activePanel === "practical"
-                  ? "bg-violet-600 text-white shadow"
+                  ? "bg-violet-600 text-white shadow-xs"
                   : !isMcqFinished
                   ? "text-slate-400 hover:bg-slate-200/50 cursor-pointer"
                   : "text-slate-600 hover:text-violet-600 font-bold"
@@ -1106,7 +1120,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
               )}
               <span>Practical</span>
               {!isMcqFinished && (
-                <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-bold">
+                <span className="text-[8px] sm:text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 font-bold">
                   {answeredMcqCount}/{totalMcqCount}
                 </span>
               )}
@@ -1116,41 +1130,42 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
 
         {/* Anti-cheat status badge in header */}
         {!isAntiCheatActive ? (
-          <div className="hidden lg:flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700">
+          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span className="text-[10px] font-black uppercase tracking-wider">Anti-Cheat: Deactivated</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">Anti-Cheat: Off</span>
           </div>
         ) : (
-          <div className="hidden lg:flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 border border-slate-200 text-slate-600">
+          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 border border-slate-200 text-slate-600">
             <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse" />
             <span className="text-[10px] font-black uppercase tracking-wider">Anti-Cheat: Active</span>
           </div>
         )}
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
           <ConnectivityStatus />
-          <div className={`flex items-center gap-2 px-4 py-2 rounded-2xl border-2 transition-colors ${timeLeft < 300 ? "border-red-500 bg-red-50 text-red-600 animate-pulse" : "border-slate-100 bg-slate-50 text-slate-600"}`}>
-            <Clock className="h-4 w-4" />
-            <span className="text-lg font-mono font-black tracking-tighter">{formatTime(timeLeft)}</span>
+          <div className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1 sm:py-2 rounded-xl sm:rounded-2xl border-2 transition-colors ${timeLeft < 300 ? "border-red-500 bg-red-50 text-red-600 animate-pulse" : "border-slate-100 bg-slate-50 text-slate-600"}`}>
+            <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span className="text-xs sm:text-base lg:text-lg font-mono font-black tracking-tighter">{formatTime(timeLeft)}</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Preview & Submit button — for CBP/CBE show preview first */}
           {(examCat === "CBP" || examCat === "CBE") ? (
             <button onClick={() => setShowPreview(true)}
-              className="h-10 px-5 bg-red-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200 flex items-center gap-2">
-              <Eye className="h-3.5 w-3.5" /> Preview & Submit
+              className="h-8 sm:h-9 lg:h-10 px-2.5 sm:px-5 bg-red-600 text-white text-[9px] sm:text-[10px] font-black uppercase tracking-widest rounded-lg sm:rounded-xl hover:bg-red-700 transition-colors shadow-md shadow-red-200 flex items-center gap-1 sm:gap-2">
+              <Eye className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> <span className="hidden sm:inline">Preview &</span> Submit
             </button>
           ) : (
             <button onClick={() => setAppState("confirming")}
-              className="h-10 px-5 bg-red-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200">
+              className="h-8 sm:h-9 lg:h-10 px-2.5 sm:px-5 bg-red-600 text-white text-[9px] sm:text-[10px] font-black uppercase tracking-widest rounded-lg sm:rounded-xl hover:bg-red-700 transition-colors shadow-md shadow-red-200">
               Submit Exam
             </button>
           )}
+
           <button onClick={() => setShowExitModal(true)} title="Save & Close"
-            className="h-10 w-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all">
-            <Power className="h-4 w-4" />
+            className="h-8 w-8 sm:h-9 sm:w-9 lg:h-10 lg:w-10 rounded-lg sm:rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all">
+            <Power className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </button>
         </div>
       </header>
@@ -1185,14 +1200,14 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
         {/* CBT: MCQ only */}
         {examCat === "CBT" && (
           <>
-            <main className="flex-1 overflow-auto p-8 sm:p-12">
-              <div className="max-w-4xl mx-auto space-y-8">
-                {/* Question Navigator */}
-                <div className="flex flex-wrap gap-2 justify-center pb-8 border-b border-slate-100">
+            <main className="flex-1 overflow-auto p-3 sm:p-6 lg:p-10 safe-area-pl safe-area-pr">
+              <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 lg:space-y-8">
+                {/* Question Navigator — horizontally scrollable on mobile landscape */}
+                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-2 sm:pb-4 border-b border-slate-100 justify-start sm:justify-center px-1">
                   {activeMcqQuestions.map((q, idx) => (
                     <button key={idx} onClick={() => setCurrentIndex(idx)}
-                      className={`h-9 w-9 rounded-lg text-[11px] font-black transition-all ${
-                        currentIndex === idx ? "bg-primary text-white scale-110 shadow-lg"
+                      className={`h-7 w-7 sm:h-8 sm:w-8 lg:h-9 lg:w-9 rounded-md sm:rounded-lg text-[10px] sm:text-[11px] font-black shrink-0 transition-all ${
+                        currentIndex === idx ? "bg-primary text-white scale-105 shadow-md"
                         : answers[q.id] ? "bg-emerald-500 text-white"
                         : "bg-white border text-slate-400 hover:border-primary"
                       }`}>{idx + 1}</button>
@@ -1200,47 +1215,47 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
                 </div>
 
                 {currentQuestion ? (
-                  <div className="space-y-12 animate-in fade-in slide-in-from-top-4 duration-500">
-                    <div className="space-y-4">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Question {currentIndex + 1} of {activeMcqQuestions.length}</span>
-                      <RichContent html={currentQuestion.body ?? ""} className="text-xl sm:text-2xl font-medium leading-relaxed text-slate-800 max-h-[40vh] overflow-y-auto pr-4" />
+                  <div className="space-y-4 sm:space-y-6 lg:space-y-8 animate-in fade-in slide-in-from-top-4 duration-500">
+                    <div className="space-y-2 sm:space-y-3">
+                      <span className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.25em]">Question {currentIndex + 1} of {activeMcqQuestions.length}</span>
+                      <RichContent html={currentQuestion.body ?? ""} className="text-base sm:text-xl lg:text-2xl font-medium leading-snug sm:leading-relaxed text-slate-800 max-h-[30vh] sm:max-h-[40vh] overflow-y-auto pr-2 sm:pr-4" />
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
                       {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any) => (
                         <button key={option.id} onClick={() => handleSelectOption(option.id)}
-                          className={`relative p-4 rounded-2xl border-2 text-left transition-all group ${
+                          className={`relative p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 text-left transition-all group ${
                             answers[currentQuestion.id] === option.id
                               ? "border-primary bg-primary/5 ring-2 ring-primary/20"
                               : "border-slate-100 bg-white hover:border-primary/20 hover:bg-slate-50"
                           }`}>
-                          <div className="flex items-start gap-3">
-                            <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs transition-colors ${
+                          <div className="flex items-start gap-2.5 sm:gap-3">
+                            <div className={`h-6 w-6 sm:h-7 sm:w-7 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs transition-colors ${
                               answers[currentQuestion.id] === option.id
                                 ? "bg-primary border-primary text-white"
                                 : "bg-white border-slate-200 text-slate-400 group-hover:border-primary/30"
                             }`}>{option.label}</div>
-                            <RichContent html={option.body ?? ""} className="text-sm font-semibold text-slate-700 pt-0.5" />
+                            <RichContent html={option.body ?? ""} className="text-xs sm:text-sm font-semibold text-slate-700 pt-0.5" />
                           </div>
                         </button>
                       ))}
                     </div>
                   </div>
                 ) : (
-                  <div className="text-center text-slate-400 py-20"><p className="font-bold">Question not available. Use the navigator above.</p></div>
+                  <div className="text-center text-slate-400 py-12"><p className="font-bold">Question not available. Use the navigator above.</p></div>
                 )}
               </div>
             </main>
-            <footer className="h-16 bg-white border-t px-8 flex items-center justify-between shrink-0">
+            <footer className="h-11 sm:h-14 lg:h-16 bg-white border-t px-3 sm:px-8 flex items-center justify-between shrink-0 safe-area-pl safe-area-pr safe-area-pb">
               <button disabled={currentIndex === 0} onClick={() => setCurrentIndex(p => Math.max(0, p - 1))}
-                className="flex items-center gap-2 text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest">
-                <ChevronLeft className="h-5 w-5" /> Previous
+                className="flex items-center gap-1 sm:gap-2 text-[10px] sm:text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest">
+                <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" /> Previous
               </button>
               <div className="flex items-center gap-2">
-                {isSyncing && <div className="flex items-center gap-2 text-[10px] font-black text-emerald-500 uppercase tracking-widest animate-pulse"><Save className="h-3 w-3" /> Auto-saving</div>}
+                {isSyncing && <div className="flex items-center gap-1.5 text-[9px] sm:text-[10px] font-black text-emerald-500 uppercase tracking-widest animate-pulse"><Save className="h-3 w-3" /> Auto-saving</div>}
               </div>
               <button disabled={currentIndex === activeMcqQuestions.length - 1} onClick={() => setCurrentIndex(p => Math.min(activeMcqQuestions.length - 1, p + 1))}
-                className="flex items-center gap-2 text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest">
-                Next Question <ChevronRight className="h-5 w-5" />
+                className="flex items-center gap-1 sm:gap-2 text-[10px] sm:text-xs font-black text-slate-400 hover:text-primary transition-colors disabled:opacity-30 uppercase tracking-widest">
+                Next <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
               </button>
             </footer>
           </>

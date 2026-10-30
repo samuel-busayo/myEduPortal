@@ -62,6 +62,10 @@ export async function syncAvailableExams(
     const rawExams: any[] = Array.isArray(rawData) ? rawData : (Array.isArray(rawData?.exams) ? rawData.exams : []);
     console.log(`[CBT] Sync received ${rawExams?.length || 0} assessment(s) for student ${studentId}`);
 
+    // Reconcile unpublished exams: Purge any local unsubmitted assessments that are no longer published/active on server
+    const publishedExamIds = rawExams.map((e: any) => String(e.id).trim());
+    await cbtDb.reconcilePublishedExams(studentId, publishedExamIds);
+
     // Fetch submitted exam IDs so we NEVER download or save an exam the student has already taken
     const submittedIds = await cbtDb.getSubmittedExamIds(studentId);
     const submittedIdSet = new Set(submittedIds.map((id) => String(id).trim()));

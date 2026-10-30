@@ -197,6 +197,11 @@ class CBTDatabase {
       await this.db.execute("ALTER TABLE exams ADD COLUMN isComplete INTEGER DEFAULT 1");
     } catch { /* exists */ }
 
+    // Migration: Add status to exams table (published / unpublished tracking)
+    try {
+      await this.db.execute("ALTER TABLE exams ADD COLUMN status TEXT DEFAULT 'PUBLISHED'");
+    } catch { /* exists */ }
+
     // Migration: Add questionType + filePrompt to questions table
     try {
       await this.db.execute("ALTER TABLE questions ADD COLUMN questionType TEXT DEFAULT 'MCQ'");
@@ -582,8 +587,8 @@ class CBTDatabase {
         `INSERT INTO exams (
           id, title, subjectName, duration, totalScore, startTime, endTime, shuffleItems,
           classId, classArmId, schoolId, studentId, subjectId, assessmentType,
-          allowFileUpload, targetArmIds, isComplete
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+          allowFileUpload, targetArmIds, status, isComplete
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
         ON CONFLICT(id) DO UPDATE SET
           title = excluded.title,
           subjectName = excluded.subjectName,
@@ -600,6 +605,7 @@ class CBTDatabase {
           assessmentType = excluded.assessmentType,
           allowFileUpload = excluded.allowFileUpload,
           targetArmIds = excluded.targetArmIds,
+          status = excluded.status,
           isComplete = COALESCE(exams.isComplete, 0)`,
         [
           exam.id,
@@ -618,6 +624,7 @@ class CBTDatabase {
           exam.assessmentType ?? "CBT",
           exam.allowFileUpload ? 1 : 0,
           targetArmIdsStr,
+          exam.status ?? "PUBLISHED",
         ]
       );
 
@@ -776,12 +783,64 @@ class CBTDatabase {
   }
 
   /**
+   * Purges assessments that were previously synced locally but have since been
+   * unpublished, archived, or deleted on the portal by a teacher/administrator.
+   * Protects any exam that already has a submitted result pending sync or locally recorded.
+   */
+  async reconcilePublishedExams(studentId: string, publishedExamIds: string[]) {
+    const db = await this.getDb();
+    try {
+      const allLocalRows: any[] = await db.select(
+        "SELECT id, title FROM exams WHERE (studentId = ? OR studentId IS NULL)",
+        [studentId]
+      );
+      if (!allLocalRows || allLocalRows.length === 0) return;
+
+      const validIdSet = new Set(publishedExamIds.map(id => String(id).trim()));
+      const unpublishedExamIds = allLocalRows
+        .map((r: any) => String(r.id).trim())
+        .filter((id: string) => !validIdSet.has(id));
+
+      if (unpublishedExamIds.length === 0) return;
+
+      console.log(`[CBT] Reconciling: Found ${unpublishedExamIds.length} unpublished assessment(s) to purge:`, unpublishedExamIds);
+
+      for (const examId of unpublishedExamIds) {
+        // Protect if submission exists
+        const subRows: any[] = await db.select(
+          "SELECT 1 FROM submissions WHERE examId = ? LIMIT 1",
+          [examId]
+        );
+        if (subRows && subRows.length > 0) {
+          // Student already submitted — keep submission history, but mark exam as closed
+          await db.execute("UPDATE exams SET status = 'CLOSED' WHERE id = ?", [examId]);
+          continue;
+        }
+
+        // Safe to purge: delete options, questions, sessions, and exam
+        await db.execute(
+          "DELETE FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ?)",
+          [examId]
+        );
+        await db.execute("DELETE FROM questions WHERE examId = ?", [examId]);
+        await db.execute("DELETE FROM answers WHERE examId = ?", [examId]);
+        await db.execute("DELETE FROM exam_sessions WHERE examId = ?", [examId]);
+        await db.execute("DELETE FROM exams WHERE id = ?", [examId]);
+        console.log(`[CBT] Purged unpublished assessment "${examId}" from local vault.`);
+      }
+    } catch (err) {
+      console.warn("[CBT] Error during reconcilePublishedExams:", err);
+    }
+  }
+
+  /**
    * Returns ONLY the exams that belong to this specific student and have questions verified intact.
    *
    * ISOLATION & INTEGRITY GUARANTEES:
    * 1. Every exam row is tagged with the studentId.
    * 2. Incomplete (isComplete = 0) or 0-question exams are strictly excluded.
    * 3. Submitted exams are excluded.
+   * 4. Unpublished exams (status NOT in 'PUBLISHED', 'ACTIVE') are strictly excluded.
    */
   async getOfflineExams(studentId: string, classId?: string, classArmId?: string | null) {
     const db = await this.getDb();
@@ -790,12 +849,13 @@ class CBTDatabase {
     await this.cleanBrokenExams(studentId);
 
     // PRIMARY FILTER: Only exams tagged with this student's ID that HAVE NOT yet been submitted
-    // AND have isComplete = 1 and at least 1 verified question stored locally.
+    // AND have isComplete = 1, status is PUBLISHED or ACTIVE, and at least 1 verified question stored locally.
     const rows: any[] = await db.select(
       `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) as questionCount
        FROM exams e
        WHERE (e.studentId = ? OR e.studentId IS NULL)
          AND (e.isComplete = 1 OR e.isComplete IS NULL)
+         AND (e.status IN ('PUBLISHED', 'ACTIVE') OR e.status IS NULL)
          AND e.id NOT IN (SELECT examId FROM submissions WHERE studentId = ? AND examId IS NOT NULL)
          AND (SELECT COUNT(*) FROM questions q WHERE q.examId = e.id) > 0
        ORDER BY e.syncAt DESC`,

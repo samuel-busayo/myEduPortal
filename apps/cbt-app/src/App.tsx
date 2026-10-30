@@ -13,7 +13,7 @@ function App() {
   const [schoolConfig, setSchoolConfig] = useState<SchoolConfig | null>(null);
   const [appState, setAppState] = useState<"loading" | "auth" | "syncing" | "dashboard" | "exam" | "settings">("loading");
   const [activeExam, setActiveExam] = useState<any>(null);
-  const [isAntiCheatActive, setIsAntiCheatActive] = useState<boolean>(true);
+  const [isAntiCheatActive, setIsAntiCheatActive] = useState<boolean>(false);
   const [syncMessage, setSyncMessage] = useState("Syncing your exams...");
   const [syncProgressPercent, setSyncProgressPercent] = useState<number>(0);
 
@@ -96,6 +96,17 @@ function App() {
       e.preventDefault();
     };
 
+    // Lock native Android controls (Home, Back, Recents)
+    if (typeof window !== "undefined") {
+      (window as any).AndroidAntiCheat?.setExamActive(true);
+    }
+
+    const handlePopState = () => {
+      window.history.pushState(null, "", window.location.href);
+    };
+    window.history.pushState(null, "", window.location.href);
+    window.addEventListener("popstate", handlePopState);
+
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("blur", handleFocusBack);
     window.addEventListener("contextmenu", preventAction);
@@ -106,6 +117,10 @@ function App() {
     window.addEventListener("drop", preventAction);
 
     return () => {
+      if (typeof window !== "undefined") {
+        (window as any).AndroidAntiCheat?.setExamActive(false);
+      }
+      window.removeEventListener("popstate", handlePopState);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("blur", handleFocusBack);
       window.removeEventListener("contextmenu", preventAction);
@@ -178,24 +193,35 @@ function App() {
       }
     }
     const details = await cbtDb.getExamDetails(examId, student?.id);
+    if (!details?.exam || (details.exam.status && details.exam.status !== "PUBLISHED" && details.exam.status !== "ACTIVE")) {
+      alert("This assessment has been unpublished or is no longer available.");
+      await cbtDb.cleanBrokenExams(student?.id);
+      setAppState("dashboard");
+      return;
+    }
+
     const rawType = (details?.exam?.assessmentType || "CBT").toUpperCase().trim();
     const safeQs = Array.isArray(details?.questions) ? details.questions : [];
-    const mcqs = safeQs.filter((q: any) => q.questionType !== "PRACTICAL");
-    const practicals = safeQs.filter((q: any) => q.questionType === "PRACTICAL");
-    const isCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED") || (practicals.length > 0 && mcqs.length > 0);
-    const isCbp = !isCbe && (
-      rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") ||
-      rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT")) ||
-      (practicals.length > 0 && mcqs.length === 0)
-    );
-    // CBP starts with anti-cheat deactivated; CBT and CBE start with anti-cheat active
+    const hasPracticalQuestion = safeQs.some((q: any) => (q.questionType || "").toUpperCase() === "PRACTICAL");
+    const hasObjectiveQuestion = safeQs.some((q: any) => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL");
+
+    const isExplicitCbe = rawType.endsWith("_CBE") || rawType === "CBE" || rawType.includes("COMBINED");
+    const isExplicitCbp = rawType.endsWith("_CBP") || rawType === "CBP" || rawType.includes("CBP") || rawType.includes("PRACTICAL") || rawType === "ASSIGNMENT" || (rawType.startsWith("ASSIGNMENT") && !rawType.endsWith("_CBT"));
+
+    const isCbe = isExplicitCbe || (hasPracticalQuestion && hasObjectiveQuestion && !isExplicitCbp);
+    const isCbp = !isCbe && (isExplicitCbp || hasPracticalQuestion);
+
+    // CBP strictly deactivates anti-cheat; CBT and CBE start with anti-cheat active
     setIsAntiCheatActive(!isCbp);
     setActiveExam(details);
     setAppState("exam");
   };
 
   const handleFinishExam = () => {
-    setIsAntiCheatActive(true);
+    setIsAntiCheatActive(false);
+    if (typeof window !== "undefined") {
+      (window as any).AndroidAntiCheat?.setExamActive(false);
+    }
     setAppState("dashboard");
     setActiveExam(null);
   };

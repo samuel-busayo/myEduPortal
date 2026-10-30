@@ -406,46 +406,46 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
       {/* Top Bar — drag region */}
       <header
         data-tauri-drag-region
-        className="h-24 bg-white border-b px-10 flex items-center justify-between shrink-0"
+        className="h-16 sm:h-20 lg:h-24 bg-white border-b px-3 sm:px-6 lg:px-10 flex items-center justify-between shrink-0 gap-3 safe-area-pl safe-area-pr safe-area-pt"
       >
-        <div className="flex items-center gap-5">
-          <div className="h-14 w-14 bg-primary/5 rounded-2xl flex items-center justify-center p-3 border border-primary/10 overflow-hidden">
+        <div className="flex items-center gap-2.5 sm:gap-4 lg:gap-5 min-w-0">
+          <div className="h-10 w-10 sm:h-12 sm:w-12 lg:h-14 lg:w-14 bg-primary/5 rounded-xl sm:rounded-2xl flex items-center justify-center p-1.5 sm:p-2.5 lg:p-3 border border-primary/10 overflow-hidden shrink-0">
             <img
               src={getFullLogoUrl(schoolLogoUrl) || "/schmgt_logo.png"}
               alt="Logo"
               className={`h-full w-full object-contain ${!schoolLogoUrl ? "grayscale opacity-60" : ""}`}
             />
           </div>
-          <div>
-            <h1 className="text-xl font-black text-primary leading-tight">Assessment Hub</h1>
-            <div className="flex items-center gap-3 mt-1">
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{student.schoolName}</p>
+          <div className="min-w-0">
+            <h1 className="text-sm sm:text-lg lg:text-xl font-black text-primary leading-tight truncate">Assessment Hub</h1>
+            <div className="flex items-center gap-2 sm:gap-3 mt-0.5 sm:mt-1">
+              <p className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest truncate max-w-[120px] sm:max-w-[200px]">{student.schoolName}</p>
               <ConnectivityStatus />
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-4 bg-slate-50 p-2 rounded-2xl border border-slate-100">
-            <div className="h-10 w-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-primary font-black uppercase text-xs">
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 bg-slate-50 p-1.5 sm:p-2 rounded-xl sm:rounded-2xl border border-slate-100">
+            <div className="h-7 w-7 sm:h-9 sm:w-9 lg:h-10 lg:w-10 bg-white rounded-lg sm:rounded-xl shadow-xs flex items-center justify-center text-primary font-black uppercase text-xs">
               {student.name.charAt(0)}
             </div>
-            <div className="pr-2">
-              <p className="text-[11px] font-black text-primary leading-none uppercase">{student.name}</p>
-              <p className="text-[10px] font-bold text-slate-400 leading-none mt-1">{student.class}</p>
+            <div className="pr-1 sm:pr-2 hidden sm:block">
+              <p className="text-[11px] font-black text-primary leading-none uppercase truncate max-w-[110px]">{student.name}</p>
+              <p className="text-[9px] font-bold text-slate-400 leading-none mt-1 truncate max-w-[110px]">{student.class}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             {/* Notification Center button */}
             <button
               onClick={() => setShowNotificationCenter(true)}
               title="Notification Center"
-              className="relative h-10 w-10 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200 transition-all shadow-xs"
+              className="relative h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200 transition-all shadow-xs"
             >
-              <Bell className="h-4.5 w-4.5" />
+              <Bell className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 h-5 min-w-[1.25rem] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs animate-pulse ring-2 ring-white">
+                <span className="absolute -top-1 -right-1 h-4 min-w-[1rem] sm:h-5 sm:min-w-[1.25rem] px-1 rounded-full bg-red-500 text-white text-[9px] sm:text-[10px] font-black flex items-center justify-center shadow-xs animate-pulse ring-2 ring-white">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
@@ -455,41 +455,41 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             <button
               onClick={() => setShowSignOutModal(true)}
               title="Sign Out"
-              className="h-10 px-4 rounded-xl bg-amber-50 border border-amber-100 flex items-center gap-2 text-amber-600 hover:bg-amber-600 hover:text-white hover:border-amber-600 transition-all shadow-sm text-[11px] font-black uppercase tracking-widest"
+              className="h-8 sm:h-10 px-2.5 sm:px-4 rounded-lg sm:rounded-xl bg-amber-50 border border-amber-100 flex items-center gap-1.5 sm:gap-2 text-amber-600 hover:bg-amber-600 hover:text-white hover:border-amber-600 transition-all shadow-xs text-[10px] sm:text-[11px] font-black uppercase tracking-wider sm:tracking-widest"
             >
-              <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="hidden md:inline">Sign Out</span>
             </button>
 
             {/* Power-off — closes safely */}
             <button
               onClick={() => setShowExitModal(true)}
               title="Exit Application"
-              className="h-10 w-10 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-red-500 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all shadow-sm"
+              className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-red-500 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all shadow-xs"
             >
-              <Power className="h-4 w-4" />
+              <Power className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 p-10 max-w-7xl mx-auto w-full space-y-8 overflow-y-auto">
+      <main className="flex-1 p-3 sm:p-5 lg:p-8 xl:p-10 max-w-7xl mx-auto w-full space-y-4 sm:space-y-6 lg:space-y-8 overflow-y-auto safe-area-pl safe-area-pr safe-area-pb">
         {/* Dual Sub-Hub Tab Bar + Sync Button */}
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-100">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex gap-1 bg-white p-1 rounded-xl sm:rounded-2xl shadow-xs border border-slate-100 overflow-x-auto no-scrollbar max-w-full">
             {/* Sub-Hub 1: Test & Exam Hub */}
             <button
               onClick={() => handleTabChange("tests")}
-              className={`h-11 px-6 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-2 ${
+              className={`h-8 sm:h-10 lg:h-11 px-2.5 sm:px-4 lg:px-6 rounded-lg sm:rounded-xl text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 ${
                 activeTab === "tests"
                   ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
                   : "text-slate-400 hover:text-indigo-600 hover:bg-slate-50"
               }`}
             >
-              <Monitor className="h-4 w-4" />
-              Test & Exam Hub
-              <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+              <Monitor className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="whitespace-nowrap">Test & Exam Hub</span>
+              <span className={`px-1.5 py-0.2 sm:px-2 sm:py-0.5 rounded-full text-[9px] sm:text-[10px] ${
                 activeTab === "tests" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
               }`}>
                 {availableTestExams.length}
@@ -499,15 +499,15 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             {/* Sub-Hub 2: Assignment Hub */}
             <button
               onClick={() => handleTabChange("assignments")}
-              className={`h-11 px-6 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-2 ${
+              className={`h-8 sm:h-10 lg:h-11 px-2.5 sm:px-4 lg:px-6 rounded-lg sm:rounded-xl text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 ${
                 activeTab === "assignments"
                   ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
                   : "text-slate-400 hover:text-emerald-600 hover:bg-slate-50"
               }`}
             >
-              <BookOpenCheck className="h-4 w-4" />
-              Assignment Hub
-              <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+              <BookOpenCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="whitespace-nowrap">Assignment Hub</span>
+              <span className={`px-1.5 py-0.2 sm:px-2 sm:py-0.5 rounded-full text-[9px] sm:text-[10px] ${
                 activeTab === "assignments" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
               }`}>
                 {availableAssignments.length}
@@ -517,15 +517,15 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             {/* Sub-Hub 3: Results History */}
             <button
               onClick={() => handleTabChange("history")}
-              className={`h-11 px-6 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-2 ${
+              className={`h-8 sm:h-10 lg:h-11 px-2.5 sm:px-4 lg:px-6 rounded-lg sm:rounded-xl text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 ${
                 activeTab === "history"
                   ? "bg-slate-900 text-white shadow-md"
                   : "text-slate-400 hover:text-slate-800 hover:bg-slate-50"
               }`}
             >
-              <History className="h-4 w-4" />
-              Submission History
-              <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+              <History className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="whitespace-nowrap">Submission History</span>
+              <span className={`px-1.5 py-0.2 sm:px-2 sm:py-0.5 rounded-full text-[9px] sm:text-[10px] ${
                 activeTab === "history" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
               }`}>
                 {submissions.length}
@@ -558,14 +558,14 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
               {availableTestExams.length > 0 ? (
                 availableTestExams.map((exam) => (
                   <div
                     key={exam.id}
-                    className="glass-card rounded-[2rem] overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl border border-slate-200/80 group"
+                    className="glass-card rounded-2xl sm:rounded-[2rem] overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl border border-slate-200/80 group"
                   >
-                    <div className="p-7 space-y-5">
+                    <div className="p-4 sm:p-5 lg:p-7 space-y-3 sm:space-y-4 lg:space-y-5">
                       <div className="flex items-start justify-between gap-2">
                         <div className={`h-12 w-12 rounded-2xl flex items-center justify-center border transition-all duration-300 ${
                           (exam.assessmentType || "CBT").toUpperCase() === "CBP"
@@ -663,14 +663,14 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
               {availableAssignments.length > 0 ? (
                 availableAssignments.map((assignment) => (
                   <div
                     key={assignment.id}
-                    className="glass-card rounded-[2rem] overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl border border-emerald-200/70 group"
+                    className="glass-card rounded-2xl sm:rounded-[2rem] overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl border border-emerald-200/70 group"
                   >
-                    <div className="p-7 space-y-5">
+                    <div className="p-4 sm:p-5 lg:p-7 space-y-3 sm:space-y-4 lg:space-y-5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="h-12 w-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 border border-emerald-100 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300">
                           <BookOpenCheck className="h-6 w-6" />
