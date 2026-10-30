@@ -71,35 +71,38 @@ export default async function AdminBroadsheetPage({
     let rawScores: any[] = [];
 
     if (classId && activeSession && activeTerm) {
-        rawStudents = await (prisma as any).studentProfile.findMany({
-            where: { classId: classId, status: "ACTIVE" },
-            include: { subjectExclusions: true },
-            orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }]
-        });
+        const [fetchedStudents, fetchedSubjects, fetchedSubmissions, fetchedScores] = await Promise.all([
+            (prisma as any).studentProfile.findMany({
+                where: { classId: classId, status: "ACTIVE" },
+                include: { subjectExclusions: true },
+                orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }]
+            }).catch(() => []),
+            (prisma as any).subject.findMany({
+                where: { classId: classId, status: "ACTIVE" },
+                orderBy: { name: 'asc' }
+            }).catch(() => []),
+            (prisma as any).scoreSubmission.findMany({
+                where: {
+                    classId: classId,
+                    sessionId: activeSession.id,
+                    termId: activeTerm.id,
+                    status: "APPROVED",
+                    schoolId: user.schoolId
+                }
+            }).catch(() => []),
+            (prisma as any).score.findMany({
+                where: {
+                    student: { classId: classId, status: "ACTIVE" },
+                    sessionId: activeSession.id,
+                    termId: activeTerm.id
+                }
+            }).catch(() => [])
+        ]);
 
-        rawSubjects = await (prisma as any).subject.findMany({
-            where: { classId: classId, status: "ACTIVE" },
-            orderBy: { name: 'asc' }
-        });
-
-        rawSubmissions = await (prisma as any).scoreSubmission.findMany({
-            where: {
-                classId: classId,
-                sessionId: activeSession.id,
-                termId: activeTerm.id,
-                status: "APPROVED",
-                schoolId: user.schoolId
-            }
-        });
-
-        const studentIds = rawStudents.map((s: any) => s.id);
-        rawScores = await (prisma as any).score.findMany({
-            where: {
-                studentId: { in: studentIds },
-                sessionId: activeSession.id,
-                termId: activeTerm.id
-            }
-        });
+        rawStudents = fetchedStudents;
+        rawSubjects = fetchedSubjects;
+        rawSubmissions = fetchedSubmissions;
+        rawScores = fetchedScores;
     }
 
     // Prepare Master Payload Array

@@ -13,44 +13,46 @@ export default async function AdminSubmissionsPage() {
     
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
 
-    // Fetch All Pending Submissions (Termly)
-    const termSubmissionsPending = await prisma.scoreSubmission.findMany({
-        where: { schoolId: user.schoolId, status: "PENDING" },
-        include: {
-            subject: true, class: true, classArm: true,
-            teacher: { include: { user: { select: { name: true } } } }
-        },
-        orderBy: { submittedAt: 'desc' }
-    });
-
-    const termSubmissionsApproved = await prisma.scoreSubmission.findMany({
-        where: { schoolId: user.schoolId, status: "APPROVED" },
-        include: {
-            subject: true, class: true, classArm: true,
-            teacher: { include: { user: { select: { name: true } } } }
-        },
-        orderBy: { updatedAt: 'desc' }
-    });
-
-    // Fetch Pending Mock Submissions
-    const mockSubmissionsPendingRaw = await (prisma as any).mockSubmission.findMany({
-        where: { schoolId: user.schoolId, status: "PENDING" },
-        include: {
-            subject: true, class: true, classArm: true, mock: true,
-            teacher: { include: { user: { select: { name: true } } } }
-        },
-        orderBy: { submittedAt: 'desc' }
-    });
-
-    // Fetch Approved Mock Submissions
-    const mockSubmissionsApprovedRaw = await (prisma as any).mockSubmission.findMany({
-        where: { schoolId: user.schoolId, status: "APPROVED" },
-        include: {
-            subject: true, class: true, classArm: true, mock: true,
-            teacher: { include: { user: { select: { name: true } } } }
-        },
-        orderBy: { updatedAt: 'desc' }
-    });
+    // Parallel fetch for all termly & mock submissions with fault tolerance
+    const [
+        termSubmissionsPending,
+        termSubmissionsApproved,
+        mockSubmissionsPendingRaw,
+        mockSubmissionsApprovedRaw
+    ] = await Promise.all([
+        prisma.scoreSubmission.findMany({
+            where: { schoolId: user.schoolId, status: "PENDING" },
+            include: {
+                subject: true, class: true, classArm: true,
+                teacher: { include: { user: { select: { name: true } } } }
+            },
+            orderBy: { submittedAt: 'desc' }
+        }).catch(() => []),
+        prisma.scoreSubmission.findMany({
+            where: { schoolId: user.schoolId, status: "APPROVED" },
+            include: {
+                subject: true, class: true, classArm: true,
+                teacher: { include: { user: { select: { name: true } } } }
+            },
+            orderBy: { updatedAt: 'desc' }
+        }).catch(() => []),
+        (prisma as any).mockSubmission.findMany({
+            where: { schoolId: user.schoolId, status: "PENDING" },
+            include: {
+                subject: true, class: true, classArm: true, mock: true,
+                teacher: { include: { user: { select: { name: true } } } }
+            },
+            orderBy: { submittedAt: 'desc' }
+        }).catch(() => []),
+        (prisma as any).mockSubmission.findMany({
+            where: { schoolId: user.schoolId, status: "APPROVED" },
+            include: {
+                subject: true, class: true, classArm: true, mock: true,
+                teacher: { include: { user: { select: { name: true } } } }
+            },
+            orderBy: { updatedAt: 'desc' }
+        }).catch(() => [])
+    ]);
 
     const pendingSubmissions = [
         ...termSubmissionsPending.map(s => ({ ...s, isMock: false, typeLabel: "Term Results" })),

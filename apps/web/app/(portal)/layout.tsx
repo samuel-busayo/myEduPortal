@@ -11,6 +11,7 @@ import { getPortalRole } from "@/app/actions/user-role";
 import { CbtDownloadButton } from "@/components/cbt-download-button";
 import { NotificationBell } from "@/components/notification-bell";
 import { NewMessagePopup } from "@/components/new-message-popup";
+import { PortalProgressBar } from "@/components/portal-progress-bar";
 
 export default async function PortalLayout({
     children,
@@ -115,6 +116,7 @@ export default async function PortalLayout({
 
     return (
         <div className="flex h-screen overflow-hidden bg-slate-50">
+            <PortalProgressBar />
             {getThemeStyles()}
             <NewMessagePopup role={userRole} />
             <div className="hidden md:flex">
