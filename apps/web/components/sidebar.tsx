@@ -47,7 +47,7 @@ export function Sidebar({
         admin: [
             { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
             {
-                name: "People",
+                name: "School Personnel",
                 icon: Users,
                 children: [
                     { name: "Students", href: "/admin/students" },
