@@ -52,7 +52,7 @@ export default async function AdminDashboardPage() {
 
     const schoolId = user.schoolId;
 
-    // Fetch comprehensive live school statistics
+    // Fetch comprehensive live school statistics with fault-tolerant fallbacks
     const [
         studentCount,
         teacherCount,
@@ -68,11 +68,11 @@ export default async function AdminDashboardPage() {
         dbUser,
         genderStats
     ] = await Promise.all([
-        db.studentProfile.count({ where: { user: { schoolId } } }),
-        db.teacherProfile.count({ where: { user: { schoolId } } }),
-        db.class.count({ where: { schoolId } }),
-        (db as any).classArm.count({ where: { schoolId } }).catch(() => 0),
-        db.parentProfile.count({ where: { schoolId } }),
+        db.studentProfile.count({ where: { user: { schoolId } } }).catch(() => 0),
+        db.teacherProfile.count({ where: { user: { schoolId } } }).catch(() => 0),
+        db.class.count({ where: { schoolId } }).catch(() => 0),
+        (db as any).classArm.count({ where: { class: { schoolId } } }).catch(() => 0),
+        db.parentProfile.count({ where: { schoolId } }).catch(() => 0),
         (db as any).exam.count({
             where: { schoolId, status: { in: ["PUBLISHED", "ACTIVE"] } }
         }).catch(() => 0),
@@ -85,11 +85,11 @@ export default async function AdminDashboardPage() {
                 class: { select: { name: true } },
                 classArm: { select: { name: true } }
             }
-        }),
+        }).catch(() => []),
         (db as any).academicSession.findFirst({
             where: { schoolId, isActive: true },
             include: { terms: { where: { isActive: true } } }
-        }),
+        }).catch(() => null),
         db.scoreSubmission.findMany({
             where: {
                 schoolId,
@@ -109,7 +109,7 @@ export default async function AdminDashboardPage() {
                     }
                 }
             }
-        }),
+        }).catch(() => []),
         (db as any).exam.findMany({
             where: { schoolId },
             take: 4,
@@ -122,12 +122,12 @@ export default async function AdminDashboardPage() {
         }).catch(() => []),
         (db as any).school.findUnique({
             where: { id: schoolId },
-            select: { name: true, motto: true, logoUrl: true }
-        }),
+            select: { name: true, logoUrl: true }
+        }).catch(() => null),
         db.user.findUnique({
             where: { id: user.id },
             select: { name: true, adminProfile: { select: { roleTitle: true } } }
-        }),
+        }).catch(() => null),
         db.studentProfile.groupBy({
             by: ["gender"],
             where: { user: { schoolId } },
@@ -141,8 +141,8 @@ export default async function AdminDashboardPage() {
     const roleTitle = dbUser?.adminProfile?.roleTitle || "School Administrator";
 
     // Gender breakdown calculation
-    const maleCount = (genderStats as any[]).find((g) => (g.gender || "").toLowerCase() === "male")?._count?._all || 0;
-    const femaleCount = (genderStats as any[]).find((g) => (g.gender || "").toLowerCase() === "female")?._count?._all || 0;
+    const maleCount = Array.isArray(genderStats) ? (genderStats as any[]).find((g) => (g.gender || "").toLowerCase() === "male")?._count?._all || 0 : 0;
+    const femaleCount = Array.isArray(genderStats) ? (genderStats as any[]).find((g) => (g.gender || "").toLowerCase() === "female")?._count?._all || 0 : 0;
 
     const getInitials = (name: string) => {
         return (name || "ST")
