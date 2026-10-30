@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -13,73 +13,136 @@ import {
     FileText,
     Settings,
     LogOut,
-    UploadCloud,
     ChevronLeft,
-    Menu,
+    ChevronDown,
     BookOpen,
     BarChart3,
-    ClipboardList,
-    TableProperties,
-    BookMarked,
-    Printer,
-    Settings2,
-    Monitor,
-    BookOpenText,
-    UserCheck,
-    ShieldCheck,
     Receipt,
 } from "lucide-react";
 
-export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest" | "parent", schoolLogoUrl?: string | null }) {
+interface SubMenuItem {
+    name: string;
+    href: string;
+}
+
+interface NavItem {
+    name: string;
+    icon: any;
+    href?: string;
+    children?: SubMenuItem[];
+}
+
+export function Sidebar({ 
+    role = "admin", 
+    schoolLogoUrl = null 
+}: { 
+    role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest" | "parent"; 
+    schoolLogoUrl?: string | null;
+}) {
     const pathname = usePathname();
     const [isCollapsed, setIsCollapsed] = useState(false);
+    const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
 
-    const navItems = {
+    const navItems: Record<string, NavItem[]> = {
         admin: [
             { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
-            { name: "Academics", href: "/admin/academics", icon: BookOpen },
-            { name: "Administrators", href: "/admin/administrators", icon: ShieldCheck },
-            { name: "Students", href: "/admin/students", icon: GraduationCap },
-            { name: "Teachers", href: "/admin/teachers", icon: Users },
-            { name: "Parent Management", href: "/admin/parents", icon: UserCheck },
-            { name: "Score Submission", href: "/admin/submissions", icon: UploadCloud },
-            { name: "Assessment Hub", href: "/admin/cbt", icon: Monitor },
-            { name: "E-Notes", href: "/admin/e-notes", icon: BookOpenText },
-            { name: "Broadsheet", href: "/admin/broadsheet", icon: TableProperties },
-            { name: "Report Sheet Management", href: "/admin/report-sheets", icon: Printer },
-            { name: "Academic Logic Settings", href: "/admin/reports", icon: Settings2 },
-            { name: "School Bills", href: "/admin/bills", icon: Receipt },
-            { name: "Settings", href: "/admin/settings", icon: Settings },
-        ],
-        teacher: [
-            { name: "Dashboard", href: "/teacher", icon: LayoutDashboard },
-            { name: "My Subjects", href: "/teacher/classes", icon: GraduationCap },
-            { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
-            { name: "Assessment Hub", href: "/teacher/cbt", icon: Monitor },
-            { name: "E-Notes", href: "/teacher/e-notes", icon: BookOpenText },
+            {
+                name: "People",
+                icon: Users,
+                children: [
+                    { name: "Students", href: "/admin/students" },
+                    { name: "Teachers", href: "/admin/teachers" },
+                    { name: "Parents", href: "/admin/parents" },
+                    { name: "Administrators", href: "/admin/administrators" },
+                ]
+            },
+            {
+                name: "Academics",
+                icon: BookOpen,
+                children: [
+                    { name: "Academic Setup", href: "/admin/academics" },
+                    { name: "Assessment Hub", href: "/admin/cbt" },
+                    { name: "E-Notes", href: "/admin/e-notes" },
+                ]
+            },
+            {
+                name: "Grades & Reports",
+                icon: FileText,
+                children: [
+                    { name: "Score Approvals", href: "/admin/submissions" },
+                    { name: "Broadsheet", href: "/admin/broadsheet" },
+                    { name: "Report Cards", href: "/admin/report-sheets" },
+                    { name: "Grading Logic", href: "/admin/reports" },
+                ]
+            },
+            {
+                name: "Management",
+                icon: Settings,
+                children: [
+                    { name: "School Bills", href: "/admin/bills" },
+                    { name: "Portal Settings", href: "/admin/settings" },
+                ]
+            },
         ],
         "class-teacher": [
             { name: "Dashboard", href: "/class", icon: LayoutDashboard },
-            { name: "Class Management", href: "/class/students", icon: GraduationCap },
-            { name: "Class Subject Management", href: "/class/subjects", icon: BarChart3 },
-            { name: "Class Scores Management", href: "/class/scores", icon: ClipboardList },
-            { name: "Report Sheet", href: "/class/report-sheet", icon: BookMarked },
-            { name: "My Subjects", href: "/teacher/classes", icon: BookOpen },
-            { name: "Upload Scores", href: "/teacher/scores", icon: UploadCloud },
-            { name: "Assessment Hub", href: "/teacher/cbt", icon: Monitor },
-            { name: "E-Notes", href: "/teacher/e-notes", icon: BookOpenText },
+            {
+                name: "Class Room",
+                icon: GraduationCap,
+                children: [
+                    { name: "Students", href: "/class/students" },
+                    { name: "Subjects", href: "/class/subjects" },
+                    { name: "Class Scores", href: "/class/scores" },
+                    { name: "Report Sheets", href: "/class/report-sheet" },
+                ]
+            },
+            {
+                name: "Subject Teaching",
+                icon: BookOpen,
+                children: [
+                    { name: "My Classes", href: "/teacher/classes" },
+                    { name: "Upload Scores", href: "/teacher/scores" },
+                    { name: "Assessment Hub", href: "/teacher/cbt" },
+                    { name: "E-Notes", href: "/teacher/e-notes" },
+                ]
+            },
+        ],
+        teacher: [
+            { name: "Dashboard", href: "/teacher", icon: LayoutDashboard },
+            {
+                name: "Teaching Hub",
+                icon: BookOpen,
+                children: [
+                    { name: "My Subjects", href: "/teacher/classes" },
+                    { name: "Upload Scores", href: "/teacher/scores" },
+                    { name: "Assessment Hub", href: "/teacher/cbt" },
+                    { name: "E-Notes", href: "/teacher/e-notes" },
+                ]
+            },
         ],
         student: [
             { name: "Dashboard", href: "/student", icon: LayoutDashboard },
-            { name: "My Reports", href: "/student/reports", icon: FileText },
-            { name: "Assessment Hub", href: "/student/cbt", icon: Monitor },
-            { name: "E-Notes", href: "/student/e-notes", icon: BookOpenText },
+            {
+                name: "Academic Hub",
+                icon: BookOpen,
+                children: [
+                    { name: "Assessment / CBT", href: "/student/cbt" },
+                    { name: "E-Notes", href: "/student/e-notes" },
+                    { name: "Report Cards", href: "/student/reports" },
+                ]
+            },
         ],
         parent: [
             { name: "Dashboard", href: "/parent/dashboard", icon: LayoutDashboard },
-            { name: "E-Notes", href: "/parent/dashboard/e-notes", icon: BookOpenText },
-            { name: "Academic Performance", href: "/parent/dashboard/performance", icon: BarChart3 },
-            { name: "Report Sheets", href: "/parent/dashboard/reports", icon: FileText },
+            {
+                name: "Child Progress",
+                icon: BarChart3,
+                children: [
+                    { name: "Performance", href: "/parent/dashboard/performance" },
+                    { name: "Report Sheets", href: "/parent/dashboard/reports" },
+                    { name: "E-Notes", href: "/parent/dashboard/e-notes" },
+                ]
+            },
             { name: "School Bills", href: "/parent/dashboard/bills", icon: Receipt },
         ],
         super: [
@@ -91,64 +154,162 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
         ]
     };
 
-    const currentNav = navItems[role as keyof typeof navItems] || navItems.guest;
+    const currentNav: NavItem[] = navItems[role] ?? navItems.guest ?? [];
+
+    // Auto-expand any submenu containing the current pathname
+    useEffect(() => {
+        if (!pathname || !currentNav) return;
+        currentNav.forEach((item) => {
+            if (item.children) {
+                const hasActiveChild = item.children.some((child) => 
+                    pathname === child.href || pathname.startsWith(`${child.href}/`)
+                );
+                if (hasActiveChild) {
+                    setOpenSubmenus((prev) => ({ ...prev, [item.name]: true }));
+                }
+            }
+        });
+    }, [pathname, currentNav]);
+
+    const toggleSubmenu = (name: string) => {
+        setOpenSubmenus((prev) => ({ ...prev, [name]: !prev[name] }));
+    };
 
     return (
         <div className={cn(
-            "flex h-full flex-col bg-primary text-slate-50 transition-all duration-300 relative shadow-xl z-20",
-            isCollapsed ? "w-[70px]" : "w-[250px]"
+            "flex h-full flex-col bg-primary text-slate-50 transition-all duration-300 relative shadow-lg z-20 select-none",
+            isCollapsed ? "w-[70px]" : "w-[260px]"
         )}>
-            {/* Collapse Toggle */}
+            {/* Collapse Toggle Button */}
             <button 
+                type="button"
                 onClick={() => setIsCollapsed(!isCollapsed)}
                 className="absolute -right-3 top-5 flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-secondary-foreground shadow-md hover:bg-secondary/90 z-30 ring-2 ring-primary"
+                title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
                 {isCollapsed ? <ChevronLeft className="h-3.5 w-3.5 rotate-180" /> : <ChevronLeft className="h-3.5 w-3.5" />}
             </button>
 
+            {/* School Brand Header */}
             <div className="flex h-14 items-center border-b border-white/10 px-4">
                 <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-white hover:text-secondary transition-colors w-full overflow-hidden">
                     {role === "super" ? (
                         <>
-                            <Image src="/schmgt_logo.png" alt="SchMgtPortal Logo" width={32} height={32} className="min-w-[32px] object-contain" style={{ height: '32px', width: 'auto' }} />
-                            {!isCollapsed && <span className="truncate text-xl">SchMgtPortal</span>}
+                            <Image 
+                                src="/schmgt_logo.png" 
+                                alt="SchMgtPortal Logo" 
+                                width={32} 
+                                height={32} 
+                                className="min-w-[32px] object-contain" 
+                                style={{ height: "32px", width: "auto" }} 
+                            />
+                            {!isCollapsed && <span className="truncate text-lg font-black tracking-tight">SchMgtPortal</span>}
                         </>
                     ) : (
                         <>
                             {schoolLogoUrl ? (
-                                <div className="min-w-[26px] h-6 w-6 relative bg-white/5 rounded-md overflow-hidden flex items-center justify-center p-0.5">
-                                    <Image src={schoolLogoUrl} alt="School Logo" fill className="object-contain" sizes="26px" />
+                                <div className="min-w-[28px] h-7 w-7 relative bg-white/10 rounded-lg overflow-hidden flex items-center justify-center p-0.5 shrink-0">
+                                    <Image src={schoolLogoUrl} alt="School Logo" fill className="object-contain" sizes="28px" />
                                 </div>
                             ) : (
-                                <div className="min-w-[26px] h-6 w-6 flex items-center justify-center bg-white/10 rounded-md">
+                                <div className="min-w-[28px] h-7 w-7 flex items-center justify-center bg-white/10 rounded-lg shrink-0">
                                     <GraduationCap className="h-4 w-4 text-secondary" />
                                 </div>
                             )}
-                            {!isCollapsed && <span className="truncate text-sm ml-1 font-extrabold tracking-wider">SchMgtPortal</span>}
+                            {!isCollapsed && <span className="truncate text-sm ml-1.5 font-black tracking-wide">SchMgtPortal</span>}
                         </>
                     )}
                 </Link>
             </div>
 
+            {/* Navigation Menus & Submenus */}
             <div className="flex-1 overflow-x-hidden overflow-y-auto py-3">
                 <nav className="grid gap-1 px-3">
-                    {currentNav.map((item, index) => {
+                    {currentNav.map((item) => {
                         const Icon = item.icon;
-                        const isActive = item.href === `/${role}` || item.href === "/class" || item.href === "/teacher" || item.href === "/admin" || item.href === "/student" || item.href === "/control-room/dashboard" || item.href === "/parent/dashboard"
+
+                        // Case 1: Item has sub-menus (accordion group)
+                        if (item.children && item.children.length > 0) {
+                            const isChildActive = item.children.some((child) => 
+                                pathname === child.href || pathname?.startsWith(`${child.href}/`)
+                            );
+                            const isOpen = !!openSubmenus[item.name];
+
+                            return (
+                                <div key={item.name} className="space-y-0.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (isCollapsed) {
+                                                setIsCollapsed(false);
+                                                setOpenSubmenus((prev) => ({ ...prev, [item.name]: true }));
+                                            } else {
+                                                toggleSubmenu(item.name);
+                                            }
+                                        }}
+                                        className={cn(
+                                            "w-full flex items-center justify-between rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors",
+                                            isChildActive 
+                                                ? "bg-white/15 text-white" 
+                                                : "text-slate-200 hover:bg-white/10 hover:text-white"
+                                        )}
+                                        title={isCollapsed ? item.name : undefined}
+                                    >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <Icon className={cn("h-[18px] w-[18px] min-w-[18px]", isChildActive ? "text-secondary" : "text-slate-300")} />
+                                            {!isCollapsed && <span className="truncate">{item.name}</span>}
+                                        </div>
+                                        {!isCollapsed && (
+                                            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200 text-slate-300 shrink-0", isOpen ? "rotate-180" : "")} />
+                                        )}
+                                    </button>
+
+                                    {/* Submenu Children Links */}
+                                    {!isCollapsed && isOpen && (
+                                        <div className="ml-5 pl-3 border-l-2 border-white/15 space-y-0.5 py-1">
+                                            {item.children.map((child) => {
+                                                const isActive = pathname === child.href || pathname?.startsWith(`${child.href}/`);
+                                                return (
+                                                    <Link
+                                                        key={child.href}
+                                                        href={child.href}
+                                                        prefetch={true}
+                                                        className={cn(
+                                                            "flex items-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
+                                                            isActive 
+                                                                ? "bg-secondary text-secondary-foreground font-bold shadow-xs" 
+                                                                : "text-slate-300 hover:bg-white/10 hover:text-white"
+                                                        )}
+                                                    >
+                                                        <span className="truncate">{child.name}</span>
+                                                    </Link>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        }
+
+                        // Case 2: Standalone direct link
+                        const isDirectActive = item.href === `/${role}` || item.href === "/class" || item.href === "/teacher" || item.href === "/admin" || item.href === "/student" || item.href === "/control-room/dashboard" || item.href === "/parent/dashboard"
                             ? pathname === item.href 
-                            : pathname === item.href || pathname?.startsWith(`${item.href}/`);
+                            : pathname === item.href || (item.href && pathname?.startsWith(`${item.href}/`));
+
                         return (
                             <Link
-                                key={index}
-                                href={item.href}
+                                key={item.name}
+                                href={item.href || "#"}
                                 prefetch={true}
                                 className={cn(
-                                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition-colors hover:bg-white/10",
-                                    isActive ? "bg-secondary text-secondary-foreground shadow hover:bg-secondary/90 font-semibold" : "text-slate-200"
+                                    "flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors",
+                                    isDirectActive 
+                                        ? "bg-secondary text-secondary-foreground shadow-xs font-bold" 
+                                        : "text-slate-200 hover:bg-white/10 hover:text-white"
                                 )}
                                 title={isCollapsed ? item.name : undefined}
                             >
-                                <Icon className={cn("h-[18px] w-[18px] min-w-[18px]", isActive ? "text-secondary-foreground" : "text-slate-300")} />
+                                <Icon className={cn("h-[18px] w-[18px] min-w-[18px]", isDirectActive ? "text-secondary-foreground" : "text-slate-300")} />
                                 {!isCollapsed && <span className="truncate">{item.name}</span>}
                             </Link>
                         );
@@ -156,13 +317,15 @@ export function Sidebar({ role = "admin", schoolLogoUrl = null }: { role?: "admi
                 </nav>
             </div>
 
+            {/* Logout Footer */}
             <div className="p-3 border-t border-white/10 mb-1">
                 <button 
+                    type="button"
                     onClick={async () => {
                         await signOut({ redirect: false });
                         window.location.href = role === "super" ? "/" : "/login";
                     }}
-                    className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white" 
+                    className="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-white" 
                     title={isCollapsed ? "Log out" : undefined}
                 >
                     <LogOut className="h-[18px] w-[18px] min-w-[18px]" />

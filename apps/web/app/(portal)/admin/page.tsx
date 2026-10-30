@@ -122,7 +122,7 @@ export default async function AdminDashboardPage() {
         }).catch(() => []),
         (db as any).school.findUnique({
             where: { id: schoolId },
-            select: { name: true, logoUrl: true }
+            select: { name: true, logoUrl: true, themePrimary: true }
         }).catch(() => null),
         db.user.findUnique({
             where: { id: user.id },
@@ -139,6 +139,7 @@ export default async function AdminDashboardPage() {
     const activeTerm = activeSessionData?.terms?.[0] ? activeSessionData.terms[0].name : "Not Set";
     const adminName = dbUser?.name || user.name || "Administrator";
     const roleTitle = dbUser?.adminProfile?.roleTitle || "School Administrator";
+    const schoolThemeColor = schoolInfo?.themePrimary || "hsl(var(--primary))";
 
     // Gender breakdown calculation
     const maleCount = Array.isArray(genderStats) ? (genderStats as any[]).find((g) => (g.gender || "").toLowerCase() === "male")?._count?._all || 0 : 0;
@@ -169,22 +170,21 @@ export default async function AdminDashboardPage() {
 
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-12">
-            {/* ── EXECUTIVE HERO COMMAND BANNER (SEMI-GLASSY WHITE) ─────────── */}
-            <div className="relative overflow-hidden rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/90 shadow-sm p-6 md:p-8">
-                {/* Subtle soft ambient glow accents */}
-                <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-                <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
-
+            {/* ── EXECUTIVE HERO COMMAND BANNER (WITH SCHOOL OUTLINE COLOR) ──── */}
+            <div 
+                className="relative overflow-hidden rounded-3xl bg-white shadow-sm p-6 md:p-8"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: "2px"
+                }}
+            >
                 <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     <div className="space-y-3 max-w-2xl">
                         <div className="flex items-center gap-2.5 flex-wrap">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] md:text-xs font-black tracking-wider uppercase bg-indigo-50 text-indigo-700 border border-indigo-200/70">
-                                <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] md:text-xs font-black tracking-wider uppercase bg-slate-100 text-slate-800 border border-slate-200">
+                                <ShieldCheck className="h-3.5 w-3.5 text-slate-600" />
                                 {roleTitle}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] md:text-xs font-bold tracking-wider uppercase bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-                                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                                Portal Operational
                             </span>
                         </div>
 
@@ -200,17 +200,17 @@ export default async function AdminDashboardPage() {
                         {/* Academic Cadence Badge Strip */}
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                             <div className="px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-semibold text-slate-700 flex items-center gap-2">
-                                <Calendar className="h-3.5 w-3.5 text-indigo-600" />
+                                <Calendar className="h-3.5 w-3.5 text-slate-600" />
                                 <span className="text-slate-500 font-normal">Session:</span>
                                 <strong className="text-slate-900 font-bold">{activeSession}</strong>
                             </div>
                             <div className="px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-semibold text-slate-700 flex items-center gap-2">
-                                <Clock className="h-3.5 w-3.5 text-purple-600" />
+                                <Clock className="h-3.5 w-3.5 text-slate-600" />
                                 <span className="text-slate-500 font-normal">Term:</span>
                                 <strong className="text-slate-900 font-bold">{activeTerm}</strong>
                             </div>
                             <div className="px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-semibold text-slate-700 flex items-center gap-2">
-                                <GraduationCap className="h-3.5 w-3.5 text-emerald-600" />
+                                <GraduationCap className="h-3.5 w-3.5 text-slate-600" />
                                 <span className="text-slate-500 font-normal">Enrollment:</span>
                                 <strong className="text-slate-900 font-bold">{studentCount.toLocaleString()} Students</strong>
                             </div>
@@ -219,7 +219,11 @@ export default async function AdminDashboardPage() {
 
                     {/* Quick CTA Actions */}
                     <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
-                        <Button className="bg-primary hover:bg-primary/90 text-white font-bold text-xs uppercase tracking-wider px-5 h-11 rounded-xl shadow-md shadow-primary/25 transition-all hover:-translate-y-0.5 active:translate-y-0" asChild>
+                        <Button 
+                            className="text-white font-bold text-xs uppercase tracking-wider px-5 h-11 rounded-xl shadow-sm transition-all hover:-translate-y-0.5 active:translate-y-0"
+                            style={{ backgroundColor: schoolThemeColor }}
+                            asChild
+                        >
                             <Link href="/admin/students">
                                 <Plus className="mr-1.5 h-4 w-4" /> Enroll Student
                             </Link>
@@ -231,7 +235,7 @@ export default async function AdminDashboardPage() {
                         </Button>
                         <Button variant="outline" className="bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200 hover:border-slate-300 font-bold text-xs uppercase tracking-wider px-4 h-11 rounded-xl shadow-xs transition-all hover:-translate-y-0.5 active:translate-y-0" asChild>
                             <Link href="/admin/cbt">
-                                <Laptop className="mr-1.5 h-4 w-4 text-primary" /> CBT Hub
+                                <Laptop className="mr-1.5 h-4 w-4 text-slate-700" /> CBT Hub
                             </Link>
                         </Button>
                     </div>
@@ -360,8 +364,8 @@ export default async function AdminDashboardPage() {
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
-                            <Sparkles className="h-4 w-4 text-primary" /> Quick Operations Command Hub
+                        <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight">
+                            Quick Operations Command Hub
                         </h2>
                         <p className="text-xs text-slate-500 font-medium mt-0.5">Direct shortcuts to high-frequency administrative workflows and academic registries.</p>
                     </div>
@@ -617,7 +621,7 @@ export default async function AdminDashboardPage() {
                                     return (
                                         <div key={st.id} className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors">
                                             <div className="flex items-center gap-3 min-w-0">
-                                                <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-indigo-600 to-primary text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
+                                                <div className="h-9 w-9 rounded-full bg-slate-800 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
                                                     {initials}
                                                 </div>
                                                 <div className="min-w-0">
@@ -710,16 +714,16 @@ export default async function AdminDashboardPage() {
                                                 </TableCell>
                                                 <TableCell className="px-4 py-3.5">
                                                     {isCbp ? (
-                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
-                                                            <FlaskConical className="h-3 w-3" /> CBP Practical
+                                                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                                                            CBP Practical
                                                         </span>
                                                     ) : isCbe ? (
-                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-black uppercase bg-violet-50 text-violet-700 border border-violet-200">
-                                                            <Layers className="h-3 w-3" /> CBE Combined
+                                                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-black uppercase bg-violet-50 text-violet-700 border border-violet-200">
+                                                            CBE Combined
                                                         </span>
                                                     ) : (
-                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200">
-                                                            <Laptop className="h-3 w-3" /> CBT Objective
+                                                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200">
+                                                            CBT Objective
                                                         </span>
                                                     )}
                                                 </TableCell>
