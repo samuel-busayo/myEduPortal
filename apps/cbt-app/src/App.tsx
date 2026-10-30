@@ -83,9 +83,13 @@ function App() {
     };
 
     const handleFocusBack = async () => {
-      const { getCurrentWindow } = await import("@tauri-apps/api/window");
-      const win = getCurrentWindow();
-      setTimeout(() => win.setFocus(), 10);
+      try {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        const win = getCurrentWindow();
+        setTimeout(() => {
+          win.setFocus?.().catch?.(() => {});
+        }, 10);
+      } catch {}
     };
 
     const preventAction = (e: any) => {

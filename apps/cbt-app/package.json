@@ -9,6 +9,8 @@
     "build": "tsc && vite build",
     "build:tauri": "cmd /c \"del /s /q src-tauri\\*.db 2>nul\" && tauri build",
     "build:tauri32": "cmd /c \"del /s /q src-tauri\\*.db 2>nul\" && tauri build --target i686-pc-windows-msvc",
+    "build:android": "tauri android build --apk",
+    "build:android:debug": "tauri android build --apk --debug",
     "preview": "vite preview",
     "tauri": "tauri"
   },

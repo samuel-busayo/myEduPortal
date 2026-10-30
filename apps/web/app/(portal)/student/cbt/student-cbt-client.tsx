@@ -9,7 +9,7 @@ import {
     Monitor, BookOpen, Clock, CheckCircle2, ChevronDown, ChevronUp,
     Calendar, AlertTriangle, Trophy, Target, BarChart3, Download,
     BookOpenCheck, Search, Filter, Sparkles, Award, Layers, ArrowRight,
-    CheckCircle, XCircle, HelpCircle, FileText, RotateCcw
+    CheckCircle, XCircle, HelpCircle, FileText, RotateCcw, Smartphone
 } from "lucide-react";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 import { RichContent } from "@/components/editor/rich-content";
@@ -1374,20 +1374,25 @@ export function StudentCBTClient({
                                 <div className="flex items-center gap-1.5 text-indigo-400 font-black uppercase text-[10px] tracking-widest">
                                     <Monitor className="h-4 w-4" /> Official Examination Client
                                 </div>
-                                <h2 className="text-lg sm:text-xl font-black uppercase tracking-tight">Requires CBT Desktop Application</h2>
+                                <h2 className="text-lg sm:text-xl font-black uppercase tracking-tight">Requires CBT Offline Application</h2>
                                 <p className="text-slate-300 text-xs max-w-xl leading-relaxed">
-                                    To sit scheduled exams offline and sync your grades securely, download and install the official SchMgtPortal CBT App for Windows.
+                                    To sit scheduled exams offline and sync your grades securely, download and install the official SchMgtPortal CBT App for Windows or Android tablets/phones.
                                 </p>
                             </div>
                             <div className="flex items-center gap-2.5 flex-wrap">
                                 <Button asChild size="sm" className="bg-white text-slate-900 hover:bg-slate-100 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-lg">
-                                    <a href="/downloads/schmgtportal-cbt-setup-x64-1.2.8.exe" download>
-                                        <Download className="h-3.5 w-3.5 mr-2" /> Download x64 (v1.2.8)
+                                    <a href="/downloads/schmgtportal-cbt-setup-x64-1.3.1.exe" download>
+                                        <Download className="h-3.5 w-3.5 mr-2" /> Windows x64 (v1.3.1)
                                     </a>
                                 </Button>
                                 <Button asChild size="sm" className="bg-indigo-900/80 text-white hover:bg-indigo-800 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl border border-indigo-700/60 shadow-lg">
-                                    <a href="/downloads/schmgtportal-cbt-setup-x86-1.2.8.exe" download>
-                                        <Download className="h-3.5 w-3.5 mr-2" /> Download x86 (v1.2.8)
+                                    <a href="/downloads/schmgtportal-cbt-setup-x86-1.3.1.exe" download>
+                                        <Download className="h-3.5 w-3.5 mr-2" /> Windows x86 (v1.3.1)
+                                    </a>
+                                </Button>
+                                <Button asChild size="sm" className="bg-emerald-600 text-white hover:bg-emerald-700 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-lg">
+                                    <a href="/downloads/schmgtportal-cbt-android-1.3.1.apk" download>
+                                        <Smartphone className="h-3.5 w-3.5 mr-2" /> Android APK
                                     </a>
                                 </Button>
                                 <CbtInstallGuideModal>

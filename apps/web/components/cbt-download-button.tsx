@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Download, X, MonitorPlay, HelpCircle } from "lucide-react";
+import { Download, X, MonitorPlay, HelpCircle, Smartphone } from "lucide-react";
 import { Button } from "./ui/button";
 import { CbtInstallGuideModal } from "./cbt/cbt-install-guide-modal";
 
@@ -44,7 +44,7 @@ export function CbtDownloadButton() {
         {/* Text */}
         <div className="flex flex-col">
           <span className="text-sm font-bold tracking-tight">SchMgtPortal CBT App</span>
-          <span className="text-[10px] text-primary-foreground/70 uppercase tracking-widest font-semibold mt-0.5">Desktop Offline Engine</span>
+          <span className="text-[10px] text-primary-foreground/70 uppercase tracking-widest font-semibold mt-0.5">Desktop & Android Offline Engine</span>
         </div>
 
         {/* Actions */}
@@ -53,11 +53,11 @@ export function CbtDownloadButton() {
           <Button 
             asChild 
             size="sm" 
-            className="bg-white text-primary hover:bg-slate-100 font-bold uppercase tracking-widest text-[10px] h-8 px-3.5 rounded-lg shadow-lg"
+            className="bg-white text-primary hover:bg-slate-100 font-bold uppercase tracking-widest text-[10px] h-8 px-3 rounded-lg shadow-lg"
           >
             <a href="/downloads/schmgtportal-cbt-setup-x64-1.3.1.exe" download>
               <Download className="w-3.5 h-3.5 mr-1.5" />
-              Download x64 (v1.3.1)
+              x64 (v1.3.1)
             </a>
           </Button>
 
@@ -65,11 +65,23 @@ export function CbtDownloadButton() {
           <Button 
             asChild 
             size="sm" 
-            className="bg-white/10 text-white hover:bg-white/20 font-bold uppercase tracking-widest text-[10px] h-8 px-3.5 rounded-lg border border-white/10 shadow-lg"
+            className="bg-white/10 text-white hover:bg-white/20 font-bold uppercase tracking-widest text-[10px] h-8 px-3 rounded-lg border border-white/10 shadow-lg"
           >
             <a href="/downloads/schmgtportal-cbt-setup-x86-1.3.1.exe" download>
               <Download className="w-3.5 h-3.5 mr-1.5" />
-              Download x86 (v1.3.1)
+              x86 (v1.3.1)
+            </a>
+          </Button>
+
+          {/* Android APK Download Button */}
+          <Button 
+            asChild 
+            size="sm" 
+            className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold uppercase tracking-widest text-[10px] h-8 px-3 rounded-lg shadow-lg border border-emerald-400/40"
+          >
+            <a href="/downloads/schmgtportal-cbt-android-1.3.1.apk" download>
+              <Smartphone className="w-3.5 h-3.5 mr-1.5" />
+              Android APK
             </a>
           </Button>
 

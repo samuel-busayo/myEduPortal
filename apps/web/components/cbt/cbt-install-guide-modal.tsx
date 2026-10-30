@@ -19,6 +19,7 @@ import {
   HelpCircle,
   FileCode,
   Laptop,
+  Smartphone,
 } from "lucide-react";
 
 interface CbtInstallGuideModalProps {
@@ -223,6 +224,34 @@ export function CbtInstallGuideModal({
                       MSI Installer (.MSI 32-bit)
                     </a>
                   </Button>
+                </div>
+              </div>
+
+              {/* Android Downloads */}
+              <div className="border border-emerald-200 rounded-2xl p-4 bg-emerald-50/40 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
+                      <Smartphone className="w-4 h-4 text-emerald-600" />
+                      Android Tablets & Phones (APK)
+                    </span>
+                    <p className="text-[11px] text-emerald-800">
+                      Ideal for school tablets, Chromebooks with Android support, and mobile devices. Strictly locks into landscape orientation on launch.
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">Mobile / Tablet</span>
+                </div>
+
+                <div className="pt-1">
+                  <Button asChild size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 justify-start shadow-sm">
+                    <a href="/downloads/schmgtportal-cbt-android-1.3.1.apk" download>
+                      <Download className="w-3.5 h-3.5 mr-2 shrink-0" />
+                      Download Android APK (.APK v1.3.1)
+                    </a>
+                  </Button>
+                  <p className="text-[10px] text-emerald-700/80 mt-1.5">
+                    Note: If prompted, allow your browser or file manager to &quot;Install unknown apps&quot; to complete installation.
+                  </p>
                 </div>
               </div>
             </div>
