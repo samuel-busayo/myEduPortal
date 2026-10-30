@@ -93,6 +93,53 @@ export default async function StudentDashboardPage() {
         });
     }
 
+    // Arm filter for exams & assignments
+    const classWideArmConditions: any[] = [
+        { classArmId: null, targetArmIds: { isEmpty: true } },
+        { classArmId: null, targetArmIds: { equals: [] } }
+    ];
+    const armFilter = studentProfile.classArmId
+        ? {
+            OR: [
+                { classArmId: studentProfile.classArmId },
+                { targetArmIds: { has: studentProfile.classArmId } },
+                ...classWideArmConditions
+            ]
+          }
+        : {
+            OR: classWideArmConditions
+          };
+
+    // Active exams count (excluding assignments)
+    const activeExamsCount = await (db as any).exam.count({
+        where: {
+            schoolId: userSnapshot.schoolId,
+            classId: studentProfile.classId,
+            ...armFilter,
+            status: { in: ["PUBLISHED", "ACTIVE"] },
+            assessmentType: { not: "ASSIGNMENT" }
+        }
+    }).catch(() => 0);
+
+    // Active assignments count
+    const activeAssignmentsCount = await (db as any).exam.count({
+        where: {
+            schoolId: userSnapshot.schoolId,
+            classId: studentProfile.classId,
+            ...armFilter,
+            status: { in: ["PUBLISHED", "ACTIVE"] },
+            assessmentType: "ASSIGNMENT"
+        }
+    }).catch(() => 0);
+
+    // Available eNotes count
+    const eNotesCount = await (db as any).eNote.count({
+        where: {
+            schoolId: userSnapshot.schoolId,
+            subject: { classId: studentProfile.classId }
+        }
+    }).catch(() => 0);
+
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-1000">
             <StudentDashboardClient 
@@ -102,6 +149,9 @@ export default async function StudentDashboardPage() {
                 reports={publishedReports}
                 mockExams={mockExams}
                 subjectsCount={subjectsCount}
+                activeExamsCount={activeExamsCount}
+                activeAssignmentsCount={activeAssignmentsCount}
+                eNotesCount={eNotesCount}
             />
         </div>
     );

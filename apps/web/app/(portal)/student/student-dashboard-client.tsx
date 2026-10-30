@@ -12,15 +12,25 @@ import {
     Calendar, 
     BookOpen, 
     ChevronRight,
-    Eye,
-    Printer,
-    FlaskConical,
-    BadgeCheck,
-    Lock,
-    Loader2,
-    ArrowUpRight,
-    BookOpenCheck,
-    Monitor
+    Eye, 
+    Printer, 
+    FlaskConical, 
+    BadgeCheck, 
+    Lock, 
+    Loader2, 
+    ArrowUpRight, 
+    BookOpenCheck, 
+    Monitor,
+    Sparkles,
+    GraduationCap,
+    CheckCircle2,
+    Clock,
+    TrendingUp,
+    User,
+    ArrowRight,
+    Laptop,
+    Smartphone,
+    HelpCircle
 } from "lucide-react";
 import { format } from "date-fns";
 import { generateTermlyReportPDF } from "@/lib/report-export-utils";
@@ -30,10 +40,10 @@ import {
     DialogHeader, 
     DialogTitle, 
     DialogDescription,
-    DialogTrigger 
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { CbtInstallGuideModal } from "@/components/cbt/cbt-install-guide-modal";
 
 interface StudentDashboardClientProps {
     student: any;
@@ -42,21 +52,38 @@ interface StudentDashboardClientProps {
     reports: any[];
     mockExams?: any[];
     subjectsCount: number;
+    activeExamsCount?: number;
+    activeAssignmentsCount?: number;
+    eNotesCount?: number;
 }
 
 export function StudentDashboardClient({ 
     student, 
     activeSession, 
     activeTerm, 
-    reports,
-    mockExams = [],
-    subjectsCount 
+    reports, 
+    mockExams = [], 
+    subjectsCount,
+    activeExamsCount = 0,
+    activeAssignmentsCount = 0,
+    eNotesCount = 0,
 }: StudentDashboardClientProps) {
     const [selectedReport, setSelectedReport] = useState<any>(null);
     const [reportDetails, setReportDetails] = useState<any>(null);
     const [isFetching, setIsFetching] = useState(false);
     const [isViewModalOpen, setIsViewModalOpen] = useState(false);
     const router = useRouter();
+
+    const hour = new Date().getHours();
+    const timeGreeting = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+    const firstName = student.user.name?.split(' ')[0] || student.firstName || "Student";
+    const initials = (student.user.name || "ST")
+        .split(' ')
+        .filter(Boolean)
+        .map((n: string) => n[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase();
 
     const fetchReportDetails = async (report: any) => {
         setIsFetching(true);
@@ -93,97 +120,404 @@ export function StudentDashboardClient({
         }
     };
 
+    const getGradeBadgeClass = (grade?: string) => {
+        if (!grade) return "bg-slate-100 text-slate-700 border-slate-200";
+        const g = grade.toUpperCase();
+        if (g.startsWith("A")) return "bg-emerald-100 text-emerald-800 border-emerald-300";
+        if (g.startsWith("B")) return "bg-blue-100 text-blue-800 border-blue-300";
+        if (g.startsWith("C")) return "bg-amber-100 text-amber-800 border-amber-300";
+        if (g.startsWith("D")) return "bg-orange-100 text-orange-800 border-orange-300";
+        return "bg-rose-100 text-rose-800 border-rose-300";
+    };
+
     return (
-        <div className="max-w-7xl mx-auto space-y-8 px-4 sm:px-6 lg:px-8 py-8 animate-in fade-in duration-700">
-            {/* Simplified Hero Section */}
-            <div className="relative overflow-hidden rounded-2xl sm:rounded-[2.5rem] bg-white border-2 border-primary shadow-sm text-slate-900 p-6 sm:p-10">
-                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-8">
-                    <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-primary font-bold text-[10px] uppercase tracking-[0.2em] leading-none mb-3">
+        <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 animate-in fade-in duration-500">
+            
+            {/* ── 1. WELCOME HERO SECTION ────────────────────────────────────────── */}
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-slate-50/70 to-primary/[0.04] border border-slate-200/90 shadow-sm p-6 sm:p-8">
+                {/* Ambient Soft Mesh Background Accents */}
+                <div className="absolute right-0 top-0 translate-x-16 -translate-y-16 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute left-1/3 bottom-0 translate-y-12 w-64 h-64 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none" />
+
+                <div className="relative z-10 space-y-6">
+                    {/* Top Status & Brand Row */}
+                    <div className="flex items-center justify-between gap-4 flex-wrap">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-bold tracking-wider uppercase border border-primary/15 shadow-2xs">
                             <BadgeCheck className="h-4 w-4" /> Official Student Portal
                         </div>
-                        <h1 className="text-xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-none">
-                            Welcome back, {student.user.name.split(' ')[0]}!
-                        </h1>
-                        <p className="text-slate-500 font-medium max-w-xl text-base tracking-tight">
-                            Your academic journey at <span className="text-primary font-bold">{student.school?.name || "the academy"}</span>
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-6 sm:mt-8">
-                            <div className="px-3 sm:px-5 py-2 rounded-xl bg-primary/5 text-primary text-[10px] sm:text-[11px] font-bold flex items-center border border-primary/10 shadow-sm">
-                                Session: <span className="ml-1.5 text-slate-900">{activeSession?.name || "N/A"}</span>
-                            </div>
-                            <div className="px-3 sm:px-5 py-2 rounded-xl bg-slate-50 text-slate-600 text-[10px] sm:text-[11px] font-bold flex items-center border border-slate-200 shadow-sm">
-                                Term: <span className="ml-1.5 text-slate-900">{activeTerm?.name || "N/A"}</span>
-                            </div>
-                            <div className="px-3 sm:px-5 py-2 rounded-xl bg-amber-50 text-amber-700 text-[10px] sm:text-[11px] font-bold flex items-center border border-amber-200 shadow-sm">
-                                Enrolled: <span className="ml-1.5 text-slate-900">{student.class.name} {student.classArm?.name || ""}</span>
-                            </div>
+
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-bold shadow-2xs">
+                            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                            Academic Status: <span className="font-extrabold">Active</span>
                         </div>
                     </div>
-                    <div className="flex items-center gap-4 shrink-0 w-full sm:w-auto mt-2 sm:mt-0 flex-wrap">
-                        <Button 
-                            className="shadow-lg bg-primary hover:bg-primary/90 text-white font-bold uppercase tracking-widest text-[10px] h-12 px-10 rounded-2xl transition-all hover:shadow-primary/20 active:scale-95 flex-1 sm:flex-none" 
-                            onClick={() => router.push('/student/reports')}
-                        >
-                             <FileText className="mr-2 h-4 w-4" /> View Full Reports
-                        </Button>
-                        <Button 
-                            variant="outline"
-                            className="border-emerald-600/30 text-emerald-700 bg-emerald-50/50 hover:bg-emerald-50 font-bold uppercase tracking-widest text-[10px] h-12 px-6 rounded-2xl transition-all flex-1 sm:flex-none" 
-                            onClick={() => router.push('/student/cbt?hub=assignment')}
-                        >
-                             <BookOpenCheck className="mr-2 h-4 w-4" /> Assignment Hub
-                        </Button>
-                        <Button 
-                            variant="outline"
-                            className="border-primary/20 text-primary font-bold uppercase tracking-widest text-[10px] h-12 px-6 rounded-2xl transition-all hover:bg-primary/5 flex-1 sm:flex-none" 
-                            onClick={() => router.push('/student/cbt?hub=exam')}
-                        >
-                             <Monitor className="mr-2 h-4 w-4" /> Test & Exam Hub
-                        </Button>
+
+                    {/* Main Identity & Greeting */}
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
+                        {/* Student Avatar */}
+                        <div className="relative shrink-0">
+                            {student.passportPhoto ? (
+                                <img 
+                                    src={student.passportPhoto} 
+                                    alt={student.user.name} 
+                                    className="h-18 w-18 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 border-white shadow-md ring-2 ring-primary/20" 
+                                />
+                            ) : (
+                                <div className="h-18 w-18 sm:h-20 sm:w-20 rounded-2xl bg-gradient-to-br from-primary to-primary/80 text-white flex items-center justify-center font-black text-2xl shadow-md border-2 border-white ring-2 ring-primary/20">
+                                    {initials}
+                                </div>
+                            )}
+                            <div className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full bg-white shadow-sm flex items-center justify-center border border-slate-200" title="Enrolled Student">
+                                <GraduationCap className="h-3.5 w-3.5 text-primary" />
+                            </div>
+                        </div>
+
+                        {/* Text Details */}
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 leading-tight">
+                                    Good {timeGreeting}, <span className="text-primary">{firstName}</span>!
+                                </h1>
+                                <span className="text-2xl hidden sm:inline select-none">👋</span>
+                            </div>
+                            <p className="text-slate-500 font-medium text-sm sm:text-base tracking-tight leading-relaxed">
+                                Welcome to your learning workspace at <strong className="text-primary font-bold">{student.school?.name || "the academy"}</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Academic Metadata Chips Bar */}
+                    <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200/60">
+                        {/* Class */}
+                        <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white text-slate-700 text-xs font-bold border border-slate-200/90 shadow-2xs">
+                            <GraduationCap className="h-3.5 w-3.5 text-primary shrink-0" />
+                            Class: <span className="text-slate-900 font-extrabold">{student.class.name} {student.classArm?.name || ""}</span>
+                        </div>
+
+                        {/* Session */}
+                        <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white text-slate-700 text-xs font-bold border border-slate-200/90 shadow-2xs">
+                            <Calendar className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                            Session: <span className="text-slate-900 font-extrabold">{activeSession?.name || "Current Session"}</span>
+                        </div>
+
+                        {/* Term */}
+                        <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white text-slate-700 text-xs font-bold border border-slate-200/90 shadow-2xs">
+                            <Clock className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                            Term: <span className="text-slate-900 font-extrabold">{activeTerm?.name || "Active Term"}</span>
+                        </div>
+
+                        {/* Admission Number (if present) */}
+                        {student.admissionNumber && (
+                            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary/5 text-primary text-xs font-bold border border-primary/15 shadow-2xs ml-auto">
+                                ID: <span className="font-mono font-extrabold text-slate-900">{student.admissionNumber}</span>
+                            </div>
+                        )}
                     </div>
                 </div>
-                
             </div>
 
+            {/* ── 2. QUICK ACCESS HUBS (THE 4 PILLARS) ────────────────────────── */}
+            <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                    <h2 className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                        <Sparkles className="h-3.5 w-3.5 text-amber-500" /> Quick Access Hubs
+                    </h2>
+                    <span className="text-[11px] font-semibold text-slate-500 hidden sm:inline">Select a portal area to continue learning</span>
+                </div>
 
-            {/* My Report Sheets Section */}
-            <Card id="report-sheets" className="rounded-2xl sm:rounded-[2.5rem] border-2 border-slate-100 shadow-xl overflow-hidden scroll-mt-8">
-                <CardHeader className="bg-white px-4 sm:px-10 py-5 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 border-b border-slate-50">
-                    <div className="flex items-center gap-3 sm:gap-6">
-                        <div className="h-10 w-10 sm:h-16 sm:w-16 bg-primary/10 text-primary rounded-xl sm:rounded-2xl flex items-center justify-center shadow-inner border border-primary/20 shrink-0">
-                            <FileText className="h-5 w-5 sm:h-8 sm:w-8" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {/* Hub 1: Assignment Hub */}
+                    <div 
+                        onClick={() => router.push('/student/cbt?hub=assignment')}
+                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-300 shadow-xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col justify-between hover:-translate-y-1"
+                    >
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="h-11 w-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200/70 shadow-2xs group-hover:scale-105 transition-transform">
+                                    <BookOpenCheck className="h-5 w-5" />
+                                </div>
+                                <span className={cn(
+                                    "text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
+                                    activeAssignmentsCount > 0 
+                                        ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                )}>
+                                    {activeAssignmentsCount > 0 ? `${activeAssignmentsCount} Available` : "Homework"}
+                                </span>
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-slate-900 text-base group-hover:text-emerald-700 transition-colors">
+                                    Assignment Hub
+                                </h3>
+                                <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1">
+                                    Submit homework, classwork tasks & review teacher grading.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700 group-hover:text-emerald-800">
+                            <span>Open Assignments</span>
+                            <ArrowRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform" />
+                        </div>
+                    </div>
+
+                    {/* Hub 2: Test & CBT Exam Hub */}
+                    <div 
+                        onClick={() => router.push('/student/cbt?hub=exam')}
+                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200/90 hover:border-indigo-300 shadow-xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col justify-between hover:-translate-y-1"
+                    >
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="h-11 w-11 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center border border-indigo-200/70 shadow-2xs group-hover:scale-105 transition-transform">
+                                    <Monitor className="h-5 w-5" />
+                                </div>
+                                <span className={cn(
+                                    "text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
+                                    activeExamsCount > 0 
+                                        ? "bg-indigo-100 text-indigo-800 border-indigo-300"
+                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                )}>
+                                    {activeExamsCount > 0 ? `${activeExamsCount} Live Tests` : "CBT Engine"}
+                                </span>
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-slate-900 text-base group-hover:text-indigo-700 transition-colors">
+                                    Test & Exam Hub
+                                </h3>
+                                <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1">
+                                    Sit scheduled computer-based assessments & view scores.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-indigo-700 group-hover:text-indigo-800">
+                            <span>Enter Exam Hub</span>
+                            <ArrowRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform" />
+                        </div>
+                    </div>
+
+                    {/* Hub 3: Reports & Results */}
+                    <div 
+                        onClick={() => router.push('/student/reports')}
+                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200/90 hover:border-primary/40 shadow-xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col justify-between hover:-translate-y-1"
+                    >
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="h-11 w-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shadow-2xs group-hover:scale-105 transition-transform">
+                                    <FileText className="h-5 w-5" />
+                                </div>
+                                <span className={cn(
+                                    "text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
+                                    reports.length > 0 
+                                        ? "bg-primary/10 text-primary border-primary/20"
+                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                )}>
+                                    {reports.length > 0 ? `${reports.length} Reports` : "Records"}
+                                </span>
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-slate-900 text-base group-hover:text-primary transition-colors">
+                                    Report Sheets
+                                </h3>
+                                <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1">
+                                    View termly report cards, cumulative grades & transcripts.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-primary group-hover:text-primary/90">
+                            <span>View Full Reports</span>
+                            <ArrowRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform" />
+                        </div>
+                    </div>
+
+                    {/* Hub 4: Class E-Notes & Library */}
+                    <div 
+                        onClick={() => router.push('/student/e-notes')}
+                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200/90 hover:border-amber-300 shadow-xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col justify-between hover:-translate-y-1"
+                    >
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="h-11 w-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200/70 shadow-2xs group-hover:scale-105 transition-transform">
+                                    <BookOpen className="h-5 w-5" />
+                                </div>
+                                <span className={cn(
+                                    "text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
+                                    eNotesCount > 0 
+                                        ? "bg-amber-100 text-amber-800 border-amber-300"
+                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                )}>
+                                    {eNotesCount > 0 ? `${eNotesCount} Notes` : "Library"}
+                                </span>
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-slate-900 text-base group-hover:text-amber-700 transition-colors">
+                                    Class E-Notes
+                                </h3>
+                                <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1">
+                                    Download teacher lesson materials, handouts & study guides.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-700 group-hover:text-amber-800">
+                            <span>Browse Library</span>
+                            <ArrowRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* ── 3. CBT OFFLINE EXAM APP BANNER ──────────────────────────────── */}
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-6 shadow-md border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                <div className="absolute right-0 top-0 translate-x-12 -translate-y-8 w-60 h-60 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
+                
+                <div className="flex items-start sm:items-center gap-4 relative z-10">
+                    <div className="h-12 w-12 rounded-2xl bg-white/10 text-indigo-300 flex items-center justify-center border border-white/15 shrink-0 shadow-inner">
+                        <Monitor className="h-6 w-6 text-indigo-300" />
+                    </div>
+                    <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-black text-white text-base sm:text-lg tracking-tight">
+                                CBT Offline Examination App
+                            </h3>
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                                v1.3.1 Active
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-300 font-medium leading-relaxed max-w-xl">
+                            Install the dedicated CBT player on Windows PC or Android to sit scheduled mock tests and exams offline with instant synchronization.
+                        </p>
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap relative z-10 shrink-0">
+                    <a
+                        href="/downloads/schmgtportal-cbt-setup-x64-1.3.1.exe"
+                        download
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs uppercase tracking-wider transition-colors shadow-sm"
+                    >
+                        <Laptop className="h-3.5 w-3.5 text-indigo-600" />
+                        <span>Windows (.exe)</span>
+                    </a>
+
+                    <a
+                        href="/downloads/schmgtportal-cbt-1.3.1.apk"
+                        download
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider transition-colors shadow-sm"
+                    >
+                        <Smartphone className="h-3.5 w-3.5 text-white" />
+                        <span>Android (.apk)</span>
+                    </a>
+
+                    <CbtInstallGuideModal>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="rounded-xl font-bold text-xs uppercase tracking-wider text-slate-300 hover:text-white hover:bg-white/10 h-9 px-3 border border-white/15"
+                        >
+                            <HelpCircle className="h-3.5 w-3.5 mr-1 text-slate-400" />
+                            Guide
+                        </Button>
+                    </CbtInstallGuideModal>
+                </div>
+            </div>
+
+            {/* ── 4. OVERVIEW METRICS STRIP ───────────────────────────────────── */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3.5">
+                    <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <BookOpen className="h-5 w-5" />
+                    </div>
+                    <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Active Subjects</span>
+                        <span className="text-lg font-black text-slate-900">{subjectsCount} Courses</span>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3.5">
+                    <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                        <BookOpenCheck className="h-5 w-5" />
+                    </div>
+                    <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Assignments</span>
+                        <span className="text-lg font-black text-slate-900">{activeAssignmentsCount} Available</span>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3.5">
+                    <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                        <Monitor className="h-5 w-5" />
+                    </div>
+                    <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Tests & Exams</span>
+                        <span className="text-lg font-black text-slate-900">{activeExamsCount} Live</span>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3.5">
+                    <div className="h-10 w-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
+                        <Award className="h-5 w-5" />
+                    </div>
+                    <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Term Reports</span>
+                        <span className="text-lg font-black text-slate-900">{reports.length} Published</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* ── 5. LATEST REPORT SHEETS ─────────────────────────────────────── */}
+            <Card id="report-sheets" className="rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden scroll-mt-8">
+                <CardHeader className="bg-white px-5 sm:px-8 py-5 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100">
+                    <div className="flex items-center gap-3.5">
+                        <div className="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0 shadow-2xs">
+                            <FileText className="h-6 w-6" />
                         </div>
                         <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                                <CardTitle className="text-xl sm:text-3xl font-bold text-slate-900 tracking-tight">Latest Report Sheets</CardTitle>
-                                <Button variant="ghost" size="sm" className="rounded-xl text-[9px] font-bold tracking-widest text-primary hover:bg-primary/5 capitalize h-7 px-2" onClick={() => router.push('/student/reports')}>
-                                    Full Dashboard <ArrowUpRight className="ml-1 h-2.5 w-2.5" />
+                            <div className="flex items-center gap-2">
+                                <CardTitle className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">
+                                    Latest Report Sheets
+                                </CardTitle>
+                                <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className="rounded-xl text-[10px] font-bold tracking-wider text-primary hover:bg-primary/5 h-7 px-2.5" 
+                                    onClick={() => router.push('/student/reports')}
+                                >
+                                    Full Dashboard <ArrowUpRight className="ml-1 h-3 w-3" />
                                 </Button>
                             </div>
-                            <CardDescription className="font-semibold text-slate-500 tracking-tight text-[10px] sm:text-sm">Review your most recent evaluations.</CardDescription>
+                            <CardDescription className="text-xs text-slate-500 font-medium">
+                                Review your certified evaluation records, grades, and teacher remarks.
+                            </CardDescription>
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent className="p-0 bg-slate-50/30">
+
+                <CardContent className="p-0 bg-white">
                     {/* Desktop View Table */}
                     <div className="hidden md:block">
                         <Table>
                             <TableHeader>
-                                <TableRow className="hover:bg-transparent border-b border-slate-100 px-8">
-                                    <TableHead className="py-5 px-8 font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400">Term & Session</TableHead>
-                                    <TableHead className="py-5 px-4 font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400">Status</TableHead>
-                                    <TableHead className="py-5 px-4 font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400">Date</TableHead>
-                                    <TableHead className="py-5 px-8 font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400 text-right">Actions</TableHead>
+                                <TableRow className="hover:bg-transparent border-b border-slate-100 bg-slate-50/50">
+                                    <TableHead className="py-4 px-8 font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400">Term & Session</TableHead>
+                                    <TableHead className="py-4 px-4 font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400">Publication Status</TableHead>
+                                    <TableHead className="py-4 px-4 font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400">Evaluation Date</TableHead>
+                                    <TableHead className="py-4 px-8 font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400 text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {reports.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={4} className="py-16 text-center">
-                                            <div className="flex flex-col items-center justify-center space-y-3 opacity-40">
-                                                <FileText className="h-12 w-12 text-slate-300" />
-                                                <p className="italic font-bold text-slate-400">No reports have been published yet.</p>
+                                            <div className="flex flex-col items-center justify-center space-y-3 opacity-60">
+                                                <div className="h-14 w-14 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
+                                                    <FileText className="h-7 w-7" />
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <p className="font-bold text-slate-700 text-sm">No report sheets published yet</p>
+                                                    <p className="text-xs text-slate-400">Your evaluations will appear here once finalized by the school administration.</p>
+                                                </div>
                                             </div>
                                         </TableCell>
                                     </TableRow>
@@ -191,36 +525,53 @@ export function StudentDashboardClient({
                                     reports.map((report) => {
                                         const isPublished = (report as any).isPublished;
                                         return (
-                                            <TableRow key={report.id} className={`bg-white/50 hover:bg-white transition-all duration-300 border-b border-slate-100 group ${!isPublished ? "opacity-75" : ""}`}>
-                                                <TableCell className="py-6 px-8">
+                                            <TableRow key={report.id} className={`hover:bg-slate-50/70 transition-colors border-b border-slate-100 group ${!isPublished ? "opacity-75" : ""}`}>
+                                                <TableCell className="py-5 px-8">
                                                     <div className="flex flex-col">
-                                                        <span className="font-bold text-slate-900 text-lg leading-tight tracking-tight">{report.term.name}</span>
-                                                        <span className="text-[10px] font-semibold text-slate-400 tracking-widest mt-1 uppercase">{report.session.name}</span>
+                                                        <span className="font-bold text-slate-900 text-base leading-tight">{report.term.name}</span>
+                                                        <span className="text-[11px] font-semibold text-slate-400 tracking-wider mt-0.5 uppercase">{report.session.name}</span>
                                                     </div>
                                                 </TableCell>
-                                                <TableCell className="py-6 px-4">
+                                                <TableCell className="py-5 px-4">
                                                     {isPublished ? (
-                                                        <Badge className="bg-green-50 text-green-700 border-green-100 font-bold uppercase text-[10px] tracking-widest px-3 py-1">Published</Badge>
+                                                        <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 font-bold uppercase text-[10px] tracking-wider px-3 py-1 flex items-center gap-1.5 w-fit shadow-2xs">
+                                                            <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Published
+                                                        </Badge>
                                                     ) : (
-                                                        <Badge className="bg-slate-100 text-slate-500 border-slate-200 font-bold uppercase text-[10px] tracking-widest px-3 py-1 flex items-center gap-1.5 w-fit">
-                                                            <Lock className="h-3 w-3" /> Pending
+                                                        <Badge className="bg-slate-100 text-slate-500 border-slate-200 font-bold uppercase text-[10px] tracking-wider px-3 py-1 flex items-center gap-1.5 w-fit">
+                                                            <Lock className="h-3 w-3" /> Pending Release
                                                         </Badge>
                                                     )}
                                                 </TableCell>
-                                                <TableCell className="py-6 px-4">
-                                                    <span className="text-sm font-semibold text-slate-500">{report.term.endDate ? format(new Date(report.term.endDate), "PPP") : "—"}</span>
+                                                <TableCell className="py-5 px-4">
+                                                    <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                                                        <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                                                        {report.term.endDate ? format(new Date(report.term.endDate), "PPP") : "Current Term"}
+                                                    </span>
                                                 </TableCell>
-                                                <TableCell className="py-6 px-8 text-right">
-                                                    <Button 
-                                                        variant="ghost" 
-                                                        size="sm"
-                                                        className="rounded-xl font-bold uppercase text-[10px] tracking-widest text-slate-600 hover:text-primary hover:bg-primary/5 h-10 px-4"
-                                                        onClick={() => fetchReportDetails(report)}
-                                                        disabled={isFetching || !isPublished}
-                                                    >
-                                                        <Eye className="h-4 w-4 mr-2" />
-                                                        {isFetching && selectedReport?.id === report.id ? "Loading..." : "Preview"}
-                                                    </Button>
+                                                <TableCell className="py-5 px-8 text-right">
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <Button 
+                                                            variant="outline" 
+                                                            size="sm"
+                                                            className="rounded-xl font-bold uppercase text-[10px] tracking-wider text-slate-700 hover:text-primary hover:border-primary/40 h-9 px-3.5 border-slate-200"
+                                                            onClick={() => fetchReportDetails(report)}
+                                                            disabled={isFetching || !isPublished}
+                                                        >
+                                                            <Eye className="h-3.5 w-3.5 mr-1.5 text-slate-500" />
+                                                            {isFetching && selectedReport?.id === report.id ? "Loading..." : "Preview"}
+                                                        </Button>
+
+                                                        <Button 
+                                                            size="sm"
+                                                            className="rounded-xl font-bold uppercase text-[10px] tracking-wider bg-primary hover:bg-primary/90 text-white h-9 px-3.5 shadow-2xs"
+                                                            onClick={() => handleDownloadReport(report)}
+                                                            disabled={isFetching || !isPublished}
+                                                        >
+                                                            <Printer className="h-3.5 w-3.5 mr-1.5" />
+                                                            Print PDF
+                                                        </Button>
+                                                    </div>
                                                 </TableCell>
                                             </TableRow>
                                         );
@@ -233,44 +584,55 @@ export function StudentDashboardClient({
                     {/* Mobile Card List */}
                     <div className="block md:hidden divide-y divide-slate-100">
                         {reports.length === 0 ? (
-                            <div className="py-16 text-center bg-white/50">
-                                <div className="flex flex-col items-center justify-center space-y-3 opacity-40">
-                                    <FileText className="h-10 w-10 text-slate-300" />
-                                    <p className="italic font-bold text-slate-400 text-sm px-10">No reports have been published yet for your profile.</p>
-                                </div>
+                            <div className="py-14 text-center px-4 space-y-2 opacity-60">
+                                <FileText className="h-10 w-10 mx-auto text-slate-400" />
+                                <p className="font-bold text-slate-700 text-sm">No report sheets published yet</p>
+                                <p className="text-xs text-slate-400">Reports will appear here once finalized by your teachers.</p>
                             </div>
                         ) : (
                             reports.map((report) => {
                                 const isPublished = (report as any).isPublished;
                                 return (
-                                    <div key={report.id} className={cn("p-4 bg-white space-y-3", !isPublished && "opacity-75 bg-slate-50/50")}>
+                                    <div key={report.id} className={cn("p-5 space-y-3.5", !isPublished && "opacity-75 bg-slate-50/40")}>
                                         <div className="flex justify-between items-start">
                                             <div>
-                                                <h4 className="font-bold text-slate-900 text-base leading-none">{report.term.name}</h4>
-                                                <p className="text-[9px] font-bold text-slate-400 tracking-widest uppercase mt-1.5">{report.session.name}</p>
+                                                <h4 className="font-bold text-slate-900 text-base leading-snug">{report.term.name}</h4>
+                                                <p className="text-[10px] font-bold text-slate-400 tracking-wider uppercase mt-0.5">{report.session.name}</p>
                                             </div>
                                             {isPublished ? (
-                                                <Badge className="bg-green-50 text-green-700 border-green-100 font-bold uppercase text-[8px] tracking-widest px-1.5 py-0.5">Published</Badge>
+                                                <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 font-bold uppercase text-[9px] tracking-wider px-2 py-0.5">Published</Badge>
                                             ) : (
-                                                <Badge className="bg-slate-100 text-slate-500 border-slate-200 font-bold uppercase text-[8px] tracking-widest px-1.5 py-0.5 flex items-center gap-1">
-                                                    <Lock className="h-2 w-2" /> Pending
+                                                <Badge className="bg-slate-100 text-slate-500 border-slate-200 font-bold uppercase text-[9px] tracking-wider px-2 py-0.5 flex items-center gap-1">
+                                                    <Lock className="h-2.5 w-2.5" /> Pending
                                                 </Badge>
                                             )}
                                         </div>
-                                        <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 pt-1">
-                                           <div className="flex items-center gap-1.5">
-                                                <Calendar className="h-3 w-3" />
-                                                <span>{report.term.endDate ? format(new Date(report.term.endDate), "MMM d, yyyy") : "—"}</span>
-                                           </div>
+
+                                        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                                            <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                                            <span>{report.term.endDate ? format(new Date(report.term.endDate), "MMM d, yyyy") : "Current Term"}</span>
                                         </div>
-                                        <Button 
-                                            className="w-full rounded-xl font-bold uppercase text-[9px] tracking-widest text-primary bg-primary/5 hover:bg-primary hover:text-white h-10 transition-all border border-primary/10"
-                                            onClick={() => fetchReportDetails(report)}
-                                            disabled={isFetching || !isPublished}
-                                        >
-                                            <Eye className="h-3.5 w-3.5 mr-1.5" />
-                                            {isFetching && selectedReport?.id === report.id ? "Syncing..." : "View Results"}
-                                        </Button>
+
+                                        <div className="grid grid-cols-2 gap-2 pt-1">
+                                            <Button 
+                                                variant="outline"
+                                                className="rounded-xl font-bold uppercase text-[10px] tracking-wider text-slate-700 h-10 border-slate-200"
+                                                onClick={() => fetchReportDetails(report)}
+                                                disabled={isFetching || !isPublished}
+                                            >
+                                                <Eye className="h-3.5 w-3.5 mr-1" />
+                                                Preview
+                                            </Button>
+
+                                            <Button 
+                                                className="rounded-xl font-bold uppercase text-[10px] tracking-wider bg-primary text-white h-10 shadow-2xs"
+                                                onClick={() => handleDownloadReport(report)}
+                                                disabled={isFetching || !isPublished}
+                                            >
+                                                <Printer className="h-3.5 w-3.5 mr-1" />
+                                                Download PDF
+                                            </Button>
+                                        </div>
                                     </div>
                                 );
                             })
@@ -279,60 +641,64 @@ export function StudentDashboardClient({
                 </CardContent>
             </Card>
 
-            {/* Mock Examinations Section */}
+            {/* ── 6. MOCK EXAMINATIONS (PREPARATORY SERIES) ────────────────────── */}
             {(mockExams && mockExams.length > 0) && (
-                <Card className="rounded-[2.5rem] border-slate-200 shadow-lg overflow-hidden border-none outline-none">
-                    <CardHeader className="bg-white px-6 sm:px-8 py-6 sm:py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
-                        <div className="flex items-center gap-4 sm:gap-5">
-                            <div className="h-12 w-12 sm:h-16 sm:w-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center shadow-inner border border-amber-100 shrink-0">
-                                <FlaskConical className="h-6 w-6 sm:h-8 sm:w-8" />
+                <Card className="rounded-3xl border border-amber-200/80 shadow-sm overflow-hidden bg-amber-50/10">
+                    <CardHeader className="bg-white px-5 sm:px-8 py-5 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-amber-100">
+                        <div className="flex items-center gap-3.5">
+                            <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200 shrink-0 shadow-2xs">
+                                <FlaskConical className="h-6 w-6" />
                             </div>
                             <div>
-                                <CardTitle className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Mock Examinations</CardTitle>
-                                <CardDescription className="font-semibold text-slate-400 capitalize tracking-widest text-[9px] sm:text-[10px] mt-1">Preparatory assessment tracking.</CardDescription>
+                                <CardTitle className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">
+                                    Mock & Preparatory Exams
+                                </CardTitle>
+                                <CardDescription className="text-xs text-amber-700/80 font-medium">
+                                    Simulated national & entrance examination performance analytics.
+                                </CardDescription>
                             </div>
                         </div>
                     </CardHeader>
-                    <CardContent className="p-0 bg-amber-50/10">
+                    <CardContent className="p-0 bg-white">
                         {/* Desktop Mock Table */}
                         <div className="hidden md:block">
                             <Table>
                                 <TableHeader>
-                                    <TableRow className="hover:bg-transparent border-b border-amber-100 px-8">
-                                        <TableHead className="py-5 px-8 font-bold text-[10px] uppercase tracking-[0.2em] text-amber-600/60">Exam Title</TableHead>
-                                        <TableHead className="py-5 px-4 font-bold text-[10px] uppercase tracking-[0.2em] text-amber-600/60 text-center">Subjects</TableHead>
-                                        <TableHead className="py-5 px-4 font-bold text-[10px] uppercase tracking-[0.2em] text-amber-600/60 text-center">Status</TableHead>
-                                        <TableHead className="py-5 px-8 font-bold text-[10px] uppercase tracking-[0.2em] text-amber-600/60 text-right">Actions</TableHead>
+                                    <TableRow className="hover:bg-transparent border-b border-amber-100 bg-amber-50/30">
+                                        <TableHead className="py-4 px-8 font-bold text-[10px] uppercase tracking-[0.2em] text-amber-800/60">Series Title</TableHead>
+                                        <TableHead className="py-4 px-4 font-bold text-[10px] uppercase tracking-[0.2em] text-amber-800/60 text-center">Subject Papers</TableHead>
+                                        <TableHead className="py-4 px-4 font-bold text-[10px] uppercase tracking-[0.2em] text-amber-800/60 text-center">Status</TableHead>
+                                        <TableHead className="py-4 px-8 font-bold text-[10px] uppercase tracking-[0.2em] text-amber-800/60 text-right">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {mockExams.map((mock) => (
-                                        <TableRow key={mock.id} className="bg-white/50 hover:bg-white transition-all duration-300 border-b border-amber-50 group">
-                                            <TableCell className="py-6 px-8">
+                                        <TableRow key={mock.id} className="hover:bg-amber-50/40 transition-colors border-b border-amber-50 group">
+                                            <TableCell className="py-5 px-8">
                                                 <div className="flex flex-col">
-                                                    <span className="font-bold text-slate-900 text-lg leading-tight tracking-tight">{mock.title}</span>
-                                                    <span className="text-[10px] font-semibold text-amber-600 uppercase tracking-widest mt-1">Preparatory Series</span>
+                                                    <span className="font-bold text-slate-900 text-base leading-tight">{mock.title}</span>
+                                                    <span className="text-[10px] font-semibold text-amber-600 uppercase tracking-wider mt-0.5">Preparatory Series</span>
                                                 </div>
                                             </TableCell>
                                             <TableCell className="text-center">
-                                                <Badge variant="outline" className="font-bold text-amber-700 border-amber-200 bg-amber-50">
+                                                <Badge variant="outline" className="font-bold text-amber-800 border-amber-200 bg-amber-50 text-xs">
                                                     {mock.subjectCount || "10+"} Components
                                                 </Badge>
                                             </TableCell>
                                             <TableCell className="text-center">
-                                                <Badge className="bg-amber-100 text-amber-700 font-bold uppercase text-[9px] tracking-widest px-2 py-0.5 rounded-md">
+                                                <Badge className="bg-amber-100 text-amber-800 border-amber-200 font-bold uppercase text-[9px] tracking-wider px-2.5 py-0.5 rounded-full">
                                                     Finalized
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell className="py-6 px-8 text-right">
+                                            <TableCell className="py-5 px-8 text-right">
                                                 <Button 
-                                                    variant="ghost" 
+                                                    variant="outline" 
                                                     size="sm"
-                                                    className="rounded-xl font-bold uppercase text-[10px] tracking-widest text-amber-600 hover:bg-amber-50"
+                                                    className="rounded-xl font-bold uppercase text-[10px] tracking-wider text-amber-800 border-amber-200 hover:bg-amber-100 h-9 px-4"
                                                     onClick={() => fetchReportDetails({...mock, isMock: true})}
                                                     disabled={isFetching}
                                                 >
-                                                    <Eye className="h-4 w-4 mr-2" />
+                                                    <Eye className="h-3.5 w-3.5 mr-1.5" />
                                                     View Analysis
                                                 </Button>
                                             </TableCell>
@@ -345,26 +711,26 @@ export function StudentDashboardClient({
                         {/* Mobile Mock List */}
                         <div className="block md:hidden divide-y divide-amber-100">
                             {mockExams.map((mock) => (
-                                <div key={mock.id} className="p-6 bg-white space-y-4">
+                                <div key={mock.id} className="p-5 space-y-3">
                                     <div className="flex justify-between items-start gap-4">
                                         <div>
-                                            <h4 className="font-bold text-slate-900 text-lg leading-none">{mock.title}</h4>
-                                            <p className="text-[10px] font-bold text-amber-600 tracking-widest uppercase mt-2">Preparatory Series</p>
+                                            <h4 className="font-bold text-slate-900 text-base leading-snug">{mock.title}</h4>
+                                            <p className="text-[10px] font-bold text-amber-600 tracking-wider uppercase mt-0.5">Preparatory Series</p>
                                         </div>
-                                        <Badge className="bg-amber-100 text-amber-700 font-bold uppercase text-[8px] tracking-widest px-2 py-0.5 shrink-0 whitespace-nowrap">
+                                        <Badge className="bg-amber-100 text-amber-800 font-bold uppercase text-[8px] tracking-wider px-2 py-0.5 shrink-0">
                                             Finalized
                                         </Badge>
                                     </div>
-                                    <div className="flex items-center gap-2 text-[11px] font-bold text-amber-700/70 bg-amber-50 w-fit px-3 py-1 rounded-lg border border-amber-100">
+                                    <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-50 w-fit px-3 py-1 rounded-xl border border-amber-200">
                                         <BookOpen className="h-3.5 w-3.5" />
                                         <span>{mock.subjectCount || "10+"} Components</span>
                                     </div>
                                     <Button 
-                                        className="w-full rounded-xl font-bold uppercase text-[10px] tracking-widest text-amber-700 bg-amber-50 hover:bg-amber-100 h-11 transition-all border border-amber-200"
+                                        className="w-full rounded-xl font-bold uppercase text-[10px] tracking-wider text-amber-900 bg-amber-100 hover:bg-amber-200 h-10 border border-amber-200"
                                         onClick={() => fetchReportDetails({...mock, isMock: true})}
                                         disabled={isFetching}
                                     >
-                                        <Eye className="h-4 w-4 mr-2" />
+                                        <Eye className="h-3.5 w-3.5 mr-1.5" />
                                         {isFetching ? "Loading..." : "View Performance Analysis"}
                                     </Button>
                                 </div>
@@ -374,33 +740,34 @@ export function StudentDashboardClient({
                 </Card>
             )}
 
-            {/* View Report Modal */}
+            {/* ── 7. VIEW REPORT MODAL ────────────────────────────────────────── */}
             <Dialog open={isViewModalOpen} onOpenChange={setIsViewModalOpen}>
-                <DialogContent className="max-w-4xl h-[90vh] max-h-[90vh] rounded-[1.5rem] sm:rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
-                    <div className="p-4 sm:p-8 text-white shrink-0" style={{ backgroundColor: student.school?.themePrimary || "#0f172a" }}>
-                        <DialogHeader>
-                            <DialogTitle className="text-xl sm:text-3xl font-bold tracking-tight flex items-center gap-2.5 sm:gap-4">
-                                <Award className="h-5 w-5 sm:h-8 sm:w-8 text-white/90" />
-                                {selectedReport?.term.name} Report Sheet
+                <DialogContent className="max-w-4xl max-h-[92vh] rounded-3xl border-none shadow-2xl p-0 overflow-hidden flex flex-col bg-white">
+                    <div className="p-6 sm:p-8 text-white shrink-0 relative overflow-hidden" style={{ backgroundColor: student.school?.themePrimary || "#0f172a" }}>
+                        <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+                        <DialogHeader className="relative z-10">
+                            <DialogTitle className="text-xl sm:text-2xl font-black tracking-tight flex items-center gap-3">
+                                <Award className="h-6 w-6 text-white/90" />
+                                {selectedReport?.term?.name || "Term"} Performance Sheet
                             </DialogTitle>
-                            <DialogDescription className="text-white/60 font-bold tracking-widest uppercase text-[8px] sm:text-xs pt-0.5 sm:pt-1">
-                                Session: {selectedReport?.session.name}
+                            <DialogDescription className="text-white/80 font-bold tracking-wider uppercase text-xs pt-1">
+                                Session: {selectedReport?.session?.name || "Current"} • {student.user.name} ({student.class.name} {student.classArm?.name || ""})
                             </DialogDescription>
                         </DialogHeader>
                     </div>
                     
-                    <div className="p-3 sm:p-8 space-y-4 sm:space-y-8 flex-1 overflow-y-auto bg-white">
+                    <div className="p-4 sm:p-6 space-y-4 flex-1 overflow-y-auto bg-slate-50/30">
                         {reportDetails ? (
-                            <div className="rounded-2xl border-2 border-slate-100 overflow-hidden shadow-sm">
+                            <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-xs">
                                 <Table>
                                     <TableHeader>
                                         <TableRow className="bg-slate-50/80">
-                                            <TableHead className="font-bold text-[10px] uppercase tracking-widest px-6 py-4">Subject</TableHead>
-                                            <TableHead className="text-center font-bold text-[10px] uppercase tracking-widest">CA</TableHead>
-                                            <TableHead className="text-center font-bold text-[10px] uppercase tracking-widest">Exam</TableHead>
-                                            <TableHead className="text-center font-bold text-[10px] uppercase tracking-widest">Total</TableHead>
-                                            <TableHead className="text-center font-bold text-[10px] uppercase tracking-widest">Grade</TableHead>
-                                            <TableHead className="text-right font-bold text-[10px] uppercase tracking-widest px-6">Remark</TableHead>
+                                            <TableHead className="font-bold text-[10px] uppercase tracking-wider px-4 py-3 text-slate-500">Subject</TableHead>
+                                            <TableHead className="text-center font-bold text-[10px] uppercase tracking-wider text-slate-500">CA</TableHead>
+                                            <TableHead className="text-center font-bold text-[10px] uppercase tracking-wider text-slate-500">Exam</TableHead>
+                                            <TableHead className="text-center font-bold text-[10px] uppercase tracking-wider text-slate-500">Total</TableHead>
+                                            <TableHead className="text-center font-bold text-[10px] uppercase tracking-wider text-slate-500">Grade</TableHead>
+                                            <TableHead className="text-right font-bold text-[10px] uppercase tracking-wider px-4 text-slate-500">Remark</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -409,19 +776,21 @@ export function StudentDashboardClient({
                                             const total = score.totalScore ?? null;
                                             const matched = rules.sort((a: any, b: any) => b.minScore - a.minScore).find((r: any) => total !== null && total >= r.minScore && total <= r.maxScore);
                                             return (
-                                                <TableRow key={i} className="hover:bg-slate-50/50 transition-colors border-b last:border-none font-medium">
-                                                    <TableCell className="font-bold text-slate-900 py-3 sm:py-4 px-3 sm:px-6 text-sm sm:text-base tracking-tight">{score.subject?.name ?? "—"}</TableCell>
-                                                    <TableCell className="text-center font-bold text-slate-500 text-xs sm:text-base">{score.caScore ?? "—"}</TableCell>
-                                                    <TableCell className="text-center font-bold text-slate-500 text-xs sm:text-base">{score.examScore ?? "—"}</TableCell>
+                                                <TableRow key={i} className="hover:bg-slate-50/50 transition-colors border-b last:border-none">
+                                                    <TableCell className="font-bold text-slate-900 py-3.5 px-4 text-sm tracking-tight">{score.subject?.name ?? "—"}</TableCell>
+                                                    <TableCell className="text-center font-bold text-slate-600 text-sm">{score.caScore ?? "—"}</TableCell>
+                                                    <TableCell className="text-center font-bold text-slate-600 text-sm">{score.examScore ?? "—"}</TableCell>
                                                     <TableCell className="text-center">
-                                                        <Badge className="bg-primary text-white font-bold rounded-lg shadow-sm border-none px-2 sm:px-3 text-[10px] sm:text-sm">
+                                                        <span className="font-black text-sm text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg">
                                                             {score.totalScore ?? "—"}
+                                                        </span>
+                                                    </TableCell>
+                                                    <TableCell className="text-center">
+                                                        <Badge className={cn("font-black text-xs px-2.5 py-0.5 border shadow-2xs", getGradeBadgeClass(matched?.grade))}>
+                                                            {matched?.grade ?? "—"}
                                                         </Badge>
                                                     </TableCell>
-                                                    <TableCell className="text-center font-bold text-base sm:text-lg text-primary">
-                                                        {matched?.grade ?? "—"}
-                                                    </TableCell>
-                                                    <TableCell className="text-right font-semibold text-[9px] sm:text-[10px] uppercase tracking-widest text-slate-400 px-3 sm:px-6">
+                                                    <TableCell className="text-right font-semibold text-xs text-slate-500 px-4">
                                                         {matched?.remark ?? "—"}
                                                     </TableCell>
                                                 </TableRow>
@@ -431,24 +800,24 @@ export function StudentDashboardClient({
                                 </Table>
                             </div>
                         ) : (
-                            <div className="text-center py-12 space-y-4">
-                                <div className="h-20 w-20 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <Printer className="h-10 w-10 animate-pulse" />
-                                </div>
-                                <h4 className="text-xl font-bold text-slate-800">Loading Report...</h4>
+                            <div className="text-center py-16 space-y-3">
+                                <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+                                <p className="font-bold text-slate-700 text-sm">Compiling Report Sheet...</p>
                             </div>
                         )}
                     </div>
 
-                    <div className="p-6 bg-slate-50 border-t flex justify-end gap-3">
-                        <Button variant="ghost" className="rounded-xl font-bold" onClick={() => setIsViewModalOpen(false)}>Close</Button>
+                    <div className="p-4 sm:p-5 bg-white border-t border-slate-100 flex items-center justify-between gap-3">
+                        <Button variant="ghost" className="rounded-xl font-bold text-xs" onClick={() => setIsViewModalOpen(false)}>
+                            Close
+                        </Button>
                         <Button 
-                            className="rounded-xl font-bold uppercase tracking-widest text-xs px-8 bg-primary hover:opacity-90 shadow-lg text-white"
+                            className="rounded-xl font-bold uppercase tracking-wider text-xs px-6 bg-primary hover:bg-primary/90 shadow-sm text-white h-10"
                             onClick={() => handleDownloadReport(selectedReport)}
                             disabled={isFetching}
                         >
                             <Printer className="h-4 w-4 mr-2" />
-                            {isFetching ? "Syncing..." : "Print Official Copy"}
+                            {isFetching ? "Generating PDF..." : "Print Official Copy"}
                         </Button>
                     </div>
                 </DialogContent>
