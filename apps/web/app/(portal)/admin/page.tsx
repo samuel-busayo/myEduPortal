@@ -81,7 +81,7 @@ export default async function AdminDashboardPage() {
             take: 5,
             orderBy: { createdAt: "desc" },
             include: {
-                user: { select: { name: true, email: true, image: true } },
+                user: { select: { name: true, email: true } },
                 class: { select: { name: true } },
                 classArm: { select: { name: true } }
             }

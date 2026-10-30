@@ -596,14 +596,16 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  * Returns latest published version info and download URLs.
  * The cbt-app polls this on startup (when online) to detect available updates.
  */
-app.get("/api/cbt/version", (_req: Request, res: Response) => {
+app.get("/api/cbt/version", (req: Request, res: Response) => {
+    const portalBase = process.env.PORTAL_BASE_URL || "https://schmgtportal.app";
     res.json({
-        version: "1.2.6",
-        releaseNotes: "Release v1.2.6: Fixes sync mechanism for newly published CBT exams, CBP practical tests, CBE combined examinations, and assignments, with robust arm targeting and exclusion filtering.",
+        version: "1.3.3",
+        releaseNotes: "Release v1.3.3: Resolves practical task file submission enforcement per task, cross-platform Android and Desktop auto-update engine, anti-cheat kiosk optimizations, and unpublished assessment filtering.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x64-1.2.6.exe",
-            x86: "https://schmgtportal.com/downloads/schmgtportal-cbt-setup-x86-1.2.6.exe",
+            x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-1.3.3.exe`,
+            x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-1.3.3.exe`,
+            android: `${portalBase}/downloads/schmgtportal-cbt-android-1.3.3.apk`,
         }
     });
 });

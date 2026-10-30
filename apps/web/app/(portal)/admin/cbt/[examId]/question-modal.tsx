@@ -131,7 +131,7 @@ export function QuestionModal({
             }
         }
 
-        const finalFilePrompt = requireFileUpload && filePrompt.trim() ? filePrompt.trim() : null;
+        const finalFilePrompt = requireFileUpload ? (filePrompt.trim() || "File submission required") : null;
 
         startTransition(async () => {
             if (isPreview && onPreviewSave) {

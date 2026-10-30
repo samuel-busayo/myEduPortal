@@ -7,7 +7,6 @@ import { cbtDb } from "../lib/db";
 import { syncAvailableExams, checkAssessmentUpdates, AssessmentNotification, SyncProgressUpdate } from "../lib/sync";
 import { SyncQueue } from "../lib/syncQueue";
 import { ConnectivityStatus } from "./ConnectivityStatus";
-import { UpdateChecker } from "./UpdateChecker";
 import { NotificationToast } from "./NotificationToast";
 import { NotificationCenter } from "./NotificationCenter";
 import { SyncProgressBar } from "./SyncProgressBar";
@@ -1085,23 +1084,23 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
         </div>
       </footer>
 
-      {/* Modern Exit Modal Component */}
+      {/* Exit Modal — gracefully logs security event before closing */}
       {showExitModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-[2rem] w-full max-w-sm overflow-hidden shadow-2xl shadow-red-900/10 border border-slate-100 animate-in zoom-in-95 duration-200">
-            <div className="p-8 text-center space-y-4">
-              <div className="mx-auto w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center border-2 border-red-100 text-red-500 mb-6">
-                <AlertTriangle className="h-8 w-8" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-white rounded-3xl sm:rounded-[2rem] w-full max-w-sm overflow-hidden shadow-2xl border border-slate-100 flex flex-col max-h-[92dvh] sm:max-h-[90vh] my-auto animate-in zoom-in-95 duration-200">
+            <div className="p-5 sm:p-6 text-center space-y-3 overflow-y-auto flex-1">
+              <div className="mx-auto w-12 h-12 sm:w-14 sm:h-14 bg-red-50 rounded-2xl flex items-center justify-center border border-red-100 text-red-500 mb-2 sm:mb-3">
+                <AlertTriangle className="h-6 w-6 sm:h-7 sm:w-7" />
               </div>
-              <h3 className="text-xl font-black text-slate-800">Exit Application?</h3>
-              <p className="text-sm font-medium text-slate-500 leading-relaxed px-2">
+              <h3 className="text-lg sm:text-xl font-black text-slate-800">Exit Application?</h3>
+              <p className="text-xs sm:text-sm font-medium text-slate-500 leading-relaxed px-1">
                 Are you sure you want to close the application? Any active exam syncs will be interrupted.
               </p>
             </div>
-            <div className="p-4 bg-slate-50 border-t flex gap-3">
+            <div className="p-3 sm:p-4 bg-slate-50 border-t shrink-0 flex gap-2.5 sm:gap-3">
               <button
                 onClick={() => setShowExitModal(false)}
-                className="flex-1 h-12 bg-white border-2 border-slate-200 text-slate-600 text-xs font-black uppercase tracking-widest rounded-xl hover:border-slate-300 hover:bg-slate-100 transition-colors"
+                className="flex-1 h-10 sm:h-11 bg-white border border-slate-200 text-slate-600 text-xs font-black uppercase tracking-wider rounded-xl hover:border-slate-300 hover:bg-slate-100 transition-colors"
               >
                 Cancel
               </button>
@@ -1116,7 +1115,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                     });
                   }
                 }}
-                className="flex-1 h-12 bg-red-600 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-200"
+                className="flex-1 h-10 sm:h-11 bg-red-600 text-white text-xs font-black uppercase tracking-wider rounded-xl hover:bg-red-700 transition-colors shadow-md shadow-red-200"
               >
                 Yes, Exit
               </button>
@@ -1125,38 +1124,34 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
         </div>
       )}
 
-      {/* Auto-update checker — shows floating card when new version is available */}
-      <UpdateChecker isOnline={isOnline} />
-
-      {/* Sign Out / Switch Student Modal */}
+      {/* Sign Out / Switch Student Modal — Responsive on Android & any screen */}
       {showSignOutModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-[2rem] w-full max-w-sm overflow-hidden shadow-2xl shadow-amber-900/10 border border-slate-100 animate-in zoom-in-95 duration-200">
-            <div className="p-8 text-center space-y-3">
-              <div className="mx-auto w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center border-2 border-amber-100 text-amber-500 mb-6">
-                <LogOut className="h-8 w-8" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-white rounded-3xl sm:rounded-[2rem] w-full max-w-sm overflow-hidden shadow-2xl border border-slate-100 flex flex-col max-h-[92dvh] sm:max-h-[90vh] my-auto animate-in zoom-in-95 duration-200">
+            <div className="p-5 sm:p-6 text-center space-y-3 overflow-y-auto flex-1">
+              <div className="mx-auto w-12 h-12 sm:w-14 sm:h-14 bg-amber-50 rounded-2xl flex items-center justify-center border border-amber-100 text-amber-500 mb-2 sm:mb-3">
+                <LogOut className="h-6 w-6 sm:h-7 sm:w-7" />
               </div>
-              <h3 className="text-xl font-black text-slate-800">Sign Out?</h3>
-              <p className="text-sm font-medium text-slate-500 leading-relaxed px-2">
-                This will sign out <span className="font-black text-primary">{student.name}</span> and return to the login screen. The application will stay open for the next student.
+              <h3 className="text-lg sm:text-xl font-black text-slate-800">Sign Out?</h3>
+              <p className="text-xs sm:text-sm font-medium text-slate-500 leading-relaxed px-1">
+                This will sign out <span className="font-black text-primary">{student.name}</span> and return to the login screen. The application will stay open for the next candidate.
               </p>
-              {isOnline && (
-                <div className="mt-3 px-4 py-3 bg-emerald-50 border border-emerald-100 rounded-xl text-xs font-bold text-emerald-700 text-left flex items-start gap-2">
-                  <span className="text-base leading-none">✓</span>
-                  <span>You&apos;re online — any pending submissions will be synced automatically before sign-out.</span>
+              {isOnline ? (
+                <div className="mt-2 px-3.5 py-2.5 bg-emerald-50 border border-emerald-100 rounded-xl text-[11px] sm:text-xs font-bold text-emerald-700 text-left flex items-start gap-2">
+                  <span className="text-sm leading-none shrink-0 text-emerald-600 font-black">✓</span>
+                  <span className="leading-snug">Online — any pending submissions will sync automatically before sign-out.</span>
                 </div>
-              )}
-              {!isOnline && (
-                <div className="mt-3 px-4 py-3 bg-amber-50 border border-amber-100 rounded-xl text-xs font-bold text-amber-700 text-left flex items-start gap-2">
-                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                  <span>You&apos;re offline. Unsynced submissions are safely stored and will sync when the next student comes online.</span>
+              ) : (
+                <div className="mt-2 px-3.5 py-2.5 bg-amber-50 border border-amber-100 rounded-xl text-[11px] sm:text-xs font-bold text-amber-700 text-left flex items-start gap-2">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
+                  <span className="leading-snug">Offline — unsynced work is securely saved in local storage and will sync once connected.</span>
                 </div>
               )}
             </div>
-            <div className="p-4 bg-slate-50 border-t flex gap-3">
+            <div className="p-3 sm:p-4 bg-slate-50 border-t shrink-0 flex gap-2.5 sm:gap-3">
               <button
                 onClick={() => setShowSignOutModal(false)}
-                className="flex-1 h-12 bg-white border-2 border-slate-200 text-slate-600 text-xs font-black uppercase tracking-widest rounded-xl hover:border-slate-300 hover:bg-slate-100 transition-colors"
+                className="flex-1 h-10 sm:h-11 bg-white border border-slate-200 text-slate-600 text-xs font-black uppercase tracking-wider rounded-xl hover:border-slate-300 hover:bg-slate-100 transition-colors"
               >
                 Cancel
               </button>
@@ -1165,7 +1160,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                   setShowSignOutModal(false);
                   onSignOut();
                 }}
-                className="flex-1 h-12 bg-amber-500 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-amber-600 transition-colors shadow-lg shadow-amber-200"
+                className="flex-1 h-10 sm:h-11 bg-amber-500 text-white text-xs font-black uppercase tracking-wider rounded-xl hover:bg-amber-600 transition-colors shadow-md shadow-amber-200"
               >
                 Sign Out
               </button>

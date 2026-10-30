@@ -1,14 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { renderToBuffer } from "@react-pdf/renderer";
 import React from "react";
-import { ReportSheetPDF, ReportSheetProps } from "@/components/pdf/ReportSheetPDF";
+import type { ReportSheetProps } from "@/components/pdf/ReportSheetPDF";
 
-// Force Node.js runtime — react-pdf cannot run on the Edge runtime
+// Force Node.js runtime and dynamic execution — react-pdf cannot run at build-time or on Edge runtime
+export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 60; // Vercel Pro: up to 60s; Hobby: 10s
 
 export async function POST(req: NextRequest) {
     try {
+        const [{ renderToBuffer }, { ReportSheetPDF }] = await Promise.all([
+            import("@react-pdf/renderer"),
+            import("@/components/pdf/ReportSheetPDF"),
+        ]);
+
         const body = await req.json();
 
         // Accept either a single report or an array (for bulk export)

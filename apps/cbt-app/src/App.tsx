@@ -7,6 +7,7 @@ import { Student, SchoolConfig, getStoredAuth, getSchoolConfig, fetchSchoolMetad
 import { cbtDb } from "./lib/db";
 import { SyncQueue } from "./lib/syncQueue";
 import { syncAvailableExams, syncStudentHistory } from "./lib/sync";
+import { UpdateChecker } from "./components/UpdateChecker";
 
 function App() {
   const [student, setStudent] = useState<Student | null>(null);
@@ -322,6 +323,11 @@ function App() {
           onFinish={handleFinishExam}
           onAntiCheatChange={setIsAntiCheatActive}
         />
+      )}
+
+      {/* Update checker banner (active across login and dashboard, disabled during exam) */}
+      {appState !== "exam" && (
+        <UpdateChecker isOnline={typeof navigator !== "undefined" ? navigator.onLine : true} />
       )}
     </div>
   );

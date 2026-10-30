@@ -43,17 +43,17 @@ export function PracticalSuite({
   examTitle = "Practical Examination",
   scoreInfo,
 }: PracticalSuiteProps) {
+  void allowFileUpload;
   // Current practical question
   const currentQuestion = practicalQuestions[activeQuestionIndex] ?? null;
 
   // File Submission Mode:
-  // - When File submission is required (allowFileUpload is enabled for the exam, or task has filePrompt):
-  //   In-app Practical Suite (Word, Spreadsheet, Presentation) is DEACTIVATED.
-  //   Students complete their work in external applications and submit their file via FileAttachmentSuite.
-  // - When File submission is NOT required (allowFileUpload is false):
+  // - When File submission is required by examiner for this specific practical task (task has non-empty filePrompt):
+  //   In-app Practical Suite is DEACTIVATED for this task, and FileAttachmentSuite is shown.
+  // - When File submission is NOT required by examiner for this specific practical task:
   //   In-app Practical Suite (Word, Spreadsheet, Presentation) is ACTIVATED.
   const isTaskAttachmentMode = Boolean(
-    allowFileUpload || (currentQuestion && Boolean(currentQuestion.filePrompt && currentQuestion.filePrompt.trim().length > 0))
+    currentQuestion && Boolean(currentQuestion.filePrompt && currentQuestion.filePrompt.trim().length > 0)
   );
 
   // Active module selector

@@ -366,7 +366,10 @@ export async function parseDocxBuffer(
     assessmentType: string = "CBT"
 ): Promise<ParseResult> {
     try {
-        const mammoth = await import("mammoth");
+        const mammothMod: any = typeof window !== "undefined"
+            ? await import("mammoth/mammoth.browser.js")
+            : await import("mammoth");
+        const mammoth = mammothMod.default || mammothMod;
         const isBuffer = typeof Buffer !== "undefined" && Buffer.isBuffer(buffer);
         const input = isBuffer ? { buffer: buffer as Buffer } : { arrayBuffer: buffer as ArrayBuffer };
         
