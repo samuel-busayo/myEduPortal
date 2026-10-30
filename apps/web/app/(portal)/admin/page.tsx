@@ -169,69 +169,69 @@ export default async function AdminDashboardPage() {
 
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-12">
-            {/* ── EXECUTIVE HERO COMMAND BANNER ────────────────────────────── */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white shadow-xl border border-indigo-800/40 p-6 md:p-8">
-                {/* Subtle decorative background glow */}
-                <div className="absolute top-0 right-0 w-96 h-96 bg-primary/20 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-                <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+            {/* ── EXECUTIVE HERO COMMAND BANNER (SEMI-GLASSY WHITE) ─────────── */}
+            <div className="relative overflow-hidden rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/90 shadow-sm p-6 md:p-8">
+                {/* Subtle soft ambient glow accents */}
+                <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
+                <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
 
                 <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     <div className="space-y-3 max-w-2xl">
                         <div className="flex items-center gap-2.5 flex-wrap">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] md:text-xs font-black tracking-wider uppercase bg-white/10 text-indigo-200 border border-white/15 backdrop-blur-md">
-                                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] md:text-xs font-black tracking-wider uppercase bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                                <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
                                 {roleTitle}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] md:text-xs font-bold tracking-wider uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] md:text-xs font-bold tracking-wider uppercase bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                                 Portal Operational
                             </span>
                         </div>
 
                         <div>
-                            <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-white">
+                            <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
                                 Welcome back, {adminName}
                             </h1>
-                            <p className="text-slate-300 text-sm md:text-base font-medium mt-1 leading-relaxed">
+                            <p className="text-slate-600 text-sm md:text-base font-medium mt-1 leading-relaxed">
                                 {schoolInfo?.name ? `${schoolInfo.name} Command Center` : "Institutional Command Center"} • Track academic operations, verify score submissions, and oversee CBT evaluations.
                             </p>
                         </div>
 
                         {/* Academic Cadence Badge Strip */}
                         <div className="flex flex-wrap items-center gap-2 pt-1">
-                            <div className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-2 backdrop-blur-sm">
-                                <Calendar className="h-3.5 w-3.5 text-indigo-400" />
-                                <span className="text-slate-400 font-normal">Session:</span>
-                                <strong className="text-white">{activeSession}</strong>
+                            <div className="px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-semibold text-slate-700 flex items-center gap-2">
+                                <Calendar className="h-3.5 w-3.5 text-indigo-600" />
+                                <span className="text-slate-500 font-normal">Session:</span>
+                                <strong className="text-slate-900 font-bold">{activeSession}</strong>
                             </div>
-                            <div className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-2 backdrop-blur-sm">
-                                <Clock className="h-3.5 w-3.5 text-purple-400" />
-                                <span className="text-slate-400 font-normal">Term:</span>
-                                <strong className="text-white">{activeTerm}</strong>
+                            <div className="px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-semibold text-slate-700 flex items-center gap-2">
+                                <Clock className="h-3.5 w-3.5 text-purple-600" />
+                                <span className="text-slate-500 font-normal">Term:</span>
+                                <strong className="text-slate-900 font-bold">{activeTerm}</strong>
                             </div>
-                            <div className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-2 backdrop-blur-sm">
-                                <GraduationCap className="h-3.5 w-3.5 text-emerald-400" />
-                                <span className="text-slate-400 font-normal">Enrollment:</span>
-                                <strong className="text-white">{studentCount.toLocaleString()} Students</strong>
+                            <div className="px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-semibold text-slate-700 flex items-center gap-2">
+                                <GraduationCap className="h-3.5 w-3.5 text-emerald-600" />
+                                <span className="text-slate-500 font-normal">Enrollment:</span>
+                                <strong className="text-slate-900 font-bold">{studentCount.toLocaleString()} Students</strong>
                             </div>
                         </div>
                     </div>
 
                     {/* Quick CTA Actions */}
                     <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
-                        <Button className="bg-primary hover:bg-primary/90 text-white font-bold text-xs uppercase tracking-wider px-5 h-11 rounded-xl shadow-lg shadow-primary/30 transition-all hover:-translate-y-0.5 active:translate-y-0" asChild>
+                        <Button className="bg-primary hover:bg-primary/90 text-white font-bold text-xs uppercase tracking-wider px-5 h-11 rounded-xl shadow-md shadow-primary/25 transition-all hover:-translate-y-0.5 active:translate-y-0" asChild>
                             <Link href="/admin/students">
                                 <Plus className="mr-1.5 h-4 w-4" /> Enroll Student
                             </Link>
                         </Button>
-                        <Button variant="outline" className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-bold text-xs uppercase tracking-wider px-5 h-11 rounded-xl backdrop-blur-sm transition-all hover:-translate-y-0.5 active:translate-y-0" asChild>
+                        <Button variant="outline" className="bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200 hover:border-slate-300 font-bold text-xs uppercase tracking-wider px-5 h-11 rounded-xl shadow-xs transition-all hover:-translate-y-0.5 active:translate-y-0" asChild>
                             <Link href="/admin/teachers">
                                 <Plus className="mr-1.5 h-4 w-4" /> Add Teacher
                             </Link>
                         </Button>
-                        <Button variant="outline" className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-bold text-xs uppercase tracking-wider px-4 h-11 rounded-xl backdrop-blur-sm transition-all hover:-translate-y-0.5 active:translate-y-0" asChild>
+                        <Button variant="outline" className="bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200 hover:border-slate-300 font-bold text-xs uppercase tracking-wider px-4 h-11 rounded-xl shadow-xs transition-all hover:-translate-y-0.5 active:translate-y-0" asChild>
                             <Link href="/admin/cbt">
-                                <Laptop className="mr-1.5 h-4 w-4 text-indigo-300" /> CBT Hub
+                                <Laptop className="mr-1.5 h-4 w-4 text-primary" /> CBT Hub
                             </Link>
                         </Button>
                     </div>
