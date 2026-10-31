@@ -34,9 +34,10 @@ interface StudentFormProps {
     student: any;
     classes: ClassOption[];
     allArms: ArmOption[];
+    themePrimary?: string;
 }
 
-export function StudentProfileForm({ student, classes, allArms }: StudentFormProps) {
+export function StudentProfileForm({ student, classes, allArms, themePrimary = "#1d4ed8" }: StudentFormProps) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [resetLoading, setResetLoading] = useState(false);
@@ -55,9 +56,9 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
     // Filter arms based on selected class
     const filteredArms = allArms.filter(arm => arm.classId === selectedClassId);
 
-    // Calculate default password formula for display
-    const firstInitial = student.firstName.charAt(0).toLowerCase();
-    const defaultPwdHint = `${firstInitial}.${student.lastName.toLowerCase().replace(/\s+/g, '')}`;
+    // Calculate default password formula for display safely
+    const firstInitial = (student.firstName || "s").charAt(0).toLowerCase();
+    const defaultPwdHint = `${firstInitial}.${(student.lastName || "student").toLowerCase().replace(/\s+/g, '')}`;
 
     const hasNewPhoto = photoPreview && photoPreview !== student.passportPhoto;
     const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -215,15 +216,15 @@ export function StudentProfileForm({ student, classes, allArms }: StudentFormPro
                     <div className="space-y-4">
                         <div className="flex items-center gap-3 text-slate-600">
                             <Mail className="h-4 w-4 shrink-0" />
-                            <span className="text-xs font-medium truncate">{student.user.email}</span>
+                            <span className="text-xs font-medium truncate">{student.user?.email || "No email assigned"}</span>
                         </div>
                         <div className="flex items-center gap-3 text-slate-600">
                             <Phone className="h-4 w-4 shrink-0" />
-                            <span className="text-xs font-medium">{student.parentPhone}</span>
+                            <span className="text-xs font-medium">{student.parentPhone || "No parent phone listed"}</span>
                         </div>
                         <div className="flex items-center gap-3 text-slate-600">
                             <Calendar className="h-4 w-4 shrink-0" />
-                            <span className="text-xs font-medium">Joined {new Date(student.createdAt).toLocaleDateString()}</span>
+                            <span className="text-xs font-medium">Joined {student.createdAt ? new Date(student.createdAt).toLocaleDateString() : "N/A"}</span>
                         </div>
                     </div>
                 </div>

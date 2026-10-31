@@ -4,14 +4,28 @@ import { Button } from "@/components/ui/button";
 import { FileDown, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { getStudentsForExport } from "@/app/actions/admin";
 
 interface StudentExportProps {
-    students: any[];
+    students?: any[];
     schoolName: string;
     themePrimary?: string;
+    filters?: {
+        q?: string;
+        classId?: string;
+        classArmId?: string;
+        status?: string;
+    };
+    totalCount?: number;
 }
 
-export function StudentExportPdf({ students, schoolName, themePrimary = "#3f51b5" }: StudentExportProps) {
+export function StudentExportPdf({ 
+    students: initialStudents, 
+    schoolName, 
+    themePrimary = "#3f51b5",
+    filters = {},
+    totalCount
+}: StudentExportProps) {
     const [isGenerating, setIsGenerating] = useState(false);
 
     const loadLibrary = async () => {
@@ -33,13 +47,26 @@ export function StudentExportPdf({ students, schoolName, themePrimary = "#3f51b5
     };
 
     const exportToPdf = async () => {
-        if (students.length === 0) {
-            toast.error("No student data available to export.");
-            return;
-        }
-
         setIsGenerating(true);
         try {
+            let dataToExport = initialStudents;
+
+            if (!dataToExport || dataToExport.length === 0) {
+                const res = await getStudentsForExport(filters);
+                if (res.error || !res.students) {
+                    toast.error(res.error || "Failed to retrieve student roster.");
+                    setIsGenerating(false);
+                    return;
+                }
+                dataToExport = res.students;
+            }
+
+            if (!dataToExport || dataToExport.length === 0) {
+                toast.error("No student data available to export with current filters.");
+                setIsGenerating(false);
+                return;
+            }
+
             await loadLibrary();
             const { jsPDF } = (window as any).jspdf;
             const doc = new jsPDF({ orientation: "landscape" });
@@ -70,7 +97,7 @@ export function StudentExportPdf({ students, schoolName, themePrimary = "#3f51b5
             doc.text(`Generated on: ${date}`, 240, 28);
 
             // 2. Prepare Data Matrix
-            const tableRows = students.map((s, i) => {
+            const tableRows = (dataToExport as any[]).map((s: any, i: number) => {
                 // Calculate Password Formula: f.lastname
                 const firstInitial = s.firstName.charAt(0).toLowerCase();
                 const lastNameClean = s.lastName.toLowerCase().replace(/\s+/g, '');
@@ -147,7 +174,7 @@ export function StudentExportPdf({ students, schoolName, themePrimary = "#3f51b5
         <Button 
             onClick={exportToPdf} 
             variant="outline" 
-            disabled={isGenerating || students.length === 0}
+            disabled={isGenerating || (totalCount !== undefined && totalCount === 0)}
             className="h-11 rounded-xl border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition-all px-6 group"
         >
             {isGenerating ? (

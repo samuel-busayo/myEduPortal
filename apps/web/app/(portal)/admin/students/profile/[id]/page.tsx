@@ -2,14 +2,12 @@ import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowLeft, UserCircle } from "lucide-react";
+import { ArrowLeft, UserCircle2 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { StudentProfileForm } from "./profile-form";
 
 export default async function StudentProfilePage({ params }: { params: Promise<{ id: string }> }) {
-    // params is a Promise in Next.js 15+
     const { id } = await params;
 
     const session = await getServerSession(authOptions);
@@ -18,8 +16,12 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
     if (!user.schoolId) return <div className="p-10 font-bold text-rose-500">Error: Admin not bound to a school database.</div>;
 
-    // Fetch data in parallel
-    const [student, classes, allArms] = await Promise.all([
+    // Fetch school branding, student profile, and classes with arms in parallel
+    const [school, student, rawClasses] = await Promise.all([
+        db.school.findUnique({
+            where: { id: user.schoolId },
+            select: { name: true, themePrimary: true }
+        }),
         db.studentProfile.findFirst({
             where: { id, schoolId: user.schoolId },
             include: {
@@ -30,12 +32,14 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
         }),
         db.class.findMany({
             where: { schoolId: user.schoolId },
-            select: { id: true, name: true },
-            orderBy: { name: 'asc' }
-        }),
-        db.classArm.findMany({
-            where: { class: { schoolId: user.schoolId } },
-            select: { id: true, name: true, classId: true },
+            select: {
+                id: true,
+                name: true,
+                arms: {
+                    select: { id: true, name: true, classId: true },
+                    orderBy: { name: 'asc' }
+                }
+            },
             orderBy: { name: 'asc' }
         })
     ]);
@@ -44,28 +48,60 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
         notFound();
     }
 
+    const schoolThemeColor = school?.themePrimary || "#1d4ed8";
+    const classes = rawClasses.map(c => ({ id: c.id, name: c.name }));
+    const allArms = rawClasses.flatMap(c => c.arms);
+
     return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20 max-w-6xl mx-auto">
-            {/* Header / Back Navigation */}
-            <div className="flex items-center gap-4">
-                <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 border-slate-200 text-slate-500 hover:text-primary shadow-sm rounded-xl" asChild>
-                    <Link href="/admin/students">
-                        <ArrowLeft className="h-5 w-5" />
-                    </Link>
-                </Button>
-                <div>
-                    <h1 className="text-3xl font-black tracking-tight text-slate-900">Student Profile</h1>
-                    <p className="text-slate-500 mt-1 font-medium italic">Viewing and editing details for {student.firstName} {student.lastName}</p>
+        <div className="space-y-6 animate-in fade-in duration-300 pb-20 max-w-6xl mx-auto">
+            {/* Header with School Primary Double Outline */}
+            <div 
+                className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm flex items-center justify-between gap-4"
+                style={{ 
+                    border: `2px solid ${schoolThemeColor}`, 
+                    outline: `2px solid ${schoolThemeColor}33`, 
+                    outlineOffset: '2px' 
+                }}
+            >
+                <div className="flex items-center gap-4">
+                    <Button 
+                        variant="outline" 
+                        size="icon" 
+                        className="h-10 w-10 shrink-0 border-slate-200 text-slate-500 hover:text-slate-900 shadow-sm rounded-xl" 
+                        asChild
+                    >
+                        <Link href="/admin/students">
+                            <ArrowLeft className="h-5 w-5" />
+                        </Link>
+                    </Button>
+                    <div>
+                        <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider mb-1 bg-slate-100 text-slate-700">
+                            <UserCircle2 className="h-3.5 w-3.5" style={{ color: schoolThemeColor }} />
+                            Student Profile Record
+                        </div>
+                        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+                            {student.firstName} {student.lastName}
+                        </h1>
+                        <p className="text-slate-500 text-xs sm:text-sm mt-0.5 font-medium">
+                            Academic Placement: <span className="font-bold text-slate-700">{student.class?.name || "Unassigned"}{student.classArm ? ` • Arm ${student.classArm.name}` : ""}</span> | ID: <span className="font-mono font-bold text-slate-700">{student.admissionNumber}</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div className="hidden sm:block text-right">
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Institute</span>
+                    <span className="text-sm font-black text-slate-800">{school?.name || "School Portal"}</span>
                 </div>
             </div>
 
-            {/* Profile Overview Card */}
+            {/* Profile Overview Form */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-12">
-                     <StudentProfileForm 
+                    <StudentProfileForm 
                         student={student} 
                         classes={classes} 
                         allArms={allArms} 
+                        themePrimary={schoolThemeColor}
                     />
                 </div>
             </div>

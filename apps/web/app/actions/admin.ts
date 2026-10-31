@@ -909,3 +909,65 @@ export async function createAdmin(formData: FormData) {
         return { error: e.message || "An unexpected error occurred." };
     }
 }
+
+/**
+ * On-demand export query for students directory
+ * Lightweight select (no photos) prevents bloated page bundles
+ */
+export async function getStudentsForExport(filters: {
+    q?: string;
+    classId?: string;
+    classArmId?: string;
+    status?: string;
+} = {}) {
+    try {
+        const { schoolId } = await authenticateAdmin();
+        const where: any = { schoolId };
+
+        if (filters.q) {
+            where.OR = [
+                { firstName: { contains: filters.q, mode: "insensitive" } },
+                { lastName: { contains: filters.q, mode: "insensitive" } },
+                { admissionNumber: { contains: filters.q, mode: "insensitive" } }
+            ];
+        }
+
+        if (filters.classId && filters.classId !== "ALL") {
+            where.classId = filters.classId;
+        }
+
+        if (filters.classArmId && filters.classArmId !== "ALL") {
+            where.classArmId = filters.classArmId;
+        }
+
+        if (filters.status && filters.status !== "ALL") {
+            where.status = filters.status;
+        }
+
+        const students = await db.studentProfile.findMany({
+            where,
+            select: {
+                id: true,
+                admissionNumber: true,
+                firstName: true,
+                lastName: true,
+                gender: true,
+                dateOfBirth: true,
+                parentPhone: true,
+                user: { select: { email: true } },
+                class: { select: { name: true } },
+                classArm: { select: { name: true } }
+            },
+            orderBy: [
+                { class: { name: "asc" } },
+                { lastName: "asc" },
+                { firstName: "asc" }
+            ]
+        });
+
+        return { success: true, students };
+    } catch (e: any) {
+        console.error("Failed to fetch students for export:", e);
+        return { error: e.message || "Failed to load student records for export." };
+    }
+}

@@ -43,6 +43,9 @@ export function StudentDirectoryFilters({
             params.delete('classArmId');
         }
 
+        // Reset to page 1 on filter or search changes
+        params.delete('page');
+
         router.push(`${pathname}?${params.toString()}`);
     };
 

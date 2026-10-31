@@ -68,7 +68,7 @@ export default async function AdminDashboardPage() {
         dbUser,
         genderStats
     ] = await Promise.all([
-        db.studentProfile.count({ where: { user: { schoolId } } }).catch(() => 0),
+        db.studentProfile.count({ where: { schoolId } }).catch(() => 0),
         db.teacherProfile.count({ where: { user: { schoolId } } }).catch(() => 0),
         db.class.count({ where: { schoolId } }).catch(() => 0),
         (db as any).classArm.count({ where: { class: { schoolId } } }).catch(() => 0),
@@ -77,7 +77,7 @@ export default async function AdminDashboardPage() {
             where: { schoolId, status: { in: ["PUBLISHED", "ACTIVE"] } }
         }).catch(() => 0),
         db.studentProfile.findMany({
-            where: { user: { schoolId } },
+            where: { schoolId },
             take: 5,
             orderBy: { createdAt: "desc" },
             include: {
@@ -130,7 +130,7 @@ export default async function AdminDashboardPage() {
         }).catch(() => null),
         db.studentProfile.groupBy({
             by: ["gender"],
-            where: { user: { schoolId } },
+            where: { schoolId },
             _count: { _all: true }
         }).catch(() => [])
     ]);

@@ -147,6 +147,15 @@ model StudentProfile {
   parent            ParentProfile?            @relation(fields: [parentId], references: [id], onDelete: SetNull)
 
   @@unique([admissionNumber, classId])
+  @@index([schoolId])
+  @@index([schoolId, classId])
+  @@index([schoolId, status])
+  @@index([schoolId, classArmId])
+  @@index([schoolId, firstName, lastName])
+  @@index([schoolId, admissionNumber])
+  @@index([classId, status])
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@index([schoolId, userId])
 }
 
 model AcademicSession {
