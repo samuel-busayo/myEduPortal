@@ -48,27 +48,30 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
                 if (isMounted) setCurrentVersion(current);
 
                 // Fetch latest published version metadata (tries primary endpoint with fallback to portal)
-                let info: VersionInfo | null = null;
                 const endpointsToTry = [
                     ENDPOINTS.version,
                     `${PORTAL_BASE_URL}/api/cbt/version`,
                     `https://schmgtportal.app/api/cbt/version`
                 ];
 
-                for (const url of endpointsToTry) {
+                const fetchWithTimeout = async (url: string): Promise<VersionInfo> => {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 2500);
                     try {
-                        const controller = new AbortController();
-                        const timeoutId = setTimeout(() => controller.abort(), 6000);
                         const res = await fetch(url, { signal: controller.signal });
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        const data = await res.json();
+                        if (!data?.version) throw new Error("Invalid version data");
+                        return data;
+                    } finally {
                         clearTimeout(timeoutId);
-                        if (res.ok) {
-                            info = await res.json();
-                            if (info?.version) break;
-                        }
-                    } catch {
-                        // Continue to next endpoint
                     }
-                }
+                };
+
+                // Query endpoints concurrently and resolve with the fastest valid response
+                const info = await Promise.any(
+                    endpointsToTry.map(url => fetchWithTimeout(url))
+                ).catch(() => null);
 
                 if (!info || !info.version || !isMounted) return;
 

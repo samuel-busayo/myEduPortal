@@ -12,6 +12,7 @@ import { CbtDownloadButton } from "@/components/cbt-download-button";
 import { NotificationBell } from "@/components/notification-bell";
 import { NewMessagePopup } from "@/components/new-message-popup";
 import { PortalProgressBar } from "@/components/portal-progress-bar";
+import { hexToHsl } from "@/lib/utils";
 
 export default async function PortalLayout({
     children,
@@ -25,7 +26,20 @@ export default async function PortalLayout({
     }
 
     const user = session.user as any;
-    const userRole = await getPortalRole(user.id, user.role);
+
+    // Concurrently fetch portal role and school branding in a single parallel round-trip
+    const [userRole, dbUser] = await Promise.all([
+        getPortalRole(user.id, user.role),
+        user.id
+            ? (prisma as any).user.findUnique({
+                where: { id: user.id },
+                select: { 
+                    mustChangePassword: true,
+                    school: { select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true, status: true, suspensionReason: true } }
+                }
+            })
+            : Promise.resolve(null)
+    ]);
     
     let schoolName = "SchMgtPortal System";
     let schoolLogoUrl: string | null = null;
@@ -36,31 +50,21 @@ export default async function PortalLayout({
     let themePrimary: string | null = null;
     let themeSecondary: string | null = null;
 
-    if (user.id) {
-        const dbUser = await (prisma as any).user.findUnique({
-            where: { id: user.id },
-            select: { 
-                mustChangePassword: true,
-                school: { select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true, status: true, suspensionReason: true } }
-            }
-        });
-        if (dbUser) {
-            mustChangePassword = dbUser.mustChangePassword;
-            if (dbUser.school) {
-                schoolName = dbUser.school.name;
-                schoolLogoUrl = dbUser.school.logoUrl;
-                themePrimary = dbUser.school.themePrimary;
-                themeSecondary = dbUser.school.themeSecondary;
-                isSuspended = dbUser.school.status === "SUSPENDED";
-                suspensionReason = dbUser.school.suspensionReason;
-            }
+    if (dbUser) {
+        mustChangePassword = dbUser.mustChangePassword;
+        if (dbUser.school) {
+            schoolName = dbUser.school.name;
+            schoolLogoUrl = dbUser.school.logoUrl;
+            themePrimary = dbUser.school.themePrimary;
+            themeSecondary = dbUser.school.themeSecondary;
+            isSuspended = dbUser.school.status === "SUSPENDED";
+            suspensionReason = dbUser.school.suspensionReason;
         }
     }
 
     // Helper to inject native hex -> HSL override string natively.
     const getThemeStyles = () => {
         if (!themePrimary && !themeSecondary) return null;
-        const { hexToHsl } = require("@/lib/utils");
         
         let styles = "";
         // Overwrite tailwind space-separated `H S L` properties implicitly.

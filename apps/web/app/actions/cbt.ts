@@ -594,7 +594,13 @@ export async function bulkCreateQuestions(
 async function rebalanceQuestionScores(examId: string, totalScore: number) {
     const exam = await (prisma as any).exam.findUnique({
         where: { id: examId },
-        include: { questions: true }
+        select: {
+            assessmentType: true,
+            allowFileUpload: true,
+            instructions: true,
+            totalScore: true,
+            questions: { select: { id: true, questionType: true } }
+        }
     });
     if (!exam || !exam.questions || exam.questions.length === 0) return;
 
@@ -609,53 +615,46 @@ async function rebalanceQuestionScores(examId: string, totalScore: number) {
         const mcqQuestions = exam.questions.filter((q: any) => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL");
         const practicalQuestions = exam.questions.filter((q: any) => (q.questionType || "").toUpperCase() === "PRACTICAL");
 
-        const updates: any[] = [];
+        const updatePromises: Promise<any>[] = [];
         if (mcqQuestions.length > 0) {
             const mcqScoreVal = parseFloat((config.cbtScore / mcqQuestions.length).toFixed(4));
-            for (const q of mcqQuestions) {
-                updates.push(
-                    (prisma as any).question.update({
-                        where: { id: q.id },
-                        data: { scoreValue: mcqScoreVal }
-                    })
-                );
-            }
+            updatePromises.push(
+                (prisma as any).question.updateMany({
+                    where: { examId, questionType: { not: "PRACTICAL" } },
+                    data: { scoreValue: mcqScoreVal }
+                })
+            );
         }
         if (practicalQuestions.length > 0) {
             const practicalScoreVal = parseFloat((config.practicalScore / practicalQuestions.length).toFixed(4));
-            for (const q of practicalQuestions) {
-                updates.push(
-                    (prisma as any).question.update({
-                        where: { id: q.id },
-                        data: { scoreValue: practicalScoreVal }
-                    })
-                );
-            }
+            updatePromises.push(
+                (prisma as any).question.updateMany({
+                    where: { examId, questionType: "PRACTICAL" },
+                    data: { scoreValue: practicalScoreVal }
+                })
+            );
         }
 
-        if (updates.length > 0) {
-            await (prisma as any).$transaction(updates, { timeout: 20000 });
+        if (updatePromises.length > 0) {
+            await Promise.all(updatePromises);
         }
         return;
     }
 
     const scoreValue = parseFloat((totalScore / exam.questions.length).toFixed(4));
-    await (prisma as any).$transaction(
-        exam.questions.map((q: any) =>
-            (prisma as any).question.update({ where: { id: q.id }, data: { scoreValue } })
-        ),
-        { timeout: 20000 }
-    );
+    // High-performance single batch update instead of 50-100 sequential updates inside an interactive transaction
+    await (prisma as any).question.updateMany({
+        where: { examId },
+        data: { scoreValue }
+    });
 }
 
 async function enforceDraftOnEdit(examId: string) {
-    const exam = await (prisma as any).exam.findUnique({ where: { id: examId } });
-    if (exam && exam.status === "PUBLISHED") {
-        await (prisma as any).exam.update({
-            where: { id: examId },
-            data: { status: "DRAFT" }
-        });
-    }
+    // Single atomic update without redundant findUnique query
+    await (prisma as any).exam.updateMany({
+        where: { id: examId, status: "PUBLISHED" },
+        data: { status: "DRAFT" }
+    });
 }
 
 export async function resetStudentAttempt(submissionId: string) {

@@ -67,6 +67,9 @@ model User {
   parentProfile      ParentProfile?
   adminProfile       AdminProfile?
   school             School?         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([schoolId, role])
 }
 
 model TeacherProfile {
@@ -97,6 +100,8 @@ model TeacherSubject {
   teacher    TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
   @@unique([teacherId, subjectId, classId, classArmId])
+  @@index([teacherId])
+  @@index([classId, subjectId])
 }
 
 model ClassTeacher {
@@ -108,6 +113,9 @@ model ClassTeacher {
   classArm   ClassArm?      @relation(fields: [classArmId], references: [id])
   class      Class          @relation(fields: [classId], references: [id], onDelete: Cascade)
   teacher    TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([teacherId])
+  @@index([classId])
 }
 
 model StudentProfile {
@@ -226,6 +234,7 @@ model Class {
   schoolBills             SchoolBill[]
 
   @@unique([name, schoolId])
+  @@index([schoolId])
 }
 
 model ClassArm {
@@ -245,6 +254,7 @@ model ClassArm {
   schoolBills             SchoolBill[]
 
   @@unique([name, classId])
+  @@index([classId])
 }
 
 model Subject {
@@ -263,6 +273,9 @@ model Subject {
   classArm           ClassArm?                 @relation(fields: [classArmId], references: [id], onDelete: Cascade)
   class              Class                     @relation(fields: [classId], references: [id], onDelete: Cascade)
   teacherAssignments TeacherSubject[]
+
+  @@index([classId])
+  @@index([classArmId])
 }
 
 model Score {
@@ -282,6 +295,9 @@ model Score {
   term       AcademicTerm    @relation(fields: [termId], references: [id], onDelete: Cascade)
 
   @@unique([studentId, subjectId, termId, sessionId])
+  @@index([sessionId, termId])
+  @@index([studentId])
+  @@index([subjectId])
 }
 
 /// Opt-out table: if a record exists here, the student does NOT take this subject.
@@ -318,6 +334,8 @@ model ScoreSubmission {
   term        AcademicTerm    @relation(fields: [termId], references: [id])
 
   @@unique([subjectId, classId, classArmId, termId, sessionId, schoolId])
+  @@index([schoolId, status])
+  @@index([classId, termId, sessionId])
 }
 
 model GradingSystem {
@@ -602,6 +620,10 @@ model Exam {
   questions    Question[]
 
   @@unique([title, subjectId, classId, schoolId])
+  @@index([schoolId, status])
+  @@index([classId, status])
+  @@index([subjectId])
+  @@index([createdBy])
 }
 
 model Question {
@@ -618,6 +640,9 @@ model Question {
   answers      ExamAnswer[]
   options      Option[]
   exam         Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@index([examId])
+  @@index([examId, orderIndex])
 }
 
 model Option {
@@ -629,6 +654,8 @@ model Option {
   label             String
   selectedInAnswers ExamAnswer[] @relation("SelectedOption")
   question          Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
 }
 
 model ExamSubmission {
@@ -656,6 +683,9 @@ model ExamSubmission {
   student          StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@unique([examId, studentId])
+  @@index([studentId, status])
+  @@index([examId, status])
+  @@index([schoolId, status])
 }
 
 model ExamAnswer {
@@ -673,6 +703,8 @@ model ExamAnswer {
   submission       ExamSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
   @@unique([submissionId, questionId])
+  @@index([submissionId])
+  @@index([questionId])
 }
 
 model SyncQueue {

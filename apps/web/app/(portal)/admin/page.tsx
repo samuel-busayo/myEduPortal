@@ -52,9 +52,8 @@ export default async function AdminDashboardPage() {
 
     const schoolId = user.schoolId;
 
-    // Fetch comprehensive live school statistics with fault-tolerant fallbacks
+    // Fetch live school statistics with optimized queries and fault-tolerant fallbacks
     const [
-        studentCount,
         teacherCount,
         classCount,
         armCount,
@@ -68,7 +67,6 @@ export default async function AdminDashboardPage() {
         dbUser,
         genderStats
     ] = await Promise.all([
-        db.studentProfile.count({ where: { schoolId } }).catch(() => 0),
         db.teacherProfile.count({ where: { user: { schoolId } } }).catch(() => 0),
         db.class.count({ where: { schoolId } }).catch(() => 0),
         (db as any).classArm.count({ where: { class: { schoolId } } }).catch(() => 0),
@@ -80,7 +78,13 @@ export default async function AdminDashboardPage() {
             where: { schoolId },
             take: 5,
             orderBy: { createdAt: "desc" },
-            include: {
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                admissionNumber: true,
+                passportPhoto: true,
+                createdAt: true,
                 user: { select: { name: true, email: true } },
                 class: { select: { name: true } },
                 classArm: { select: { name: true } }
@@ -134,6 +138,11 @@ export default async function AdminDashboardPage() {
             _count: { _all: true }
         }).catch(() => [])
     ]);
+
+    // Student count derived directly from genderStats to save a separate full table count query
+    const studentCount = Array.isArray(genderStats)
+        ? (genderStats as any[]).reduce((acc: number, curr: any) => acc + (curr._count?._all || 0), 0)
+        : 0;
 
     const activeSession = activeSessionData ? activeSessionData.name : "Not Set";
     const activeTerm = activeSessionData?.terms?.[0] ? activeSessionData.terms[0].name : "Not Set";
