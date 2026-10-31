@@ -313,7 +313,7 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
 
                         {/* Prominent Rejection Alert Callout Banner */}
                         {isRejected && (
-                            <div className="mt-3.5 p-4 rounded-2xl bg-gradient-to-r from-rose-50 via-rose-50/80 to-amber-50/60 border border-rose-200 text-rose-950 space-y-2.5 shadow-xs">
+                            <div className="mt-3.5 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-950 space-y-2.5 shadow-xs">
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
                                     <span className="text-xs font-black uppercase text-rose-900 flex items-center gap-1.5">
                                         <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
@@ -470,7 +470,7 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
 
                         {/* Prominent Rejection Alert Callout Banner */}
                         {isRejected && (
-                            <div className="mt-3.5 p-4 rounded-2xl bg-gradient-to-r from-rose-50 via-rose-50/80 to-amber-50/60 border border-rose-200 text-rose-950 space-y-2.5 shadow-xs">
+                            <div className="mt-3.5 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-950 space-y-2.5 shadow-xs">
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
                                     <span className="text-xs font-black uppercase text-rose-900 flex items-center gap-1.5">
                                         <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
@@ -1082,7 +1082,7 @@ export function StudentCBTClient({
                     onClick={() => switchHub("assignments", activeHub === "assignments" ? activeSubTab : "list")}
                     className={`cursor-pointer relative overflow-hidden rounded-3xl p-5 sm:p-6 transition-all border-2 ${
                         activeHub === "assignments"
-                            ? "bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/50 border-emerald-500 shadow-xl shadow-emerald-500/10 ring-4 ring-emerald-500/10"
+                            ? "bg-emerald-50/60 border-emerald-500 shadow-xl shadow-emerald-500/10 ring-4 ring-emerald-500/10"
                             : "bg-white border-slate-200/90 hover:border-emerald-300 hover:shadow-lg opacity-85 hover:opacity-100"
                     }`}>
                     <div className="flex items-start justify-between gap-3 mb-4">
@@ -1165,7 +1165,7 @@ export function StudentCBTClient({
                     onClick={() => switchHub("tests", activeHub === "tests" ? activeSubTab : "list")}
                     className={`cursor-pointer relative overflow-hidden rounded-3xl p-5 sm:p-6 transition-all border-2 ${
                         activeHub === "tests"
-                            ? "bg-gradient-to-br from-indigo-50/80 via-white to-blue-50/50 border-indigo-500 shadow-xl shadow-indigo-500/10 ring-4 ring-indigo-500/10"
+                            ? "bg-indigo-50/60 border-indigo-500 shadow-xl shadow-indigo-500/10 ring-4 ring-indigo-500/10"
                             : "bg-white border-slate-200/90 hover:border-indigo-300 hover:shadow-lg opacity-85 hover:opacity-100"
                     }`}>
                     <div className="flex items-start justify-between gap-3 mb-4">
@@ -1367,8 +1367,7 @@ export function StudentCBTClient({
             {activeHub === "tests" && (
                 <div className="space-y-4 animate-in fade-in duration-300">
                     {/* CBT Desktop Application Banner */}
-                    <Card className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl border border-indigo-900/40 p-5 sm:p-6 relative overflow-hidden shadow-xl">
-                        <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-56 h-56 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+                    <Card className="bg-slate-900 text-white rounded-3xl border border-indigo-900/40 p-5 sm:p-6 relative overflow-hidden shadow-xl">
                         <div className="flex items-center justify-between gap-4 flex-wrap relative z-10">
                             <div className="space-y-1.5">
                                 <div className="flex items-center gap-1.5 text-indigo-400 font-black uppercase text-[10px] tracking-widest">

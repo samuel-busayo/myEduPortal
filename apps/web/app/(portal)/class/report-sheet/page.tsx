@@ -20,19 +20,25 @@ export default async function ReportSheetPage() {
     if (!classTeacherRole) redirect("/class");
 
 
-    const [activeSession, activeTerm] = await Promise.all([
+    // Parallelize School identity, Session, Term, and Students
+    const [school, activeSession, activeTerm, students] = await Promise.all([
+        (prisma as any).school.findUnique({
+            where: { id: user.schoolId },
+            select: { themePrimary: true, name: true }
+        }).catch(() => null),
         (prisma as any).academicSession.findFirst({ where: { schoolId: user.schoolId, isActive: true } }),
         (prisma as any).academicTerm.findFirst({ where: { schoolId: user.schoolId, isActive: true } }),
+        (prisma as any).studentProfile.findMany({
+            where: {
+                classId: classTeacherRole.classId,
+                ...(classTeacherRole.classArmId ? { classArmId: classTeacherRole.classArmId } : {}),
+                status: "ACTIVE",
+            },
+            orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+        })
     ]);
 
-    const students = await (prisma as any).studentProfile.findMany({
-        where: {
-            classId: classTeacherRole.classId,
-            ...(classTeacherRole.classArmId ? { classArmId: classTeacherRole.classArmId } : {}),
-            status: "ACTIVE",
-        },
-        orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-    });
+    const schoolThemeColor = school?.themePrimary || "#1d4ed8";
 
     // Fetch all report data for these students for active term/session
     const studentIds = students.map((s: any) => s.id);
@@ -68,18 +74,31 @@ export default async function ReportSheetPage() {
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
             {/* Header */}
-            <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest">
-                    <BookMarked className="h-3.5 w-3.5" /> Report Sheet Management
+            <div 
+                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: "2px"
+                }}
+            >
+                <div className="space-y-1">
+                    <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest">
+                        <BookMarked className="h-3.5 w-3.5" /> Report Sheet Management
+                    </div>
+                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">
+                        {classTeacherRole.class.name}{" "}
+                        <span className="text-slate-900 font-black">{classTeacherRole.classArm?.name ?? "All Arms"}</span>
+                    </h1>
+                    <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">
+                        {activeSession?.name ?? "No Active Session"} &bull; {activeTerm?.name ?? "No Active Term"}
+                        &bull; {students.length} students
+                    </p>
                 </div>
-                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
-                    {classTeacherRole.class.name}{" "}
-                    <span className="text-slate-900 font-black">{classTeacherRole.classArm?.name ?? "All Arms"}</span>
-                </h1>
-                <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">
-                    {activeSession?.name ?? "No Active Session"} &bull; {activeTerm?.name ?? "No Active Term"}
-                    &bull; {students.length} students
-                </p>
+
+                <Button asChild variant="outline" size="sm" className="rounded-xl font-bold uppercase tracking-wider text-[11px] h-9 gap-2 border-slate-200 self-start sm:self-center shadow-sm shrink-0">
+                    <Link href="/class">Back to Hub</Link>
+                </Button>
             </div>
 
             <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">

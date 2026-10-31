@@ -1,4 +1,4 @@
-﻿import { getServerSession } from "next-auth";
+import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -15,27 +15,33 @@ export default async function TeacherExamDetailPage({ params }: { params: Promis
 
     const { examId } = await params;
 
-    const exam = await (prisma as any).exam.findFirst({
-        where: { id: examId, schoolId: user.schoolId },
-        include: {
-            subject: { select: { name: true } },
-            class: { select: { name: true, arms: { select: { id: true, name: true } } } },
-            classArm: { select: { name: true } },
-            questions: {
-                include: { options: { orderBy: { label: "asc" } } },
-                orderBy: { orderIndex: "asc" },
+    // Parallelize exam, teacher profile, and classes queries
+    const [exam, teacherProfile, classes] = await Promise.all([
+        (prisma as any).exam.findFirst({
+            where: { id: examId, schoolId: user.schoolId },
+            include: {
+                subject: { select: { name: true } },
+                class: { select: { name: true, arms: { select: { id: true, name: true } } } },
+                classArm: { select: { name: true } },
+                questions: {
+                    include: { options: { orderBy: { label: "asc" } } },
+                    orderBy: { orderIndex: "asc" },
+                },
+                _count: { select: { submissions: true } },
             },
-            _count: { select: { submissions: true } },
-        },
-    });
+        }),
+        (prisma as any).teacherProfile.findUnique({ 
+            where: { userId: user.id },
+            include: { subjectAssignments: true }
+        }),
+        (prisma as any).class.findMany({
+            where: { schoolId: user.schoolId, status: "ACTIVE" },
+            include: { arms: true },
+            orderBy: { name: "asc" }
+        })
+    ]);
 
     if (!exam) notFound();
-
-    // Verify the teacher is actually assigned to this exam's subject and arm
-    const teacherProfile = await (prisma as any).teacherProfile.findUnique({ 
-        where: { userId: user.id },
-        include: { subjectAssignments: true }
-    });
     if (!teacherProfile) redirect("/teacher/cbt");
 
     const isAssigned = teacherProfile.subjectAssignments.some((a: any) => {
@@ -52,12 +58,6 @@ export default async function TeacherExamDetailPage({ params }: { params: Promis
     });
 
     if (!isAssigned) redirect("/teacher/cbt");
-
-    const classes = await (prisma as any).class.findMany({
-        where: { schoolId: user.schoolId, status: "ACTIVE" },
-        include: { arms: true },
-        orderBy: { name: "asc" }
-    });
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">

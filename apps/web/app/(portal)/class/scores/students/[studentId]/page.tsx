@@ -22,48 +22,50 @@ export default async function IndividualStudentBroadsheetPage({ params }: { para
     if (!classTeacherRole) redirect("/class");
 
 
-    const student = await (prisma as any).studentProfile.findFirst({
-        where: { id: studentId },
-        include: { subjectExclusions: true }
-    });
-
-    if (!student || student.classId !== classTeacherRole.classId) redirect("/class/scores/students");
-
-    // Fetch the ordered list of classmates to enable Prev/Next navigation
-    const classmateIds = await (prisma as any).studentProfile.findMany({
-        where: {
-            classId: classTeacherRole.classId,
-            ...(classTeacherRole.classArmId ? { classArmId: classTeacherRole.classArmId } : {}),
-            status: "ACTIVE"
-        },
-        orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-        select: { id: true }
-    }).then((rows: any[]) => rows.map((r: any) => r.id));
-
-    const currentIndex = classmateIds.indexOf(studentId);
-    const prevStudentId = currentIndex > 0 ? classmateIds[currentIndex - 1] : null;
-    const nextStudentId = currentIndex < classmateIds.length - 1 ? classmateIds[currentIndex + 1] : null;
-
-    const [activeSession, activeTerm] = await Promise.all([
+    // Parallelize school identity, student, classmates, session, term, and subjects
+    const [school, student, classmateIds, activeSession, activeTerm, fetchedSubjects] = await Promise.all([
+        (prisma as any).school.findUnique({
+            where: { id: user.schoolId },
+            select: { themePrimary: true, name: true }
+        }).catch(() => null),
+        (prisma as any).studentProfile.findFirst({
+            where: { id: studentId },
+            include: { subjectExclusions: true }
+        }),
+        (prisma as any).studentProfile.findMany({
+            where: {
+                classId: classTeacherRole.classId,
+                ...(classTeacherRole.classArmId ? { classArmId: classTeacherRole.classArmId } : {}),
+                status: "ACTIVE"
+            },
+            orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+            select: { id: true }
+        }).then((rows: any[]) => rows.map((r: any) => r.id)),
         (prisma as any).academicSession.findFirst({
             where: { schoolId: user.schoolId, isActive: true }
         }),
         (prisma as any).academicTerm.findFirst({
             where: { schoolId: user.schoolId, isActive: true }
+        }),
+        (prisma as any).subject.findMany({
+            where: {
+                classId: classTeacherRole.classId,
+                status: "ACTIVE",
+                ...(classTeacherRole.classArmId
+                    ? { OR: [{ classArmId: null }, { classArmId: classTeacherRole.classArmId }] }
+                    : {}),
+            },
+            orderBy: { name: 'asc' }
         })
     ]);
 
-    // Fetch subjects for this class/arm
-    const fetchedSubjects = await (prisma as any).subject.findMany({
-        where: {
-            classId: classTeacherRole.classId,
-            status: "ACTIVE",
-            ...(classTeacherRole.classArmId
-                ? { OR: [{ classArmId: null }, { classArmId: classTeacherRole.classArmId }] }
-                : {}),
-        },
-        orderBy: { name: 'asc' }
-    });
+    const schoolThemeColor = school?.themePrimary || "#1d4ed8";
+
+    if (!student || student.classId !== classTeacherRole.classId) redirect("/class/scores/students");
+
+    const currentIndex = classmateIds.indexOf(studentId);
+    const prevStudentId = currentIndex > 0 ? classmateIds[currentIndex - 1] : null;
+    const nextStudentId = currentIndex < classmateIds.length - 1 ? classmateIds[currentIndex + 1] : null;
 
     // Deduplicate subjects by normalized name, prioritizing arm-specific over global
     const uniqueSubjectsMap = new Map();
@@ -241,8 +243,15 @@ export default async function IndividualStudentBroadsheetPage({ params }: { para
     let expectedTotalAll = applicableSubjects.length * 100;
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-start justify-between">
+        <div className="space-y-6 animate-in fade-in duration-500 pb-10">
+            <div 
+                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: "2px"
+                }}
+            >
                 <div>
                     <div className="flex items-center gap-2 -ml-2 mb-2">
                         <Button variant="ghost" size="sm" asChild className="h-8 px-2 rounded-lg text-slate-500 hover:text-slate-900">

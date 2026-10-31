@@ -25,8 +25,12 @@ export default async function ClassTeacherDashboardPage() {
     const totalSubjects = assignedClass.subjects.length;
 
 
-    // Fetch Active Session & Term
-    const [activeSession, activeTerm] = await Promise.all([
+    // Fetch School identity and Active Session & Term in parallel
+    const [school, activeSession, activeTerm] = await Promise.all([
+        (prisma as any).school.findUnique({
+            where: { id: user.schoolId },
+            select: { themePrimary: true, name: true }
+        }).catch(() => null),
         (prisma as any).academicSession.findFirst({
             where: { schoolId: user.schoolId, isActive: true }
         }),
@@ -34,6 +38,8 @@ export default async function ClassTeacherDashboardPage() {
             where: { schoolId: user.schoolId, isActive: true }
         })
     ]);
+
+    const schoolThemeColor = school?.themePrimary || "#1d4ed8";
 
     // Fetch students with their scores for this specific term/session
     const students = await (prisma as any).studentProfile.findMany({
@@ -84,7 +90,14 @@ export default async function ClassTeacherDashboardPage() {
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
             {/* Hero Section - Refined Density */}
-            <div className="relative rounded-2xl bg-white border border-slate-200 shadow-sm text-slate-900 p-5 md:p-6">
+            <div 
+                className="relative rounded-2xl bg-white shadow-sm text-slate-900 p-5 md:p-6"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: "2px"
+                }}
+            >
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
                         <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none mb-1">
@@ -97,7 +110,7 @@ export default async function ClassTeacherDashboardPage() {
                             Academic overview for <span className="text-slate-900 font-bold">{students.length} active students</span>.
                         </p>
                     </div>
-                    <div className="flex items-center gap-3 flex-wrap">
+                    <div className="flex items-center gap-2.5 flex-wrap">
                         <ClassSwitcher
                             assignments={allAssignments}
                             activeId={classTeacherRole.id}

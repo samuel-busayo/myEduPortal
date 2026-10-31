@@ -18,18 +18,24 @@ export default async function ParentBillsPage() {
         redirect("/login");
     }
 
-    // 1. Fetch parent profile along with their linked children
-    const parentProfile = await db.parentProfile.findUnique({
-        where: { userId: user.id },
-        include: {
-            students: {
-                include: {
-                    class: { select: { name: true } },
-                    classArm: { select: { name: true } }
+    // 1. Fetch parent profile along with linked children and school theme in parallel
+    const [parentProfile, school] = await Promise.all([
+        db.parentProfile.findUnique({
+            where: { userId: user.id },
+            include: {
+                students: {
+                    include: {
+                        class: { select: { name: true } },
+                        classArm: { select: { name: true } }
+                    }
                 }
             }
-        }
-    });
+        }),
+        user.schoolId ? db.school.findUnique({
+            where: { id: user.schoolId },
+            select: { themePrimary: true, name: true }
+        }) : Promise.resolve(null)
+    ]);
 
     if (!parentProfile) {
         return (
@@ -39,65 +45,77 @@ export default async function ParentBillsPage() {
         );
     }
 
+    const schoolThemeColor = school?.themePrimary || "#0284c7";
     const students = parentProfile.students;
 
-    // 2. Fetch published bills for each child's class configuration
-    // We map over each student to get their corresponding class bills
-    const studentBillsMap = await Promise.all(
-        students.map(async (student) => {
-            const bills = await db.schoolBill.findMany({
-                where: {
-                    schoolId: student.schoolId,
-                    classId: student.classId,
-                    OR: [
-                        { classArmId: student.classArmId }, // Specific Arm Bill
-                        { classArmId: null }               // General Class Bill
-                    ],
-                    status: "PUBLISHED"
-                },
-                include: {
-                    class: { select: { name: true } },
-                    classArm: { select: { name: true } },
-                    term: { select: { name: true } },
-                    session: { select: { name: true } },
-                    items: { select: { name: true, amount: true }, orderBy: { createdAt: "asc" } },
-                    school: {
+    // 2. Batch fetch published bills for all children's classes in a single query
+    const classIds = Array.from(new Set(students.map(s => s.classId)));
+    const allBills = classIds.length > 0 ? await db.schoolBill.findMany({
+        where: {
+            schoolId: user.schoolId,
+            classId: { in: classIds },
+            status: "PUBLISHED"
+        },
+        include: {
+            class: { select: { name: true } },
+            classArm: { select: { name: true } },
+            term: { select: { name: true } },
+            session: { select: { name: true } },
+            items: { select: { name: true, amount: true }, orderBy: { createdAt: "asc" } },
+            school: {
+                select: {
+                    name: true,
+                    themePrimary: true,
+                    themeSecondary: true,
+                    logoUrl: true,
+                    email: true,
+                    reportSettings: {
                         select: {
-                            name: true,
-                            themePrimary: true,
-                            themeSecondary: true,
-                            logoUrl: true,
-                            email: true,
-                            reportSettings: {
-                                select: {
-                                    address: true,
-                                    telephone: true,
-                                    email: true
-                                }
-                            }
+                            address: true,
+                            telephone: true,
+                            email: true
                         }
                     }
-                },
-                orderBy: { createdAt: "desc" }
-            });
-            return { student, bills };
-        })
-    );
+                }
+            }
+        },
+        orderBy: { createdAt: "desc" }
+    }) : [];
+
+    const studentBillsMap = students.map((student) => {
+        const bills = allBills.filter((b: any) => 
+            b.classId === student.classId && 
+            (b.classArmId === student.classArmId || b.classArmId === null)
+        );
+        return { student, bills };
+    });
 
     return (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-10">
-            {/* Header */}
-            <div className="pb-6 border-b border-slate-200">
-                <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-3">
-                    <Receipt className="h-8 w-8 text-primary" /> School Fee Invoices
-                </h1>
-                <p className="text-slate-500 mt-2 font-medium italic">View fee statements and itemizations for your ward(s) and download invoice schedules.</p>
+        <div className="space-y-8 animate-in fade-in duration-500 pb-10">
+            {/* Header Hero */}
+            <div 
+                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: '2px',
+                }}
+            >
+                <div>
+                    <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none mb-1">
+                        <Receipt className="h-3.5 w-3.5" /> Billing & Fees
+                    </div>
+                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase flex items-center gap-2">
+                        School Fee Invoices
+                    </h1>
+                    <p className="text-slate-500 mt-1 font-medium text-xs">View fee statements and itemizations for your ward(s) and download invoice schedules.</p>
+                </div>
             </div>
 
             {students.length === 0 ? (
                 <Card className="rounded-3xl border-slate-100 shadow-sm p-8 text-center text-slate-500 italic max-w-2xl mx-auto mt-6">
                     <div className="flex flex-col items-center justify-center space-y-3">
-                        <AlertCircle className="h-10 w-10 text-slate-300 animate-bounce" />
+                        <AlertCircle className="h-10 w-10 text-slate-300" />
                         <div>
                             <p className="font-bold text-slate-700">No Wards Linked</p>
                             <p className="text-xs text-slate-400 font-medium mt-1">Please link your children on the main dashboard to view their billing sheets.</p>

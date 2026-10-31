@@ -25,25 +25,44 @@ export default async function TeacherCBTPage({
     const isTeacher = user.role === "TEACHER" || user.role === "CLASS_TEACHER";
     if (!isTeacher) redirect("/login");
 
-    const teacherProfile = await (prisma as any).teacherProfile.findUnique({
-        where: { userId: user.id },
-        include: { 
-            subjectAssignments: { 
-                include: { 
-                    subject: true, 
-                    class: {
-                        include: {
-                            arms: { select: { id: true, name: true } },
-                            _count: { select: { students: true } }
-                        }
-                    }, 
-                    classArm: true 
+    // Parallelize teacher profile, school, sessions, and terms in batch 1
+    const [teacherProfile, school, sessions, terms] = await Promise.all([
+        (prisma as any).teacherProfile.findUnique({
+            where: { userId: user.id },
+            include: { 
+                subjectAssignments: { 
+                    include: { 
+                        subject: true, 
+                        class: {
+                            include: {
+                                arms: { select: { id: true, name: true } },
+                                _count: { select: { students: true } }
+                            }
+                        }, 
+                        classArm: true 
+                    } 
                 } 
-            } 
-        },
-    });
+            },
+        }),
+        user.schoolId ? prisma.school.findUnique({
+            where: { id: user.schoolId },
+            select: { themePrimary: true, name: true }
+        }) : Promise.resolve(null),
+        (prisma as any).academicSession.findMany({
+            where: { schoolId: user.schoolId },
+            select: { id: true, name: true, startDate: true, endDate: true },
+            orderBy: { startDate: "desc" }
+        }),
+        (prisma as any).academicTerm.findMany({
+            where: { schoolId: user.schoolId },
+            select: { id: true, name: true, sessionId: true, startDate: true, endDate: true },
+            orderBy: { startDate: "desc" }
+        })
+    ]);
 
     if (!teacherProfile) redirect("/teacher");
+
+    const schoolThemeColor = school?.themePrimary || "#0284c7";
 
     const subjectIds = teacherProfile.subjectAssignments.map((a: any) => a.subjectId);
     const classIds = teacherProfile.subjectAssignments.map((a: any) => a.classId);
@@ -85,19 +104,8 @@ export default async function TeacherCBTPage({
         }
     }
 
-    const [sessions, terms, allExams] = await Promise.all([
-        (prisma as any).academicSession.findMany({
-            where: { schoolId: user.schoolId },
-            select: { id: true, name: true, startDate: true, endDate: true },
-            orderBy: { startDate: "desc" }
-        }),
-        (prisma as any).academicTerm.findMany({
-            where: { schoolId: user.schoolId },
-            select: { id: true, name: true, sessionId: true, startDate: true, endDate: true },
-            orderBy: { startDate: "desc" }
-        }),
-        (prisma as any).exam.findMany({
-            where: whereClause,
+    const allExams = await (prisma as any).exam.findMany({
+        where: whereClause,
             include: {
                 subject: { select: { name: true } },
                 class: { 
@@ -121,8 +129,7 @@ export default async function TeacherCBTPage({
                 }
             },
             orderBy: { createdAt: "desc" },
-        })
-    ]);
+        });
 
     // Scoped strictly to arms teacher has access to
     const visibleAssessments = allExams.filter((exam: any) => {

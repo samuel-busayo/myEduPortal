@@ -19,23 +19,21 @@ export default async function ScoreEntryPage({
 
     const { assignmentId } = await params;
 
-    // 1. Fetch assignment details
-    const assignment = await (prisma as any).teacherSubject.findUnique({
-        where: { id: assignmentId },
-        include: {
-            subject: true,
-            class: true,
-            classArm: true,
-            teacher: true
-        }
-    });
-
-    if (!assignment || assignment.teacher.userId !== user.id) {
-        return notFound();
-    }
-
-    // 2. Fetch Active Session & Term
-    const [activeSession, activeTerm] = await Promise.all([
+    // 1. Initial parallel batch: assignment, school, active session, active term
+    const [assignment, school, activeSession, activeTerm] = await Promise.all([
+        (prisma as any).teacherSubject.findUnique({
+            where: { id: assignmentId },
+            include: {
+                subject: true,
+                class: true,
+                classArm: true,
+                teacher: true
+            }
+        }),
+        user.schoolId ? prisma.school.findUnique({
+            where: { id: user.schoolId },
+            select: { themePrimary: true, name: true }
+        }) : Promise.resolve(null),
         (prisma as any).academicSession.findFirst({
             where: { schoolId: user.schoolId, isActive: true }
         }),
@@ -43,6 +41,12 @@ export default async function ScoreEntryPage({
             where: { schoolId: user.schoolId, isActive: true }
         })
     ]);
+
+    const schoolThemeColor = school?.themePrimary || "#0284c7";
+
+    if (!assignment || assignment.teacher.userId !== user.id) {
+        return notFound();
+    }
 
     if (!activeSession || !activeTerm) {
         return (
@@ -53,60 +57,55 @@ export default async function ScoreEntryPage({
         );
     }
 
-    // 3. Fetch active Mocks for this term
-    const activeMocks = await (prisma as any).mockExam.findMany({
-        where: { termId: activeTerm.id, schoolId: user.schoolId, isActive: true },
-        orderBy: { name: "asc" }
-    });
-
-    // 4. Fetch exclusions for this subject to filter out exempted students
-    const exclusions = await (prisma as any).studentSubjectExclusion.findMany({
-        where: { subjectId: assignment.subjectId }
-    });
-    const excludedStudentIds = new Set(exclusions.map((e: any) => e.studentId));
-
-    // 5. Fetch Students for this Class/Arm
-    const allStudents = await (prisma as any).studentProfile.findMany({
-        where: {
-            classId: assignment.classId,
-            classArmId: assignment.classArmId || undefined,
-            status: 'ACTIVE',
-            schoolId: user.schoolId
-        },
-        include: {
-            scores: {
-                where: {
-                    subjectId: assignment.subjectId,
-                    sessionId: activeSession.id,
-                    termId: activeTerm.id
+    // 2. Secondary parallel batch: active mocks, subject exclusions, students with scores, and submission status
+    const [activeMocks, exclusions, allStudents, submission] = await Promise.all([
+        (prisma as any).mockExam.findMany({
+            where: { termId: activeTerm.id, schoolId: user.schoolId, isActive: true },
+            orderBy: { name: "asc" }
+        }),
+        (prisma as any).studentSubjectExclusion.findMany({
+            where: { subjectId: assignment.subjectId }
+        }),
+        (prisma as any).studentProfile.findMany({
+            where: {
+                classId: assignment.classId,
+                classArmId: assignment.classArmId || undefined,
+                status: 'ACTIVE',
+                schoolId: user.schoolId
+            },
+            include: {
+                scores: {
+                    where: {
+                        subjectId: assignment.subjectId,
+                        sessionId: activeSession.id,
+                        termId: activeTerm.id
+                    }
+                },
+                mockScores: {
+                    where: {
+                        subjectId: assignment.subjectId,
+                        mock: { termId: activeTerm.id }
+                    }
                 }
             },
-            mockScores: {
-                where: {
-                    subjectId: assignment.subjectId,
-                    mock: { termId: activeTerm.id }
-                }
+            orderBy: { lastName: 'asc' }
+        }),
+        (prisma as any).scoreSubmission.findFirst({
+            where: {
+                subjectId: assignment.subjectId,
+                classId: assignment.classId,
+                classArmId: assignment.classArmId ?? null,
+                termId: activeTerm.id,
+                sessionId: activeSession.id,
+                schoolId: user.schoolId
             }
-        },
-        orderBy: { lastName: 'asc' }
-    });
+        })
+    ]);
 
-    // 6. Filter out excluded students
+    const excludedStudentIds = new Set(exclusions.map((e: any) => e.studentId));
     const students = allStudents.filter((s: any) => !excludedStudentIds.has(s.id));
 
-    // 7. Fetch term submission status
-    const submission = await (prisma as any).scoreSubmission.findFirst({
-        where: {
-            subjectId: assignment.subjectId,
-            classId: assignment.classId,
-            classArmId: assignment.classArmId ?? null,
-            termId: activeTerm.id,
-            sessionId: activeSession.id,
-            schoolId: user.schoolId
-        }
-    });
-
-    // 8. Fetch mock submission statuses
+    // 3. Fetch mock submission statuses if mocks exist
     const mockSubmissions = activeMocks.length > 0
         ? await (prisma as any).mockSubmission.findMany({
             where: {
@@ -121,7 +120,14 @@ export default async function ScoreEntryPage({
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-20">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+            <div 
+                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: '2px',
+                }}
+            >
                 <div>
                     <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
                         <BookOpen className="h-3.5 w-3.5" /> {assignment.class.name} {assignment.classArm ? ` / ${assignment.classArm.name}` : ""}
@@ -135,7 +141,7 @@ export default async function ScoreEntryPage({
                         {assignment.subject.name} <span className="text-slate-900 font-black">RESULTS</span>
                     </h1>
                 </div>
-                <div className="flex items-center gap-3 bg-white p-2.5 rounded-xl shadow-sm border border-slate-100">
+                <div className="flex items-center gap-3 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                     <div className="h-9 w-9 bg-primary/10 rounded-lg flex items-center justify-center text-primary font-bold text-sm">
                         {students.length}
                     </div>

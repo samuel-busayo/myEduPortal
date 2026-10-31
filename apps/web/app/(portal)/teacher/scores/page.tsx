@@ -16,18 +16,32 @@ export default async function TeacherScoresSelectionPage() {
         if (user.role === "ADMIN" || user.role === "SUPERADMIN") redirect("/admin");
     }
 
-    const teacherProfile = await prisma.teacherProfile.findUnique({
-        where: { userId: user.id },
-        include: {
-            subjectAssignments: {
-                include: {
-                    subject: true,
-                    class: true,
-                    classArm: true
+    const [teacherProfile, school, activeSession, activeTerm] = await Promise.all([
+        prisma.teacherProfile.findUnique({
+            where: { userId: user.id },
+            include: {
+                subjectAssignments: {
+                    include: {
+                        subject: true,
+                        class: true,
+                        classArm: true
+                    }
                 }
             }
-        }
-    });
+        }),
+        user.schoolId ? prisma.school.findUnique({
+            where: { id: user.schoolId },
+            select: { themePrimary: true, name: true }
+        }) : Promise.resolve(null),
+        prisma.academicSession.findFirst({
+            where: { schoolId: user.schoolId, isActive: true }
+        }),
+        prisma.academicTerm.findFirst({
+            where: { schoolId: user.schoolId, isActive: true }
+        })
+    ]);
+
+    const schoolThemeColor = school?.themePrimary || "#0284c7";
 
     if (!teacherProfile) {
         return (
@@ -46,15 +60,6 @@ export default async function TeacherScoresSelectionPage() {
         );
     }
 
-    const [activeSession, activeTerm] = await Promise.all([
-        prisma.academicSession.findFirst({
-            where: { schoolId: user.schoolId, isActive: true }
-        }),
-        prisma.academicTerm.findFirst({
-            where: { schoolId: user.schoolId, isActive: true }
-        })
-    ]);
-
     // Fetch submission status for these assignments
     const submissions = await prisma.scoreSubmission.findMany({
         where: {
@@ -68,12 +73,26 @@ export default async function TeacherScoresSelectionPage() {
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
-            <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
-                    <UploadCloud className="h-3.5 w-3.5" /> Score Management
+            <div 
+                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: '2px',
+                }}
+            >
+                <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
+                        <UploadCloud className="h-3.5 w-3.5" /> Score Management
+                    </div>
+                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">Upload Scores</h1>
+                    <p className="text-slate-500 font-medium text-xs">Record continuous assessments and exam marks for your assigned subjects.</p>
                 </div>
-                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Upload Scores</h1>
-                <p className="text-slate-400 font-medium italic text-xs">Record continuous assessments and exam marks for your assigned subjects.</p>
+                <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" asChild className="rounded-xl font-bold h-9 text-xs">
+                        <Link href="/teacher/classes">Manage Classes</Link>
+                    </Button>
+                </div>
             </div>
 
             <div className="space-y-4">

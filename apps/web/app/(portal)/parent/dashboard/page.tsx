@@ -14,42 +14,59 @@ export default async function ParentDashboardPage() {
     const user = session.user as any;
     if (user.role !== "PARENT" && user.role !== "SUPERADMIN") redirect("/login");
 
-    const parent = await db.parentProfile.findUnique({
-        where: { userId: user.id },
-        include: {
-            students: {
-                include: {
-                    class: {
-                        include: {
-                            classTeachers: {
-                                include: { teacher: true },
-                                where: { classArmId: null },
-                                take: 1,
+    const [parent, school] = await Promise.all([
+        db.parentProfile.findUnique({
+            where: { userId: user.id },
+            include: {
+                students: {
+                    include: {
+                        class: {
+                            include: {
+                                classTeachers: {
+                                    include: { teacher: true },
+                                    where: { classArmId: null },
+                                    take: 1,
+                                }
                             }
-                        }
-                    },
-                    classArm: {
-                        include: {
-                            classTeachers: {
-                                include: { teacher: true },
-                                take: 1,
+                        },
+                        classArm: {
+                            include: {
+                                classTeachers: {
+                                    include: { teacher: true },
+                                    take: 1,
+                                }
                             }
-                        }
-                    },
+                        },
+                    }
                 }
             }
-        }
-    });
+        }),
+        user.schoolId ? db.school.findUnique({
+            where: { id: user.schoolId },
+            select: { themePrimary: true, name: true }
+        }) : Promise.resolve(null)
+    ]);
 
+    const schoolThemeColor = school?.themePrimary || "#0284c7";
     const students = parent?.students || [];
 
     return (
         <div className="space-y-8 animate-in fade-in duration-500 pb-10">
-            {/* Greeting */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-                <div>
-                    <h1 className="text-3xl font-black tracking-tight text-slate-900">Parent Hub</h1>
-                    <p className="text-slate-500 mt-1 font-medium">Welcome back! Manage and monitor your children&apos;s academic activities and progress.</p>
+            {/* Greeting Hero */}
+            <div 
+                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: '2px',
+                }}
+            >
+                <div className="space-y-1">
+                    <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none mb-1">
+                        <GraduationCap className="h-3.5 w-3.5" /> Family Portal
+                    </div>
+                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">Parent Hub</h1>
+                    <p className="text-slate-500 font-medium text-xs">Welcome back! Manage and monitor your children&apos;s academic activities and progress.</p>
                 </div>
                 {students.length > 0 && (
                     <div className="shrink-0">

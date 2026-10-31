@@ -17,48 +17,44 @@ export default async function ClassBroadsheetPage() {
     if (!classTeacherRole) redirect("/class");
 
 
-    // Fetch school for theme/name
-    const dbUser = await (prisma as any).user.findUnique({
-        where: { id: user.id },
-        select: { school: { select: { name: true, themePrimary: true } } }
-    });
-    const schoolName = dbUser?.school?.name || "School System";
-    const themePrimary = dbUser?.school?.themePrimary || undefined;
-
-    const [activeSession, activeTerm] = await Promise.all([
+    // Fetch school, activeSession, activeTerm, students, and subjects in parallel
+    const [dbUser, activeSession, activeTerm, students, fetchedSubjects] = await Promise.all([
+        (prisma as any).user.findUnique({
+            where: { id: user.id },
+            select: { school: { select: { name: true, themePrimary: true } } }
+        }),
         (prisma as any).academicSession.findFirst({
             where: { schoolId: user.schoolId, isActive: true }
         }),
         (prisma as any).academicTerm.findFirst({
             where: { schoolId: user.schoolId, isActive: true }
+        }),
+        (prisma as any).studentProfile.findMany({
+            where: {
+                classId: classTeacherRole.classId,
+                ...(classTeacherRole.classArmId ? { classArmId: classTeacherRole.classArmId } : {}),
+                status: "ACTIVE"
+            },
+            include: { subjectExclusions: true },
+            orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }]
+        }),
+        (prisma as any).subject.findMany({
+            where: {
+                classId: classTeacherRole.classId,
+                status: "ACTIVE",
+                ...(classTeacherRole.classArmId
+                    ? { OR: [{ classArmId: null }, { classArmId: classTeacherRole.classArmId }] }
+                    : {}),
+            },
+            orderBy: { name: 'asc' }
         })
     ]);
 
+    const schoolName = dbUser?.school?.name || "School System";
+    const themePrimary = dbUser?.school?.themePrimary || undefined;
+
     const classTitle = `${classTeacherRole.class.name} ${classTeacherRole.classArm?.name ? `- ${classTeacherRole.classArm.name}` : ""}`;
     const termTitle = `${activeTerm?.name} • ${activeSession?.name}`;
-
-    // Fetch all students
-    const students = await (prisma as any).studentProfile.findMany({
-        where: {
-            classId: classTeacherRole.classId,
-            ...(classTeacherRole.classArmId ? { classArmId: classTeacherRole.classArmId } : {}),
-            status: "ACTIVE"
-        },
-        include: { subjectExclusions: true },
-        orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }]
-    });
-
-    // Fetch all applicable subjects
-    const fetchedSubjects = await (prisma as any).subject.findMany({
-        where: {
-            classId: classTeacherRole.classId,
-            status: "ACTIVE",
-            ...(classTeacherRole.classArmId
-                ? { OR: [{ classArmId: null }, { classArmId: classTeacherRole.classArmId }] }
-                : {}),
-        },
-        orderBy: { name: 'asc' }
-    });
 
     // Deduplicate subjects by normalized name, prioritizing arm-specific over global
     const uniqueSubjectsMap = new Map();
@@ -74,27 +70,28 @@ export default async function ClassBroadsheetPage() {
     });
     const subjects = Array.from(uniqueSubjectsMap.values()).sort((a: any, b: any) => a.name.localeCompare(b.name));
 
-    // Fetch submissions to know what's approved
-    const submissions = await (prisma as any).scoreSubmission.findMany({
-        where: {
-            classId: classTeacherRole.classId,
-            ...(classTeacherRole.classArmId ? { classArmId: classTeacherRole.classArmId } : {}),
-            sessionId: activeSession?.id,
-            termId: activeTerm?.id,
-            status: "APPROVED"
-        }
-    });
-    const approvedSubjectIds = submissions.map((sub: any) => sub.subjectId);
-
-    // Fetch all scores for these students in this session/term
+    // Parallelize submissions and scores queries
     const studentIds = students.map((s: any) => s.id);
-    const scores = await (prisma as any).score.findMany({
-        where: {
-            studentId: { in: studentIds },
-            sessionId: activeSession?.id,
-            termId: activeTerm?.id
-        }
-    });
+    const [submissions, scores] = await Promise.all([
+        (prisma as any).scoreSubmission.findMany({
+            where: {
+                classId: classTeacherRole.classId,
+                ...(classTeacherRole.classArmId ? { classArmId: classTeacherRole.classArmId } : {}),
+                sessionId: activeSession?.id,
+                termId: activeTerm?.id,
+                status: "APPROVED"
+            }
+        }),
+        (prisma as any).score.findMany({
+            where: {
+                studentId: { in: studentIds },
+                sessionId: activeSession?.id,
+                termId: activeTerm?.id
+            }
+        })
+    ]);
+
+    const approvedSubjectIds = submissions.map((s: any) => s.subjectId);
 
     // Create a map for quick lookup: [studentId][subjectId] = totalScore
     const scoreMap: Record<string, Record<string, number | null>> = {};
@@ -119,8 +116,15 @@ export default async function ClassBroadsheetPage() {
     });
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-6 animate-in fade-in duration-500 pb-10">
+            <div 
+                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{
+                    border: `2px solid ${themePrimary || "#1d4ed8"}`,
+                    outline: `2px solid ${themePrimary || "#1d4ed8"}33`,
+                    outlineOffset: "2px"
+                }}
+            >
                 <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
                         <TableProperties className="h-3.5 w-3.5" /> Class Scores Management

@@ -15,13 +15,25 @@ interface VerifiedChild {
     alreadyLinked: boolean;
 }
 
-export default function ParentRegisterPageClient({ subdomain }: { subdomain: string }) {
+interface InitialSchool {
+    name: string;
+    logoUrl: string | null;
+    themePrimary: string | null;
+}
+
+export default function ParentRegisterPageClient({ 
+    subdomain, 
+    initialSchool 
+}: { 
+    subdomain: string; 
+    initialSchool?: InitialSchool | null;
+}) {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
-    const [schoolName, setSchoolName] = useState<string | null>(null);
-    const [schoolLogoUrl, setSchoolLogoUrl] = useState<string | null>(null);
-    const [themePrimary, setThemePrimary] = useState<string | null>(null);
+    const [schoolName, setSchoolName] = useState<string | null>(initialSchool?.name ?? null);
+    const [schoolLogoUrl, setSchoolLogoUrl] = useState<string | null>(initialSchool?.logoUrl ?? null);
+    const [themePrimary, setThemePrimary] = useState<string | null>(initialSchool?.themePrimary ?? null);
 
     // Dynamic Child Verification State
     const [verifiedChildren, setVerifiedChildren] = useState<VerifiedChild[]>([]);
@@ -29,12 +41,11 @@ export default function ParentRegisterPageClient({ subdomain }: { subdomain: str
     const [isVerifying, setIsVerifying] = useState(false);
     const [verificationError, setVerificationError] = useState<string | null>(null);
 
-    // Fetch school dynamic identity based on resolved subdomain
+    // Fallback fetch only if initialSchool was not provided server-side
     useEffect(() => {
-        if (!subdomain) return;
+        if (!subdomain || initialSchool) return;
         const fetchSchool = async () => {
             try {
-                // Call school metadata API or resolve subdomain dynamically
                 const res = await fetch(`/api/school-info?subdomain=${subdomain}`);
                 if (res.ok) {
                     const data = await res.json();
@@ -47,7 +58,7 @@ export default function ParentRegisterPageClient({ subdomain }: { subdomain: str
             }
         };
         fetchSchool();
-    }, [subdomain]);
+    }, [subdomain, initialSchool]);
 
     const handleVerifyChild = async () => {
         const adNum = currentAdNumber.trim();
@@ -151,11 +162,20 @@ export default function ParentRegisterPageClient({ subdomain }: { subdomain: str
         );
     };
 
+    const schoolThemeColor = themePrimary || "#0284c7";
+
     return (
-        <div className="h-screen w-full bg-slate-50 overflow-hidden flex items-center justify-center p-4">
+        <div className="min-h-dvh w-full bg-slate-50 flex items-center justify-center p-4 py-8">
             {themePrimary && getThemeStyles()}
 
-            <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-500 max-h-[90vh]">
+            <div 
+                className="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-500 max-h-[92vh]"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: '2px',
+                }}
+            >
                 {/* Header */}
                 <div className="p-8 border-b bg-white shrink-0 flex flex-col items-center text-center space-y-4">
                     <Link href="/" className="inline-flex items-center gap-2">

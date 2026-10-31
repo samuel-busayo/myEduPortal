@@ -61,17 +61,20 @@ export default function ParentNotificationsPage() {
     return (
         <div className="space-y-8 animate-in fade-in duration-500 pb-10">
             {/* Header banner */}
-            <div className="flex items-center gap-4 pb-4 border-b border-slate-200">
-                <Button size="icon" variant="ghost" className="h-10 w-10 rounded-xl" asChild>
+            <div className="relative overflow-hidden rounded-2xl bg-white shadow-sm border border-slate-200 p-5 sm:p-6 flex items-center gap-4">
+                <Button size="icon" variant="ghost" className="h-10 w-10 rounded-xl shrink-0" asChild>
                     <Link href="/parent/dashboard">
                         <ArrowLeft className="h-5 w-5 text-slate-600" />
                     </Link>
                 </Button>
                 <div>
-                    <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-3">
-                        <Megaphone className="h-8 w-8 text-primary animate-bounce" /> Notifications Center
+                    <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none mb-1">
+                        <Megaphone className="h-3.5 w-3.5" /> Communications
+                    </div>
+                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">
+                        Notifications Center
                     </h1>
-                    <p className="text-slate-500 mt-1 font-medium italic">Read announcements, directives, and notifications sent from the school administration.</p>
+                    <p className="text-slate-500 mt-1 font-medium text-xs">Read announcements, directives, and notifications sent from the school administration.</p>
                 </div>
             </div>
 

@@ -314,19 +314,19 @@ export function StudentEditForm({ student }: { student: any }) {
                 </div>
 
                 {/* Sticky Footer */}
-                <div className="sticky bottom-6 flex justify-end gap-3 p-4 bg-white/80 backdrop-blur-md border border-slate-200 rounded-3xl shadow-2xl z-20">
+                <div className="sticky bottom-6 flex flex-col-reverse sm:flex-row justify-end gap-3 p-4 bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl shadow-2xl z-20">
                     <Button
                         type="button"
                         variant="ghost"
                         onClick={() => router.back()}
-                        className="font-bold text-slate-500 hover:bg-slate-100 h-12 rounded-2xl px-6"
+                        className="font-bold text-slate-500 hover:bg-slate-100 h-12 rounded-2xl px-6 w-full sm:w-auto"
                     >
                         Cancel
                     </Button>
                     <Button
                         type="submit"
                         disabled={loading}
-                        className="bg-primary hover:bg-primary/90 text-white font-black h-12 rounded-2xl px-10 shadow-lg shadow-primary/20 flex items-center gap-2"
+                        className="bg-primary hover:bg-primary/90 text-white font-black h-12 rounded-2xl px-10 shadow-lg shadow-primary/20 flex items-center justify-center gap-2 w-full sm:w-auto"
                     >
                         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                         Save Changes

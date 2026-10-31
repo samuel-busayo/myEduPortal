@@ -130,15 +130,20 @@ export function StudentDashboardClient({
         return "bg-rose-100 text-rose-800 border-rose-300";
     };
 
+    const schoolThemeColor = student.school?.themePrimary || "#1d4ed8";
+
     return (
         <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 animate-in fade-in duration-500">
             
             {/* ── 1. WELCOME HERO SECTION ────────────────────────────────────────── */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-slate-50/70 to-primary/[0.04] border border-slate-200/90 shadow-sm p-6 sm:p-8">
-                {/* Ambient Soft Mesh Background Accents */}
-                <div className="absolute right-0 top-0 translate-x-16 -translate-y-16 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute left-1/3 bottom-0 translate-y-12 w-64 h-64 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none" />
-
+            <div 
+                className="relative overflow-hidden rounded-3xl bg-white shadow-sm p-6 sm:p-8"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: "2px"
+                }}
+            >
                 <div className="relative z-10 space-y-6">
                     {/* Top Status & Brand Row */}
                     <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -163,7 +168,10 @@ export function StudentDashboardClient({
                                     className="h-18 w-18 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 border-white shadow-md ring-2 ring-primary/20" 
                                 />
                             ) : (
-                                <div className="h-18 w-18 sm:h-20 sm:w-20 rounded-2xl bg-gradient-to-br from-primary to-primary/80 text-white flex items-center justify-center font-black text-2xl shadow-md border-2 border-white ring-2 ring-primary/20">
+                                <div 
+                                    className="h-18 w-18 sm:h-20 sm:w-20 rounded-2xl text-white flex items-center justify-center font-black text-2xl shadow-sm border-2 border-white ring-2 ring-primary/20"
+                                    style={{ backgroundColor: schoolThemeColor }}
+                                >
                                     {initials}
                                 </div>
                             )}
@@ -178,7 +186,6 @@ export function StudentDashboardClient({
                                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 leading-tight">
                                     Good {timeGreeting}, <span className="text-primary">{firstName}</span>!
                                 </h1>
-                                <span className="text-2xl hidden sm:inline select-none">👋</span>
                             </div>
                             <p className="text-slate-500 font-medium text-sm sm:text-base tracking-tight leading-relaxed">
                                 Welcome to your learning workspace at <strong className="text-primary font-bold">{student.school?.name || "the academy"}</strong>.
@@ -369,9 +376,7 @@ export function StudentDashboardClient({
             </div>
 
             {/* ── 3. CBT OFFLINE EXAM APP BANNER ──────────────────────────────── */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-6 shadow-md border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                <div className="absolute right-0 top-0 translate-x-12 -translate-y-8 w-60 h-60 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
-                
+            <div className="relative overflow-hidden rounded-3xl bg-slate-900 text-white p-5 sm:p-6 shadow-md border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-5">
                 <div className="flex items-start sm:items-center gap-4 relative z-10">
                     <div className="h-12 w-12 rounded-2xl bg-white/10 text-indigo-300 flex items-center justify-center border border-white/15 shrink-0 shadow-inner">
                         <Monitor className="h-6 w-6 text-indigo-300" />

@@ -19,14 +19,19 @@ export default async function TeacherReportsPage() {
 
     const schoolId = (session.user as any).schoolId;
 
-    // Fetch active session and term
-    const activeSession = await db.academicSession.findFirst({
-        where: { schoolId, isActive: true }
-    });
-    
-    const activeTerm = await db.academicTerm.findFirst({
-        where: { schoolId, sessionId: activeSession?.id, isActive: true }
-    });
+    // Fetch active session, active term, and school in parallel
+    const [activeSession, activeTerm, school] = await Promise.all([
+        db.academicSession.findFirst({
+            where: { schoolId, isActive: true }
+        }),
+        db.academicTerm.findFirst({
+            where: { schoolId, isActive: true }
+        }),
+        db.school.findUnique({
+            where: { id: schoolId },
+            select: { themePrimary: true, name: true }
+        })
+    ]);
 
     if (!activeSession || !activeTerm) {
         return (
@@ -43,6 +48,7 @@ export default async function TeacherReportsPage() {
                 schoolId={schoolId}
                 activeTermId={activeTerm.id}
                 activeSessionId={activeSession.id}
+                schoolThemeColor={school?.themePrimary || "#0284c7"}
             />
         </div>
     );

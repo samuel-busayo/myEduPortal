@@ -33,8 +33,12 @@ export default async function ClassManagementPage() {
 
     const { class: assignedClass, classArm } = classTeacherRole;
 
-    // Fetch session & term
-    const [activeSession, activeTerm] = await Promise.all([
+    // Fetch school identity, session & term in parallel
+    const [school, activeSession, activeTerm] = await Promise.all([
+        (prisma as any).school.findUnique({
+            where: { id: user.schoolId },
+            select: { themePrimary: true, name: true }
+        }).catch(() => null),
         (prisma as any).academicSession.findFirst({
             where: { schoolId: user.schoolId, isActive: true },
         }),
@@ -42,6 +46,8 @@ export default async function ClassManagementPage() {
             where: { schoolId: user.schoolId, isActive: true },
         }),
     ]);
+
+    const schoolThemeColor = school?.themePrimary || "#1d4ed8";
 
     // Fetch students with their scores for progress tracking
     const students = await (prisma as any).studentProfile.findMany({
@@ -72,23 +78,32 @@ export default async function ClassManagementPage() {
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
             {/* Page Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div 
+                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: "2px"
+                }}
+            >
                 <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                        <Button variant="ghost" size="sm" asChild className="h-8 px-2 rounded-lg text-slate-500 hover:text-slate-900 -ml-2">
-                            <Link href="/class">
-                                <ArrowLeft className="h-4 w-4 mr-1" /> Dashboard
-                            </Link>
-                        </Button>
-                    </div>
                     <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none">
-                        <Users className="h-3.5 w-3.5" /> Class Management
+                        <Users className="h-3.5 w-3.5" /> Class Roster
                     </div>
-                    <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
+                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">
                         {assignedClass.name}{" "}
-                                <span className="text-slate-900 font-black">{classArm?.name ?? "All Arms"}</span>
+                        <span className="text-slate-900 font-black">{classArm?.name ?? "All Arms"}</span>
                     </h1>
+                    <p className="text-slate-400 font-medium text-xs">
+                        Official student enrollment roster ({students.length} students &bull; {maleCount} Boys, {femaleCount} Girls)
+                    </p>
                 </div>
+
+                <Button variant="outline" size="sm" asChild className="rounded-xl font-bold uppercase tracking-wider text-[11px] h-9 gap-2 border-slate-200 self-start sm:self-center shadow-sm shrink-0">
+                    <Link href="/class">
+                        <ArrowLeft className="h-4 w-4" /> Back to Hub
+                    </Link>
+                </Button>
             </div>
 
             {/* Stats Bar */}

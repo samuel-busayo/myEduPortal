@@ -49,50 +49,6 @@ export default async function StudentDashboardPage() {
         );
     }
 
-    // Fetch Active Session and Term for the school
-    const activeSession = await db.academicSession.findFirst({
-        where: { schoolId: userSnapshot.schoolId, isActive: true },
-        include: { terms: { where: { isActive: true }, take: 1 } }
-    });
-
-    const activeTerm = activeSession?.terms[0];
-
-    // Fetch Published Reports for this student
-    const publishedReports = await db.studentReportStatus.findMany({
-        where: { 
-            studentId: studentProfile.id,
-        },
-        include: {
-            term: { select: { name: true, endDate: true } },
-            session: { select: { name: true } }
-        },
-        orderBy: {
-            session: { startDate: 'desc' }
-        }
-    });
-
-    // Fetch count of subjects for student's class
-    const subjectsCount = await db.subject.count({
-        where: { classId: studentProfile.classId }
-    });
-
-    // Fetch approved Mock Exams for this student's active term
-    let mockExams = [];
-    if (activeTerm) {
-        mockExams = await (db as any).mockExam.findMany({
-            where: {
-                termId: activeTerm.id,
-                submissions: {
-                    some: {   // At least one approved submission indicates it's accessible 
-                              // (simplified flow - mocks don't wait for "Publish" button globally)
-                        classId: studentProfile.classId,
-                        status: "APPROVED"
-                    }
-                }
-            }
-        });
-    }
-
     // Arm filter for exams & assignments
     const classWideArmConditions: any[] = [
         { classArmId: null, targetArmIds: { isEmpty: true } },
@@ -110,35 +66,73 @@ export default async function StudentDashboardPage() {
             OR: classWideArmConditions
           };
 
-    // Active exams count (excluding assignments)
-    const activeExamsCount = await (db as any).exam.count({
-        where: {
-            schoolId: userSnapshot.schoolId,
-            classId: studentProfile.classId,
-            ...armFilter,
-            status: { in: ["PUBLISHED", "ACTIVE"] },
-            assessmentType: { not: "ASSIGNMENT" }
-        }
-    }).catch(() => 0);
+    // Parallelize all independent SSR queries
+    const [
+        activeSession,
+        publishedReports,
+        subjectsCount,
+        activeExamsCount,
+        activeAssignmentsCount,
+        eNotesCount
+    ] = await Promise.all([
+        db.academicSession.findFirst({
+            where: { schoolId: userSnapshot.schoolId, isActive: true },
+            include: { terms: { where: { isActive: true }, take: 1 } }
+        }).catch(() => null),
+        db.studentReportStatus.findMany({
+            where: { studentId: studentProfile.id },
+            include: {
+                term: { select: { name: true, endDate: true } },
+                session: { select: { name: true } }
+            },
+            orderBy: { session: { startDate: 'desc' } }
+        }).catch(() => []),
+        db.subject.count({
+            where: { classId: studentProfile.classId }
+        }).catch(() => 0),
+        (db as any).exam.count({
+            where: {
+                schoolId: userSnapshot.schoolId,
+                classId: studentProfile.classId,
+                ...armFilter,
+                status: { in: ["PUBLISHED", "ACTIVE"] },
+                assessmentType: { not: "ASSIGNMENT" }
+            }
+        }).catch(() => 0),
+        (db as any).exam.count({
+            where: {
+                schoolId: userSnapshot.schoolId,
+                classId: studentProfile.classId,
+                ...armFilter,
+                status: { in: ["PUBLISHED", "ACTIVE"] },
+                assessmentType: "ASSIGNMENT"
+            }
+        }).catch(() => 0),
+        (db as any).eNote.count({
+            where: {
+                schoolId: userSnapshot.schoolId,
+                subject: { classId: studentProfile.classId }
+            }
+        }).catch(() => 0)
+    ]);
 
-    // Active assignments count
-    const activeAssignmentsCount = await (db as any).exam.count({
-        where: {
-            schoolId: userSnapshot.schoolId,
-            classId: studentProfile.classId,
-            ...armFilter,
-            status: { in: ["PUBLISHED", "ACTIVE"] },
-            assessmentType: "ASSIGNMENT"
-        }
-    }).catch(() => 0);
+    const activeTerm = activeSession?.terms[0];
 
-    // Available eNotes count
-    const eNotesCount = await (db as any).eNote.count({
-        where: {
-            schoolId: userSnapshot.schoolId,
-            subject: { classId: studentProfile.classId }
-        }
-    }).catch(() => 0);
+    // Fetch approved Mock Exams for this student's active term
+    let mockExams = [];
+    if (activeTerm) {
+        mockExams = await (db as any).mockExam.findMany({
+            where: {
+                termId: activeTerm.id,
+                submissions: {
+                    some: {
+                        classId: studentProfile.classId,
+                        status: "APPROVED"
+                    }
+                }
+            }
+        }).catch(() => []);
+    }
 
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-1000">

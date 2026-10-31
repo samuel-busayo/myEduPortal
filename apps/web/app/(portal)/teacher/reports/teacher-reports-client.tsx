@@ -38,9 +38,10 @@ interface Props {
     schoolId: string;
     activeTermId: string;
     activeSessionId: string;
+    schoolThemeColor?: string;
 }
 
-export default function TeacherReportsClient({ schoolId, activeTermId, activeSessionId }: Props) {
+export default function TeacherReportsClient({ schoolId, activeTermId, activeSessionId, schoolThemeColor = "#0284c7" }: Props) {
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [data, setData] = useState<any>(null);
@@ -113,13 +114,20 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
     return (
         <div className="max-w-7xl mx-auto space-y-8 px-4 sm:px-6 lg:px-8 py-8">
             {/* Header Section */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div 
+                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: '2px',
+                }}
+            >
                 <div className="space-y-2">
                     <div className="flex items-center gap-2 text-primary font-bold uppercase tracking-widest text-xs">
                         <LayoutDashboard size={14} />
                         Class Master Dashboard
                     </div>
-                    <h1 className="text-4xl font-black text-slate-900 tracking-tight uppercase italic leading-none">
+                    <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight uppercase leading-none">
                         Termly <span className="text-primary underline decoration-slate-900 underline-offset-4">Reports</span>
                     </h1>
                     <p className="text-slate-500 font-medium">
@@ -128,7 +136,7 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <div className="bg-white p-2 rounded-xl border-2 border-slate-100 shadow-sm flex items-center gap-3 px-4">
+                    <div className="bg-slate-50 p-2 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3 px-4">
                         <div className="text-right">
                             <p className="text-[10px] font-black uppercase text-slate-400 leading-none">Status</p>
                             <p className="font-black text-slate-900 uppercase italic">{termlyStatus}</p>

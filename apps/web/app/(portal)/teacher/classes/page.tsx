@@ -18,18 +18,26 @@ export default async function TeacherClassesPage() {
         if (user.role === "ADMIN" || user.role === "SUPERADMIN") redirect("/admin");
     }
 
-    const teacherProfile = await (prisma as any).teacherProfile.findUnique({
-        where: { userId: user.id },
-        include: {
-            subjectAssignments: {
-                include: {
-                    subject: true,
-                    class: true,
-                    classArm: true
+    const [teacherProfile, school] = await Promise.all([
+        (prisma as any).teacherProfile.findUnique({
+            where: { userId: user.id },
+            include: {
+                subjectAssignments: {
+                    include: {
+                        subject: true,
+                        class: true,
+                        classArm: true
+                    }
                 }
             }
-        }
-    });
+        }),
+        user.schoolId ? prisma.school.findUnique({
+            where: { id: user.schoolId },
+            select: { themePrimary: true, name: true }
+        }) : Promise.resolve(null)
+    ]);
+
+    const schoolThemeColor = school?.themePrimary || "#0284c7";
 
     if (!teacherProfile) {
         return (
@@ -52,12 +60,26 @@ export default async function TeacherClassesPage() {
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
-            <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none mb-1">
-                    <BookOpen className="h-3.5 w-3.5" /> Subject Management
+            <div 
+                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: '2px',
+                }}
+            >
+                <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none mb-1">
+                        <BookOpen className="h-3.5 w-3.5" /> Subject Management
+                    </div>
+                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">My Subjects</h1>
+                    <p className="text-slate-500 font-medium text-xs">Access student scores and record academic performance metrics.</p>
                 </div>
-                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">My Subjects</h1>
-                <p className="text-slate-400 font-medium italic text-xs">Access student scores and record academic performance metrics.</p>
+                <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" asChild className="rounded-xl font-bold h-9 text-xs">
+                        <Link href="/teacher/scores">View Score Sheets</Link>
+                    </Button>
+                </div>
             </div>
 
             <div className="space-y-3">

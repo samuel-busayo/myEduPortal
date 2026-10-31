@@ -20,20 +20,28 @@ export default async function TeacherCreateExamPage({
     const isTeacher = user.role === "TEACHER" || user.role === "CLASS_TEACHER";
     if (!isTeacher) redirect("/login");
 
-    const teacherProfile = await (prisma as any).teacherProfile.findUnique({
-        where: { userId: user.id },
-        include: {
-            subjectAssignments: {
-                include: {
-                    class: { include: { arms: true } },
-                    subject: true,
-                    classArm: true,
+    const [teacherProfile, school] = await Promise.all([
+        (prisma as any).teacherProfile.findUnique({
+            where: { userId: user.id },
+            include: {
+                subjectAssignments: {
+                    include: {
+                        class: { include: { arms: true } },
+                        subject: true,
+                        classArm: true,
+                    },
                 },
             },
-        },
-    });
+        }),
+        user.schoolId ? prisma.school.findUnique({
+            where: { id: user.schoolId },
+            select: { themePrimary: true, name: true }
+        }) : Promise.resolve(null)
+    ]);
 
     if (!teacherProfile) redirect("/teacher");
+
+    const schoolThemeColor = school?.themePrimary || "#0284c7";
 
     // Build the same classes shape expected by CreateExamForm, scoped to teacher's assignments
     const classMap = new Map<string, any>();
@@ -67,7 +75,14 @@ export default async function TeacherCreateExamPage({
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10 w-full">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div 
+                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: '2px',
+                }}
+            >
                 <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-1.5 font-bold text-[10px] uppercase tracking-widest mb-0.5">
                         {isAssignment ? <BookOpenCheck className="h-3.5 w-3.5 text-emerald-600" /> : <Monitor className="h-3.5 w-3.5 text-indigo-600" />}
@@ -75,10 +90,10 @@ export default async function TeacherCreateExamPage({
                             {isAssignment ? "Assignment Hub" : "Test & Exam Hub"}
                         </span>
                     </div>
-                    <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
+                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">
                         {isAssignment ? "Create New Assignment" : "Create New Test / Exam"}
                     </h1>
-                    <p className="text-slate-400 font-medium italic text-xs">
+                    <p className="text-slate-500 font-medium text-xs">
                         {isAssignment 
                             ? "Create an assignment for your assigned subjects. Students can submit rich-text answers and coursework files." 
                             : "Create a CBT, CBP, or CBE assessment for your assigned subjects. Add questions after saving."}

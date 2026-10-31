@@ -17,20 +17,21 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
 
     const { examId } = await params;
 
-    const teacherProfile = await (prisma as any).teacherProfile.findUnique({ where: { userId: user.id } });
+    const [teacherProfile, exam] = await Promise.all([
+        (prisma as any).teacherProfile.findUnique({ where: { userId: user.id } }),
+        (prisma as any).exam.findFirst({
+            where: { id: examId, schoolId: user.schoolId },
+            include: {
+                subject: { select: { name: true } },
+                class: { select: { name: true } },
+                classArm: { select: { name: true } },
+                questions: { select: { id: true, questionType: true, scoreValue: true } },
+                _count: { select: { questions: true } },
+            },
+        })
+    ]);
+
     if (!teacherProfile) redirect("/teacher");
-
-    const exam = await (prisma as any).exam.findFirst({
-        where: { id: examId, schoolId: user.schoolId },
-        include: {
-            subject: { select: { name: true } },
-            class: { select: { name: true } },
-            classArm: { select: { name: true } },
-            questions: { select: { id: true, questionType: true, scoreValue: true } },
-            _count: { select: { questions: true } },
-        },
-    });
-
     if (!exam) notFound();
  
     const examCategory = resolveAssessmentCategory({

@@ -42,25 +42,21 @@ export default async function StudentReportsPage() {
         );
     }
 
-    // Fetch All Published Reports
-    const reports = await db.studentReportStatus.findMany({
-        where: { 
-            studentId: studentProfile.id,
-        },
-        include: {
-            term: { select: { name: true, endDate: true } },
-            session: { select: { name: true, startDate: true } }
-        },
-        orderBy: {
-            session: { startDate: 'desc' }
-        }
-    });
-
-    // Fetch academic configuration for school (to show active term/session if needed)
-    const activeSession = await db.academicSession.findFirst({
-        where: { schoolId: userSnapshot.schoolId, isActive: true },
-        include: { terms: { where: { isActive: true }, take: 1 } }
-    });
+    // Parallelize Fetching Published Reports and Academic Configuration
+    const [reports, activeSession] = await Promise.all([
+        db.studentReportStatus.findMany({
+            where: { studentId: studentProfile.id },
+            include: {
+                term: { select: { name: true, endDate: true } },
+                session: { select: { name: true, startDate: true } }
+            },
+            orderBy: { session: { startDate: 'desc' } }
+        }).catch(() => []),
+        db.academicSession.findFirst({
+            where: { schoolId: userSnapshot.schoolId, isActive: true },
+            include: { terms: { where: { isActive: true }, take: 1 } }
+        }).catch(() => null)
+    ]);
 
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-1000">

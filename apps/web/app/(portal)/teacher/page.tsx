@@ -13,18 +13,33 @@ export default async function TeacherDashboardPage() {
     const user = session.user as any;
     if (user.role !== "TEACHER") redirect("/login");
 
-    const teacherProfile = await prisma.teacherProfile.findUnique({
-        where: { userId: user.id },
-        include: {
-            subjectAssignments: {
-                include: {
-                    subject: true,
-                    class: true,
-                    classArm: true
+    // Parallelize teacher profile, school, and active academic period
+    const [teacherProfile, school, activeSession, activeTerm] = await Promise.all([
+        prisma.teacherProfile.findUnique({
+            where: { userId: user.id },
+            include: {
+                subjectAssignments: {
+                    include: {
+                        subject: true,
+                        class: true,
+                        classArm: true
+                    }
                 }
             }
-        }
-    });
+        }),
+        user.schoolId ? prisma.school.findUnique({
+            where: { id: user.schoolId },
+            select: { themePrimary: true, name: true }
+        }) : Promise.resolve(null),
+        prisma.academicSession.findFirst({
+            where: { schoolId: user.schoolId, isActive: true }
+        }),
+        prisma.academicTerm.findFirst({
+            where: { schoolId: user.schoolId, isActive: true }
+        })
+    ]);
+
+    const schoolThemeColor = school?.themePrimary || "#0284c7";
 
     if (!teacherProfile) {
         console.error(`[TEACHER-DASHBOARD] No profile found for UserID: ${user.id}`);
@@ -58,51 +73,57 @@ export default async function TeacherDashboardPage() {
         return acc;
     }, []);
 
-    // Individual class breakdowns for the "Formula" style
-    const classCountBreakdowns = await Promise.all(uniqueClassArmPairs.map(async (p: any) => {
-        const count = await prisma.studentProfile.count({
+    // Secondary queries in parallel: Submissions & Student counts
+    const orCondition = uniqueClassArmPairs.length > 0 ? uniqueClassArmPairs.map((p: any) => ({
+        classId: p.classId,
+        classArmId: p.classArmId || null
+    })) : undefined;
+
+    const [submissions, studentCountAcrossBoard, groupedCounts] = await Promise.all([
+        prisma.scoreSubmission.findMany({
+            where: { 
+                teacherId: teacherProfile.id,
+                sessionId: activeSession?.id,
+                termId: activeTerm?.id
+            }
+        }),
+        orCondition ? prisma.studentProfile.count({
             where: {
-                classId: p.classId,
-                classArmId: p.classArmId || null,
+                OR: orCondition,
                 status: 'ACTIVE'
             }
-        });
-        return `${p.name}: ${count}`;
-    }));
-
-    const studentCountAcrossBoard = await prisma.studentProfile.count({
-        where: {
-            OR: uniqueClassArmPairs.map((p: any) => ({
-                classId: p.classId,
-                classArmId: p.classArmId || null
-            }))
-        }
-    });
-
-    const [activeSession, activeTerm] = await Promise.all([
-        prisma.academicSession.findFirst({
-            where: { schoolId: user.schoolId, isActive: true }
-        }),
-        prisma.academicTerm.findFirst({
-            where: { schoolId: user.schoolId, isActive: true }
-        })
+        }) : Promise.resolve(0),
+        orCondition ? prisma.studentProfile.groupBy({
+            by: ['classId', 'classArmId'],
+            where: {
+                OR: orCondition,
+                status: 'ACTIVE'
+            },
+            _count: { _all: true }
+        }) : Promise.resolve([])
     ]);
 
-    // Fetch submission statuses
-    const submissions = await prisma.scoreSubmission.findMany({
-        where: { 
-            teacherId: teacherProfile.id,
-            sessionId: activeSession?.id,
-            termId: activeTerm?.id
-        }
+    const countMap = new Map(groupedCounts.map((g: any) => [`${g.classId}-${g.classArmId ?? ''}`, g._count._all]));
+    const classCountBreakdowns = uniqueClassArmPairs.map((p: any) => {
+        const key = `${p.classId}-${p.classArmId ?? ''}`;
+        const count = countMap.get(key) ?? 0;
+        return `${p.name}: ${count}`;
     });
+
     const pendingCount = submissions.filter((s: any) => s.status === "PENDING").length;
     const approvedCount = submissions.filter((s: any) => s.status === "APPROVED").length;
 
     return (
         <div className="space-y-5 animate-in fade-in duration-500 pb-10">
-            {/* Hero Section - Refined */}
-            <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm text-slate-900 p-5 md:p-6">
+            {/* Hero Section */}
+            <div 
+                className="relative overflow-hidden rounded-2xl bg-white shadow-sm text-slate-900 p-5 md:p-6"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: '2px',
+                }}
+            >
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
                         <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest leading-none mb-1">

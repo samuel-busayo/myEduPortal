@@ -109,20 +109,29 @@ export function ReportsDashboardClient({
         }
     };
 
+    const schoolThemeColor = student.school?.themePrimary || "#1d4ed8";
+
     return (
         <div className="max-w-7xl mx-auto space-y-8 px-4 sm:px-6 lg:px-8 py-8 animate-in fade-in duration-700">
             {/* Header / Hero Section */}
-            <div className="relative overflow-hidden rounded-2xl sm:rounded-[2.5rem] bg-white border-2 border-slate-100 shadow-xl p-6 sm:p-8 md:p-12">
-                <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-8">
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-2 text-primary font-bold text-[10px] tracking-[0.2em] leading-none mb-3">
+            <div 
+                className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white shadow-sm p-6 sm:p-8"
+                style={{
+                    border: `2px solid ${schoolThemeColor}`,
+                    outline: `2px solid ${schoolThemeColor}33`,
+                    outlineOffset: "2px"
+                }}
+            >
+                <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+                    <div className="space-y-3">
+                        <div className="flex items-center gap-2 text-primary font-bold text-[10px] tracking-[0.2em] uppercase leading-none">
                             <Clock className="h-4 w-4" /> Academic Progress Tracking
                         </div>
-                        <h1 className="text-xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-none">
+                        <h1 className="text-xl sm:text-3xl font-black tracking-tight text-slate-900 leading-none uppercase">
                             My Report Sheets
                         </h1>
-                        <p className="text-slate-500 font-medium max-w-xl text-[13px] sm:text-lg tracking-tight">
-                            View performance across all terms at <span className="text-primary font-bold">{student.school?.name}</span>.
+                        <p className="text-slate-500 font-medium max-w-xl text-xs sm:text-sm tracking-tight">
+                            View official academic performance and report cards across all terms at <span className="text-primary font-bold">{student.school?.name}</span>.
                         </p>
                     </div>
                     
