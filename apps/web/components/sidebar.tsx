@@ -32,6 +32,118 @@ interface NavItem {
     children?: SubMenuItem[];
 }
 
+// Statically defined outside component to prevent re-creation and infinite re-render loops
+const NAV_ITEMS: Record<string, NavItem[]> = {
+    admin: [
+        { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
+        {
+            name: "School Personnel",
+            icon: Users,
+            children: [
+                { name: "Students", href: "/admin/students" },
+                { name: "Teachers", href: "/admin/teachers" },
+                { name: "Parents", href: "/admin/parents" },
+                { name: "Administrators", href: "/admin/administrators" },
+            ]
+        },
+        {
+            name: "Academics",
+            icon: BookOpen,
+            children: [
+                { name: "Academic Setup", href: "/admin/academics" },
+                { name: "Assessment Hub", href: "/admin/cbt" },
+                { name: "E-Notes", href: "/admin/e-notes" },
+            ]
+        },
+        {
+            name: "Grades & Reports",
+            icon: FileText,
+            children: [
+                { name: "Score Approvals", href: "/admin/submissions" },
+                { name: "Broadsheet", href: "/admin/broadsheet" },
+                { name: "Report Cards", href: "/admin/report-sheets" },
+                { name: "Grading Logic", href: "/admin/reports" },
+            ]
+        },
+        {
+            name: "Management",
+            icon: Settings,
+            children: [
+                { name: "School Bills", href: "/admin/bills" },
+                { name: "Portal Settings", href: "/admin/settings" },
+            ]
+        },
+    ],
+    "class-teacher": [
+        { name: "Dashboard", href: "/class", icon: LayoutDashboard },
+        {
+            name: "Class Room",
+            icon: GraduationCap,
+            children: [
+                { name: "Students", href: "/class/students" },
+                { name: "Subjects", href: "/class/subjects" },
+                { name: "Class Scores", href: "/class/scores" },
+                { name: "Report Sheets", href: "/class/report-sheet" },
+            ]
+        },
+        {
+            name: "Subject Teaching",
+            icon: BookOpen,
+            children: [
+                { name: "My Classes", href: "/teacher/classes" },
+                { name: "Upload Scores", href: "/teacher/scores" },
+                { name: "Assessment Hub", href: "/teacher/cbt" },
+                { name: "E-Notes", href: "/teacher/e-notes" },
+            ]
+        },
+    ],
+    teacher: [
+        { name: "Dashboard", href: "/teacher", icon: LayoutDashboard },
+        {
+            name: "Teaching Hub",
+            icon: BookOpen,
+            children: [
+                { name: "My Classes", href: "/teacher/classes" },
+                { name: "Upload Scores", href: "/teacher/scores" },
+                { name: "Assessment Hub", href: "/teacher/cbt" },
+                { name: "E-Notes", href: "/teacher/e-notes" },
+            ]
+        },
+    ],
+    student: [
+        { name: "Dashboard", href: "/student", icon: LayoutDashboard },
+        {
+            name: "Academic Hub",
+            icon: BookOpen,
+            children: [
+                { name: "Assessment / CBT", href: "/student/cbt" },
+                { name: "E-Notes", href: "/student/e-notes" },
+                { name: "Report Cards", href: "/student/reports" },
+            ]
+        },
+    ],
+    parent: [
+        { name: "Dashboard", href: "/parent/dashboard", icon: LayoutDashboard },
+        {
+            name: "Child Progress",
+            icon: BarChart3,
+            children: [
+                { name: "Performance", href: "/parent/dashboard/performance" },
+                { name: "Report Sheets", href: "/parent/dashboard/reports" },
+                { name: "E-Notes", href: "/parent/dashboard/e-notes" },
+            ]
+        },
+        { name: "School Bills", href: "/parent/dashboard/bills", icon: Receipt },
+    ],
+    super: [
+        { name: "Dashboard", href: "/control-room/dashboard", icon: LayoutDashboard },
+        { name: "Client Analytics", href: "/control-room/analytics", icon: BarChart3 },
+    ],
+    guest: [
+        { name: "Profile", href: "/profile", icon: Settings },
+    ]
+};
+
 export function Sidebar({ 
     role = "admin", 
     schoolLogoUrl = null 
@@ -41,135 +153,39 @@ export function Sidebar({
 }) {
     const pathname = usePathname();
     const [isCollapsed, setIsCollapsed] = useState(false);
-    const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
 
-    const navItems: Record<string, NavItem[]> = {
-        admin: [
-            { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
-            {
-                name: "School Personnel",
-                icon: Users,
-                children: [
-                    { name: "Students", href: "/admin/students" },
-                    { name: "Teachers", href: "/admin/teachers" },
-                    { name: "Parents", href: "/admin/parents" },
-                    { name: "Administrators", href: "/admin/administrators" },
-                ]
-            },
-            {
-                name: "Academics",
-                icon: BookOpen,
-                children: [
-                    { name: "Academic Setup", href: "/admin/academics" },
-                    { name: "Assessment Hub", href: "/admin/cbt" },
-                    { name: "E-Notes", href: "/admin/e-notes" },
-                ]
-            },
-            {
-                name: "Grades & Reports",
-                icon: FileText,
-                children: [
-                    { name: "Score Approvals", href: "/admin/submissions" },
-                    { name: "Broadsheet", href: "/admin/broadsheet" },
-                    { name: "Report Cards", href: "/admin/report-sheets" },
-                    { name: "Grading Logic", href: "/admin/reports" },
-                ]
-            },
-            {
-                name: "Management",
-                icon: Settings,
-                children: [
-                    { name: "School Bills", href: "/admin/bills" },
-                    { name: "Portal Settings", href: "/admin/settings" },
-                ]
-            },
-        ],
-        "class-teacher": [
-            { name: "Dashboard", href: "/class", icon: LayoutDashboard },
-            {
-                name: "Class Room",
-                icon: GraduationCap,
-                children: [
-                    { name: "Students", href: "/class/students" },
-                    { name: "Subjects", href: "/class/subjects" },
-                    { name: "Class Scores", href: "/class/scores" },
-                    { name: "Report Sheets", href: "/class/report-sheet" },
-                ]
-            },
-            {
-                name: "Subject Teaching",
-                icon: BookOpen,
-                children: [
-                    { name: "My Classes", href: "/teacher/classes" },
-                    { name: "Upload Scores", href: "/teacher/scores" },
-                    { name: "Assessment Hub", href: "/teacher/cbt" },
-                    { name: "E-Notes", href: "/teacher/e-notes" },
-                ]
-            },
-        ],
-        teacher: [
-            { name: "Dashboard", href: "/teacher", icon: LayoutDashboard },
-            {
-                name: "Teaching Hub",
-                icon: BookOpen,
-                children: [
-                    { name: "My Subjects", href: "/teacher/classes" },
-                    { name: "Upload Scores", href: "/teacher/scores" },
-                    { name: "Assessment Hub", href: "/teacher/cbt" },
-                    { name: "E-Notes", href: "/teacher/e-notes" },
-                ]
-            },
-        ],
-        student: [
-            { name: "Dashboard", href: "/student", icon: LayoutDashboard },
-            {
-                name: "Academic Hub",
-                icon: BookOpen,
-                children: [
-                    { name: "Assessment / CBT", href: "/student/cbt" },
-                    { name: "E-Notes", href: "/student/e-notes" },
-                    { name: "Report Cards", href: "/student/reports" },
-                ]
-            },
-        ],
-        parent: [
-            { name: "Dashboard", href: "/parent/dashboard", icon: LayoutDashboard },
-            {
-                name: "Child Progress",
-                icon: BarChart3,
-                children: [
-                    { name: "Performance", href: "/parent/dashboard/performance" },
-                    { name: "Report Sheets", href: "/parent/dashboard/reports" },
-                    { name: "E-Notes", href: "/parent/dashboard/e-notes" },
-                ]
-            },
-            { name: "School Bills", href: "/parent/dashboard/bills", icon: Receipt },
-        ],
-        super: [
-            { name: "Dashboard", href: "/control-room/dashboard", icon: LayoutDashboard },
-            { name: "Client Analytics", href: "/control-room/analytics", icon: BarChart3 },
-        ],
-        guest: [
-            { name: "Profile", href: "/profile", icon: Settings },
-        ]
-    };
+    const currentNav: NavItem[] = NAV_ITEMS[role] ?? NAV_ITEMS.guest ?? [];
 
-    const currentNav: NavItem[] = navItems[role] ?? navItems.guest ?? [];
+    // Initialize open submenus based on current pathname
+    const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>(() => {
+        const initial: Record<string, boolean> = {};
+        if (pathname) {
+            for (const item of currentNav) {
+                if (item.children?.some((c) => pathname === c.href || pathname.startsWith(`${c.href}/`))) {
+                    initial[item.name] = true;
+                }
+            }
+        }
+        return initial;
+    });
 
-    // Auto-expand any submenu containing the current pathname
+    // Auto-expand any submenu containing the active pathname, avoiding state recreation if already opened
     useEffect(() => {
-        if (!pathname || !currentNav) return;
-        currentNav.forEach((item) => {
+        if (!pathname) return;
+        for (const item of currentNav) {
             if (item.children) {
                 const hasActiveChild = item.children.some((child) => 
                     pathname === child.href || pathname.startsWith(`${child.href}/`)
                 );
                 if (hasActiveChild) {
-                    setOpenSubmenus((prev) => ({ ...prev, [item.name]: true }));
+                    setOpenSubmenus((prev) => {
+                        if (prev[item.name]) return prev; // Do not trigger state update if already open
+                        return { ...prev, [item.name]: true };
+                    });
                 }
             }
-        });
-    }, [pathname, currentNav]);
+        }
+    }, [pathname, role]);
 
     const toggleSubmenu = (name: string) => {
         setOpenSubmenus((prev) => ({ ...prev, [name]: !prev[name] }));
@@ -273,7 +289,7 @@ export function Sidebar({
                                                     <Link
                                                         key={child.href}
                                                         href={child.href}
-                                                        prefetch={true}
+                                                        prefetch={false}
                                                         className={cn(
                                                             "flex items-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
                                                             isActive 
@@ -300,7 +316,7 @@ export function Sidebar({
                             <Link
                                 key={item.name}
                                 href={item.href || "#"}
-                                prefetch={true}
+                                prefetch={false}
                                 className={cn(
                                     "flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors",
                                     isDirectActive 

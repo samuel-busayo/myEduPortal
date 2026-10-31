@@ -47,6 +47,7 @@ export const metadata: Metadata = {
   },
 };
 
+import { Suspense } from "react";
 import { Toaster } from "sonner";
 import { TopProgressBar } from "@/components/navigation-progress";
 
@@ -68,7 +69,9 @@ export default function RootLayout({
         robotoVariable,
         outfitVariable
       )}>
-        <TopProgressBar />
+        <Suspense fallback={null}>
+          <TopProgressBar />
+        </Suspense>
         {children}
         <Toaster position="top-center" richColors />
       </body>
