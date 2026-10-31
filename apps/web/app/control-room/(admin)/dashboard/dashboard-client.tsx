@@ -28,14 +28,28 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { suspendSchool, unsuspendSchool, softDeleteSchool, purgeSchool, sendBulkEmail } from "@/app/actions/control-room";
+import { 
+    suspendSchool, 
+    unsuspendSchool, 
+    softDeleteSchool, 
+    purgeSchool, 
+    sendBulkEmail,
+    upgradeSchoolToMultiCampus,
+    updateGroupQuota
+} from "@/app/actions/control-room";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
+import { useRouter } from "next/navigation";
 
 type SchoolData = {
     id: string;
     name: string;
     subdomain: string;
+    campusName?: string | null;
+    groupId?: string | null;
+    groupName?: string | null;
+    groupSubdomain?: string | null;
+    groupMaxCampuses?: number | null;
     registeredAt: Date;
     status: string;
     studentsCount: number;
@@ -52,6 +66,7 @@ interface DashboardClientProps {
 }
 
 export function DashboardClient({ schools, metrics }: DashboardClientProps) {
+    const router = useRouter();
     const [suspendModalOpen, setSuspendModalOpen] = useState(false);
     const [purgeModalOpen, setPurgeModalOpen] = useState(false);
     const [selectedSchool, setSelectedSchool] = useState<SchoolData | null>(null);
@@ -60,11 +75,82 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
     const [isProcessing, setIsProcessing] = useState(false);
     const [exportingId, setExportingId] = useState<string | null>(null);
 
+    // Multi-Campus Upgrade State
+    const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+    const [directorName, setDirectorName] = useState("");
+    const [directorEmail, setDirectorEmail] = useState("");
+    const [directorPassword, setDirectorPassword] = useState("");
+    const [maxCampusesQuota, setMaxCampusesQuota] = useState(3);
+    const [mainCampusName, setMainCampusName] = useState("Main Campus");
+
+    // Quota Edit State
+    const [quotaModalOpen, setQuotaModalOpen] = useState(false);
+    const [editQuotaValue, setEditQuotaValue] = useState(3);
+
     // Newsletter State
     const [newsletterModalOpen, setNewsletterModalOpen] = useState(false);
     const [newsletterSubject, setNewsletterSubject] = useState("");
     const [newsletterContent, setNewsletterContent] = useState("");
     const [newsletterAudience, setNewsletterAudience] = useState<"ALL" | "ACTIVE" | "SUSPENDED">("ALL");
+
+    const handleOpenUpgrade = (school: SchoolData) => {
+        setSelectedSchool(school);
+        setDirectorName("");
+        setDirectorEmail("");
+        setDirectorPassword("");
+        setMaxCampusesQuota(3);
+        setMainCampusName("Main Campus");
+        setUpgradeModalOpen(true);
+    };
+
+    const handleUpgradeSubmit = async () => {
+        if (!selectedSchool) return;
+        if (!directorName.trim() || !directorEmail.trim() || !directorPassword.trim()) {
+            toast.error("Please fill all required director credentials.");
+            return;
+        }
+
+        setIsProcessing(true);
+        const res = await upgradeSchoolToMultiCampus({
+            schoolId: selectedSchool.id,
+            directorName,
+            directorEmail,
+            directorPassword,
+            maxCampuses: maxCampusesQuota,
+            mainCampusName
+        });
+        setIsProcessing(false);
+
+        if (res.success) {
+            toast.success(`${selectedSchool.name} upgraded to Multi-Campus group successfully!`);
+            setUpgradeModalOpen(false);
+            router.refresh();
+        } else {
+            toast.error(res.error || "Failed to upgrade school.");
+        }
+    };
+
+    const handleOpenQuota = (school: SchoolData) => {
+        setSelectedSchool(school);
+        setEditQuotaValue(school.groupMaxCampuses || 3);
+        setQuotaModalOpen(true);
+    };
+
+    const handleQuotaSubmit = async () => {
+        if (!selectedSchool || !selectedSchool.groupId) return;
+
+        setIsProcessing(true);
+        const res = await updateGroupQuota(selectedSchool.groupId, editQuotaValue);
+        setIsProcessing(false);
+
+        if (res.success) {
+            toast.success(`Campus quota updated to ${editQuotaValue} campuses.`);
+            setQuotaModalOpen(false);
+            router.refresh();
+        } else {
+            toast.error(res.error || "Failed to update campus quota.");
+        }
+    };
 
     const handleSuspendClick = (school: SchoolData) => {
         setSelectedSchool(school);
@@ -271,7 +357,14 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                                 <TableRow key={school.id} className="hover:bg-slate-50/80 group">
                                     <TableCell className="py-4">
                                         <div className="flex flex-col">
-                                            <span className="font-black text-slate-900">{school.name}</span>
+                                            <div className="flex items-center gap-2">
+                                                <span className="font-black text-slate-900">{school.name}</span>
+                                                {school.groupId && (
+                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-700 border border-purple-200">
+                                                        {school.campusName || "Campus"}
+                                                    </span>
+                                                )}
+                                            </div>
                                             <span className="text-[11px] font-mono text-slate-500 lowercase mt-0.5">{school.subdomain}.schmgtportal.com</span>
                                         </div>
                                     </TableCell>
@@ -339,6 +432,23 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                                                         <Activity className="mr-2 h-4 w-4 text-slate-400" /> View Analytics
                                                     </Link>
                                                 </DropdownMenuItem>
+
+                                                {/* Multi-Campus Actions */}
+                                                {school.groupId ? (
+                                                    <DropdownMenuItem
+                                                        className="text-[13px] py-2.5 px-3 cursor-pointer text-indigo-700 focus:bg-indigo-50 font-bold"
+                                                        onClick={() => handleOpenQuota(school)}
+                                                    >
+                                                        <Building2 className="mr-2 h-4 w-4 text-indigo-600" /> Manage Campus Quota ({school.groupMaxCampuses})
+                                                    </DropdownMenuItem>
+                                                ) : (
+                                                    <DropdownMenuItem
+                                                        className="text-[13px] py-2.5 px-3 cursor-pointer text-purple-700 focus:bg-purple-50 font-bold"
+                                                        onClick={() => handleOpenUpgrade(school)}
+                                                    >
+                                                        <Building2 className="mr-2 h-4 w-4 text-purple-600" /> Upgrade to Multi-Campus
+                                                    </DropdownMenuItem>
+                                                )}
 
                                                 {/* Export Data */}
                                                 <DropdownMenuItem
@@ -559,6 +669,162 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                                 <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Sending...</>
                             ) : (
                                 <><Send className="h-4 w-4 mr-2" /> Dispatch Email</>
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* ── Upgrade to Multi-Campus Modal ────────────────────────────────────── */}
+            <Dialog open={upgradeModalOpen} onOpenChange={setUpgradeModalOpen}>
+                <DialogContent className="sm:max-w-[520px]">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2 text-xl font-black text-purple-700">
+                            <Building2 className="h-6 w-6 text-purple-600" />
+                            Upgrade to Multi-Campus
+                        </DialogTitle>
+                        <DialogDescription asChild>
+                            <div className="text-slate-600 text-xs font-medium pt-1 space-y-2">
+                                <p>
+                                    You are upgrading <strong className="text-slate-900">{selectedSchool?.name}</strong> to a unified Multi-Campus Institution.
+                                </p>
+                                <p className="bg-purple-50 text-purple-800 p-2.5 rounded-lg border border-purple-200">
+                                    The existing school will become Campus #1, retaining its students, classes, and teachers. A new <strong>School Director</strong> account will be provisioned to oversee cross-campus operations.
+                                </p>
+                            </div>
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-3.5 py-3">
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                                <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    Campus #1 Name
+                                </Label>
+                                <Input
+                                    value={mainCampusName}
+                                    onChange={(e) => setMainCampusName(e.target.value)}
+                                    placeholder="e.g. Secondary Section"
+                                    disabled={isProcessing}
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    Campus Quota Limit
+                                </Label>
+                                <Input
+                                    type="number"
+                                    min={1}
+                                    max={50}
+                                    value={maxCampusesQuota}
+                                    onChange={(e) => setMaxCampusesQuota(parseInt(e.target.value) || 3)}
+                                    disabled={isProcessing}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="border-t border-slate-100 pt-2 space-y-3">
+                            <p className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                                School Director Credentials
+                            </p>
+
+                            <div className="space-y-1">
+                                <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    Director Full Name
+                                </Label>
+                                <Input
+                                    value={directorName}
+                                    onChange={(e) => setDirectorName(e.target.value)}
+                                    placeholder="e.g. Dr. Samuel Busayo"
+                                    disabled={isProcessing}
+                                />
+                            </div>
+
+                            <div className="space-y-1">
+                                <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    Director Login Email
+                                </Label>
+                                <Input
+                                    type="email"
+                                    value={directorEmail}
+                                    onChange={(e) => setDirectorEmail(e.target.value)}
+                                    placeholder="director@institution.com"
+                                    disabled={isProcessing}
+                                />
+                            </div>
+
+                            <div className="space-y-1">
+                                <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    Temporary Password
+                                </Label>
+                                <Input
+                                    type="password"
+                                    value={directorPassword}
+                                    onChange={(e) => setDirectorPassword(e.target.value)}
+                                    placeholder="Enter initial password"
+                                    disabled={isProcessing}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setUpgradeModalOpen(false)} disabled={isProcessing}>
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleUpgradeSubmit}
+                            disabled={isProcessing || !directorName.trim() || !directorEmail.trim() || !directorPassword.trim()}
+                            className="font-bold bg-purple-700 hover:bg-purple-800 text-white"
+                        >
+                            {isProcessing ? (
+                                <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Upgrading...</>
+                            ) : (
+                                "Confirm & Upgrade to Multi-Campus"
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* ── Manage Quota Modal ────────────────────────────────────────────────── */}
+            <Dialog open={quotaModalOpen} onOpenChange={setQuotaModalOpen}>
+                <DialogContent className="sm:max-w-[420px]">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2 text-xl font-black text-indigo-700">
+                            <Building2 className="h-6 w-6 text-indigo-600" />
+                            Manage Campus Quota
+                        </DialogTitle>
+                        <DialogDescription className="text-slate-500 text-xs font-medium pt-1">
+                            Set maximum active campuses allowed for <strong className="text-slate-800">{selectedSchool?.groupName || selectedSchool?.name}</strong>.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-3 py-3">
+                        <div className="space-y-1">
+                            <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                Maximum Campuses Allowed
+                            </Label>
+                            <Input
+                                type="number"
+                                min={1}
+                                max={100}
+                                value={editQuotaValue}
+                                onChange={(e) => setEditQuotaValue(parseInt(e.target.value) || 1)}
+                                disabled={isProcessing}
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setQuotaModalOpen(false)} disabled={isProcessing}>
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleQuotaSubmit}
+                            disabled={isProcessing || editQuotaValue < 1}
+                            className="font-bold bg-indigo-700 hover:bg-indigo-800 text-white"
+                        >
+                            {isProcessing ? (
+                                <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...</>
+                            ) : (
+                                "Update Quota"
                             )}
                         </Button>
                     </DialogFooter>

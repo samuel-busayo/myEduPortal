@@ -18,6 +18,7 @@ import {
     BookOpen,
     BarChart3,
     Receipt,
+    Building2,
 } from "lucide-react";
 
 interface SubMenuItem {
@@ -34,6 +35,29 @@ interface NavItem {
 
 // Statically defined outside component to prevent re-creation and infinite re-render loops
 const NAV_ITEMS: Record<string, NavItem[]> = {
+    director: [
+        { name: "Executive Overview", href: "/director", icon: LayoutDashboard },
+        { name: "Campuses", href: "/director/campuses", icon: Building2 },
+        {
+            name: "Campus Analytics",
+            icon: BarChart3,
+            children: [
+                { name: "Students & Enrollment", href: "/director/analytics/students" },
+                { name: "Academic Progress", href: "/director/analytics/academics" },
+                { name: "CBT & Exams", href: "/director/analytics/cbt" },
+                { name: "Report Cards", href: "/director/analytics/reports" },
+                { name: "Staff & Admins", href: "/director/analytics/staff" },
+            ]
+        },
+        {
+            name: "Institution",
+            icon: Settings,
+            children: [
+                { name: "Platform Settings", href: "/director/settings" },
+                { name: "Co-Admin Approvals", href: "/director/approvals" },
+            ]
+        },
+    ],
     admin: [
         { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
         {
@@ -148,7 +172,7 @@ export function Sidebar({
     role = "admin", 
     schoolLogoUrl = null 
 }: { 
-    role?: "admin" | "teacher" | "student" | "super" | "class-teacher" | "guest" | "parent"; 
+    role?: "admin" | "director" | "teacher" | "student" | "super" | "class-teacher" | "guest" | "parent" | string; 
     schoolLogoUrl?: string | null;
 }) {
     const pathname = usePathname();

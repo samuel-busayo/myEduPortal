@@ -34,7 +34,41 @@ export default async function PortalLayout({
                 where: { id: user.id },
                 select: { 
                     mustChangePassword: true,
-                    school: { select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true, status: true, suspensionReason: true } }
+                    school: { 
+                        select: { 
+                            name: true, 
+                            campusName: true,
+                            logoUrl: true, 
+                            themePrimary: true, 
+                            themeSecondary: true, 
+                            status: true, 
+                            suspensionReason: true,
+                            group: {
+                                select: {
+                                    name: true,
+                                    logoUrl: true,
+                                    themePrimary: true,
+                                    themeSecondary: true,
+                                    status: true,
+                                    suspensionReason: true,
+                                }
+                            }
+                        } 
+                    },
+                    directorProfile: {
+                        select: {
+                            group: {
+                                select: {
+                                    name: true,
+                                    logoUrl: true,
+                                    themePrimary: true,
+                                    themeSecondary: true,
+                                    status: true,
+                                    suspensionReason: true,
+                                }
+                            }
+                        }
+                    }
                 }
             })
             : Promise.resolve(null)
@@ -51,13 +85,33 @@ export default async function PortalLayout({
 
     if (dbUser) {
         mustChangePassword = dbUser.mustChangePassword;
-        if (dbUser.school) {
-            schoolName = dbUser.school.name;
-            schoolLogoUrl = dbUser.school.logoUrl;
-            themePrimary = dbUser.school.themePrimary;
-            themeSecondary = dbUser.school.themeSecondary;
-            isSuspended = dbUser.school.status === "SUSPENDED";
-            suspensionReason = dbUser.school.suspensionReason;
+
+        if (userRole === "director" && dbUser.directorProfile?.group) {
+            const grp = dbUser.directorProfile.group;
+            schoolName = grp.name;
+            schoolLogoUrl = grp.logoUrl;
+            themePrimary = grp.themePrimary;
+            themeSecondary = grp.themeSecondary;
+            isSuspended = grp.status === "SUSPENDED";
+            suspensionReason = grp.suspensionReason;
+        } else if (dbUser.school) {
+            const sch = dbUser.school;
+            const grp = sch.group;
+            
+            // Format name with campus indicator if multi-campus
+            if (sch.campusName) {
+                schoolName = `${grp?.name || sch.name} — ${sch.campusName}`;
+            } else {
+                schoolName = sch.name;
+            }
+
+            schoolLogoUrl = sch.logoUrl || grp?.logoUrl || null;
+            themePrimary = sch.themePrimary || grp?.themePrimary || null;
+            themeSecondary = sch.themeSecondary || grp?.themeSecondary || null;
+
+            // Suspended if either the specific campus OR the overarching school group is suspended
+            isSuspended = sch.status === "SUSPENDED" || grp?.status === "SUSPENDED";
+            suspensionReason = sch.suspensionReason || grp?.suspensionReason || null;
         }
     }
 

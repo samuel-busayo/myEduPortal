@@ -642,6 +642,15 @@ export async function updateSchoolName(formData: FormData) {
     try {
         const { schoolId } = await authenticateAdmin();
 
+        // Multi-campus protection: settings belong to School Director
+        const currentSchool = await db.school.findUnique({
+            where: { id: schoolId },
+            select: { groupId: true }
+        });
+        if (currentSchool?.groupId) {
+            return { error: "Institutional branding and platform settings are managed centrally by the School Director." };
+        }
+
         const name = formData.get("schoolName") as string;
         const themePrimary = formData.get("themePrimary") as string || null;
         const themeSecondary = formData.get("themeSecondary") as string || null;
@@ -674,6 +683,15 @@ export async function updateSchoolName(formData: FormData) {
 export async function uploadSchoolLogo(file: File) {
     try {
         const { schoolId } = await authenticateAdmin();
+
+        // Multi-campus protection: logo belongs to School Director
+        const currentSchool = await db.school.findUnique({
+            where: { id: schoolId },
+            select: { groupId: true }
+        });
+        if (currentSchool?.groupId) {
+            return { error: "Institutional branding and logo are managed centrally by the School Director." };
+        }
         
         if (!file.type.startsWith("image/")) {
             return { error: "Logo must be an image file" };
@@ -855,13 +873,14 @@ export async function createAdmin(formData: FormData) {
 
         const school = await db.school.findUnique({
             where: { id: schoolId },
-            select: { name: true, subdomain: true }
+            select: { name: true, subdomain: true, groupId: true }
         });
 
         if (!school) {
             return { error: "Associated school not found." };
         }
 
+        const isMultiCampus = Boolean(school.groupId);
         const tempPassword = generateTempPassword();
         const hashedPassword = await bcrypt.hash(tempPassword, 10);
 
@@ -881,7 +900,8 @@ export async function createAdmin(formData: FormData) {
                 data: {
                     userId: newUser.id,
                     schoolId,
-                    roleTitle
+                    roleTitle,
+                    isApproved: !isMultiCampus, // Multi-campus requires School Director approval
                 }
             });
         });

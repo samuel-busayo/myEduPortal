@@ -95,6 +95,7 @@ export async function proxy(req: NextRequest) {
 
   // ── Portal (subdomain) routing ───────────────────────────────────────────
   const isProtectedPath =
+    path.startsWith("/director") ||
     path.startsWith("/admin") ||
     path.startsWith("/teacher") ||
     path.startsWith("/student") ||
@@ -107,6 +108,9 @@ export async function proxy(req: NextRequest) {
     });
 
     if (!token) {
+      return NextResponse.redirect(new URL("/login", req.url));
+    }
+    if (path.startsWith("/director") && token.role !== "DIRECTOR" && token.role !== "SUPERADMIN") {
       return NextResponse.redirect(new URL("/login", req.url));
     }
     if (path.startsWith("/admin") && token.role !== "ADMIN" && token.role !== "SUPERADMIN") {

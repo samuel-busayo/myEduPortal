@@ -1,33 +1,44 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
-import { sendSchoolWelcomeEmail } from "@/lib/email";
+import { sendSchoolWelcomeEmail, sendDirectorWelcomeEmail } from "@/lib/email";
+import { isSubdomainAvailable } from "@/lib/tenant";
 
 export async function POST(req: NextRequest) {
   try {
-    const { schoolName, subdomain, schoolEmail, adminName, adminRole, email, password } = await req.json();
+    const { 
+      campusType = "SINGLE",
+      schoolName, 
+      subdomain, 
+      schoolEmail, 
+      adminName, 
+      adminRole, 
+      email, 
+      password 
+    } = await req.json();
 
     if (!schoolName || !subdomain || !schoolEmail || !adminName || !email || !password) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
+    const cleanSubdomain = String(subdomain).trim().toLowerCase();
+
     const strongRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
     if (!strongRegex.test(password)) {
-        return NextResponse.json({ error: "Password must be at least 8 characters long, contain an uppercase letter, a lowercase letter, a number, and a special character." }, { status: 400 });
+        return NextResponse.json({ 
+          error: "Password must be at least 8 characters long, contain an uppercase letter, a lowercase letter, a number, and a special character." 
+        }, { status: 400 });
     }
 
-    // 1. Check if subdomain is taken
-    const existingSchool = await prisma.school.findUnique({
-      where: { subdomain },
-    });
-
-    if (existingSchool) {
-      return NextResponse.json({ error: "Subdomain already taken" }, { status: 400 });
+    // 1. Check if subdomain is available across both SchoolGroup and School namespaces
+    const subCheck = await isSubdomainAvailable(cleanSubdomain);
+    if (!subCheck.available) {
+      return NextResponse.json({ error: subCheck.reason || "Subdomain is unavailable" }, { status: 400 });
     }
 
     // 2. Check if email is already registered globally
     const existingUser = await prisma.user.findUnique({
-      where: { email },
+      where: { email: email.trim().toLowerCase() },
     });
 
     if (existingUser) {
@@ -36,62 +47,116 @@ export async function POST(req: NextRequest) {
 
     // 3. Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
-
-    // 4. Create School & Admin User transactionally
-    const school = await prisma.school.create({
-      data: {
-        name: schoolName,
-        subdomain,
-        email: schoolEmail,
-        users: {
-          create: {
-            name: adminName,
-            email,
-            hashedPassword,
-            role: "ADMIN",
-          },
-        },
-      },
-      include: {
-        users: true,
-      },
-    });
-
-    // 5. Create AdminProfile for the primary admin with their role designation
-    const adminUser = school.users[0];
-    if (adminUser) {
-      await prisma.adminProfile.create({
-        data: {
-          userId: adminUser.id,
-          schoolId: school.id,
-          roleTitle: adminRole || "Admin",
-        },
-      });
-    }
-
-    // Determine the dedicated portal URL
     const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.app";
     const portalUrl = process.env.NODE_ENV === "development" 
-        ? `http://${subdomain}.localhost:3000/login`
-        : `https://${subdomain}.${rootDomain}/login`;
+        ? `http://${cleanSubdomain}.localhost:3000/login`
+        : `https://${cleanSubdomain}.${rootDomain}/login`;
 
-    // 5. Fire welcome email (blocking to ensure it sends on Vercel)
-    await sendSchoolWelcomeEmail({
-        adminName,
-        adminEmail: email,
-        schoolName,
-        subdomain,
+    if (campusType === "MULTI") {
+      // ── Multi-Campus / Multi-Section Provisioning ──────────────────────────
+      // Creates SchoolGroup + School Director account. The Director will provision
+      // independent campuses (e.g. Primary School, Secondary School, branches).
+      await prisma.$transaction(async (tx: any) => {
+        const group = await tx.schoolGroup.create({
+          data: {
+            name: schoolName.trim(),
+            subdomain: cleanSubdomain,
+            email: schoolEmail.trim(),
+            maxCampuses: 3, // Default 3 slots, upgradable via SuperAdmin
+            status: "ACTIVE",
+          },
+        });
+
+        const directorUser = await tx.user.create({
+          data: {
+            name: adminName.trim(),
+            email: email.trim().toLowerCase(),
+            hashedPassword,
+            role: "DIRECTOR",
+            schoolId: null,
+            mustChangePassword: false,
+          },
+        });
+
+        await tx.directorProfile.create({
+          data: {
+            userId: directorUser.id,
+            groupId: group.id,
+          },
+        });
+      });
+
+      // Fire welcome email to Director
+      await sendDirectorWelcomeEmail({
+        directorName: adminName.trim(),
+        directorEmail: email.trim().toLowerCase(),
+        institutionName: schoolName.trim(),
+        subdomain: cleanSubdomain,
         loginUrl: portalUrl,
-    });
+      });
 
-    return NextResponse.json({
+      return NextResponse.json({
+        message: "Multi-Campus Institutional Portal successfully provisioned!",
+        portalUrl,
+        adminEmail: email.trim().toLowerCase(),
+        campusType: "MULTI",
+      }, { status: 201 });
+
+    } else {
+      // ── Single-Campus School Provisioning ───────────────────────────────────
+      await prisma.$transaction(async (tx: any) => {
+        const school = await tx.school.create({
+          data: {
+            name: schoolName.trim(),
+            subdomain: cleanSubdomain,
+            email: schoolEmail.trim(),
+            users: {
+              create: {
+                name: adminName.trim(),
+                email: email.trim().toLowerCase(),
+                hashedPassword,
+                role: "ADMIN",
+              },
+            },
+          },
+          include: {
+            users: true,
+          },
+        });
+
+        const adminUser = school.users[0];
+        if (adminUser) {
+          await tx.adminProfile.create({
+            data: {
+              userId: adminUser.id,
+              schoolId: school.id,
+              roleTitle: adminRole || "Admin",
+              isApproved: true,
+            },
+          });
+        }
+      });
+
+      // Fire welcome email to School Admin
+      await sendSchoolWelcomeEmail({
+        adminName: adminName.trim(),
+        adminEmail: email.trim().toLowerCase(),
+        schoolName: schoolName.trim(),
+        subdomain: cleanSubdomain,
+        loginUrl: portalUrl,
+      });
+
+      return NextResponse.json({
         message: "School Portal successfully provisioned!",
         portalUrl,
-        adminEmail: email
-    }, { status: 201 });
+        adminEmail: email.trim().toLowerCase(),
+        campusType: "SINGLE",
+      }, { status: 201 });
+    }
 
   } catch (error) {
     console.error("Registration Setup Error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
+

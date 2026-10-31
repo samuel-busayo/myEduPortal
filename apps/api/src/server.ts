@@ -213,6 +213,38 @@ app.get("/api/cbt/provision/:subdomain", async (req: Request, res: Response) => 
         const cleanSub = String(req.params.subdomain || "").trim().toLowerCase();
         console.log(`[CBT] DB Client initialized for: ${cleanSub}`);
 
+        // 1. Check if subdomain belongs to a Multi-Campus SchoolGroup
+        const group = await prisma.schoolGroup.findUnique({
+            where: { subdomain: cleanSub },
+            select: {
+                subdomain: true,
+                name: true,
+                logoUrl: true,
+                themePrimary: true,
+                campuses: {
+                    where: { status: "ACTIVE" },
+                    select: { id: true, name: true, campusName: true }
+                }
+            }
+        });
+
+        if (group) {
+            console.log(`[CBT] SchoolGroup found: ${group.name} (${group.campuses.length} campuses)`);
+            return res.json({
+                isMultiCampus: true,
+                subdomain: group.subdomain,
+                name: group.name,
+                logoUrl: group.logoUrl,
+                themePrimary: group.themePrimary,
+                campuses: group.campuses.map(c => ({
+                    id: c.id,
+                    name: c.name,
+                    campusName: c.campusName || "Main Campus"
+                }))
+            });
+        }
+
+        // 2. Fallback to single School lookup
         let school = await prisma.school.findUnique({
             where: { subdomain: cleanSub },
             select: { subdomain: true, name: true, logoUrl: true, themePrimary: true }
@@ -230,7 +262,7 @@ app.get("/api/cbt/provision/:subdomain", async (req: Request, res: Response) => 
             return res.status(404).json({ error: "School not found. Please verify your School ID." });
         }
 
-        console.log(`[CBT] School found: ${school.name}`);
+        console.log(`[CBT] Single School found: ${school.name}`);
         return res.json(school);
     } catch (error) {
         console.error(`[CBT] Provisioning error:`, error);
@@ -254,11 +286,18 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
             return res.status(400).json({ error: "Missing required fields." });
         }
 
-        // 1. Resolve student by admission number + school subdomain (case-insensitive)
+        // 1. Resolve student by admission number + school or group subdomain (case-insensitive)
         const student = await prisma.studentProfile.findFirst({
             where: {
                 admissionNumber: { equals: cleanAdmission, mode: "insensitive" },
-                user: { school: { subdomain: { equals: cleanSubdomain, mode: "insensitive" } } }
+                user: {
+                    school: {
+                        OR: [
+                            { subdomain: { equals: cleanSubdomain, mode: "insensitive" } },
+                            { group: { subdomain: { equals: cleanSubdomain, mode: "insensitive" } } }
+                        ]
+                    }
+                }
             },
             include: {
                 user: {

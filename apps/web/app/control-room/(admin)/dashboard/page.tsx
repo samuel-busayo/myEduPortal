@@ -24,6 +24,14 @@ export default async function ControlRoomDashboard() {
         include: {
             users: {
                 select: { role: true }
+            },
+            group: {
+                select: {
+                    id: true,
+                    name: true,
+                    subdomain: true,
+                    maxCampuses: true
+                }
             }
         }
     });
@@ -37,7 +45,12 @@ export default async function ControlRoomDashboard() {
         return {
             id: s.id,
             name: s.name,
-            subdomain: s.subdomain,
+            subdomain: s.subdomain || s.group?.subdomain || "",
+            campusName: s.campusName || null,
+            groupId: s.groupId || null,
+            groupName: s.group?.name || null,
+            groupSubdomain: s.group?.subdomain || null,
+            groupMaxCampuses: s.group?.maxCampuses || null,
             registeredAt: s.createdAt,
             status: s.status,
             studentsCount: studentCount,

@@ -4,7 +4,14 @@ import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { sendSchoolSuspensionEmail, sendSchoolUnsuspendEmail, sendSchoolDeletionEmail, sendNewsletterEmail } from "@/lib/email";
+import bcrypt from "bcryptjs";
+import { 
+    sendSchoolSuspensionEmail, 
+    sendSchoolUnsuspendEmail, 
+    sendSchoolDeletionEmail, 
+    sendNewsletterEmail,
+    sendDirectorWelcomeEmail 
+} from "@/lib/email";
 
 async function checkSuperAdmin() {
     const session = await getServerSession(authOptions);
@@ -213,3 +220,148 @@ export async function sendBulkEmail(subject: string, htmlContent: string, audien
         return { success: false, error: error.message };
     }
 }
+
+/**
+ * Upgrade an existing single-campus school into a Multi-Campus institution group.
+ * Strictly restricted to SuperAdmin.
+ */
+export async function upgradeSchoolToMultiCampus(data: {
+    schoolId: string;
+    directorName: string;
+    directorEmail: string;
+    directorPassword: string;
+    maxCampuses?: number;
+    mainCampusName?: string;
+}) {
+    try {
+        await checkSuperAdmin();
+
+        const { schoolId, directorName, directorEmail, directorPassword, maxCampuses, mainCampusName } = data;
+
+        const school = await prisma.school.findUnique({
+            where: { id: schoolId },
+            include: { group: true }
+        });
+
+        if (!school) {
+            return { success: false, error: "School not found." };
+        }
+
+        if (school.groupId) {
+            return { success: false, error: "This school is already upgraded and belongs to a multi-campus group." };
+        }
+
+        const cleanEmail = directorEmail.trim().toLowerCase();
+        const existingUser = await prisma.user.findUnique({
+            where: { email: cleanEmail }
+        });
+
+        if (existingUser) {
+            return { success: false, error: "The Director email provided is already registered on the platform." };
+        }
+
+        const subdomain = school.subdomain || school.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const hashedPassword = await bcrypt.hash(directorPassword.trim(), 12);
+        const quota = maxCampuses && maxCampuses > 0 ? maxCampuses : 3;
+        const initialCampusName = mainCampusName?.trim() || "Main Campus";
+
+        // Transactional migration:
+        // 1. Create SchoolGroup taking over the subdomain & branding
+        // 2. Repurpose existing School row as Campus 1 (groupId linked, campusName set, internal campus subdomain)
+        // 3. Create DIRECTOR User + DirectorProfile
+        const group = await prisma.$transaction(async (tx) => {
+            const campusSlug = `${subdomain}-campus1`;
+
+            // First update school subdomain to avoid collision with new group subdomain
+            await tx.school.update({
+                where: { id: school.id },
+                data: { subdomain: campusSlug }
+            });
+
+            const newGroup = await tx.schoolGroup.create({
+                data: {
+                    name: school.name,
+                    subdomain: subdomain,
+                    logoUrl: school.logoUrl,
+                    themePrimary: school.themePrimary,
+                    themeSecondary: school.themeSecondary,
+                    maxCampuses: quota,
+                    status: school.status
+                }
+            });
+
+            await tx.school.update({
+                where: { id: school.id },
+                data: {
+                    groupId: newGroup.id,
+                    campusName: initialCampusName
+                }
+            });
+
+            const directorUser = await tx.user.create({
+                data: {
+                    name: directorName.trim(),
+                    email: cleanEmail,
+                    hashedPassword,
+                    role: "DIRECTOR",
+                    schoolId: null
+                }
+            });
+
+            await tx.directorProfile.create({
+                data: {
+                    userId: directorUser.id,
+                    groupId: newGroup.id
+                }
+            });
+
+            return newGroup;
+        });
+
+        const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
+        const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
+
+        // Send Director Welcome Email
+        try {
+            await sendDirectorWelcomeEmail({
+                directorName: directorName.trim(),
+                directorEmail: cleanEmail,
+                institutionName: school.name,
+                subdomain,
+                loginUrl
+            });
+        } catch (mailErr) {
+            console.error("[control-room] Failed to dispatch director welcome email:", mailErr);
+        }
+
+        revalidatePath("/control-room/dashboard");
+        return { success: true, groupId: group.id };
+    } catch (error: any) {
+        console.error("[control-room] UPGRADE ERROR:", error);
+        return { success: false, error: error.message || "Failed to upgrade school to multi-campus." };
+    }
+}
+
+/**
+ * Update campus quota for a SchoolGroup
+ */
+export async function updateGroupQuota(groupId: string, newMaxCampuses: number) {
+    try {
+        await checkSuperAdmin();
+
+        if (newMaxCampuses < 1) {
+            return { success: false, error: "Campus quota must be at least 1." };
+        }
+
+        await prisma.schoolGroup.update({
+            where: { id: groupId },
+            data: { maxCampuses: newMaxCampuses }
+        });
+
+        revalidatePath("/control-room/dashboard");
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+}
+

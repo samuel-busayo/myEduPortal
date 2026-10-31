@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { CheckCircle2, ArrowRight, Loader2, ExternalLink, ScrollText } from "lucide-react";
+import { CheckCircle2, ArrowRight, Loader2, ExternalLink, ScrollText, Building2, Layers, Sparkles } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
     Dialog,
     DialogContent,
@@ -151,9 +152,10 @@ function TermsModal() {
 }
 
 export default function RegisterPage() {
+    const [campusType, setCampusType] = useState<"SINGLE" | "MULTI">("SINGLE");
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [successData, setSuccessData] = useState<{ portalUrl: string, adminEmail: string } | null>(null);
+    const [successData, setSuccessData] = useState<{ portalUrl: string, adminEmail: string, campusType?: "SINGLE" | "MULTI" } | null>(null);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -162,6 +164,7 @@ export default function RegisterPage() {
 
         const formData = new FormData(e.currentTarget);
         const data = {
+            campusType,
             schoolName: formData.get("schoolName"),
             subdomain: formData.get("subdomain"),
             schoolEmail: formData.get("schoolEmail"),
@@ -186,7 +189,8 @@ export default function RegisterPage() {
 
             setSuccessData({
                 portalUrl: result.portalUrl,
-                adminEmail: result.adminEmail
+                adminEmail: result.adminEmail,
+                campusType: result.campusType || campusType,
             });
 
         } catch (err: any) {
@@ -222,7 +226,9 @@ export default function RegisterPage() {
                             
                             <div className="bg-white p-4 rounded-xl border border-slate-200 text-left space-y-3 shadow-sm">
                                 <div>
-                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Your Portal URL</span>
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                        {successData.campusType === "MULTI" ? "Executive Portal Gateway" : "Your Portal URL"}
+                                    </span>
                                     <p className="font-mono text-xs text-primary font-bold mt-1 truncate">
                                         <a href={successData.portalUrl} target="_blank" rel="noreferrer" className="hover:underline flex items-center gap-1">
                                             {successData.portalUrl} <ExternalLink className="w-3 h-3" />
@@ -230,10 +236,18 @@ export default function RegisterPage() {
                                     </p>
                                 </div>
                                 <div>
-                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Admin Login</span>
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                        {successData.campusType === "MULTI" ? "School Director Login" : "Admin Login"}
+                                    </span>
                                     <p className="font-bold text-slate-800 text-xs mt-1">{successData.adminEmail}</p>
                                 </div>
                             </div>
+
+                            {successData.campusType === "MULTI" && (
+                                <p className="text-[11px] text-slate-500 font-medium">
+                                    Sign in as School Director to set up your primary and secondary campuses or branches and invite their administrators.
+                                </p>
+                            )}
 
                             <Button asChild className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-primary/20 transition-all">
                                 <a href={successData.portalUrl}>
@@ -255,18 +269,80 @@ export default function RegisterPage() {
                             <form onSubmit={handleSubmit} className="mt-6 space-y-4 text-left">
                                 {error && (
                                     <div className="p-3 text-[11px] sm:text-[12px] font-semibold bg-rose-50 text-rose-600 rounded-xl border border-rose-100 flex items-center gap-2">
-                                        <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse" />
+                                        <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse shrink-0" />
                                         {error}
                                     </div>
                                 )}
+
+                                {/* Campus Architecture Selection */}
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                                        Campus Architecture
+                                    </Label>
+                                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => setCampusType("SINGLE")}
+                                            className={cn(
+                                                "p-3 rounded-xl border text-left transition-all relative flex flex-col justify-between cursor-pointer",
+                                                campusType === "SINGLE"
+                                                    ? "border-primary bg-primary/5 ring-2 ring-primary/20 shadow-sm"
+                                                    : "border-slate-200 bg-slate-50/50 hover:bg-slate-100/60"
+                                            )}
+                                        >
+                                            <div className="flex items-center gap-2 mb-1.5">
+                                                <Building2 className={cn("h-4 w-4", campusType === "SINGLE" ? "text-primary" : "text-slate-400")} />
+                                                <span className="text-xs font-bold text-slate-900">Single Campus</span>
+                                            </div>
+                                            <p className="text-[10px] sm:text-[11px] text-slate-500 leading-tight">
+                                                Standalone school with 1 academic unit.
+                                            </p>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => setCampusType("MULTI")}
+                                            className={cn(
+                                                "p-3 rounded-xl border text-left transition-all relative flex flex-col justify-between cursor-pointer",
+                                                campusType === "MULTI"
+                                                    ? "border-primary bg-primary/5 ring-2 ring-primary/20 shadow-sm"
+                                                    : "border-slate-200 bg-slate-50/50 hover:bg-slate-100/60"
+                                            )}
+                                        >
+                                            <div className="flex items-center gap-2 mb-1.5">
+                                                <Layers className={cn("h-4 w-4", campusType === "MULTI" ? "text-primary" : "text-slate-400")} />
+                                                <span className="text-xs font-bold text-slate-900">Multi-Campus</span>
+                                            </div>
+                                            <p className="text-[10px] sm:text-[11px] text-slate-500 leading-tight">
+                                                Primary + Secondary or multiple branches.
+                                            </p>
+                                        </button>
+                                    </div>
+
+                                    {campusType === "MULTI" && (
+                                        <div className="p-3 bg-blue-50/80 border border-blue-200/60 rounded-xl text-left space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-300">
+                                            <div className="flex items-center gap-1.5 text-blue-900 font-bold text-xs">
+                                                <Sparkles className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                                                <span>For Schools with Primary & Secondary</span>
+                                            </div>
+                                            <p className="text-[11px] text-blue-800 leading-relaxed font-medium">
+                                                Schools onboarding both <strong>Primary</strong> and <strong>Secondary</strong> sections should use Multi-Campus. One campus operates Primary (Pry 1-6) and the second operates Secondary (JSS 1 - SS 3), each with its own teachers, grading, and terms, unified under the School Director.
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
                                 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 pt-1">
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="schoolName" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">School Name</Label>
-                                        <Input id="schoolName" name="schoolName" required placeholder="Springfield High" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
+                                        <Label htmlFor="schoolName" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                                            {campusType === "MULTI" ? "Institution Name" : "School Name"}
+                                        </Label>
+                                        <Input id="schoolName" name="schoolName" required placeholder={campusType === "MULTI" ? "Springfield Educational Group" : "Springfield High"} className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="subdomain" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Subdomain</Label>
+                                        <Label htmlFor="subdomain" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                                            {campusType === "MULTI" ? "Shared Subdomain" : "Subdomain"}
+                                        </Label>
                                         <div className="flex items-center">
                                             <Input id="subdomain" name="subdomain" required placeholder="springfield" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-l-xl rounded-r-none border-r-0 focus:bg-white transition-all text-sm font-medium focus-visible:z-10" disabled={isLoading} />
                                             <span className="inline-flex h-10 sm:h-11 items-center rounded-r-xl border border-l-0 border-slate-200 bg-slate-100 px-3 text-[10px] font-bold text-slate-400 whitespace-nowrap">
@@ -277,23 +353,33 @@ export default function RegisterPage() {
                                 </div>
                                 <div className="space-y-4">
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="schoolEmail" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">School Physical Email</Label>
+                                        <Label htmlFor="schoolEmail" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                                            {campusType === "MULTI" ? "Official Institution Email" : "School Physical Email"}
+                                        </Label>
                                         <Input id="schoolEmail" name="schoolEmail" type="email" required placeholder="contact@school.com" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="adminName" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Admin Full Name</Label>
-                                        <Input id="adminName" name="adminName" required placeholder="John Doe" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
+                                        <Label htmlFor="adminName" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                                            {campusType === "MULTI" ? "School Director Full Name" : "Admin Full Name"}
+                                        </Label>
+                                        <Input id="adminName" name="adminName" required placeholder={campusType === "MULTI" ? "Dr. Jane Doe" : "John Doe"} className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="adminRole" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Admin Role / Designation</Label>
-                                        <Input id="adminRole" name="adminRole" required placeholder="e.g. Principal, Proprietor, Director" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
+                                        <Label htmlFor="adminRole" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                                            {campusType === "MULTI" ? "Director Title / Designation" : "Admin Role / Designation"}
+                                        </Label>
+                                        <Input id="adminRole" name="adminRole" required placeholder={campusType === "MULTI" ? "School Director / Proprietress" : "e.g. Principal, Proprietor, Head Teacher"} className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="email" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Admin Login Email</Label>
-                                        <Input id="email" name="email" type="email" required placeholder="john@school.com" className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
+                                        <Label htmlFor="email" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                                            {campusType === "MULTI" ? "Director Login Email" : "Admin Login Email"}
+                                        </Label>
+                                        <Input id="email" name="email" type="email" required placeholder={campusType === "MULTI" ? "director@school.com" : "john@school.com"} className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="password" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">Admin Password</Label>
+                                        <Label htmlFor="password" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                                            {campusType === "MULTI" ? "Director Password" : "Admin Password"}
+                                        </Label>
                                         <PasswordInput id="password" name="password" required className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" minLength={8} disabled={isLoading} />
                                     </div>
                                 </div>
@@ -311,7 +397,7 @@ export default function RegisterPage() {
                                 </div>
 
                                 <Button type="submit" disabled={isLoading} className="w-full h-10 sm:h-11 flex items-center justify-center text-[11px] sm:text-[12px] font-bold uppercase tracking-widest bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] mt-1">
-                                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Create Portal"}
+                                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (campusType === "MULTI" ? "Provision Multi-Campus Network" : "Create School Portal")}
                                 </Button>
                             </form>
                         </div>

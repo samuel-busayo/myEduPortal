@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { resolveTenant, getTenantInfo } from "@/lib/tenant";
 
 export async function GET(req: NextRequest) {
     try {
@@ -11,14 +12,18 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ error: "Missing required query parameters." }, { status: 400 });
         }
 
+        const tenant = await resolveTenant(subdomain);
+        const info = getTenantInfo(tenant);
+        if (!info) {
+            return NextResponse.json({ error: "School portal not found." }, { status: 404 });
+        }
+
+        const schoolIds = info.campuses.map(c => c.id);
+
         const student = await prisma.studentProfile.findFirst({
             where: {
                 admissionNumber: { equals: admissionNumber.trim(), mode: "insensitive" },
-                user: {
-                    school: {
-                        subdomain: { equals: subdomain.trim(), mode: "insensitive" }
-                    }
-                }
+                schoolId: { in: schoolIds }
             },
             select: {
                 id: true,
@@ -27,6 +32,7 @@ export async function GET(req: NextRequest) {
                 middleName: true,
                 admissionNumber: true,
                 parentId: true,
+                schoolId: true,
             }
         });
 

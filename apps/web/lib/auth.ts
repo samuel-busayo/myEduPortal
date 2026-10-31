@@ -2,6 +2,7 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
+import { resolveTenant } from "@/lib/tenant";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -11,6 +12,7 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "text" },
         password: { label: "Password", type: "password" },
         subdomain: { label: "Subdomain", type: "text" },
+        campusId: { label: "Campus ID", type: "text" },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
@@ -19,49 +21,194 @@ export const authOptions: NextAuthOptions = {
 
         const identifier = credentials.email.trim();
         const subdomain = credentials.subdomain?.trim() || null;
+        const requestedCampusId = (credentials as any).campusId?.trim() || null;
 
         // ── Tenant-scoped Lookup ────────────────────────────────────────────────
-        // SECURITY: Every lookup MUST be scoped to the school whose subdomain
-        // the user is logging in from. This prevents a user whose account belongs
-        // to School A (divinehope.schmgtportal.com) from authenticating on
-        // School B's login page (province.schmgtportal.com) simply because their
-        // email/admission number happens to exist in the global User table.
-        //
-        // If no subdomain is present (e.g. the generic /login page), we fall back
-        // to a global lookup so platform admins / demo accounts still work.
-
-        let user = null;
+        // SECURITY: Every lookup MUST be scoped to the school or school-group
+        // whose subdomain the user is logging in from.
+        let user: any = null;
 
         if (subdomain) {
-          // ── Tenant-scoped path (normal school login) ──────────────────────────
-          // First: try email match, BUT only within this school's tenant.
-          user = await prisma.user.findFirst({
-            where: {
-              email: { equals: identifier, mode: "insensitive" },
-              school: { subdomain: { equals: subdomain, mode: "insensitive" } },
-            },
-            include: { school: true },
-          });
+          const tenant = await resolveTenant(subdomain);
 
-          // Second: try admission number within this school (students only).
-          if (!user) {
-            const studentProfile = await prisma.studentProfile.findFirst({
+          if (!tenant) {
+            console.warn(`[auth] Subdomain "${subdomain}" not found in system.`);
+            throw new Error("Invalid school portal subdomain");
+          }
+
+          if (tenant.type === "GROUP") {
+            // Multi-Campus Group root domain login (e.g. divinehope.schmgtportal.com)
+            const groupId = tenant.group.id;
+            const isEmail = identifier.includes("@");
+
+            // 1. If email, first check if user is a School Director for this group
+            if (isEmail) {
+              const directorUser = await prisma.user.findFirst({
+                where: {
+                  email: { equals: identifier, mode: "insensitive" },
+                  role: "DIRECTOR",
+                  directorProfile: { groupId },
+                },
+                include: {
+                  directorProfile: true,
+                  school: true,
+                },
+              });
+
+              if (directorUser) {
+                user = directorUser;
+              }
+            }
+
+            // 2. If not a director, user must be a campus-scoped user (Admin, Teacher, Student, Parent)
+            if (!user) {
+              let targetCampusId = requestedCampusId;
+
+              // If no campus was explicitly chosen:
+              if (!targetCampusId) {
+                if (tenant.campuses.length === 1 && tenant.campuses[0]) {
+                  // Exactly one campus exists in group — implicit selection
+                  targetCampusId = tenant.campuses[0].id;
+                } else if (tenant.campuses.length > 1) {
+                  throw new Error("Please select your campus to sign in.");
+                } else {
+                  throw new Error("This institution has not yet provisioned an active campus.");
+                }
+              }
+
+              // Verify the target campus belongs to this group and is active
+              const validCampus = tenant.campuses.find((c) => c.id === targetCampusId);
+              if (!validCampus) {
+                throw new Error("Invalid campus selection for this institution.");
+              }
+
+              if (isEmail) {
+                // Email match within the validated campus
+                user = await prisma.user.findFirst({
+                  where: {
+                    email: { equals: identifier, mode: "insensitive" },
+                    schoolId: targetCampusId,
+                  },
+                  include: {
+                    school: true,
+                    adminProfile: true,
+                  },
+                });
+              } else {
+                // Student admission number lookup strictly scoped to target campus
+                const studentProfile = await prisma.studentProfile.findFirst({
+                  where: {
+                    admissionNumber: { equals: identifier, mode: "insensitive" },
+                    schoolId: targetCampusId,
+                  },
+                  include: {
+                    user: {
+                      include: {
+                        school: true,
+                        adminProfile: true,
+                      },
+                    },
+                  },
+                });
+
+                if (studentProfile) {
+                  user = studentProfile.user;
+                }
+              }
+            }
+          } else if (tenant.type === "CAMPUS_DIRECT") {
+            // Direct campus subdomain login (e.g. divinehope-lekki.schmgtportal.com)
+            const campusId = tenant.school.id;
+            const groupId = tenant.group?.id;
+
+            // Check if Director logging in directly on a campus subdomain
+            if (identifier.includes("@") && groupId) {
+              const directorUser = await prisma.user.findFirst({
+                where: {
+                  email: { equals: identifier, mode: "insensitive" },
+                  role: "DIRECTOR",
+                  directorProfile: { groupId },
+                },
+                include: {
+                  directorProfile: true,
+                  school: true,
+                },
+              });
+              if (directorUser) user = directorUser;
+            }
+
+            if (!user) {
+              user = await prisma.user.findFirst({
+                where: {
+                  email: { equals: identifier, mode: "insensitive" },
+                  schoolId: campusId,
+                },
+                include: {
+                  school: true,
+                  adminProfile: true,
+                },
+              });
+
+              if (!user) {
+                const studentProfile = await prisma.studentProfile.findFirst({
+                  where: {
+                    admissionNumber: { equals: identifier, mode: "insensitive" },
+                    schoolId: campusId,
+                  },
+                  include: {
+                    user: {
+                      include: {
+                        school: true,
+                        adminProfile: true,
+                      },
+                    },
+                  },
+                });
+                if (studentProfile) user = studentProfile.user;
+              }
+            }
+          } else {
+            // Single-Campus School login (backward-compatible)
+            user = await prisma.user.findFirst({
               where: {
-                admissionNumber: { equals: identifier, mode: "insensitive" },
+                email: { equals: identifier, mode: "insensitive" },
                 school: { subdomain: { equals: subdomain, mode: "insensitive" } },
               },
-              include: { user: { include: { school: true } } },
+              include: {
+                school: true,
+                adminProfile: true,
+              },
             });
-            if (studentProfile) {
-              user = studentProfile.user;
+
+            if (!user) {
+              const studentProfile = await prisma.studentProfile.findFirst({
+                where: {
+                  admissionNumber: { equals: identifier, mode: "insensitive" },
+                  school: { subdomain: { equals: subdomain, mode: "insensitive" } },
+                },
+                include: {
+                  user: {
+                    include: {
+                      school: true,
+                      adminProfile: true,
+                    },
+                  },
+                },
+              });
+              if (studentProfile) {
+                user = studentProfile.user;
+              }
             }
           }
         } else {
           // ── Global path (no subdomain — platform admin / demo login) ──────────
-          // Scope: email match only (admission numbers are school-specific).
           user = await prisma.user.findFirst({
             where: { email: { equals: identifier, mode: "insensitive" } },
-            include: { school: true },
+            include: {
+              school: true,
+              adminProfile: true,
+              directorProfile: true,
+            },
           });
         }
 
@@ -82,12 +229,21 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Invalid credentials");
         }
 
+        // Check if Admin requires approval in multi-campus mode
+        if (user.role === "ADMIN" && user.adminProfile && user.adminProfile.isApproved === false) {
+          throw new Error("Your administrator account is pending approval by the School Director.");
+        }
+
+        // Resolve groupId for token
+        const userGroupId = user.directorProfile?.groupId ?? user.school?.groupId ?? null;
+
         return {
           id: user.id,
           name: user.name,
           email: user.email,
           role: user.role,
-          schoolId: user.schoolId,
+          schoolId: user.schoolId ?? null,
+          groupId: userGroupId,
         };
       },
     }),
@@ -97,7 +253,8 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = (user as any).role as string;
-        token.schoolId = (user as any).schoolId;
+        token.schoolId = (user as any).schoolId ?? null;
+        token.groupId = (user as any).groupId ?? null;
       }
       return token;
     },
@@ -105,7 +262,8 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         (session.user as any).id = token.id;
         (session.user as any).role = token.role;
-        (session.user as any).schoolId = token.schoolId;
+        (session.user as any).schoolId = token.schoolId ?? null;
+        (session.user as any).groupId = token.groupId ?? null;
       }
       return session;
     },
@@ -118,3 +276,4 @@ export const authOptions: NextAuthOptions = {
   },
   secret: process.env.NEXTAUTH_SECRET || "fallback_secret_for_local_dev_12345",
 };
+

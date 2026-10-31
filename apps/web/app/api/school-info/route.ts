@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { resolveTenant, getTenantInfo } from "@/lib/tenant";
 
 export async function GET(req: NextRequest) {
     try {
@@ -10,16 +10,19 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ error: "Subdomain is required" }, { status: 400 });
         }
 
-        const school = await prisma.school.findFirst({
-            where: { subdomain: { equals: subdomain, mode: "insensitive" } },
-            select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true }
-        });
+        const tenant = await resolveTenant(subdomain);
+        const info = getTenantInfo(tenant);
 
-        if (!school) {
+        if (!info) {
             return NextResponse.json({ error: "School not found" }, { status: 404 });
         }
 
-        return NextResponse.json(school);
+        return NextResponse.json({
+            name: info.name,
+            logoUrl: info.logoUrl,
+            themePrimary: info.themePrimary,
+            themeSecondary: info.themeSecondary
+        });
     } catch (error) {
         console.error("School Info Resolve Error:", error);
         return NextResponse.json({ error: "Server error" }, { status: 500 });

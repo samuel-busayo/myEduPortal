@@ -3,6 +3,7 @@ import Image from "next/image";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { resolveTenant } from "@/lib/tenant";
 import { LoginClientForm } from "./client-form";
 import { DemoCredentialsModal } from "./demo-credentials-modal";
 
@@ -26,27 +27,47 @@ export default async function LoginPage() {
     let schoolLogoUrl: string | null = null;
     let themePrimary: string | null = null;
     let themeSecondary: string | null = null;
+    let campuses: Array<{ id: string; name: string; campusName: string | null }> = [];
+    let fixedCampusId: string | null = null;
 
     if (subdomain) {
-        // Query database to resolve school identity dynamically before paint
-        const school = await prisma.school.findFirst({
-            where: { 
-                subdomain: { equals: subdomain, mode: "insensitive" }
-            },
-            select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true }
-        });
-        
-        if (!school) {
-            // Subdomain does not map to any registered school — show 404 portal page
+        const tenant = await resolveTenant(subdomain);
+
+        if (!tenant) {
             redirect("/portal-not-found");
         }
 
-        schoolName = school.name;
-        title = `Welcome to ${schoolName}`;
-        subtitle = "Everything you need for school, just a sign-in away.";
-        schoolLogoUrl = school.logoUrl;
-        themePrimary = school.themePrimary;
-        themeSecondary = school.themeSecondary;
+        if (tenant.type === "GROUP") {
+            schoolName = tenant.group.name;
+            title = `Welcome to ${schoolName}`;
+            subtitle = "Institutional Gateway — sign in to your campus workspace.";
+            schoolLogoUrl = tenant.group.logoUrl;
+            themePrimary = tenant.group.themePrimary;
+            themeSecondary = tenant.group.themeSecondary;
+            campuses = tenant.campuses.map(c => ({
+                id: c.id,
+                name: c.name,
+                campusName: c.campusName
+            }));
+        } else if (tenant.type === "CAMPUS_DIRECT") {
+            const sch = tenant.school;
+            const grp = tenant.group;
+            schoolName = sch.campusName ? `${grp?.name || sch.name} — ${sch.campusName}` : sch.name;
+            title = `Welcome to ${schoolName}`;
+            subtitle = "Everything you need for school, just a sign-in away.";
+            schoolLogoUrl = sch.logoUrl || grp?.logoUrl || null;
+            themePrimary = sch.themePrimary || grp?.themePrimary || null;
+            themeSecondary = sch.themeSecondary || grp?.themeSecondary || null;
+            fixedCampusId = sch.id;
+        } else {
+            const sch = tenant.school;
+            schoolName = sch.name;
+            title = `Welcome to ${schoolName}`;
+            subtitle = "Everything you need for school, just a sign-in away.";
+            schoolLogoUrl = sch.logoUrl;
+            themePrimary = sch.themePrimary;
+            themeSecondary = sch.themeSecondary;
+        }
     }
 
     const getThemeStyles = () => {
@@ -195,7 +216,11 @@ export default async function LoginPage() {
                     </div>
 
                     <div className="py-2 w-full text-left">
-                        <LoginClientForm subdomain={subdomain || ""} />
+                        <LoginClientForm 
+                            subdomain={subdomain || ""} 
+                            campuses={campuses}
+                            fixedCampusId={fixedCampusId || undefined}
+                        />
                     </div>
 
                     <div className="mt-4 sm:mt-4 mb-4 sm:mb-6 pt-3 sm:pt-4 border-t border-slate-100 w-full">

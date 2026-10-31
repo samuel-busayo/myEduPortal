@@ -11,6 +11,7 @@ export async function getPortalRole(userId: string, baseRole: string) {
 
     // Fast-path for administrative roles
     if (role === "SUPERADMIN") return "super";
+    if (role === "DIRECTOR") return "director";
     if (role === "ADMIN") return "admin";
     if (role === "STUDENT") return "student";
     if (role === "PARENT") return "parent";
@@ -47,6 +48,7 @@ export async function getUserDashboardRedirect(userId: string, baseRole: string)
     
     const paths: Record<string, string> = {
         "super": "/control-room/dashboard",
+        "director": "/director",
         "admin": "/admin",
         "class-teacher": "/class",
         "teacher": "/teacher",

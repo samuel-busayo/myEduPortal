@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { headers } from "next/headers";
-import { prisma } from "@/lib/db";
+import { resolveTenant, getTenantInfo } from "@/lib/tenant";
 import ParentRegisterPageClient from "./page-client";
 
 export const metadata: Metadata = {
@@ -16,10 +16,15 @@ export default async function ParentRegisterPage() {
   const subdomain = headersList.get("x-subdomain") || "";
   let school = null;
   if (subdomain) {
-    school = await prisma.school.findUnique({
-      where: { subdomain },
-      select: { name: true, logoUrl: true, themePrimary: true }
-    });
+    const tenant = await resolveTenant(subdomain);
+    const info = getTenantInfo(tenant);
+    if (info) {
+      school = {
+        name: info.name,
+        logoUrl: info.logoUrl || null,
+        themePrimary: info.themePrimary || null
+      };
+    }
   }
   return <ParentRegisterPageClient subdomain={subdomain} initialSchool={school} />;
 }

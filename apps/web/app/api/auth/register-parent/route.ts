@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { sendParentWelcomeEmail } from "@/lib/email";
+import { resolveTenant, getTenantInfo } from "@/lib/tenant";
 
 export async function POST(req: NextRequest) {
     try {
@@ -19,13 +20,14 @@ export async function POST(req: NextRequest) {
             }, { status: 400 });
         }
 
-        // 1. Resolve school tenant
-        const school = await prisma.school.findFirst({
-            where: { subdomain: { equals: subdomain, mode: "insensitive" }, status: "ACTIVE" }
-        });
-        if (!school) {
+        // 1. Resolve school/group tenant
+        const tenant = await resolveTenant(subdomain);
+        const info = getTenantInfo(tenant);
+        if (!info || info.status !== "ACTIVE") {
             return NextResponse.json({ error: "School portal not found or is suspended." }, { status: 404 });
         }
+
+        const schoolIds = info.campuses.map(c => c.id);
 
         // 2. Validate parent email globally
         const existingUser = await prisma.user.findUnique({
@@ -48,7 +50,7 @@ export async function POST(req: NextRequest) {
         // Look up students in this school matching these admission numbers
         const students = await prisma.studentProfile.findMany({
             where: {
-                schoolId: school.id,
+                schoolId: { in: schoolIds },
                 admissionNumber: { in: adsList, mode: "insensitive" }
             }
         });
@@ -74,6 +76,10 @@ export async function POST(req: NextRequest) {
 
         // 4. Create Parent User + Profile transactionally
         const hashedPassword = await bcrypt.hash(password, 12);
+        const primarySchoolId = students[0]?.schoolId || schoolIds[0];
+        if (!primarySchoolId) {
+            return NextResponse.json({ error: "Unable to associate parent with school campus." }, { status: 400 });
+        }
 
         await prisma.$transaction(async (tx) => {
             // Create user
@@ -83,7 +89,7 @@ export async function POST(req: NextRequest) {
                     email,
                     hashedPassword,
                     role: "PARENT",
-                    schoolId: school.id
+                    schoolId: primarySchoolId
                 }
             });
 
@@ -91,7 +97,7 @@ export async function POST(req: NextRequest) {
             const parent = await tx.parentProfile.create({
                 data: {
                     userId: user.id,
-                    schoolId: school.id
+                    schoolId: primarySchoolId
                 }
             });
 
@@ -107,7 +113,7 @@ export async function POST(req: NextRequest) {
         sendParentWelcomeEmail({
             parentName,
             parentEmail: email,
-            schoolName: school.name,
+            schoolName: info.name,
             subdomain: subdomain,
             childrenNames
         }).catch(err => {
