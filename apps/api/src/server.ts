@@ -276,28 +276,55 @@ app.get("/api/cbt/provision/:subdomain", async (req: Request, res: Response) => 
  */
 app.post("/api/cbt/auth", async (req: Request, res: Response) => {
     try {
-        const { subdomain, admissionNumber, pin } = req.body;
+        const { subdomain, admissionNumber, pin, campusId } = req.body;
 
         const cleanSubdomain = String(subdomain || "").trim().toLowerCase();
         const cleanAdmission = String(admissionNumber || "").trim();
         const cleanPin = String(pin || "").trim();
+        const cleanCampusId = String(campusId || "").trim();
 
         if (!cleanSubdomain || !cleanAdmission || !cleanPin) {
             return res.status(400).json({ error: "Missing required fields." });
         }
 
-        // 1. Resolve student by admission number + school or group subdomain (case-insensitive)
+        // 1. Resolve the tenant scope.
+        //    - Multi-campus group  -> the student MUST be scoped to one specific campus.
+        //      Admission numbers are generated per campus (STD/yy/0001), so the same number
+        //      can exist in several campuses of one group. Matching across the whole group
+        //      would pick an arbitrary campus's student.
+        //    - Single school       -> match on the school subdomain as before.
+        const group = await prisma.schoolGroup.findFirst({
+            where: { subdomain: { equals: cleanSubdomain, mode: "insensitive" } },
+            select: {
+                id: true,
+                campuses: { where: { status: "ACTIVE" }, select: { id: true } }
+            }
+        });
+
+        let schoolScope: any;
+        if (group) {
+            if (!cleanCampusId) {
+                return res.status(400).json({
+                    error: "Please select your campus.",
+                    code: "CAMPUS_REQUIRED"
+                });
+            }
+            if (!group.campuses.some(c => c.id === cleanCampusId)) {
+                return res.status(400).json({
+                    error: "The selected campus is not available. Please choose your campus again.",
+                    code: "CAMPUS_INVALID"
+                });
+            }
+            schoolScope = { id: cleanCampusId, groupId: group.id };
+        } else {
+            schoolScope = { subdomain: { equals: cleanSubdomain, mode: "insensitive" } };
+        }
+
+        // 2. Resolve student by admission number within the resolved school/campus
         const student = await prisma.studentProfile.findFirst({
             where: {
                 admissionNumber: { equals: cleanAdmission, mode: "insensitive" },
-                user: {
-                    school: {
-                        OR: [
-                            { subdomain: { equals: cleanSubdomain, mode: "insensitive" } },
-                            { group: { subdomain: { equals: cleanSubdomain, mode: "insensitive" } } }
-                        ]
-                    }
-                }
+                user: { school: schoolScope }
             },
             include: {
                 user: {
@@ -317,7 +344,7 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
             return res.status(401).json({ error: "Invalid admission number or school." });
         }
 
-        // 2. Verify PIN/password against stored bcrypt hash
+        // 3. Verify PIN/password against stored bcrypt hash
         const user = student.user as any;
         const hashedPassword = user.hashedPassword;
         if (!hashedPassword) {
@@ -638,13 +665,13 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
 app.get("/api/cbt/version", (req: Request, res: Response) => {
     const portalBase = process.env.PORTAL_BASE_URL || "https://schmgtportal.app";
     res.json({
-        version: "1.3.3",
-        releaseNotes: "Release v1.3.3: Resolves practical task file submission enforcement per task, cross-platform Android and Desktop auto-update engine, anti-cheat kiosk optimizations, and unpublished assessment filtering.",
+        version: "2.0.0",
+        releaseNotes: "Release v2.0.0: Multi-campus support. Students of multi-campus institutions now select their campus at sign-in, so identical admission numbers across campuses no longer collide. Includes all v1.3.x anti-cheat, practical submission and auto-update improvements.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-1.3.3.exe`,
-            x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-1.3.3.exe`,
-            android: `${portalBase}/downloads/schmgtportal-cbt-android-1.3.3.apk`,
+            x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-2.0.0.exe`,
+            x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-2.0.0.exe`,
+            android: `${portalBase}/downloads/schmgtportal-cbt-android-2.0.0.apk`,
         }
     });
 });

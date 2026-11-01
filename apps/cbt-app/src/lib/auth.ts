@@ -12,11 +12,36 @@ export interface Student {
   class: string;
 }
 
+export interface CampusOption {
+    id: string;
+    name: string;
+    campusName: string;
+}
+
 export interface SchoolConfig {
     subdomain: string;
     name: string;
     logoUrl?: string;
     themePrimary?: string;
+    /** True when the subdomain belongs to a multi-campus School Group. */
+    isMultiCampus?: boolean;
+    /** Active campuses of the group (multi-campus only). */
+    campuses?: CampusOption[];
+    /** Campus last used to sign in on this device (multi-campus only). */
+    campusId?: string;
+}
+
+/**
+ * Merge a freshly fetched school config over the stored one, keeping the
+ * device's remembered campus only if that campus still exists and is active.
+ */
+export function mergeSchoolConfig(previous: SchoolConfig | null, fresh: SchoolConfig): SchoolConfig {
+    if (!fresh.isMultiCampus) {
+        const { campusId: _drop, ...rest } = fresh;
+        return rest;
+    }
+    const keep = previous?.campusId && fresh.campuses?.some((c) => c.id === previous.campusId);
+    return keep ? { ...fresh, campusId: previous!.campusId } : { ...fresh, campusId: undefined };
 }
 
 export async function getSchoolConfig(): Promise<SchoolConfig | null> {
@@ -58,11 +83,13 @@ export async function loginStudent(
   subdomain: string,
   admissionNumber: string,
   pin: string,
-  onStatus?: (status: string) => void
-): Promise<{ success: boolean; student?: Student; error?: string }> {
+  onStatus?: (status: string) => void,
+  campusId?: string
+): Promise<{ success: boolean; student?: Student; error?: string; code?: string }> {
   const cleanSubdomain = (subdomain || "").trim().toLowerCase();
   const cleanAdmission = (admissionNumber || "").trim();
   const cleanPin = (pin || "").trim();
+  const cleanCampusId = (campusId || "").trim();
 
   if (!cleanSubdomain || !cleanAdmission || !cleanPin) {
     return { success: false, error: "Please enter your admission number and PIN." };
@@ -82,14 +109,19 @@ export async function loginStudent(
       const response = await fetch(ENDPOINTS.auth, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subdomain: cleanSubdomain, admissionNumber: cleanAdmission, pin: cleanPin }),
+        body: JSON.stringify({
+          subdomain: cleanSubdomain,
+          admissionNumber: cleanAdmission,
+          pin: cleanPin,
+          ...(cleanCampusId ? { campusId: cleanCampusId } : {}),
+        }),
         connectTimeout: 25000,
       } as any);
 
       // If credentials rejected, return immediately without retrying
       if (response.status === 401 || response.status === 400) {
         const data = await response.json().catch(() => ({}));
-        return { success: false, error: data.error || "Incorrect admission number or password." };
+        return { success: false, error: data.error || "Incorrect admission number or password.", code: data.code };
       }
 
       const data = await response.json();
@@ -159,6 +191,8 @@ export async function fetchSchoolMetadata(
           name: data.name,
           logoUrl: data.logoUrl,
           themePrimary: data.themePrimary,
+          isMultiCampus: !!data.isMultiCampus,
+          campuses: data.isMultiCampus && Array.isArray(data.campuses) ? data.campuses : undefined,
         },
       };
     } catch (err: any) {

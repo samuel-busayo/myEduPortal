@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Lock, User, Globe, Loader2, ArrowRight } from "lucide-react";
-import { loginStudent, Student, SchoolConfig, getSchoolConfig, saveSchoolConfig, fetchSchoolMetadata } from "../lib/auth";
+import { Lock, User, Globe, Loader2, ArrowRight, Building2 } from "lucide-react";
+import { loginStudent, Student, SchoolConfig, getSchoolConfig, saveSchoolConfig, fetchSchoolMetadata, mergeSchoolConfig } from "../lib/auth";
 
 interface LoginProps {
   onLoginSuccess: (student: Student) => void;
@@ -16,12 +16,17 @@ export function Login({ onLoginSuccess }: LoginProps) {
   const [subdomainInput, setSubdomainInput] = useState("");
   const [admissionNumber, setAdmissionNumber] = useState("");
   const [pin, setPin] = useState("");
+  const [campusId, setCampusId] = useState("");
 
   useEffect(() => {
     // Check if app is already bound to a school
     const checkConfig = async () => {
       const config = await getSchoolConfig();
-      if (config) setSchoolConfig(config);
+      if (config) {
+        setSchoolConfig(config);
+        // Pre-select the campus last used on this device (multi-campus schools)
+        if (config.isMultiCampus && config.campusId) setCampusId(config.campusId);
+      }
     };
     checkConfig();
   }, []);
@@ -41,8 +46,10 @@ export function Login({ onLoginSuccess }: LoginProps) {
 
     const result = await fetchSchoolMetadata(cleanSub, (msg) => setStatusMessage(msg));
     if (result.success && result.config) {
-      await saveSchoolConfig(result.config);
-      setSchoolConfig(result.config);
+      const cfg = mergeSchoolConfig(null, result.config);
+      await saveSchoolConfig(cfg);
+      setSchoolConfig(cfg);
+      setCampusId("");
       setStatusMessage(null);
     } else {
       setError(result.error || "Provisioning failed");
@@ -55,16 +62,44 @@ export function Login({ onLoginSuccess }: LoginProps) {
     e.preventDefault();
     if (!schoolConfig) return;
 
+    if (schoolConfig.isMultiCampus && !campusId) {
+      setError("Please select your campus.");
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
     setStatusMessage("Verifying credentials...");
 
-    const result = await loginStudent(schoolConfig.subdomain, admissionNumber, pin, (msg) => setStatusMessage(msg));
+    const result = await loginStudent(
+      schoolConfig.subdomain,
+      admissionNumber,
+      pin,
+      (msg) => setStatusMessage(msg),
+      schoolConfig.isMultiCampus ? campusId : undefined
+    );
 
     if (result.success && result.student) {
+      // Remember the campus on this device for the next sign-in
+      if (schoolConfig.isMultiCampus && campusId) {
+        const remembered = { ...schoolConfig, campusId };
+        await saveSchoolConfig(remembered).catch(() => {});
+        setSchoolConfig(remembered);
+      }
       setStatusMessage(null);
       onLoginSuccess(result.student);
     } else {
+      // The school may have been upgraded to multi-campus (or a campus removed)
+      // since this device was set up: refresh the campus list and ask again.
+      if (result.code === "CAMPUS_REQUIRED" || result.code === "CAMPUS_INVALID") {
+        const fresh = await fetchSchoolMetadata(schoolConfig.subdomain);
+        if (fresh.success && fresh.config) {
+          const merged = mergeSchoolConfig(schoolConfig, fresh.config);
+          await saveSchoolConfig(merged).catch(() => {});
+          setSchoolConfig(merged);
+          setCampusId(merged.campusId || "");
+        }
+      }
       setError(result.error || "Login failed");
       setStatusMessage(null);
       setIsLoading(false);
@@ -164,6 +199,26 @@ export function Login({ onLoginSuccess }: LoginProps) {
               </form>
             ) : (
               <form onSubmit={handleLogin} className="space-y-2.5 sm:space-y-3">
+                {schoolConfig.isMultiCampus && (
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Campus</label>
+                    <div className="relative group">
+                      <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors pointer-events-none" />
+                      <select
+                        value={campusId}
+                        onChange={(e) => { setCampusId(e.target.value); setError(null); }}
+                        className="input-field w-full pl-11 h-10 sm:h-11 text-xs sm:text-sm appearance-none cursor-pointer"
+                        required
+                        disabled={isLoading}
+                      >
+                        <option value="" disabled>Select your campus</option>
+                        {(schoolConfig.campuses || []).map((c) => (
+                          <option key={c.id} value={c.id}>{c.campusName?.trim() || c.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Admission Number</label>
                   <div className="relative group">
@@ -215,7 +270,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
           <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100 w-full flex flex-col items-center gap-2 sm:gap-3">
             <p className="text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
               <span className="h-px w-6 sm:w-8 bg-slate-200" />
-              SchMgtPortal Engine v1.3.3
+              SchMgtPortal Engine v2.0
             </p>
             
             <button 

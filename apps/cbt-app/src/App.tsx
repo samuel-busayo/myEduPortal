@@ -3,7 +3,7 @@ import { Login } from "./components/Login";
 import { Dashboard } from "./components/Dashboard";
 import { ExamPlayer } from "./components/ExamPlayer";
 import { Settings } from "./components/Settings";
-import { Student, SchoolConfig, getStoredAuth, getSchoolConfig, fetchSchoolMetadata, saveSchoolConfig } from "./lib/auth";
+import { Student, SchoolConfig, getStoredAuth, getSchoolConfig, fetchSchoolMetadata, saveSchoolConfig, mergeSchoolConfig } from "./lib/auth";
 import { cbtDb } from "./lib/db";
 import { SyncQueue } from "./lib/syncQueue";
 import { syncAvailableExams, syncStudentHistory } from "./lib/sync";
@@ -34,8 +34,9 @@ function App() {
         try {
           const fresh = await fetchSchoolMetadata(config.subdomain);
           if (fresh.success && fresh.config) {
-              await saveSchoolConfig(fresh.config);
-              config = fresh.config;
+              const merged = mergeSchoolConfig(config, fresh.config);
+              await saveSchoolConfig(merged);
+              config = merged;
           }
         } catch (e) {
           // ignore network errors on refresh
