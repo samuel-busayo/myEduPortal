@@ -350,18 +350,42 @@ export async function bulkEnrollStudents(studentsData: any[]) {
                     throw new Error("Missing required fields (First Name, Last Name, Gender, Class)");
                 }
 
-                // Mapping Class Name to ID
-                const targetClass = classes.find(c => c.name.toLowerCase() === row.class.trim().toLowerCase());
+                // Flexible Class matching (case-insensitive & dot/space tolerant)
+                const cleanClassInput = String(row.class || "").trim().toLowerCase();
+                const stripSeparators = (s: string) => s.replace(/[\.\s_-]/g, "");
+                const targetClass = classes.find(c => {
+                    const cName = c.name.toLowerCase();
+                    return cName === cleanClassInput || stripSeparators(cName) === stripSeparators(cleanClassInput);
+                });
                 if (!targetClass) throw new Error(`Class "${row.class}" not found in system.`);
 
                 // Mapping Arm Name to ID (optional)
                 let targetArmId = null;
                 if (row.classArm) {
+                    const cleanArmInput = String(row.classArm || "").trim().toLowerCase();
                     const targetArm = arms.find(a => 
                         a.classId === targetClass.id && 
-                        a.name.toLowerCase() === row.classArm.trim().toLowerCase()
+                        (a.name.toLowerCase() === cleanArmInput || stripSeparators(a.name.toLowerCase()) === stripSeparators(cleanArmInput))
                     );
                     if (targetArm) targetArmId = targetArm.id;
+                }
+
+                // Normalize gender (M/F/Male/Female)
+                let genderNormalized = String(row.gender || "").trim();
+                if (/^(m|male|boy)$/i.test(genderNormalized)) genderNormalized = "Male";
+                else if (/^(f|female|girl)$/i.test(genderNormalized)) genderNormalized = "Female";
+
+                // Safe date parsing
+                let parsedDob: Date | null = null;
+                if (row.dateOfBirth) {
+                    const d = new Date(row.dateOfBirth);
+                    if (!isNaN(d.getTime())) parsedDob = d;
+                }
+
+                let parsedEnrollDate = new Date();
+                if (row.enrollmentDate) {
+                    const d = new Date(row.enrollmentDate);
+                    if (!isNaN(d.getTime())) parsedEnrollDate = d;
                 }
 
                 // Generate Sequential ID
@@ -400,9 +424,9 @@ export async function bulkEnrollStudents(studentsData: any[]) {
                             firstName: row.firstName,
                             lastName: row.lastName,
                             middleName: row.middleName || null,
-                            gender: row.gender,
-                            dateOfBirth: row.dateOfBirth ? new Date(row.dateOfBirth) : null,
-                            enrollmentDate: row.enrollmentDate ? new Date(row.enrollmentDate) : new Date(),
+                            gender: genderNormalized,
+                            dateOfBirth: parsedDob,
+                            enrollmentDate: parsedEnrollDate,
                             parentName: row.parentName || "Primary Guardian",
                             parentPhone: row.parentPhone || "000",
                             parentEmail: row.parentEmail || null,

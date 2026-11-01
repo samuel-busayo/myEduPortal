@@ -48,7 +48,7 @@ export default function PortalNotFound() {
                 </div>
 
                 <p className="text-xs text-slate-400 font-medium">
-                    SchMgtPortal Engine V1.20 &bull; A product of{" "}
+                    SchMgtPortal Engine v2.0 &bull; A product of{" "}
                     <strong className="text-slate-500">GenAlpha EdTech Solution</strong>
                 </p>
             </div>
