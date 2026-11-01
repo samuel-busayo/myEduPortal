@@ -10,6 +10,8 @@ export const metadata = {
     description: "Manage institution branding, logos, and global themes."
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function DirectorSettingsPage() {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) redirect("/login");

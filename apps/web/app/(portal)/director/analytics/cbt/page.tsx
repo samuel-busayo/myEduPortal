@@ -9,6 +9,8 @@ export const metadata = {
     description: "Computer-Based Test schedules, submissions, and exam activity across campuses."
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function CbtAnalyticsPage() {
     const res = await getCrossCampusAnalytics("cbt");
 

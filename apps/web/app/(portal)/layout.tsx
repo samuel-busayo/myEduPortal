@@ -13,6 +13,8 @@ import { NotificationBell } from "@/components/notification-bell";
 import { NewMessagePopup } from "@/components/new-message-popup";
 import { hexToHsl } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export default async function PortalLayout({
     children,
 }: {

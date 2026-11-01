@@ -25,6 +25,8 @@ export const metadata = {
     description: "Multi-campus institutional governance, aggregated KPIs, and campus overview."
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function DirectorDashboardPage() {
     const result = await getDirectorDashboardData();
 

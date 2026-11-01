@@ -9,6 +9,8 @@ export const metadata = {
     description: "Session calendars, active terms, and curriculum coverage across campuses."
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function AcademicsAnalyticsPage() {
     const res = await getCrossCampusAnalytics("academics");
 

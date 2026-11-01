@@ -9,6 +9,8 @@ export const metadata = {
     description: "Cross-campus enrollment statistics, gender distributions, and class rosters."
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function StudentsAnalyticsPage() {
     const res = await getCrossCampusAnalytics("students");
 

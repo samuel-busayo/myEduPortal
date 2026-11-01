@@ -9,6 +9,8 @@ export const metadata = {
     description: "Appointed campus administrators and certified educators across campuses."
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function StaffAnalyticsPage() {
     const res = await getCrossCampusAnalytics("staff");
 

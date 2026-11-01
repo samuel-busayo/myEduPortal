@@ -9,6 +9,8 @@ export const metadata = {
     description: "Score entry metrics and report card generation status per campus."
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function ReportsAnalyticsPage() {
     const res = await getCrossCampusAnalytics("reports");
 

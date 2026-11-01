@@ -7,6 +7,8 @@ export const metadata = {
     description: "Manage autonomous school campuses, branches, and administrators."
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function DirectorCampusesPage() {
     const res = await getDirectorCampuses();
 

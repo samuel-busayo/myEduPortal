@@ -14,6 +14,18 @@ import { sendAdminWelcomeEmail } from "@/lib/email";
  * Validates the current user is a DIRECTOR (or SUPERADMIN)
  * and resolves their associated SchoolGroup.
  */
+
+function checkDynamicBailout(error: any) {
+    if (
+        error?.digest === "DYNAMIC_SERVER_USAGE" ||
+        error?.message?.includes("Dynamic server usage") ||
+        error?.digest?.startsWith("NEXT_REDIRECT") ||
+        error?.message?.includes("NEXT_REDIRECT")
+    ) {
+        throw error;
+    }
+}
+
 async function authenticateDirector() {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) throw new Error("Unauthorized");
@@ -149,6 +161,7 @@ export async function getDirectorDashboardData() {
             campuses: campusStats
         };
     } catch (error: any) {
+        checkDynamicBailout(error);
         console.error("Director Dashboard Fetch Error:", error);
         return { success: false, error: error.message || "Failed to load executive overview" };
     }
@@ -315,6 +328,7 @@ export async function createCampus(data: {
         revalidatePath("/director/campuses");
         return { success: true, campusId: newCampus.id };
     } catch (error: any) {
+        checkDynamicBailout(error);
         console.error("Create Campus Error:", error);
         return { success: false, error: error.message || "Failed to create campus." };
     }
@@ -382,6 +396,7 @@ export async function updateCampusName(data: { campusId: string; campusName: str
         revalidatePath("/login");
         return { success: true };
     } catch (error: any) {
+        checkDynamicBailout(error);
         console.error("Update Campus Name Error:", error);
         return { success: false, error: error.message || "Failed to update campus name." };
     }

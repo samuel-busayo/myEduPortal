@@ -7,6 +7,8 @@ export const metadata = {
     description: "Authorize and approve administrator accounts appointed by campus administrators."
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function DirectorApprovalsPage() {
     const res = await getPendingCoAdmins();
 
