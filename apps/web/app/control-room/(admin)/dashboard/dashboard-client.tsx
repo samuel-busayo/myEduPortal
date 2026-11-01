@@ -677,7 +677,7 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
 
             {/* ── Upgrade to Multi-Campus Modal ────────────────────────────────────── */}
             <Dialog open={upgradeModalOpen} onOpenChange={setUpgradeModalOpen}>
-                <DialogContent className="sm:max-w-[520px]">
+                <DialogContent className="sm:max-w-[520px] max-h-[85vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-xl font-black text-purple-700">
                             <Building2 className="h-6 w-6 text-purple-600" />

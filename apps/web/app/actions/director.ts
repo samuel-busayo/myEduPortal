@@ -351,6 +351,43 @@ export async function toggleCampusStatus(campusId: string) {
 }
 
 /**
+ * Update Campus Name
+ */
+export async function updateCampusName(data: { campusId: string; campusName: string }) {
+    try {
+        const { group } = await authenticateDirector();
+
+        const campusId = data.campusId;
+        const campusName = data.campusName.trim();
+
+        if (!campusName) {
+            return { success: false, error: "Campus name cannot be blank." };
+        }
+
+        const campus = await db.school.findFirst({
+            where: { id: campusId, groupId: group.id }
+        });
+
+        if (!campus) {
+            return { success: false, error: "Campus not found or unauthorized." };
+        }
+
+        await db.school.update({
+            where: { id: campusId },
+            data: { campusName }
+        });
+
+        revalidatePath("/director");
+        revalidatePath("/director/campuses");
+        revalidatePath("/login");
+        return { success: true };
+    } catch (error: any) {
+        console.error("Update Campus Name Error:", error);
+        return { success: false, error: error.message || "Failed to update campus name." };
+    }
+}
+
+/**
  * Update Group Institution Settings (Branding & Theme)
  * Writes through to all campuses under the group.
  */

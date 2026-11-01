@@ -95,10 +95,10 @@ export function LoginClientForm({
                             disabled={isLoading}
                             className="w-full h-10 sm:h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary/20 transition-all text-sm font-medium text-slate-900 outline-none cursor-pointer"
                         >
-                            <option value="">— School Director (Institutional) or Choose Campus —</option>
+                            <option value="">School Director</option>
                             {campuses.map((c) => (
                                 <option key={c.id} value={c.id}>
-                                    {c.campusName ? `${c.name} — ${c.campusName}` : c.name}
+                                    {c.campusName?.trim() || c.name}
                                 </option>
                             ))}
                         </select>

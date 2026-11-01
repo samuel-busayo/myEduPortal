@@ -30,3 +30,4 @@ export default async function DirectorApprovalsPage() {
         <ApprovalsClient admins={res.admins} />
     );
 }
+

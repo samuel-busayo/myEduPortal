@@ -44,3 +44,4 @@ export default async function DirectorSettingsPage() {
         <SettingsClient group={directorProfile.group} />
     );
 }
+

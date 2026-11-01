@@ -4,6 +4,9 @@ import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
     Building2,
     Users,
@@ -16,10 +19,11 @@ import {
     Loader2,
     Sparkles,
     Calendar,
-    Mail
+    Mail,
+    Pencil
 } from "lucide-react";
 import { AddCampusDialog } from "./add-campus-dialog";
-import { toggleCampusStatus } from "@/app/actions/director";
+import { toggleCampusStatus, updateCampusName } from "@/app/actions/director";
 import { useRouter } from "next/navigation";
 
 interface CampusData {
@@ -48,8 +52,50 @@ interface CampusesClientProps {
 export function CampusesClient({ maxCampuses, campuses }: CampusesClientProps) {
     const router = useRouter();
     const [togglingId, setTogglingId] = useState<string | null>(null);
+    const [editingCampus, setEditingCampus] = useState<{ id: string; campusName: string } | null>(null);
+    const [editNameInput, setEditNameInput] = useState("");
+    const [isSavingName, setIsSavingName] = useState(false);
+    const [editError, setEditError] = useState<string | null>(null);
 
     const quotaReached = campuses.length >= maxCampuses;
+
+    const handleOpenEdit = (campus: CampusData) => {
+        setEditingCampus({ id: campus.id, campusName: campus.campusName });
+        setEditNameInput(campus.campusName);
+        setEditError(null);
+    };
+
+    const handleSaveCampusName = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!editingCampus) return;
+        const trimmed = editNameInput.trim();
+        if (!trimmed) {
+            setEditError("Campus name cannot be blank.");
+            return;
+        }
+
+        setIsSavingName(true);
+        setEditError(null);
+
+        try {
+            const res = await updateCampusName({
+                campusId: editingCampus.id,
+                campusName: trimmed
+            });
+
+            if (!res.success) {
+                setEditError(res.error || "Failed to update campus name.");
+                return;
+            }
+
+            setEditingCampus(null);
+            router.refresh();
+        } catch (err: any) {
+            setEditError(err.message || "An unexpected error occurred.");
+        } finally {
+            setIsSavingName(false);
+        }
+    };
 
     const handleToggleStatus = async (campusId: string, currentStatus: string) => {
         const action = currentStatus === "ACTIVE" ? "deactivate" : "activate";
@@ -149,6 +195,15 @@ export function CampusesClient({ maxCampuses, campuses }: CampusesClientProps) {
                                             <CardTitle className="text-lg font-bold text-foreground">
                                                 {campus.campusName}
                                             </CardTitle>
+                                            <Button
+                                                size="icon"
+                                                variant="ghost"
+                                                onClick={() => handleOpenEdit(campus)}
+                                                className="w-7 h-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                                                title="Edit Campus Name"
+                                            >
+                                                <Pencil className="w-3.5 h-3.5" />
+                                            </Button>
                                             <Badge
                                                 variant="outline"
                                                 className={`text-[11px] font-semibold ${
@@ -255,6 +310,84 @@ export function CampusesClient({ maxCampuses, campuses }: CampusesClientProps) {
                     );
                 })}
             </div>
+
+            {/* Edit Campus Name Dialog */}
+            <Dialog open={!!editingCampus} onOpenChange={(open) => !open && setEditingCampus(null)}>
+                <DialogContent className="max-w-md rounded-2xl border-border bg-background p-6">
+                    <DialogHeader>
+                        <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-1">
+                            <Building2 className="w-5 h-5" />
+                        </div>
+                        <DialogTitle className="text-xl font-bold">
+                            Edit Campus Name
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-muted-foreground">
+                            Update the official name or section for this campus. This updates across the portal and login selector.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {editError && (
+                        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 text-xs flex items-center gap-2">
+                            <AlertCircle className="w-4 h-4 shrink-0" />
+                            <span>{editError}</span>
+                        </div>
+                    )}
+
+                    <form onSubmit={handleSaveCampusName} className="space-y-4 mt-2">
+                        <div className="space-y-1.5">
+                            <Label htmlFor="editCampusName" className="text-xs font-semibold">
+                                Campus / Section Name <span className="text-rose-500">*</span>
+                            </Label>
+                            <Input
+                                id="editCampusName"
+                                required
+                                placeholder="e.g. Primary Section or Secondary Section"
+                                value={editNameInput}
+                                onChange={(e) => setEditNameInput(e.target.value)}
+                                className="rounded-xl"
+                                autoFocus
+                            />
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                                {["Primary Section", "Secondary Section", "Junior High Section", "Senior High Section", "Nursery & Primary", "Main Branch"].map((sug) => (
+                                    <button
+                                        key={sug}
+                                        type="button"
+                                        onClick={() => setEditNameInput(sug)}
+                                        className="text-[11px] px-2 py-0.5 rounded-full bg-muted hover:bg-primary/10 hover:text-primary transition-colors border border-border/60 text-muted-foreground"
+                                    >
+                                        + {sug}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <DialogFooter className="gap-2 pt-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setEditingCampus(null)}
+                                className="rounded-xl"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={isSavingName}
+                                className="rounded-xl shadow-sm"
+                            >
+                                {isSavingName ? (
+                                    <>
+                                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                        Updating...
+                                    </>
+                                ) : (
+                                    "Save Changes"
+                                )}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

@@ -360,3 +360,4 @@ export function SettingsClient({ group }: SettingsClientProps) {
         </div>
     );
 }
+

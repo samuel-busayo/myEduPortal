@@ -231,3 +231,4 @@ export function ApprovalsClient({ admins }: ApprovalsClientProps) {
         </div>
     );
 }
+

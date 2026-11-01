@@ -89,3 +89,4 @@ export default async function AcademicsAnalyticsPage() {
         </div>
     );
 }
+
