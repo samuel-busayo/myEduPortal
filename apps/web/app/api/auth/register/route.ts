@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { sendSchoolWelcomeEmail, sendDirectorWelcomeEmail } from "@/lib/email";
 import { isSubdomainAvailable } from "@/lib/tenant";
+import { encryptPassword } from "@/lib/password-vault";
 
 export async function POST(req: NextRequest) {
   try {
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest) {
 
     // 3. Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
+    const encryptedPassword = encryptPassword(password);
     const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.app";
     const portalUrl = process.env.NODE_ENV === "development" 
         ? `http://${cleanSubdomain}.localhost:3000/login`
@@ -72,6 +74,7 @@ export async function POST(req: NextRequest) {
             name: adminName.trim(),
             email: email.trim().toLowerCase(),
             hashedPassword,
+            encryptedPassword,
             role: "DIRECTOR",
             schoolId: null,
             mustChangePassword: false,
@@ -115,6 +118,7 @@ export async function POST(req: NextRequest) {
                 name: adminName.trim(),
                 email: email.trim().toLowerCase(),
                 hashedPassword,
+            encryptedPassword,
                 role: "ADMIN",
               },
             },

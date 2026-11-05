@@ -89,6 +89,7 @@ model User {
   name               String
   email              String          @unique
   hashedPassword     String
+  encryptedPassword  String?
   role               Role            @default(STUDENT)
   schoolId           String?
   mustChangePassword Boolean         @default(false)

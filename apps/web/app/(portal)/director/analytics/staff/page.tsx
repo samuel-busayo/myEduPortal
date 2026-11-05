@@ -2,7 +2,9 @@ import { getCrossCampusAnalytics } from "@/app/actions/director";
 import { AnalyticsNav } from "../analytics-nav";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Users, Shield, Mail, Building2, UserCheck } from "lucide-react";
+import { Users, Shield, Mail, Building2, UserCheck, KeyRound } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export const metadata = {
     title: "Staff & Faculty Directory | Director Portal",
@@ -38,6 +40,25 @@ export default async function StaffAnalyticsPage() {
             </div>
 
             <AnalyticsNav />
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/70">
+                <div>
+                    <p className="text-xs font-black uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
+                        <KeyRound className="w-3.5 h-3.5 text-indigo-600" /> Full Profiles &amp; Login Credentials Vault
+                    </p>
+                    <p className="text-xs text-indigo-800/80 mt-0.5">
+                        Inspect complete campus administrator and teacher/class-teacher profiles, login emails, and passwords.
+                    </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Button asChild size="sm" variant="outline" className="rounded-xl bg-white font-bold text-xs">
+                        <Link href="/director/administrators">Admin Profiles &amp; Passwords</Link>
+                    </Button>
+                    <Button asChild size="sm" className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">
+                        <Link href="/director/teachers">Teacher Profiles &amp; Passwords</Link>
+                    </Button>
+                </div>
+            </div>
 
             <div className="space-y-8">
                 {campuses.map((campus) => (

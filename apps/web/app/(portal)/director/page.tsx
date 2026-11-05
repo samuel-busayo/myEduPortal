@@ -330,6 +330,85 @@ export default async function DirectorDashboardPage() {
                 </CardContent>
             </Card>
 
+            {/* Executive Personnel & Academic Oversight Suite */}
+            <div className="space-y-3">
+                <h2 className="text-sm font-black uppercase tracking-wider text-muted-foreground">
+                    Executive Personnel &amp; Academic Oversight
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <Card className="rounded-2xl border-border/60 shadow-sm hover:border-primary/40 transition-colors p-5 flex flex-col justify-between">
+                        <div>
+                            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center mb-3">
+                                <ShieldCheck className="w-4 h-4" />
+                            </div>
+                            <h3 className="text-sm font-bold text-foreground">Campus Administrators</h3>
+                            <p className="text-xs text-muted-foreground mt-1">
+                                Full profiles, login emails &amp; vault passwords per campus.
+                            </p>
+                        </div>
+                        <Button asChild variant="outline" size="sm" className="w-full rounded-xl mt-4">
+                            <Link href="/director/administrators">
+                                Open Admin Directory <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
+                            </Link>
+                        </Button>
+                    </Card>
+
+                    <Card className="rounded-2xl border-border/60 shadow-sm hover:border-primary/40 transition-colors p-5 flex flex-col justify-between">
+                        <div>
+                            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center mb-3">
+                                <Users className="w-4 h-4" />
+                            </div>
+                            <h3 className="text-sm font-bold text-foreground">Teachers &amp; Class Teachers</h3>
+                            <p className="text-xs text-muted-foreground mt-1">
+                                Faculty profiles, class/subject assignments, emails &amp; passwords.
+                            </p>
+                        </div>
+                        <Button asChild variant="outline" size="sm" className="w-full rounded-xl mt-4">
+                            <Link href="/director/teachers">
+                                Open Faculty Directory <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
+                            </Link>
+                        </Button>
+                    </Card>
+
+                    <Card className="rounded-2xl border-border/60 shadow-sm hover:border-primary/40 transition-colors p-5 flex flex-col justify-between">
+                        <div>
+                            <div className="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center mb-3">
+                                <GraduationCap className="w-4 h-4" />
+                            </div>
+                            <h3 className="text-sm font-bold text-foreground">Campus Exams &amp; CBT Stats</h3>
+                            <p className="text-xs text-muted-foreground mt-1">
+                                Inspect question papers, answer keys &amp; read-only statistical results.
+                            </p>
+                        </div>
+                        <Button asChild variant="outline" size="sm" className="w-full rounded-xl mt-4">
+                            <Link href="/director/exams">
+                                Inspect Campus Exams <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
+                            </Link>
+                        </Button>
+                    </Card>
+
+                    <Card className="rounded-2xl border-border/60 shadow-sm hover:border-primary/40 transition-colors p-5 flex flex-col justify-between">
+                        <div>
+                            <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center mb-3">
+                                <BarChart3 className="w-4 h-4" />
+                            </div>
+                            <h3 className="text-sm font-bold text-foreground">Broadsheets &amp; Report Cards</h3>
+                            <p className="text-xs text-muted-foreground mt-1">
+                                Detailed matrices, A4 report sheets &amp; statistical breakdowns.
+                            </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 mt-4">
+                            <Button asChild variant="outline" size="sm" className="rounded-xl text-xs px-2">
+                                <Link href="/director/broadsheet">Broadsheets</Link>
+                            </Button>
+                            <Button asChild variant="outline" size="sm" className="rounded-xl text-xs px-2">
+                                <Link href="/director/report-cards">Report Cards</Link>
+                            </Button>
+                        </div>
+                    </Card>
+                </div>
+            </div>
+
             {/* Quick Analytics & Governance Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <Card className="rounded-2xl border-border/60 shadow-sm hover:border-primary/40 transition-colors p-6">

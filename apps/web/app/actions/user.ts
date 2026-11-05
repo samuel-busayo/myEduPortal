@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { sendProfileUpdateEmail } from "@/lib/email";
+import { encryptPassword } from "@/lib/password-vault";
 
 export async function updateUserProfile(data: { name: string; email: string; password?: string, roleTitle?: string }) {
     try {
@@ -64,6 +65,7 @@ export async function updateUserProfile(data: { name: string; email: string; pas
             }
 
             updatePayload.hashedPassword = await bcrypt.hash(data.password, 10);
+            updatePayload.encryptedPassword = encryptPassword(data.password);
             updatePayload.mustChangePassword = false;
         }
 

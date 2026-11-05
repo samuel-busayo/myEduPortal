@@ -2,7 +2,9 @@ import { getCrossCampusAnalytics } from "@/app/actions/director";
 import { AnalyticsNav } from "../analytics-nav";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Laptop, CheckCircle2, Building2, AlertCircle } from "lucide-react";
+import { Laptop, CheckCircle2, Building2, AlertCircle, Eye } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export const metadata = {
     title: "CBT & Exams Analytics | Director Portal",
@@ -40,6 +42,20 @@ export default async function CbtAnalyticsPage() {
             </div>
 
             <AnalyticsNav />
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/70">
+                <div>
+                    <p className="text-xs font-black uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
+                        <Eye className="w-3.5 h-3.5 text-indigo-600" /> Deep Exam Paper &amp; Statistical Results Audit
+                    </p>
+                    <p className="text-xs text-indigo-800/80 mt-0.5">
+                        Inspect individual campus exams, authored questions &amp; answer keys, and read-only statistical item/grade breakdowns.
+                    </p>
+                </div>
+                <Button asChild size="sm" className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shrink-0">
+                    <Link href="/director/exams">Open Cross-Campus Exams Inspector</Link>
+                </Button>
+            </div>
 
             {/* Aggregated Totals */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -9,6 +9,8 @@ import { mkdir, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
 import { sendAdminWelcomeEmail } from "@/lib/email";
+import { encryptPassword, decryptPassword } from "@/lib/password-vault";
+import { resolveAssessmentCategory } from "@/lib/cbt-category";
 
 /**
  * Validates the current user is a DIRECTOR (or SUPERADMIN)
@@ -269,6 +271,7 @@ export async function createCampus(data: {
         }
 
         const hashedPassword = await bcrypt.hash(adminPassword, 12);
+        const encryptedPassword = encryptPassword(adminPassword);
 
         // Transactionally create Campus School + Initial Campus Admin
         const campusSlug = `${group.subdomain}-${campusName.toLowerCase().replace(/[^a-z0-9]/g, "")}-${Date.now().toString(36)}`;
@@ -292,6 +295,7 @@ export async function createCampus(data: {
                     name: adminName,
                     email: adminEmail,
                     hashedPassword,
+                    encryptedPassword,
                     role: "ADMIN",
                     schoolId: school.id
                 }

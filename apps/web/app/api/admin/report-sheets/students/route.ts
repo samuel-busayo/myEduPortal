@@ -14,19 +14,42 @@ export async function GET(request: Request) {
         const session = await getServerSession(authOptions);
         if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         const user = session.user as any;
-        if (!["ADMIN", "SUPERADMIN"].includes(user.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        if (!["ADMIN", "SUPERADMIN", "DIRECTOR"].includes(user.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
         const { searchParams } = new URL(request.url);
         const classId = searchParams.get("classId");
         const classArmId = searchParams.get("classArmId") || null;
         const termId = searchParams.get("termId");
         const sessionId = searchParams.get("sessionId");
+        const requestedSchoolId = searchParams.get("schoolId");
 
         if (!classId || !termId || !sessionId) {
             return NextResponse.json({ error: "classId, termId, and sessionId are required" }, { status: 400 });
         }
 
-        const schoolId = user.schoolId;
+        let schoolId = user.schoolId;
+        if (user.role === "DIRECTOR") {
+            if (!requestedSchoolId) {
+                return NextResponse.json({ error: "schoolId is required for Director access" }, { status: 400 });
+            }
+            const directorProfile = await (prisma as any).directorProfile.findUnique({
+                where: { userId: user.id },
+                select: { groupId: true },
+            });
+            if (!directorProfile) {
+                return NextResponse.json({ error: "Director profile not found" }, { status: 403 });
+            }
+            const campus = await (prisma as any).school.findFirst({
+                where: { id: requestedSchoolId, groupId: directorProfile.groupId },
+                select: { id: true },
+            });
+            if (!campus) {
+                return NextResponse.json({ error: "Unauthorized campus access" }, { status: 403 });
+            }
+            schoolId = campus.id;
+        } else if (user.role === "SUPERADMIN" && requestedSchoolId) {
+            schoolId = requestedSchoolId;
+        }
 
         // 1. Students (Fetch ALL in the level for overall ranking)
         const students = await (prisma as any).studentProfile.findMany({
@@ -174,7 +197,7 @@ export async function GET(request: Request) {
             }
             const canonicalSubId = subjectAliasMap.get(score.subjectId) ?? score.subjectId;
             const existingEntry = scoresByStudent.get(score.studentId)!.get(canonicalSubId);
-            
+
             if (existingEntry) {
                 // If multiple scores exist for the same canonical subject, prefer the one with the higher score natively
                 if ((existingEntry.totalScore || 0) < (score.totalScore || 0)) {
@@ -243,10 +266,10 @@ export async function GET(request: Request) {
         const overallRankMap = new Map(overallRanked.map((r, i) => [r.id, i + 1]));
 
         // 2. Class Rank (Within requested arm, if applicable)
-        const armStudents = classArmId 
+        const armStudents = classArmId
             ? students.filter((s: any) => (s as any).classArmId === classArmId)
             : students;
-        
+
         const armStudentIds = new Set(armStudents.map((s: any) => s.id));
         const armTotals = studentTotals.filter((t: any) => armStudentIds.has(t.id));
         const armRanked = [...armTotals].sort((a, b) => b.avg - a.avg);

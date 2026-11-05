@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { sendPasswordResetEmail } from "@/lib/email";
+import { encryptPassword } from "@/lib/password-vault";
 
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
 const APP_URL = process.env.NEXTAUTH_URL || `https://${ROOT_DOMAIN}`;
@@ -102,7 +103,7 @@ export async function resetPassword(token: string, newPassword: string) {
         const hashedPassword = await bcrypt.hash(newPassword, 12);
         await prisma.user.update({
             where: { id: user.id },
-            data: { hashedPassword, mustChangePassword: false },
+            data: { hashedPassword, encryptedPassword: encryptPassword(newPassword), mustChangePassword: false },
         });
 
         // Invalidate the token after use

@@ -9,6 +9,7 @@ import { mkdir, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
 import { sendTeacherWelcomeEmail, sendAdminWelcomeEmail } from "@/lib/email";
+import { encryptPassword } from "@/lib/password-vault";
 
 /**
  * Validates the current user is an Admin/SuperAdmin and returns their associated schoolId.
@@ -107,7 +108,7 @@ export async function addStudent(formData: FormData) {
         // Standardized Password: f.lastname
         const firstInitial = firstName.charAt(0).toLowerCase();
         const defaultPassword = `${firstInitial}.${lastName.toLowerCase().replace(/\s+/g, '')}`;
-        const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+        const hashedPassword = await bcrypt.hash(defaultPassword, 10); const encryptedPassword = encryptPassword(defaultPassword);
 
         // Student Login uses the Admission Number in specific format: id@school.edu.ng
         const school = await db.school.findUnique({ where: { id: schoolId } });
@@ -120,6 +121,7 @@ export async function addStudent(formData: FormData) {
                     name,
                     email: portalEmail,
                     hashedPassword,
+                    encryptedPassword,
                     role: "STUDENT",
                     schoolId
                 }
@@ -288,11 +290,11 @@ export async function resetStudentPassword(studentProfileId: string) {
 
         const firstInitial = student.firstName.charAt(0).toLowerCase();
         const defaultPassword = `${firstInitial}.${student.lastName.toLowerCase().replace(/\s+/g, '')}`;
-        const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+        const hashedPassword = await bcrypt.hash(defaultPassword, 10); const encryptedPassword = encryptPassword(defaultPassword);
 
         await db.user.update({
             where: { id: student.userId },
-            data: { hashedPassword }
+            data: { hashedPassword, encryptedPassword }
         });
 
         return { success: true, newPassword: defaultPassword };
@@ -395,7 +397,7 @@ export async function bulkEnrollStudents(studentsData: any[]) {
                 const firstInitial = row.firstName.charAt(0).toLowerCase();
                 const lastNameClean = row.lastName.toLowerCase().replace(/\s+/g, '');
                 const defaultPassword = `${firstInitial}.${lastNameClean}`;
-                const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+                const hashedPassword = await bcrypt.hash(defaultPassword, 10); const encryptedPassword = encryptPassword(defaultPassword);
 
                 // Generate Portal Email (id@school.edu.ng)
                 const emailPrefix = admissionNumber.toLowerCase().replace(/\//g, '');
@@ -408,6 +410,7 @@ export async function bulkEnrollStudents(studentsData: any[]) {
                             name,
                             email: portalEmail,
                             hashedPassword,
+                    encryptedPassword,
                             role: "STUDENT",
                             schoolId
                         }
@@ -523,7 +526,7 @@ export async function addTeacher(formData: FormData) {
 
         // Auto-generate temporary strong password
         const tempPassword = generateTempPassword();
-        const hashedPassword = await bcrypt.hash(tempPassword, 10);
+        const hashedPassword = await bcrypt.hash(tempPassword, 10); const encryptedPassword = encryptPassword(tempPassword);
 
         const fullName = `${firstName} ${lastName}`;
 
@@ -533,6 +536,7 @@ export async function addTeacher(formData: FormData) {
                     name: fullName,
                     email,
                     hashedPassword,
+                    encryptedPassword,
                     role: "TEACHER",
                     schoolId,
                     mustChangePassword: true
@@ -810,7 +814,7 @@ export async function bulkHireTeachers(teachersData: any[]) {
                 const firstInitial = row.firstName.charAt(0).toLowerCase();
                 const lastNameClean = row.lastName.toLowerCase().replace(/\s+/g, '');
                 const defaultPassword = `${firstInitial}.${lastNameClean}`;
-                const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+                const hashedPassword = await bcrypt.hash(defaultPassword, 10); const encryptedPassword = encryptPassword(defaultPassword);
 
                 await db.$transaction(async (tx: any) => {
                     const newUser = await tx.user.create({
@@ -818,6 +822,7 @@ export async function bulkHireTeachers(teachersData: any[]) {
                             name,
                             email,
                             hashedPassword,
+                    encryptedPassword,
                             role: "TEACHER",
                             schoolId,
                             mustChangePassword: true
@@ -906,7 +911,7 @@ export async function createAdmin(formData: FormData) {
 
         const isMultiCampus = Boolean(school.groupId);
         const tempPassword = generateTempPassword();
-        const hashedPassword = await bcrypt.hash(tempPassword, 10);
+        const hashedPassword = await bcrypt.hash(tempPassword, 10); const encryptedPassword = encryptPassword(tempPassword);
 
         await db.$transaction(async (tx: any) => {
             const newUser = await tx.user.create({
@@ -914,6 +919,7 @@ export async function createAdmin(formData: FormData) {
                     name,
                     email,
                     hashedPassword,
+                    encryptedPassword,
                     role: "ADMIN",
                     schoolId,
                     mustChangePassword: true

@@ -39,6 +39,24 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
         { name: "Executive Overview", href: "/director", icon: LayoutDashboard },
         { name: "Campuses", href: "/director/campuses", icon: Building2 },
         {
+            name: "Campus Personnel",
+            icon: Users,
+            children: [
+                { name: "Campus Administrators", href: "/director/administrators" },
+                { name: "Teachers & Class Teachers", href: "/director/teachers" },
+                { name: "Co-Admin Approvals", href: "/director/approvals" },
+            ]
+        },
+        {
+            name: "Academic Oversight",
+            icon: BookOpen,
+            children: [
+                { name: "Exams & CBT Hub", href: "/director/exams" },
+                { name: "Master Broadsheets", href: "/director/broadsheet" },
+                { name: "Report Cards", href: "/director/report-cards" },
+            ]
+        },
+        {
             name: "Campus Analytics",
             icon: BarChart3,
             children: [
@@ -54,7 +72,6 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
             icon: Settings,
             children: [
                 { name: "Platform Settings", href: "/director/settings" },
-                { name: "Co-Admin Approvals", href: "/director/approvals" },
             ]
         },
     ],

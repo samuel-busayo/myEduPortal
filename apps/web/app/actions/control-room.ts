@@ -5,13 +5,14 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
-import { 
-    sendSchoolSuspensionEmail, 
-    sendSchoolUnsuspendEmail, 
-    sendSchoolDeletionEmail, 
+import {
+    sendSchoolSuspensionEmail,
+    sendSchoolUnsuspendEmail,
+    sendSchoolDeletionEmail,
     sendNewsletterEmail,
-    sendDirectorWelcomeEmail 
+    sendDirectorWelcomeEmail
 } from "@/lib/email";
+import { encryptPassword } from "@/lib/password-vault";
 
 async function checkSuperAdmin() {
     const session = await getServerSession(authOptions);
@@ -23,7 +24,7 @@ async function checkSuperAdmin() {
 export async function suspendSchool(schoolId: string, reason: string) {
     try {
         await checkSuperAdmin();
-        
+
         const school = await prisma.school.findUnique({
             where: { id: schoolId },
             include: { users: { where: { role: "ADMIN" } } }
@@ -49,7 +50,7 @@ export async function suspendSchool(schoolId: string, reason: string) {
                 reason,
             });
         }
-        
+
         revalidatePath("/control-room/dashboard");
         return { success: true };
     } catch (error: any) {
@@ -60,7 +61,7 @@ export async function suspendSchool(schoolId: string, reason: string) {
 export async function unsuspendSchool(schoolId: string) {
     try {
         await checkSuperAdmin();
-        
+
         const school = await prisma.school.findUnique({
             where: { id: schoolId },
             include: { users: { where: { role: "ADMIN" } } }
@@ -75,7 +76,7 @@ export async function unsuspendSchool(schoolId: string) {
                 suspensionReason: null,
             }
         });
-        
+
         const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
         const loginUrl = `https://${school.subdomain}.${ROOT_DOMAIN}/login`;
 
@@ -99,7 +100,7 @@ export async function unsuspendSchool(schoolId: string) {
 export async function softDeleteSchool(schoolId: string) {
     try {
         await checkSuperAdmin();
-        
+
         await prisma.school.update({
             where: { id: schoolId },
             data: {
@@ -107,7 +108,7 @@ export async function softDeleteSchool(schoolId: string) {
                 deletedAt: new Date(),
             }
         });
-        
+
         revalidatePath("/control-room/dashboard");
         return { success: true };
     } catch (error: any) {
@@ -203,7 +204,7 @@ export async function sendBulkEmail(subject: string, htmlContent: string, audien
         }
 
         // 3. Dispatch emails
-        const emailPromises = admins.map(admin => 
+        const emailPromises = admins.map(admin =>
             sendNewsletterEmail({
                 recipientEmail: admin.email,
                 recipientName: admin.name || "Administrator",
@@ -262,6 +263,7 @@ export async function upgradeSchoolToMultiCampus(data: {
 
         const subdomain = school.subdomain || school.name.toLowerCase().replace(/[^a-z0-9]/g, "");
         const hashedPassword = await bcrypt.hash(directorPassword.trim(), 12);
+        const encryptedPassword = encryptPassword(directorPassword.trim());
         const quota = maxCampuses && maxCampuses > 0 ? maxCampuses : 3;
         const initialCampusName = mainCampusName?.trim() || "Main Campus";
 
@@ -303,6 +305,7 @@ export async function upgradeSchoolToMultiCampus(data: {
                     name: directorName.trim(),
                     email: cleanEmail,
                     hashedPassword,
+                    encryptedPassword,
                     role: "DIRECTOR",
                     schoolId: null
                 }

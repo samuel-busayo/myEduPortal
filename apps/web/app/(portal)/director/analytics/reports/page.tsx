@@ -2,7 +2,9 @@ import { getCrossCampusAnalytics } from "@/app/actions/director";
 import { AnalyticsNav } from "../analytics-nav";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { FileCheck2, Building2 } from "lucide-react";
+import { FileCheck2, Building2, TableProperties, BookMarked } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export const metadata = {
     title: "Report Cards & Grading Analytics | Director Portal",
@@ -39,6 +41,29 @@ export default async function ReportsAnalyticsPage() {
             </div>
 
             <AnalyticsNav />
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/70">
+                <div>
+                    <p className="text-xs font-black uppercase tracking-wider text-indigo-900">
+                        Detailed Master Broadsheets &amp; Student Report Cards
+                    </p>
+                    <p className="text-xs text-indigo-800/80 mt-0.5">
+                        View full class broadsheet matrices, individual A4 student report cards, PDF exports, and statistical performance distributions.
+                    </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Button asChild size="sm" variant="outline" className="rounded-xl bg-white font-bold text-xs gap-1.5">
+                        <Link href="/director/broadsheet">
+                            <TableProperties className="w-3.5 h-3.5" /> Master Broadsheets
+                        </Link>
+                    </Button>
+                    <Button asChild size="sm" className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs gap-1.5">
+                        <Link href="/director/report-cards">
+                            <BookMarked className="w-3.5 h-3.5" /> Report Cards &amp; Stats
+                        </Link>
+                    </Button>
+                </div>
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {campuses.map((campus) => (
