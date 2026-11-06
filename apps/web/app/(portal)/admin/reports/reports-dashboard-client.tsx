@@ -733,27 +733,27 @@ export function ReportsDashboardClient({
 
             <div className="space-y-6 pb-12">
                 {/* Hero Banner Header */}
-                <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
                                 Academic Grading &amp; Publishing
                             </span>
                             {activeSession && (
-                                <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
                                     Session: {activeSession.name}
                                 </span>
                             )}
                             {activeTerm && (
-                                <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                     Active Term: {activeTerm.name}
                                 </span>
                             )}
                         </div>
-                        <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
+                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
                             Grading Logic &amp; Report Configuration
                         </h1>
-                        <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
+                        <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
                             Manage score-to-grade scales, configure printed report card masthead metadata and display rules, and maintain management remarks and digital signatures.
                         </p>
                     </div>
@@ -761,7 +761,7 @@ export function ReportsDashboardClient({
                     <div className="flex flex-wrap items-center gap-3 shrink-0">
                         <Link
                             href="/admin/report-sheets"
-                            className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold text-sm px-5 h-11 rounded-xl shadow-sm transition-colors"
+                            className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm transition-colors"
                         >
                             Open Student Report Sheets →
                         </Link>
@@ -770,11 +770,11 @@ export function ReportsDashboardClient({
 
                 {/* 4-Card Summary Strip */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
-                        <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">
+                    <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-4 sm:p-5">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                             Grading Scales
                         </p>
-                        <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2 tabular-nums">
+                        <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tabular-nums">
                             {systems.length}
                         </p>
                         <p className="text-xs font-semibold text-primary mt-1 truncate">
@@ -784,11 +784,11 @@ export function ReportsDashboardClient({
                         </p>
                     </div>
 
-                    <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
-                        <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700">
+                    <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-4 sm:p-5">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                             Active Grade Bands
                         </p>
-                        <p className="text-3xl sm:text-4xl font-black text-emerald-900 mt-2 tabular-nums">
+                        <p className="text-2xl sm:text-3xl font-black text-emerald-900 mt-2 tabular-nums">
                             {defaultSystem?.rules?.length ?? 0}
                         </p>
                         <p className="text-xs font-semibold text-slate-600 mt-1">
@@ -796,11 +796,11 @@ export function ReportsDashboardClient({
                         </p>
                     </div>
 
-                    <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm p-5">
-                        <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-700">
+                    <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm p-4 sm:p-5">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
                             Term Mock Windows
                         </p>
-                        <p className="text-3xl sm:text-4xl font-black text-indigo-900 mt-2 tabular-nums">
+                        <p className="text-2xl sm:text-3xl font-black text-indigo-900 mt-2 tabular-nums">
                             {mocks.length}
                         </p>
                         <p className="text-xs font-semibold text-slate-600 mt-1">
@@ -810,9 +810,9 @@ export function ReportsDashboardClient({
                         </p>
                     </div>
 
-                    <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-5">
+                    <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-4 sm:p-5">
                         <div className="flex items-center justify-between">
-                            <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-violet-700">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-violet-700">
                                 Print Masthead Info
                             </p>
                             <span
@@ -826,7 +826,7 @@ export function ReportsDashboardClient({
                                 {metadataFieldsFilled}/5 Set
                             </span>
                         </div>
-                        <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2">
+                        <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
                             {settings?.showRanking !== false
                                 ? "Ranked"
                                 : "Unranked"}

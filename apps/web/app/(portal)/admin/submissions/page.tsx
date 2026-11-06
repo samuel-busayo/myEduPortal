@@ -123,27 +123,27 @@ export default async function AdminSubmissionsPage() {
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
                             Results Governance
                         </span>
                         {activeSession && (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
                                 Session: {activeSession.name}
                             </span>
                         )}
                         {activeTerm && (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200">
                                 Active Term: {activeTerm.name}
                             </span>
                         )}
                     </div>
-                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
                         Score Submissions &amp; Approvals
                     </h1>
-                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
+                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
                         Review, verify, and approve subject score sheets submitted by teaching staff before publishing to class broadsheets and student report cards.
                     </p>
                 </div>
@@ -151,13 +151,13 @@ export default async function AdminSubmissionsPage() {
                 <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <Link
                         href="/admin/broadsheet"
-                        className="inline-flex items-center justify-center bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 font-bold text-sm px-4 h-11 rounded-xl transition-colors"
+                        className="inline-flex items-center justify-center bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 font-bold text-xs px-4 h-10 rounded-xl transition-colors"
                     >
                         Master Broadsheet →
                     </Link>
                     <Link
                         href="/admin/report-sheets"
-                        className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold text-sm px-5 h-11 rounded-xl shadow-sm transition-colors"
+                        className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm transition-colors"
                     >
                         Report Cards →
                     </Link>
@@ -166,13 +166,13 @@ export default async function AdminSubmissionsPage() {
 
             {/* 4-Card KPI Strip */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-4 sm:p-5">
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-700">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
                             Pending Review
                         </p>
                         <span
-                            className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                            className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border ${
                                 pendingSubmissions.length > 0
                                     ? "bg-amber-50 text-amber-800 border-amber-200"
                                     : "bg-emerald-50 text-emerald-800 border-emerald-200"
@@ -181,51 +181,51 @@ export default async function AdminSubmissionsPage() {
                             {pendingSubmissions.length > 0 ? "Action Required" : "All Clear"}
                         </span>
                     </div>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 mt-2 tabular-nums">
                         {pendingSubmissions.length}
                     </p>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1.5">
+                    <p className="text-xs font-semibold text-slate-600 mt-1.5">
                         {termSubmissionsPending.length} termly · {mockSubmissionsPendingRaw.length} mock sheets
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-4 sm:p-5">
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                             Approved &amp; Locked
                         </p>
-                        <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                             {approvalRate}% Cleared
                         </span>
                     </div>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 mt-2 tabular-nums">
                         {approvedSubmissions.length}
                     </p>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1.5">
+                    <p className="text-xs font-semibold text-slate-600 mt-1.5">
                         {termSubmissionsApproved.length} termly · {mockSubmissionsApprovedRaw.length} mock sheets
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-primary">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
                         Termly Result Sheets
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 mt-2 tabular-nums">
                         {totalTermCount}
                     </p>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1.5">
+                    <p className="text-xs font-semibold text-slate-600 mt-1.5">
                         Feeds directly into Master Broadsheet
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-violet-700">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-violet-700">
                         Mock Exam Sheets
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 mt-2 tabular-nums">
                         {totalMockCount}
                     </p>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1.5">
+                    <p className="text-xs font-semibold text-slate-600 mt-1.5">
                         Dedicated mock assessment registers
                     </p>
                 </div>

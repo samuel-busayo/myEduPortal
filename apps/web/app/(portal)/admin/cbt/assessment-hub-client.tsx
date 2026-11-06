@@ -715,79 +715,87 @@ export function AssessmentHubClient({
     return (
         <div className="space-y-6 pb-16">
             {/* Hero Page Header */}
-            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="space-y-2">
-                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="space-y-1.5">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
                         Academics &amp; Assessment Command
                     </span>
-                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight">
                         Assessment Hub &amp; Statistical Analytics
                     </h1>
-                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-2xl">
                         Administer computer-based tests, practical coursework, and analyze cohort performance across assignments and examinations.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                     <Button
                         asChild
-                        className="h-11 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold shadow-sm"
+                        className="h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm"
                     >
-                        <Link href={`${baseUrl}/create?hub=ASSIGNMENT`}>
-                            New Assignment
+                        <Link href={`${baseUrl}/results`}>
+                            Unified Result Analytics →
                         </Link>
                     </Button>
                     <Button
                         asChild
-                        className="h-11 px-5 rounded-xl bg-primary hover:bg-primary/90 text-white text-sm font-bold shadow-sm"
+                        className="h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm"
+                    >
+                        <Link href={`${baseUrl}/create?hub=ASSIGNMENT`}>
+                            + New Assignment
+                        </Link>
+                    </Button>
+                    <Button
+                        asChild
+                        className="h-10 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-sm"
                     >
                         <Link href={`${baseUrl}/create?hub=TEST_EXAM`}>
-                            New Test / Exam
+                            + New Test / Exam
                         </Link>
                     </Button>
                 </div>
             </div>
 
             {/* Institution-Wide Executive Pulse Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">Total Assessments</p>
-                    <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2 tabular-nums">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Total Assessments</p>
+                    <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 tabular-nums">
                         {portalTotalAssessments}
                     </p>
-                    <p className="text-xs font-semibold text-slate-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
                         {assignments.length} assignments • {testExams.length} exams
                     </p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700">Live Windows Now</p>
-                    <p className="text-3xl sm:text-4xl font-black text-emerald-900 mt-2 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Live Windows Now</p>
+                    <p className="text-2xl sm:text-3xl font-black text-emerald-900 mt-1 tabular-nums">
                         {portalLiveNow}
                     </p>
-                    <p className="text-xs font-semibold text-slate-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
                         Open for student submissions
                     </p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-700">Total Scripts Recorded</p>
-                    <p className="text-3xl sm:text-4xl font-black text-indigo-900 mt-2 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Total Scripts Recorded</p>
+                    <p className="text-2xl sm:text-3xl font-black text-indigo-900 mt-1 tabular-nums">
                         {portalTotalScripts.toLocaleString()}
                     </p>
-                    <p className="text-xs font-semibold text-slate-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
                         Across CBT, CBP, and CBE engines
                     </p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-700">Pending Manual Review</p>
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Pending Manual Review</p>
                     <p
                         className={cn(
-                            "text-3xl sm:text-4xl font-black mt-2 tabular-nums",
+                            "text-2xl sm:text-3xl font-black mt-1 tabular-nums",
                             portalPendingGrading > 0 ? "text-amber-800" : "text-slate-900"
                         )}
                     >
                         {portalPendingGrading}
                     </p>
-                    <p className="text-xs font-semibold text-slate-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
                         {portalPendingGrading > 0
                             ? "Practical / CBE scripts awaiting teacher score"
                             : "All submitted scripts graded"}
@@ -803,18 +811,18 @@ export function AssessmentHubClient({
                         if (activeHub !== "ASSIGNMENT") switchHub("ASSIGNMENT", activeSubTab);
                     }}
                     className={cn(
-                        "rounded-xl p-5 bg-white border transition-colors select-none",
+                        "rounded-2xl p-5 bg-white border transition-colors select-none",
                         activeHub === "ASSIGNMENT"
-                            ? "border-2 border-emerald-600 shadow-xs"
-                            : "border-slate-200 hover:border-slate-300 cursor-pointer"
+                            ? "border-2 border-emerald-600 shadow-sm ring-2 ring-emerald-600/15"
+                            : "border-slate-200 hover:border-emerald-300 cursor-pointer"
                     )}
                 >
                     <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                            Section 01 • Homework &amp; Coursework
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            Section 01 • Coursework &amp; Assignments
                         </span>
                         {activeHub === "ASSIGNMENT" ? (
-                            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-600 text-white">
+                            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase bg-emerald-600 text-white">
                                 Selected Hub
                             </span>
                         ) : (
@@ -824,45 +832,45 @@ export function AssessmentHubClient({
                         )}
                     </div>
 
-                    <h2 className="text-lg font-bold text-slate-900">Assignment Hub</h2>
+                    <h2 className="text-base sm:text-lg font-bold text-slate-900">Assignment Hub</h2>
                     <p className="text-xs text-slate-500 mt-1">
                         Take-home assignments, essays, lab projects, and continuous assessment drills.
                     </p>
 
-                    <div className="grid grid-cols-4 gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200/80 my-4 text-center">
+                    <div className="grid grid-cols-4 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80 my-4 text-center">
                         <div>
-                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                                 Total
                             </span>
-                            <span className="text-sm font-bold text-slate-900 tabular-nums">
+                            <span className="text-sm sm:text-base font-black text-slate-900 tabular-nums">
                                 {overallAssignmentStats.totalCount}
                             </span>
                         </div>
                         <div>
-                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
-                                Turn-in
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                                Turnout
                             </span>
-                            <span className="text-sm font-bold text-slate-900 tabular-nums">
+                            <span className="text-sm sm:text-base font-black text-slate-900 tabular-nums">
                                 {overallAssignmentStats.turnoutRate}%
                             </span>
                         </div>
                         <div>
-                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                                 Mean
                             </span>
-                            <span className="text-sm font-bold text-emerald-700 tabular-nums">
+                            <span className="text-sm sm:text-base font-black text-emerald-700 tabular-nums">
                                 {overallAssignmentStats.scoredCount > 0
                                     ? `${overallAssignmentStats.avgScore}%`
                                     : "—"}
                             </span>
                         </div>
                         <div>
-                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                                 Unscored
                             </span>
                             <span
                                 className={cn(
-                                    "text-sm font-bold tabular-nums",
+                                    "text-sm sm:text-base font-black tabular-nums",
                                     overallAssignmentStats.pendingManualGrading > 0
                                         ? "text-amber-700"
                                         : "text-slate-700"
@@ -874,7 +882,7 @@ export function AssessmentHubClient({
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 flex-wrap">
-                        <div className="inline-flex p-1 bg-slate-100 rounded-lg gap-1">
+                        <div className="inline-flex p-1 bg-primary/[0.06] border border-primary/15 rounded-xl gap-1">
                             <button
                                 type="button"
                                 onClick={(e) => {
@@ -882,10 +890,10 @@ export function AssessmentHubClient({
                                     switchHub("ASSIGNMENT", "MANAGE");
                                 }}
                                 className={cn(
-                                    "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors",
+                                    "px-3 py-1.5 text-xs font-bold rounded-lg transition-colors",
                                     activeHub === "ASSIGNMENT" && activeSubTab === "MANAGE"
-                                        ? "bg-white text-slate-900 shadow-xs"
-                                        : "text-slate-600 hover:text-slate-900"
+                                        ? "bg-primary text-white shadow-xs"
+                                        : "text-slate-700 hover:text-primary hover:bg-white/80"
                                 )}
                             >
                                 Manage Assignments
@@ -897,10 +905,10 @@ export function AssessmentHubClient({
                                     switchHub("ASSIGNMENT", "RESULTS");
                                 }}
                                 className={cn(
-                                    "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors",
+                                    "px-3 py-1.5 text-xs font-bold rounded-lg transition-colors",
                                     activeHub === "ASSIGNMENT" && activeSubTab === "RESULTS"
-                                        ? "bg-white text-slate-900 shadow-xs"
-                                        : "text-slate-600 hover:text-slate-900"
+                                        ? "bg-primary text-white shadow-xs"
+                                        : "text-slate-700 hover:text-primary hover:bg-white/80"
                                 )}
                             >
                                 Statistical Insights
@@ -909,10 +917,9 @@ export function AssessmentHubClient({
 
                         <Button
                             asChild
-                            variant="outline"
                             size="sm"
                             onClick={(e) => e.stopPropagation()}
-                            className="h-8 px-3 text-xs font-semibold text-emerald-700 border-emerald-200 hover:bg-emerald-50 rounded-lg"
+                            className="h-9 px-3.5 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl shadow-sm"
                         >
                             <Link href={`${baseUrl}/create?hub=ASSIGNMENT`}>
                                 + Create Assignment
@@ -927,18 +934,18 @@ export function AssessmentHubClient({
                         if (activeHub !== "TEST_EXAM") switchHub("TEST_EXAM", activeSubTab);
                     }}
                     className={cn(
-                        "rounded-xl p-5 bg-white border transition-colors select-none",
+                        "rounded-2xl p-5 bg-white border transition-colors select-none",
                         activeHub === "TEST_EXAM"
-                            ? "border-2 border-slate-900 shadow-xs"
-                            : "border-slate-200 hover:border-slate-300 cursor-pointer"
+                            ? "border-2 border-primary shadow-sm ring-2 ring-primary/15"
+                            : "border-slate-200 hover:border-primary/50 cursor-pointer"
                     )}
                 >
                     <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                            Section 02 • Timed Evaluations
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            Section 02 • Tests &amp; Examinations
                         </span>
                         {activeHub === "TEST_EXAM" ? (
-                            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white">
+                            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase bg-primary text-white">
                                 Selected Hub
                             </span>
                         ) : (
@@ -948,52 +955,57 @@ export function AssessmentHubClient({
                         )}
                     </div>
 
-                    <h2 className="text-lg font-bold text-slate-900">Test &amp; Exam Hub</h2>
+                    <h2 className="text-base sm:text-lg font-bold text-slate-900">Test &amp; Exam Hub</h2>
                     <p className="text-xs text-slate-500 mt-1">
                         Timed CBT objective papers, practical lab exams, and combined terminal assessments.
                     </p>
 
                     <div className="grid grid-cols-4 gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200/80 my-4 text-center">
                         <div>
-                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                                 Total
                             </span>
-                            <span className="text-sm font-bold text-slate-900 tabular-nums">
+                            <span className="text-sm sm:text-base font-black text-slate-900 tabular-nums">
                                 {overallExamStats.totalCount}
                             </span>
                         </div>
                         <div>
-                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
-                                Scripts
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                                Turnout
                             </span>
-                            <span className="text-sm font-bold text-slate-900 tabular-nums">
-                                {overallExamStats.totalSubmissions}
+                            <span className="text-sm sm:text-base font-black text-slate-900 tabular-nums">
+                                {overallExamStats.turnoutRate}%
                             </span>
                         </div>
                         <div>
-                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                                 Mean
                             </span>
-                            <span className="text-sm font-bold text-blue-700 tabular-nums">
+                            <span className="text-sm sm:text-base font-black text-primary tabular-nums">
                                 {overallExamStats.scoredCount > 0
                                     ? `${overallExamStats.avgScore}%`
                                     : "—"}
                             </span>
                         </div>
                         <div>
-                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
-                                Pass Rate
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                                Unscored
                             </span>
-                            <span className="text-sm font-bold text-emerald-700 tabular-nums">
-                                {overallExamStats.scoredCount > 0
-                                    ? `${overallExamStats.passRate}%`
-                                    : "—"}
+                            <span
+                                className={cn(
+                                    "text-sm sm:text-base font-black tabular-nums",
+                                    overallExamStats.pendingManualGrading > 0
+                                        ? "text-amber-700"
+                                        : "text-slate-700"
+                                )}
+                            >
+                                {overallExamStats.pendingManualGrading}
                             </span>
                         </div>
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 flex-wrap">
-                        <div className="inline-flex p-1 bg-slate-100 rounded-lg gap-1">
+                        <div className="inline-flex p-1 bg-primary/[0.06] border border-primary/15 rounded-xl gap-1">
                             <button
                                 type="button"
                                 onClick={(e) => {
@@ -1001,10 +1013,10 @@ export function AssessmentHubClient({
                                     switchHub("TEST_EXAM", "MANAGE");
                                 }}
                                 className={cn(
-                                    "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors",
+                                    "px-3 py-1.5 text-xs font-bold rounded-lg transition-colors",
                                     activeHub === "TEST_EXAM" && activeSubTab === "MANAGE"
-                                        ? "bg-white text-slate-900 shadow-xs"
-                                        : "text-slate-600 hover:text-slate-900"
+                                        ? "bg-primary text-white shadow-xs"
+                                        : "text-slate-700 hover:text-primary hover:bg-white/80"
                                 )}
                             >
                                 Manage Tests &amp; Exams
@@ -1016,10 +1028,10 @@ export function AssessmentHubClient({
                                     switchHub("TEST_EXAM", "RESULTS");
                                 }}
                                 className={cn(
-                                    "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors",
+                                    "px-3 py-1.5 text-xs font-bold rounded-lg transition-colors",
                                     activeHub === "TEST_EXAM" && activeSubTab === "RESULTS"
-                                        ? "bg-white text-slate-900 shadow-xs"
-                                        : "text-slate-600 hover:text-slate-900"
+                                        ? "bg-primary text-white shadow-xs"
+                                        : "text-slate-700 hover:text-primary hover:bg-white/80"
                                 )}
                             >
                                 Statistical Insights
@@ -1028,13 +1040,12 @@ export function AssessmentHubClient({
 
                         <Button
                             asChild
-                            variant="outline"
                             size="sm"
                             onClick={(e) => e.stopPropagation()}
-                            className="h-8 px-3 text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-50 rounded-lg"
+                            className="h-9 px-3.5 text-xs font-bold bg-primary hover:bg-primary/90 text-white rounded-xl shadow-sm"
                         >
                             <Link href={`${baseUrl}/create?hub=TEST_EXAM`}>
-                                + Create Exam
+                                + Create Test / Exam
                             </Link>
                         </Button>
                     </div>

@@ -71,15 +71,15 @@ export default async function TeachersDirectoryPage() {
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="space-y-2">
-                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
                         School Faculty &amp; Personnel
                     </span>
-                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
                         Teachers &amp; Academic Staff
                     </h1>
-                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
+                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
                         Manage faculty accounts, class teacher appointments, and subject allocations for{" "}
                         <span className="font-bold text-primary">{school?.name || "your school"}</span>.
                     </p>
@@ -94,7 +94,7 @@ export default async function TeachersDirectoryPage() {
                     <BulkUploadButton />
                     <Button
                         asChild
-                        className="bg-primary hover:bg-primary/90 text-white font-bold text-sm px-5 h-11 rounded-xl shadow-sm"
+                        className="bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm"
                     >
                         <Link href="/admin/teachers/new">Add Teacher</Link>
                     </Button>
@@ -103,30 +103,30 @@ export default async function TeachersDirectoryPage() {
 
             {/* Staff Overview Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">Total Staff</p>
-                    <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Total Staff</p>
+                    <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tabular-nums">
                         {totalTeachers}
                     </p>
                     <p className="text-xs font-semibold text-primary mt-1">Academic instructors</p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-700">Class Teachers</p>
-                    <p className="text-3xl sm:text-4xl font-black text-indigo-900 mt-2 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Class Teachers</p>
+                    <p className="text-2xl sm:text-3xl font-black text-indigo-900 mt-2 tabular-nums">
                         {classTeachersCount}
                     </p>
                     <p className="text-xs font-semibold text-slate-600 mt-1">Managing class arms</p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700">Subject Teachers</p>
-                    <p className="text-3xl sm:text-4xl font-black text-emerald-900 mt-2 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Subject Teachers</p>
+                    <p className="text-2xl sm:text-3xl font-black text-emerald-900 mt-2 tabular-nums">
                         {subjectTeachersCount}
                     </p>
                     <p className="text-xs font-semibold text-slate-600 mt-1">Active curriculum roles</p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-700">Unassigned Staff</p>
-                    <p className="text-3xl sm:text-4xl font-black text-amber-800 mt-2 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Unassigned Staff</p>
+                    <p className="text-2xl sm:text-3xl font-black text-amber-800 mt-2 tabular-nums">
                         {unassignedCount}
                     </p>
                     <p className="text-xs font-semibold text-slate-600 mt-1">Awaiting allocations</p>

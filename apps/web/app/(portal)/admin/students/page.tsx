@@ -170,21 +170,21 @@ export default async function StudentsDirectoryPage({
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="space-y-2">
-                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="space-y-1.5">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
                         School Personnel
                     </span>
-                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
                         Student Directory
                     </h1>
-                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-2xl">
                         Manage enrolled student records, academic placements, and guardian links for{" "}
                         <span className="font-bold text-primary">{school?.name || "your school"}</span>.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                     <StudentExportPdf
                         schoolName={school?.name || "School Portal"}
                         themePrimary={schoolThemeColor}
@@ -195,7 +195,7 @@ export default async function StudentsDirectoryPage({
                     <BulkUploadButton />
                     <Button
                         asChild
-                        className="bg-primary hover:bg-primary/90 text-white font-bold text-sm px-5 h-11 rounded-xl shadow-sm"
+                        className="bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm"
                     >
                         <Link href="/admin/students/new">Enroll Student</Link>
                     </Button>
@@ -203,51 +203,51 @@ export default async function StudentsDirectoryPage({
             </div>
 
             {/* Enrollment KPI Stat Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-4">
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
                         Total Registered
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-primary mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-primary mt-1 tabular-nums">
                         {totalSchoolStudents.toLocaleString()}
                     </p>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                    <p className="text-xs font-medium text-slate-500 mt-0.5">
                         Cumulative student roster
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-4">
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-emerald-700">
                         Active Enrollment
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-700 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-700 mt-1 tabular-nums">
                         {activeSchoolStudents.toLocaleString()}
                     </p>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                    <p className="text-xs font-medium text-slate-500 mt-0.5">
                         Currently attending classes
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-4">
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-700">
                         Inactive / Deferred
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-amber-700 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-amber-700 mt-1 tabular-nums">
                         {inactiveSchoolStudents.toLocaleString()}
                     </p>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                    <p className="text-xs font-medium text-slate-500 mt-0.5">
                         Paused or deferred status
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-4">
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-violet-700">
                         Graduated Alumni
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-violet-700 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-violet-700 mt-1 tabular-nums">
                         {graduatedSchoolStudents.toLocaleString()}
                     </p>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                    <p className="text-xs font-medium text-slate-500 mt-0.5">
                         Completed final class level
                     </p>
                 </div>

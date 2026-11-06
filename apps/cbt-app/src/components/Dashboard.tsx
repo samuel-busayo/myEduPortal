@@ -562,7 +562,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                 availableTestExams.map((exam) => (
                   <div
                     key={exam.id}
-                    className="glass-card rounded-2xl sm:rounded-[2rem] overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl border border-slate-200/80 group"
+                    className="glass-card rounded-2xl sm:rounded-[2rem] overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl border border-indigo-200/70 group"
                   >
                     <div className="p-4 sm:p-5 lg:p-7 space-y-3 sm:space-y-4 lg:space-y-5">
                       <div className="flex items-start justify-between gap-2">
@@ -588,37 +588,28 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                         <h3 className="text-lg font-black text-slate-800 tracking-tight group-hover:text-indigo-600 transition-colors line-clamp-1">
                           {exam.title}
                         </h3>
-                        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                          <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded border ${
-                            (exam.assessmentType || "CBT").toUpperCase() === "CBP"
-                              ? "bg-violet-50 text-violet-700 border-violet-200"
-                              : (exam.assessmentType || "CBT").toUpperCase() === "CBE"
-                              ? "bg-teal-50 text-teal-700 border-teal-200"
-                              : "bg-indigo-50 text-indigo-700 border-indigo-200"
-                          }`}>
-                            Category: {exam.assessmentType || "CBT"}
-                          </span>
-                          <span className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1">
-                            <BookOpen className="h-3 w-3" />
-                            {exam.subjectName}
-                          </span>
-                        </div>
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1">
+                          <BookOpen className="h-3 w-3" />
+                          {exam.subjectName}
+                        </p>
                       </div>
 
                       <div className="grid grid-cols-3 gap-2 py-4 border-y border-slate-100 text-center">
                         <div className="space-y-0.5">
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Duration</p>
-                          <p className="text-sm font-bold text-slate-700">{exam.duration} mins</p>
+                          <p className="text-sm font-bold text-slate-700">{exam.duration ? `${exam.duration}m` : "Untimed"}</p>
                         </div>
                         <div className="space-y-0.5">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">{exam.assessmentType === "CBP" ? "Tasks" : "Questions"}</p>
-                          <p className="text-sm font-bold text-slate-800 flex items-center justify-center gap-1">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                            <span>{exam.questionCount} {exam.assessmentType === "CBP" ? "Tasks" : "Questions"}</span>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                            {(exam.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}
+                          </p>
+                          <p className="text-sm font-bold text-indigo-800 flex items-center justify-center gap-1">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                            <span>{exam.questionCount} {(exam.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}</span>
                           </p>
                         </div>
                         <div className="space-y-0.5">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Marks</p>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Marks</p>
                           <p className="text-sm font-bold text-slate-700">{exam.totalScore} pts</p>
                         </div>
                       </div>

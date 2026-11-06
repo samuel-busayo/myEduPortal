@@ -16,12 +16,14 @@ import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 import { RichContent } from "@/components/editor/rich-content";
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { formatStudentListName, formatStudentFullName, cn } from "@/lib/utils";
 
 interface Student {
     id: string;
     admissionNumber: string;
     firstName: string;
     lastName: string;
+    middleName?: string | null;
     classArm?: { id: string; name: string } | null;
 }
 
@@ -352,33 +354,39 @@ export function ResultsClient({
     };
 
     return (
-        <div className="space-y-5">
-            <button 
-                onClick={() => router.back()}
-                className="inline-flex items-center gap-2 text-[11px] font-black text-slate-400 hover:text-primary uppercase tracking-[0.2em] transition-colors group"
-            >
-                <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-                Back to Exam
-            </button>
-
-            {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-slate-900 text-white tracking-wider">
-                            {exam.assessmentType || "CBT"}
+        <div className="space-y-6">
+            {/* Executive Hero Banner */}
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                <div className="space-y-1.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                            {exam.assessmentType || "CBT Assessment"} · Results
                         </span>
-                        <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">{exam.title}</h1>
+                        <span className="text-xs font-semibold text-slate-500">
+                            {exam.subject.name} • {exam.class.name}{exam.classArm ? ` (${exam.classArm.name})` : ""}
+                        </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
-                        {exam.subject.name} · {exam.class.name}{exam.classArm ? ` / ${exam.classArm.name}` : ""} ·{" "}
-                        {exam._count.questions} Qs · {exam.totalScore} pts · Pass: {passMark}%
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight">
+                        {exam.title}
+                    </h1>
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                        Total {exam.totalScore} marks • Pass threshold: {passMark}% • {exam._count.questions} questions/tasks configured
                     </p>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+                    <Button
+                        variant="outline"
+                        onClick={() => router.back()}
+                        className="h-10 px-4 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                        <ArrowLeft className="h-3.5 w-3.5 mr-1.5" /> Back to Assessment
+                    </Button>
                     {submissions.length > 0 && (
-                        <Button onClick={handleExportCSV} disabled={isExporting}
-                            className="bg-slate-900 hover:bg-primary text-white rounded-xl h-9 px-5 font-bold uppercase tracking-widest text-[11px] shadow-sm">
+                        <Button 
+                            onClick={handleExportCSV} 
+                            disabled={isExporting}
+                            className="bg-primary hover:bg-primary/90 text-white rounded-xl h-10 px-5 font-bold text-xs shadow-sm"
+                        >
                             <Download className="h-3.5 w-3.5 mr-1.5" />
                             {isExporting ? "Exporting..." : "Export CSV"}
                         </Button>
@@ -388,59 +396,59 @@ export function ResultsClient({
 
             {/* Tabs for Class Arms */}
             {uniqueArms.length > 0 && (
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 hide-scrollbar">
+                <div className="flex items-center gap-1.5 bg-primary/[0.06] border border-primary/15 p-1 rounded-xl overflow-x-auto hide-scrollbar self-start">
                     <button
                         onClick={() => setSelectedArm("All Arms")}
-                        className={`shrink-0 px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-all ${
+                        className={cn(
+                            "shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all",
                             selectedArm === "All Arms"
-                                ? "bg-slate-900 text-white shadow-sm"
-                                : "bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900 border border-slate-200"
-                        }`}
+                                ? "bg-primary text-white shadow-sm"
+                                : "text-slate-700 hover:text-primary hover:bg-white/80"
+                        )}
                     >
-                        All Arms
+                        All Arms ({submissions.length})
                     </button>
-                    {uniqueArms.map(arm => (
-                        <button
-                            key={arm}
-                            onClick={() => setSelectedArm(arm)}
-                            className={`shrink-0 px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-all ${
-                                selectedArm === arm
-                                    ? "bg-primary text-white shadow-sm"
-                                    : "bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900 border border-slate-200"
-                            }`}
-                        >
-                            {arm}
-                        </button>
-                    ))}
+                    {uniqueArms.map(arm => {
+                        const count = submissions.filter(s => (s.student.classArm?.name || "Unassigned") === arm).length;
+                        return (
+                            <button
+                                key={arm}
+                                onClick={() => setSelectedArm(arm)}
+                                className={cn(
+                                    "shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all",
+                                    selectedArm === arm
+                                        ? "bg-primary text-white shadow-sm"
+                                        : "text-slate-700 hover:text-primary hover:bg-white/80"
+                                )}
+                            >
+                                {arm} ({count})
+                            </button>
+                        );
+                    })}
                 </div>
             )}
 
-            {/* Stats Row */}
+            {/* Semantic Stats Row */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 {(hasManualGrading ? [
-                    { label: "Submitted", value: localStats.total, icon: Users, color: "bg-primary/10 text-primary" },
-                    { label: "Ungraded", value: localStats.ungraded, icon: Clock, color: "bg-amber-50 text-amber-600" },
-                    { label: "Graded", value: localStats.graded, icon: Award, color: "bg-blue-50 text-blue-600" },
-                    { label: "Passed", value: localStats.passed, icon: CheckCircle2, color: "bg-emerald-50 text-emerald-600" },
-                    { label: "Failed", value: localStats.failed, icon: XCircle, color: "bg-rose-50 text-rose-500" },
-                    { label: "Avg Score", value: `${localStats.avgScore.toFixed(1)}`, icon: BarChart3, color: "bg-purple-50 text-purple-600" },
+                    { label: "Submitted", value: localStats.total, border: "border-t-primary", text: "text-primary" },
+                    { label: "Ungraded", value: localStats.ungraded, border: "border-t-amber-500", text: "text-amber-700" },
+                    { label: "Graded", value: localStats.graded, border: "border-t-indigo-600", text: "text-indigo-700" },
+                    { label: "Passed", value: localStats.passed, border: "border-t-emerald-600", text: "text-emerald-700" },
+                    { label: "Failed", value: localStats.failed, border: "border-t-rose-500", text: "text-rose-700" },
+                    { label: "Avg Score", value: `${localStats.avgScore.toFixed(1)}%`, border: "border-t-sky-600", text: "text-sky-800" },
                 ] : [
-                    { label: "Submitted", value: localStats.total, icon: Users, color: "bg-primary/10 text-primary" },
-                    { label: "Passed", value: localStats.passed, icon: CheckCircle2, color: "bg-emerald-50 text-emerald-600" },
-                    { label: "Failed", value: localStats.failed, icon: XCircle, color: "bg-rose-50 text-rose-500" },
-                    { label: "Avg Score", value: `${localStats.avgScore.toFixed(1)}`, icon: BarChart3, color: "bg-blue-50 text-blue-600" },
-                    { label: "Highest", value: `${localStats.highestScore.toFixed(1)}`, icon: Trophy, color: "bg-amber-50 text-amber-600" },
-                    { label: "Lowest", value: `${localStats.lowestScore.toFixed(1)}`, icon: Target, color: "bg-slate-50 text-slate-500" },
-                ]).map(({ label, value, icon: Icon, color }) => (
-                    <Card key={label} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 flex items-center gap-3">
-                        <div className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
-                            <Icon className="h-4 w-4" />
-                        </div>
-                        <div>
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">{label}</p>
-                            <p className="text-lg font-black text-slate-900 leading-tight">{value}</p>
-                        </div>
-                    </Card>
+                    { label: "Submitted", value: localStats.total, border: "border-t-primary", text: "text-primary" },
+                    { label: "Passed", value: localStats.passed, border: "border-t-emerald-600", text: "text-emerald-700" },
+                    { label: "Failed", value: localStats.failed, border: "border-t-rose-500", text: "text-rose-700" },
+                    { label: "Avg Score", value: `${localStats.avgScore.toFixed(1)}%`, border: "border-t-sky-600", text: "text-sky-800" },
+                    { label: "Highest", value: `${localStats.highestScore.toFixed(1)}`, border: "border-t-indigo-600", text: "text-indigo-800" },
+                    { label: "Lowest", value: `${localStats.lowestScore.toFixed(1)}`, border: "border-t-slate-500", text: "text-slate-800" },
+                ]).map(({ label, value, border, text }) => (
+                    <div key={label} className={cn("bg-white rounded-2xl border border-slate-200 shadow-sm p-4 border-t-4", border)}>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
+                        <p className={cn("text-2xl sm:text-3xl font-black mt-1 tabular-nums", text)}>{value}</p>
+                    </div>
                 ))}
             </div>
 
@@ -454,41 +462,41 @@ export function ResultsClient({
                     <p className="text-slate-400 text-xs mt-1">Results appear here after students complete the exam on the CBT app and sync.</p>
                 </div>
             ) : (
-                <Card className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <Card className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
-                                <tr className="border-b border-slate-100 bg-slate-50/70">
-                                    <th className="text-left px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400 w-8">#</th>
+                                <tr className="bg-primary/[0.05] border-b border-primary/15 text-xs font-bold uppercase tracking-wider text-primary">
+                                    <th className="text-left px-4 py-3.5 w-10">#</th>
                                     <th
-                                        className="text-left px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
+                                        className="text-left px-4 py-3.5 cursor-pointer hover:underline"
                                         onClick={() => handleSort("name")}>
                                         <span className="flex items-center gap-1">Student <SortIcon col="name" /></span>
                                     </th>
-                                    <th className="text-left px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Adm. No.</th>
-                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Arm</th>
+                                    <th className="text-left px-4 py-3.5">Adm. No.</th>
+                                    <th className="text-center px-4 py-3.5">Arm</th>
                                     {hasManualGrading && (
                                         <th
-                                            className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
+                                            className="text-center px-4 py-3.5 cursor-pointer hover:underline"
                                             onClick={() => handleSort("status")}>
                                             <span className="flex items-center justify-center gap-1">Grading Status <SortIcon col="status" /></span>
                                         </th>
                                     )}
                                     <th
-                                        className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400 cursor-pointer hover:text-primary transition-colors"
+                                        className="text-center px-4 py-3.5 cursor-pointer hover:underline"
                                         onClick={() => handleSort("score")}>
                                         <span className="flex items-center justify-center gap-1">Score <SortIcon col="score" /></span>
                                     </th>
-                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">%</th>
-                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Outcome</th>
-                                    <th className="text-right px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Submitted</th>
-                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">
+                                    <th className="text-center px-4 py-3.5">%</th>
+                                    <th className="text-center px-4 py-3.5">Outcome</th>
+                                    <th className="text-right px-4 py-3.5">Submitted</th>
+                                    <th className="text-center px-4 py-3.5">
                                         {hasManualGrading ? "Review & Grade" : "Review"}
                                     </th>
-                                    <th className="text-center px-4 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Reset</th>
+                                    <th className="text-center px-4 py-3.5">Reset</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-50">
+                            <tbody className="divide-y divide-slate-100">
                                 {sorted.map((sub, idx) => {
                                     const isRejected = hasManualGrading && !!sub.rejectionReason && !sub.submittedAt;
                                     const isGraded = hasManualGrading
@@ -499,13 +507,17 @@ export function ResultsClient({
                                     const passed = isGraded && subPercentage >= passMark;
                                     const subGrade = sub.grade || (subPercentage >= 75 ? "A" : subPercentage >= 65 ? "B" : subPercentage >= 55 ? "C" : subPercentage >= 45 ? "D" : subPercentage >= 40 ? "E" : "F");
                                     const objMetrics = isCbe ? getSubObjMetrics(sub) : null;
+                                    const studentFullName = formatStudentFullName(sub.student.lastName, sub.student.firstName, sub.student.middleName);
 
                                     return (
-                                        <tr key={sub.id} className="hover:bg-slate-50/50 transition-colors group">
-                                            <td className="px-4 py-3 text-[11px] font-black text-slate-300">{idx + 1}</td>
-                                            <td className="px-4 py-3">
-                                                <p className="font-black text-slate-900 text-sm uppercase leading-tight group-hover:text-primary transition-colors">
-                                                    {sub.student.lastName}, {sub.student.firstName}
+                                        <tr key={sub.id} className="hover:bg-primary/[0.02] transition-colors group">
+                                            <td className="px-4 py-3.5 text-xs font-bold text-slate-400">{idx + 1}</td>
+                                            <td className="px-4 py-3.5">
+                                                <p
+                                                    title={studentFullName}
+                                                    className="font-bold text-slate-900 text-sm leading-tight group-hover:text-primary transition-colors truncate max-w-[220px]"
+                                                >
+                                                    {formatStudentListName(sub.student.lastName, sub.student.firstName, sub.student.middleName)}
                                                 </p>
                                             </td>
                                             <td className="px-4 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-widest">
@@ -525,16 +537,16 @@ export function ResultsClient({
                                                             <AlertTriangle className="h-3 w-3 text-rose-600" /> Rejected · Retake Pending
                                                         </span>
                                                     ) : isGraded ? (
-                                                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-emerald-700 bg-emerald-50 border-emerald-200">
-                                                            <CheckCircle className="h-3 w-3" /> Graded
+                                                        <span className="inline-flex items-center gap-1 text-xs font-bold uppercase px-2.5 py-0.5 rounded-md border text-emerald-700 bg-emerald-50 border-emerald-200">
+                                                            <CheckCircle className="h-3.5 w-3.5" /> Graded
                                                         </span>
                                                     ) : isCbe ? (
-                                                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-amber-700 bg-amber-50 border-amber-200 animate-pulse">
-                                                            <Clock className="h-3 w-3" /> Practical Ungraded
+                                                        <span className="inline-flex items-center gap-1 text-xs font-bold uppercase px-2.5 py-0.5 rounded-md border text-amber-700 bg-amber-50 border-amber-200 animate-pulse">
+                                                            <Clock className="h-3.5 w-3.5" /> Practical Ungraded
                                                         </span>
                                                     ) : (
-                                                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border text-amber-700 bg-amber-50 border-amber-200 animate-pulse">
-                                                            <Clock className="h-3 w-3" /> Ungraded
+                                                        <span className="inline-flex items-center gap-1 text-xs font-bold uppercase px-2.5 py-0.5 rounded-md border text-amber-700 bg-amber-50 border-amber-200 animate-pulse">
+                                                            <Clock className="h-3.5 w-3.5" /> Ungraded
                                                         </span>
                                                     )}
                                                 </td>
@@ -543,47 +555,47 @@ export function ResultsClient({
                                             {/* Score */}
                                             <td className="px-4 py-3 text-center">
                                                 {isRejected ? (
-                                                    <span className="text-[11px] font-bold text-rose-600 bg-rose-50/80 px-2 py-0.5 rounded border border-rose-200">
+                                                    <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
                                                         Retake Pending
                                                     </span>
                                                 ) : isGraded ? (
                                                     <>
                                                         <span className="font-black text-slate-900">{subScore.toFixed(1)}</span>
-                                                        <span className="text-[11px] text-slate-400 font-bold">/{exam.totalScore}</span>
+                                                        <span className="text-xs text-slate-500 font-bold">/{exam.totalScore}</span>
                                                     </>
                                                 ) : isCbe && objMetrics ? (
                                                     <div className="flex flex-col items-center">
-                                                        <span className="text-[11px] font-black text-slate-700">
-                                                            {objMetrics.objScore.toFixed(1)} <span className="text-[10px] font-normal text-slate-400">/ {objMetrics.objTotal.toFixed(1)} (Obj)</span>
+                                                        <span className="text-xs font-bold text-slate-800">
+                                                            {objMetrics.objScore.toFixed(1)} <span className="text-xs font-normal text-slate-500">/ {objMetrics.objTotal.toFixed(1)} (Obj)</span>
                                                         </span>
-                                                        <span className="text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 mt-0.5">
+                                                        <span className="text-xs font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 mt-0.5">
                                                             Practical Pending
                                                         </span>
                                                     </div>
                                                 ) : (
-                                                    <span className="text-[11px] font-bold text-amber-600 bg-amber-50/80 px-2 py-0.5 rounded">
+                                                    <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                                                         Pending Review
                                                     </span>
                                                 )}
                                             </td>
 
                                             {/* Percentage */}
-                                            <td className="px-4 py-3 text-center font-black text-slate-700">
+                                            <td className="px-4 py-3 text-center font-black text-slate-800 text-sm">
                                                 {isGraded ? `${subPercentage.toFixed(1)}%` : "—"}
                                             </td>
 
                                             {/* Outcome */}
                                             <td className="px-4 py-3 text-center">
                                                 {isRejected ? (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-rose-600 bg-rose-50 border-rose-200">
+                                                    <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-md border text-rose-700 bg-rose-50 border-rose-200">
                                                         Rejected
                                                     </span>
                                                 ) : isGraded ? (
-                                                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${passed ? "text-emerald-600 bg-emerald-50 border-emerald-100" : "text-rose-500 bg-rose-50 border-rose-100"}`}>
+                                                    <span className={cn("text-xs font-bold uppercase px-2.5 py-0.5 rounded-md border", passed ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-rose-700 bg-rose-50 border-rose-200")}>
                                                         {passed ? "Pass" : "Fail"} {subGrade ? `(${subGrade})` : ""}
                                                     </span>
                                                 ) : (
-                                                    <span className="text-[10px] font-bold text-slate-400 uppercase">
+                                                    <span className="text-xs font-bold text-slate-500 uppercase">
                                                         Awaiting
                                                     </span>
                                                 )}

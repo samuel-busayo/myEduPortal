@@ -73,15 +73,15 @@ export default async function AdministratorsPage() {
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                 <div className="space-y-2">
-                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
                         School Personnel
                     </span>
-                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
                         Administrators
                     </h1>
-                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
                         Manage administrative accounts, leadership designations, and portal access for{" "}
                         <span className="font-bold text-primary">
                             {school?.name || "your school"}
@@ -101,47 +101,47 @@ export default async function AdministratorsPage() {
 
             {/* 4-Card KPI Summary Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
                         Total Administrators
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-primary mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-primary mt-2 tabular-nums">
                         {totalAdmins}
                     </p>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-600 mt-1">
                         Leadership &amp; admin accounts
                     </p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
                         Approved &amp; Active
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-700 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-700 mt-2 tabular-nums">
                         {approvedAdmins}
                     </p>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-600 mt-1">
                         Authorized portal access
                     </p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
                         Pending Approval
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-amber-700 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-amber-700 mt-2 tabular-nums">
                         {pendingAdmins}
                     </p>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-600 mt-1">
                         Awaiting director sign-off
                     </p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
                         Reset Pending
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-violet-700 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-violet-700 mt-2 tabular-nums">
                         {passwordResetPending}
                     </p>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-600 mt-1">
                         First-login temp passwords
                     </p>
                 </div>

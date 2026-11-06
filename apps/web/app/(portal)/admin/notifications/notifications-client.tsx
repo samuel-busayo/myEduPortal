@@ -143,15 +143,15 @@ export function AdminNotificationsClient({
     return (
         <div className="space-y-6 pb-14 max-w-5xl mx-auto">
             {/* Hero Page Header */}
-            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div className="space-y-2">
-                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
                         Operational Feed &amp; Approvals
                     </span>
-                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
                         Notifications Center
                     </h1>
-                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
+                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
                         Operational alerts, score &amp; report approvals, parent onboarding notices, and academic calendar reminders for{" "}
                         <span className="font-bold text-primary">{schoolName}</span>.
                     </p>
@@ -163,7 +163,7 @@ export function AdminNotificationsClient({
                         variant="outline"
                         onClick={handleRefresh}
                         disabled={isRefreshing}
-                        className="h-11 px-4 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50"
+                        className="h-10 px-4 rounded-xl text-xs font-bold bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50"
                     >
                         {isRefreshing ? "Refreshing..." : "Refresh Feed"}
                     </Button>
@@ -171,7 +171,7 @@ export function AdminNotificationsClient({
                         type="button"
                         onClick={handleMarkAllRead}
                         disabled={summary.unreadCount === 0}
-                        className="h-11 px-5 rounded-xl text-xs sm:text-sm font-bold text-white bg-primary hover:bg-primary/90 shadow-sm disabled:opacity-50"
+                        className="h-10 px-4 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary/90 shadow-sm disabled:opacity-50"
                     >
                         Mark All as Read
                     </Button>
@@ -180,30 +180,30 @@ export function AdminNotificationsClient({
 
             {/* Summary KPI Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">Unread Notices</p>
-                    <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Unread Notices</p>
+                    <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tabular-nums">
                         {summary.unreadCount}
                     </p>
                     <p className="text-xs font-semibold text-primary mt-1">Awaiting review</p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-rose-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-rose-700">Action Required</p>
-                    <p className="text-3xl sm:text-4xl font-black text-rose-900 mt-2 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-rose-600 shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-rose-700">Action Required</p>
+                    <p className="text-2xl sm:text-3xl font-black text-rose-900 mt-2 tabular-nums">
                         {summary.urgentCount}
                     </p>
                     <p className="text-xs font-semibold text-rose-700 mt-1">High priority tasks</p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-700">Pending Approvals</p>
-                    <p className="text-3xl sm:text-4xl font-black text-amber-800 mt-2 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Pending Approvals</p>
+                    <p className="text-2xl sm:text-3xl font-black text-amber-800 mt-2 tabular-nums">
                         {summary.approvalsCount}
                     </p>
                     <p className="text-xs font-semibold text-slate-600 mt-1">Teacher score submissions</p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-700">Total Feed Items</p>
-                    <p className="text-3xl sm:text-4xl font-black text-indigo-900 mt-2 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Total Feed Items</p>
+                    <p className="text-2xl sm:text-3xl font-black text-indigo-900 mt-2 tabular-nums">
                         {summary.total}
                     </p>
                     <p className="text-xs font-semibold text-slate-600 mt-1">Recent 7-day activity</p>

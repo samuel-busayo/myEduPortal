@@ -107,27 +107,27 @@ export default async function AdminBillsPage({
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner Header */}
-            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
                             Bursary &amp; Fee Schedules
                         </span>
                         {activeSession && (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
                                 {activeSession.name}
                             </span>
                         )}
                         {activeTerm && (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                 {activeTerm.name}
                             </span>
                         )}
                     </div>
-                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
                         School Bills &amp; Fee Schedules
                     </h1>
-                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
+                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
                         Create class-specific fee schedules, itemize tuition and levies, duplicate breakdowns across classes, and publish official PDF invoices to parent portals.
                     </p>
                 </div>
@@ -147,18 +147,18 @@ export default async function AdminBillsPage({
 
             {/* 4-Card Summary Strip */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-4 sm:p-5">
                     <div className="flex items-center justify-between">
-                        <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-700">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
                             Draft Templates
                         </p>
                         {emptyDraftsCount > 0 && (
-                            <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                                 {emptyDraftsCount} Empty
                             </span>
                         )}
                     </div>
-                    <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tabular-nums">
                         {draftBills.length}
                     </p>
                     <p className="text-xs font-semibold text-slate-600 mt-1">
@@ -166,11 +166,11 @@ export default async function AdminBillsPage({
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                         Published Invoices
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black text-emerald-900 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black text-emerald-900 mt-2 tabular-nums">
                         {publishedBills.length}
                     </p>
                     <p className="text-xs font-semibold text-slate-600 mt-1">
@@ -178,13 +178,13 @@ export default async function AdminBillsPage({
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-primary">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
                         Classes Covered
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tabular-nums">
                         {coveredClassIds.size}
-                        <span className="text-base sm:text-lg font-bold text-slate-600">
+                        <span className="text-sm sm:text-base font-bold text-slate-600">
                             {" "}
                             / {classes.length}
                         </span>
@@ -194,11 +194,11 @@ export default async function AdminBillsPage({
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-sky-600 shadow-sm p-5">
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-sky-700">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-sky-600 shadow-sm p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
                         Average Published Bill
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2 tabular-nums">
+                    <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tabular-nums">
                         ₦{avgPublishedFee.toLocaleString()}
                     </p>
                     <p className="text-xs font-semibold text-slate-600 mt-1">

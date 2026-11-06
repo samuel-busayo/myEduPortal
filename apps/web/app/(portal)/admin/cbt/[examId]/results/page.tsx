@@ -3,9 +3,8 @@ import { authOptions } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ResultsClient } from "./results-client";
-import { Monitor, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
 
 export default async function ExamResultsPage({ params }: { params: Promise<{ examId: string }> }) {
@@ -29,6 +28,7 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
 
     if (!exam) notFound();
 
+    const isAssignment = (exam.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT");
     const examCategory = resolveAssessmentCategory({
         assessmentType: exam.assessmentType,
         allowFileUpload: exam.allowFileUpload,
@@ -109,6 +109,7 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
                     admissionNumber: true,
                     firstName: true,
                     lastName: true,
+                    middleName: true,
                     classArm: { select: { id: true, name: true } },
                 },
             },
@@ -204,13 +205,16 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-10">
             {/* Breadcrumb */}
-            <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                <Monitor className="h-3 w-3 text-primary" />
-                <Link href="/admin/cbt" className="text-primary hover:underline">CBT Exams</Link>
-                <ChevronRight className="h-3 w-3" />
-                <Link href={`/admin/cbt/${examId}`} className="text-primary hover:underline truncate max-w-[140px]">{exam.title}</Link>
-                <ChevronRight className="h-3 w-3" />
-                <span className="text-slate-600">Results</span>
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <Link href="/admin/cbt" className="text-primary hover:underline">
+                    {isAssignment ? "Assignment Hub" : "Assessment Hub"}
+                </Link>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                <Link href={`/admin/cbt/${examId}`} className="text-primary hover:underline truncate max-w-[200px]">
+                    {exam.title}
+                </Link>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                <span className="text-slate-800 font-extrabold">Results & Grading</span>
             </div>
 
             <ResultsClient exam={exam} submissions={submissions} stats={stats} role={user.role} />
