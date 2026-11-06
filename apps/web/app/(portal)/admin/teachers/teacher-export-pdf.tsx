@@ -79,8 +79,7 @@ export function TeacherExportPdf({ teachers, schoolName, themePrimary = "#3f51b5
                     new Set(
                         subjects.map(
                             (s: any) =>
-                                `${s.subject?.name || "?"} (${s.class?.name || "?"}${
-                                    s.classArm ? ` ${s.classArm.name}` : ""
+                                `${s.subject?.name || "?"} (${s.class?.name || "?"}${s.classArm ? ` ${s.classArm.name}` : ""
                                 })`
                         )
                     )
@@ -91,11 +90,11 @@ export function TeacherExportPdf({ teachers, schoolName, themePrimary = "#3f51b5
                 const roleText =
                     classRoles.length > 0
                         ? classRoles
-                              .map(
-                                  (r: any) =>
-                                      `${r.class?.name || "?"}${r.classArm ? ` ${r.classArm.name}` : ""}`
-                              )
-                              .join(", ")
+                            .map(
+                                (r: any) =>
+                                    `${r.class?.name || "?"}${r.classArm ? ` ${r.classArm.name}` : ""}`
+                            )
+                            .join(", ")
                         : "—";
 
                 return [

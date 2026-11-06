@@ -810,10 +810,10 @@ export function CreateExamForm({
                                         <Checkbox
                                             id="exam-shuffle"
                                             checked={shuffleItems}
-                                            onCheckedChange={(checked) =>
-                                                setShuffleItems(checked === true)
+                                            onChange={(e) =>
+                                                setShuffleItems(e.target.checked)
                                             }
-                                            className="mt-0.5 h-4 w-4 data-[state=checked]:bg-slate-900 data-[state=checked]:border-slate-900"
+                                            className="mt-0.5 h-4 w-4 accent-slate-900"
                                         />
                                         <div className="space-y-0.5">
                                             <span className="text-xs font-bold text-slate-900 block">
