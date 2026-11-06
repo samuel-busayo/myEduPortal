@@ -1,78 +1,24 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { 
-    Tabs, 
-    TabsContent, 
-    TabsList, 
-    TabsTrigger 
-} from "@/components/ui/tabs";
-import { 
-    Card, 
-    CardContent, 
-    CardHeader, 
-    CardTitle, 
-    CardDescription 
-} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { 
-    Award, 
-    CheckCircle, 
-    AlertCircle, 
-    Search,
-    ArrowUpRight,
-    Trophy,
-    GraduationCap,
-    Lock,
-    UploadCloud,
-    Layout,
-    Plus,
-    MoreVertical,
-    Settings2,
-    Eye,
-    Pencil,
-    Trash2,
-    Star,
-    StarOff,
-    X,
-    FlaskConical,
-    Zap,
-} from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { 
-    Table, 
-    TableBody, 
-    TableCell, 
-    TableHead, 
-    TableHeader, 
-    TableRow 
-} from "@/components/ui/table";
-import { 
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-    DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+} from "@/components/ui/dialog";
+import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { generateTermlyReportPDF } from "@/lib/report-export-utils";
-import { updateMockGradingSystem, updateReportSettingToggle } from "@/app/actions/admin-academics";
+import { updateMockGradingSystem } from "@/app/actions/admin-academics";
 import { ManagementCommentsSection } from "./management-comments-section";
 import { ReportSheetInfoSection } from "./report-sheet-info-section";
-import { 
-    Dialog, 
-    DialogContent, 
-    DialogHeader, 
-    DialogTitle, 
-    DialogDescription 
-} from "@/components/ui/dialog";
-import { Loader2, Download } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
 interface GradingRule {
     id?: string;
     minScore: number | string;
@@ -96,10 +42,54 @@ interface ReportsDashboardClientProps {
     school: any;
 }
 
-// ─── Empty Rule Template ───────────────────────────────────────────────────────
-const emptyRule = (): GradingRule => ({ minScore: "", maxScore: "", grade: "", remark: "" });
+const emptyRule = (): GradingRule => ({
+    minScore: "",
+    maxScore: "",
+    grade: "",
+    remark: "",
+});
 
-// ─── Grading System Form Modal ─────────────────────────────────────────────────
+const SCALE_PRESETS: { label: string; name: string; rules: GradingRule[] }[] = [
+    {
+        label: "Standard 6-Point (A–F)",
+        name: "Standard 6-Point Grading Scale",
+        rules: [
+            { minScore: 70, maxScore: 100, grade: "A", remark: "EXCELLENT" },
+            { minScore: 60, maxScore: 69, grade: "B", remark: "VERY GOOD" },
+            { minScore: 50, maxScore: 59, grade: "C", remark: "CREDIT" },
+            { minScore: 45, maxScore: 49, grade: "D", remark: "PASS" },
+            { minScore: 40, maxScore: 44, grade: "E", remark: "FAIR" },
+            { minScore: 0, maxScore: 39, grade: "F", remark: "FAIL" },
+        ],
+    },
+    {
+        label: "WAEC 9-Point (A1–F9)",
+        name: "WAEC Senior Secondary Scale (A1–F9)",
+        rules: [
+            { minScore: 75, maxScore: 100, grade: "A1", remark: "EXCELLENT" },
+            { minScore: 70, maxScore: 74, grade: "B2", remark: "VERY GOOD" },
+            { minScore: 65, maxScore: 69, grade: "B3", remark: "GOOD" },
+            { minScore: 60, maxScore: 64, grade: "C4", remark: "CREDIT" },
+            { minScore: 55, maxScore: 59, grade: "C5", remark: "CREDIT" },
+            { minScore: 50, maxScore: 54, grade: "C6", remark: "CREDIT" },
+            { minScore: 45, maxScore: 49, grade: "D7", remark: "PASS" },
+            { minScore: 40, maxScore: 44, grade: "E8", remark: "PASS" },
+            { minScore: 0, maxScore: 39, grade: "F9", remark: "FAIL" },
+        ],
+    },
+    {
+        label: "Junior / Primary 5-Point",
+        name: "Junior & Primary Assessment Scale",
+        rules: [
+            { minScore: 75, maxScore: 100, grade: "A", remark: "DISTINCTION" },
+            { minScore: 60, maxScore: 74, grade: "B", remark: "UPPER CREDIT" },
+            { minScore: 50, maxScore: 59, grade: "C", remark: "MERIT" },
+            { minScore: 40, maxScore: 49, grade: "D", remark: "PASS" },
+            { minScore: 0, maxScore: 39, grade: "F", remark: "NEEDS SUPPORT" },
+        ],
+    },
+];
+
 function GradingSystemModal({
     open,
     onClose,
@@ -114,11 +104,12 @@ function GradingSystemModal({
     const isEdit = !!initial;
     const [name, setName] = useState(initial?.name ?? "");
     const [rules, setRules] = useState<GradingRule[]>(
-        initial?.rules.length ? initial.rules.map(r => ({ ...r })) : [emptyRule()]
+        initial?.rules.length
+            ? initial.rules.map((r) => ({ ...r }))
+            : [emptyRule()]
     );
     const [saving, setSaving] = useState(false);
 
-    // Sync state whenever the modal opens or switches to a different system
     useEffect(() => {
         if (open) {
             setName(initial?.name ?? "");
@@ -130,20 +121,50 @@ function GradingSystemModal({
         }
     }, [open, initial]);
 
-    const handleOpenChange = (v: boolean) => {
-        if (!v) { onClose(); }
+    const addRule = () => setRules((prev) => [...prev, emptyRule()]);
+    const removeRule = (i: number) =>
+        setRules((prev) => prev.filter((_, idx) => idx !== i));
+    const updateRule = (
+        i: number,
+        field: keyof GradingRule,
+        value: string
+    ) => {
+        setRules((prev) =>
+            prev.map((r, idx) => (idx === i ? { ...r, [field]: value } : r))
+        );
     };
 
-    const addRule = () => setRules(prev => [...prev, emptyRule()]);
-    const removeRule = (i: number) => setRules(prev => prev.filter((_, idx) => idx !== i));
-    const updateRule = (i: number, field: keyof GradingRule, value: string) => {
-        setRules(prev => prev.map((r, idx) => idx === i ? { ...r, [field]: value } : r));
+    const applyPreset = (preset: (typeof SCALE_PRESETS)[number]) => {
+        if (!name.trim()) setName(preset.name);
+        setRules(preset.rules.map((r) => ({ ...r })));
     };
 
     const handleSave = async () => {
-        if (!name.trim()) { toast.error("System name is required."); return; }
-        const hasBlank = rules.some(r => r.grade.trim() === "" || r.remark.trim() === "" || r.minScore === "" || r.maxScore === "");
-        if (hasBlank) { toast.error("All rule fields must be filled in."); return; }
+        if (!name.trim()) {
+            toast.error("Grading scale name is required.");
+            return;
+        }
+        const hasBlank = rules.some(
+            (r) =>
+                r.grade.trim() === "" ||
+                r.remark.trim() === "" ||
+                r.minScore === "" ||
+                r.maxScore === ""
+        );
+        if (hasBlank) {
+            toast.error("Please complete every field in all grade bands.");
+            return;
+        }
+
+        const invalidBand = rules.some(
+            (r) => Number(r.minScore) > Number(r.maxScore)
+        );
+        if (invalidBand) {
+            toast.error(
+                "Minimum score cannot exceed maximum score in a grade band."
+            );
+            return;
+        }
 
         setSaving(true);
         try {
@@ -157,7 +178,7 @@ function GradingSystemModal({
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     name: name.trim(),
-                    rules: rules.map(r => ({
+                    rules: rules.map((r) => ({
                         minScore: Number(r.minScore),
                         maxScore: Number(r.maxScore),
                         grade: r.grade.trim().toUpperCase(),
@@ -168,129 +189,193 @@ function GradingSystemModal({
 
             if (!res.ok) throw new Error("Server error");
             const saved: GradingSystem = await res.json();
-            toast.success(isEdit ? "Grading system updated!" : "Grading system created!");
+            toast.success(
+                isEdit
+                    ? "Grading scale updated."
+                    : "New grading scale created."
+            );
             onSaved(saved);
             onClose();
         } catch {
-            toast.error("Failed to save grading system.");
+            toast.error("Failed to save grading scale.");
         } finally {
             setSaving(false);
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col rounded-[2rem] border-none shadow-2xl p-0 overflow-hidden my-6">
-                {/* Header */}
-                <div className="bg-primary text-white px-8 pt-8 pb-6">
+        <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+            <DialogContent className="max-w-2xl max-h-[88vh] flex flex-col rounded-xl border border-slate-200 bg-white p-0 overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/70">
                     <DialogHeader>
-                        <DialogTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
-                            <div className="p-2 bg-amber-500 rounded-xl shadow-lg">
-                                <Trophy className="h-5 w-5 text-slate-900" />
-                            </div>
-                            {isEdit ? "Edit Grading System" : "Create Grading System"}
-                        </DialogTitle>
-                        <DialogDescription className="text-slate-400 font-semibold text-sm pt-1">
+                        <DialogTitle className="text-base font-bold text-slate-900">
                             {isEdit
-                                ? "Modify the name and scoring rules for this grading system."
-                                : "Define a custom grading system for your school's report sheets."}
+                                ? "Edit Grading Scale"
+                                : "Create Custom Grading Scale"}
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-slate-500 pt-0.5">
+                            Define score boundaries, letter grades, and official remarks printed on report cards.
                         </DialogDescription>
                     </DialogHeader>
                 </div>
 
-                {/* Body */}
-                <div className="px-8 py-6 space-y-6 bg-white flex-1 overflow-y-auto">
-                    {/* Name */}
-                    <div className="space-y-2">
-                        <Label className="text-xs font-black uppercase tracking-widest text-slate-500">
-                            System Name
-                        </Label>
+                <div className="p-6 space-y-5 flex-1 overflow-y-auto">
+                    {!isEdit && (
+                        <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                Quick Load Standard Template
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                                {SCALE_PRESETS.map((p) => (
+                                    <button
+                                        key={p.label}
+                                        type="button"
+                                        onClick={() => applyPreset(p)}
+                                        className="px-3 py-1.5 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 transition-colors"
+                                    >
+                                        {p.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    <div>
+                        <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
+                            Grading Scale Name
+                        </label>
                         <Input
                             value={name}
-                            onChange={e => setName(e.target.value)}
-                            placeholder="e.g. Junior School Standard"
-                            className="h-11 rounded-xl border-slate-200 bg-slate-50 font-semibold focus-visible:ring-primary/30"
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="e.g. Senior Secondary WAEC Scale"
+                            className="h-10 rounded-lg border-slate-200 text-sm font-medium"
                         />
                     </div>
 
-                    {/* Rules */}
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                         <div className="flex items-center justify-between">
-                            <Label className="text-xs font-black uppercase tracking-widest text-slate-500">
-                                Scoring Rules
-                            </Label>
+                            <label className="text-xs font-semibold text-slate-700">
+                                Score Bands ({rules.length})
+                            </label>
                             <Button
+                                type="button"
                                 variant="outline"
                                 size="sm"
                                 onClick={addRule}
-                                className="h-8 text-xs font-black uppercase tracking-widest rounded-lg border-dashed border-slate-300 hover:border-primary hover:text-primary"
+                                className="h-8 px-3 rounded-lg border-slate-200 text-xs font-semibold text-slate-700"
                             >
-                                <Plus className="h-3.5 w-3.5 mr-1" /> Add Rule
+                                + Add Band
                             </Button>
                         </div>
 
-                        {/* Column headers */}
-                        <div className="grid grid-cols-[1fr_1fr_80px_1fr_36px] gap-2 px-1">
-                            {["Min Score", "Max Score", "Grade", "Remark", ""].map((h, i) => (
-                                <span key={i} className="text-[10px] font-black uppercase tracking-widest text-slate-400">{h}</span>
-                            ))}
-                        </div>
-
-                        {rules.map((rule, i) => (
-                            <div key={i} className="grid grid-cols-[1fr_1fr_80px_1fr_36px] gap-2 items-center">
-                                <Input
-                                    type="number"
-                                    value={rule.minScore}
-                                    onChange={e => updateRule(i, "minScore", e.target.value)}
-                                    placeholder="0"
-                                    className="h-10 rounded-xl border-slate-200 bg-slate-50 font-bold text-center"
-                                />
-                                <Input
-                                    type="number"
-                                    value={rule.maxScore}
-                                    onChange={e => updateRule(i, "maxScore", e.target.value)}
-                                    placeholder="100"
-                                    className="h-10 rounded-xl border-slate-200 bg-slate-50 font-bold text-center"
-                                />
-                                <Input
-                                    value={rule.grade}
-                                    onChange={e => updateRule(i, "grade", e.target.value)}
-                                    placeholder="A"
-                                    maxLength={4}
-                                    className="h-10 rounded-xl border-slate-200 bg-slate-50 font-black text-center"
-                                />
-                                <Input
-                                    value={rule.remark}
-                                    onChange={e => updateRule(i, "remark", e.target.value)}
-                                    placeholder="Excellent"
-                                    className="h-10 rounded-xl border-slate-200 bg-slate-50 font-semibold"
-                                />
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => removeRule(i)}
-                                    disabled={rules.length === 1}
-                                    className="h-10 w-10 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50"
-                                >
-                                    <X className="h-4 w-4" />
-                                </Button>
+                        <div className="border border-slate-200 rounded-lg overflow-hidden">
+                            <div className="grid grid-cols-[1fr_1fr_84px_1.5fr_64px] gap-2.5 px-3 py-2 bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                <span>Min %</span>
+                                <span>Max %</span>
+                                <span>Grade</span>
+                                <span>Official Remark</span>
+                                <span className="text-right">Action</span>
                             </div>
-                        ))}
+
+                            <div className="divide-y divide-slate-100 p-2.5 space-y-2">
+                                {rules.map((rule, i) => (
+                                    <div
+                                        key={i}
+                                        className="grid grid-cols-[1fr_1fr_84px_1.5fr_64px] gap-2.5 items-center pt-2 first:pt-0"
+                                    >
+                                        <Input
+                                            type="number"
+                                            min={0}
+                                            max={100}
+                                            value={rule.minScore}
+                                            onChange={(e) =>
+                                                updateRule(
+                                                    i,
+                                                    "minScore",
+                                                    e.target.value
+                                                )
+                                            }
+                                            placeholder="0"
+                                            className="h-9 rounded-md border-slate-200 text-xs font-semibold text-center"
+                                        />
+                                        <Input
+                                            type="number"
+                                            min={0}
+                                            max={100}
+                                            value={rule.maxScore}
+                                            onChange={(e) =>
+                                                updateRule(
+                                                    i,
+                                                    "maxScore",
+                                                    e.target.value
+                                                )
+                                            }
+                                            placeholder="100"
+                                            className="h-9 rounded-md border-slate-200 text-xs font-semibold text-center"
+                                        />
+                                        <Input
+                                            value={rule.grade}
+                                            onChange={(e) =>
+                                                updateRule(
+                                                    i,
+                                                    "grade",
+                                                    e.target.value
+                                                )
+                                            }
+                                            placeholder="A1"
+                                            maxLength={4}
+                                            className="h-9 rounded-md border-slate-200 text-xs font-bold text-center uppercase"
+                                        />
+                                        <Input
+                                            value={rule.remark}
+                                            onChange={(e) =>
+                                                updateRule(
+                                                    i,
+                                                    "remark",
+                                                    e.target.value
+                                                )
+                                            }
+                                            placeholder="EXCELLENT"
+                                            className="h-9 rounded-md border-slate-200 text-xs font-medium uppercase"
+                                        />
+                                        <div className="text-right">
+                                            <button
+                                                type="button"
+                                                onClick={() => removeRule(i)}
+                                                disabled={rules.length === 1}
+                                                className="text-xs font-semibold text-slate-400 hover:text-rose-600 disabled:opacity-30 disabled:pointer-events-none px-1.5 py-1"
+                                            >
+                                                Remove
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                {/* Footer */}
-                <div className="px-8 py-5 bg-slate-50 border-t flex items-center justify-end gap-3">
-                    <Button variant="ghost" onClick={onClose} className="font-bold rounded-xl">
+                <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={onClose}
+                        className="h-9 px-4 rounded-lg border-slate-200 text-xs font-semibold"
+                    >
                         Cancel
                     </Button>
                     <Button
+                        type="button"
+                        size="sm"
                         onClick={handleSave}
                         disabled={saving}
-                        className="h-11 px-8 rounded-xl font-black bg-primary hover:opacity-90 text-white shadow-lg"
+                        className="h-9 px-5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
                     >
-                        {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                        {isEdit ? "Save Changes" : "Create System"}
+                        {saving && (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                        )}
+                        {isEdit ? "Save Changes" : "Create Grading Scale"}
                     </Button>
                 </div>
             </DialogContent>
@@ -298,634 +383,592 @@ function GradingSystemModal({
     );
 }
 
-// ─── Grading System Card ───────────────────────────────────────────────────────
-function GradingSystemCard({ 
-    sys, 
-    onEdit, 
-    onDelete, 
-    onSetDefault 
-}: { 
-    sys: GradingSystem; 
-    onEdit: () => void; 
-    onDelete: () => void; 
-    onSetDefault: () => void; 
+function GradingSystemCard({
+    sys,
+    onEdit,
+    onDelete,
+    onSetDefault,
+}: {
+    sys: GradingSystem;
+    onEdit: () => void;
+    onDelete: () => void;
+    onSetDefault: () => void;
 }) {
     const [expanded, setExpanded] = useState(false);
-    
-    // Sort rules by minScore descending
-    const sortedRules = [...sys.rules].sort((a, b) => Number(b.minScore) - Number(a.minScore));
-    const previewRules = expanded ? sortedRules : sortedRules.slice(0, 4);
-    const hasMore = sys.rules.length > 4;
+
+    const sortedRules = [...sys.rules].sort(
+        (a, b) => Number(b.minScore) - Number(a.minScore)
+    );
+    const previewRules = expanded ? sortedRules : sortedRules.slice(0, 5);
+    const hasMore = sys.rules.length > 5;
 
     return (
-        <Card
-            className={`relative border-2 bg-white transition-all group rounded-[2rem] overflow-hidden shadow-sm hover:shadow-xl ${
+        <div
+            className={cn(
+                "bg-white rounded-xl border overflow-hidden flex flex-col justify-between transition-colors",
                 sys.isDefault
-                    ? "border-primary/40 ring-2 ring-primary/10 shadow-md"
-                    : "border-slate-100 hover:border-primary/30"
-            }`}
-        >
-            {/* Default ribbon */}
-            {sys.isDefault && (
-                <div className="absolute top-0 right-0 z-10">
-                    <div className="bg-primary text-white text-[9px] font-black uppercase tracking-widest px-4 py-1.5 rounded-bl-2xl shadow-md flex items-center gap-1.5">
-                        <Star className="h-3 w-3 fill-current" /> Default
-                    </div>
-                </div>
+                    ? "border-slate-900 ring-1 ring-slate-900"
+                    : "border-slate-200"
             )}
-
-            {/* Card Header */}
-            <div className="p-6 border-b bg-slate-50/30 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 bg-white rounded-2xl shadow-sm flex items-center justify-center group-hover:rotate-6 transition-all border border-slate-100">
-                        <Award className={`h-6 w-6 ${sys.isDefault ? "text-primary" : "text-slate-400"}`} />
-                    </div>
-                    <div>
-                        <h5 className="font-black text-slate-900 tracking-tight uppercase text-base leading-none">{sys.name}</h5>
-                        <p className="text-[11px] text-slate-400 font-bold mt-1">{sys.rules.length} rules defined</p>
+        >
+            <div>
+                <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/60 flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-sm font-bold text-slate-900 truncate">
+                                {sys.name}
+                            </h3>
+                            {sys.isDefault && (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-900 text-white">
+                                    School Default
+                                </span>
+                            )}
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            {sys.rules.length} score band
+                            {sys.rules.length === 1 ? "" : "s"} defined
+                        </p>
                     </div>
                 </div>
 
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-                            <MoreVertical className="h-5 w-5" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl shadow-2xl border-slate-200">
-                        <DropdownMenuItem
-                            className="font-black py-3 rounded-xl cursor-pointer gap-3 text-xs uppercase tracking-wider"
-                            onClick={onEdit}
+                <div className="p-4">
+                    <table className="w-full text-xs border-collapse">
+                        <thead>
+                            <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                                <th className="py-1.5 text-left">Score Range</th>
+                                <th className="py-1.5 text-center">Grade</th>
+                                <th className="py-1.5 text-right">Remark</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                            {previewRules.map((rule, i) => (
+                                <tr key={i}>
+                                    <td className="py-2 font-semibold text-slate-800 tabular-nums">
+                                        {rule.minScore}% – {rule.maxScore}%
+                                    </td>
+                                    <td className="py-2 text-center">
+                                        <span className="inline-block px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-bold text-slate-900">
+                                            {rule.grade}
+                                        </span>
+                                    </td>
+                                    <td className="py-2 text-right font-semibold text-slate-600 uppercase text-[11px]">
+                                        {rule.remark}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+
+                    {hasMore && (
+                        <button
+                            type="button"
+                            onClick={() => setExpanded(!expanded)}
+                            className="mt-2.5 w-full py-1.5 rounded-md bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-600 transition-colors"
                         >
-                            <Pencil className="h-4 w-4 text-slate-400" /> Edit System
-                        </DropdownMenuItem>
-                        {!sys.isDefault && (
-                            <DropdownMenuItem
-                                className="font-black py-3 rounded-xl cursor-pointer gap-3 text-xs uppercase tracking-wider"
-                                onClick={onSetDefault}
-                            >
-                                <Star className="h-4 w-4 text-amber-500" /> Make Default
-                            </DropdownMenuItem>
-                        )}
-                        <DropdownMenuSeparator className="my-2" />
-                        <DropdownMenuItem
-                            className="font-black py-3 rounded-xl cursor-pointer gap-3 text-xs uppercase tracking-wider text-rose-600 focus:text-rose-600 focus:bg-rose-50"
-                            onClick={onDelete}
-                        >
-                            <Trash2 className="h-4 w-4" /> Delete System
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                            {expanded
+                                ? "Collapse Bands"
+                                : `View All ${sys.rules.length} Bands (+${
+                                      sys.rules.length - 5
+                                  } more)`}
+                        </button>
+                    )}
+                </div>
             </div>
 
-            {/* Rules preview */}
-            <CardContent className="p-6">
-                <div className="grid grid-cols-2 gap-3">
-                    {previewRules.map((rule, i) => (
-                        <div key={i} className="p-3.5 bg-slate-50/80 rounded-[1.25rem] border border-slate-100 group-hover:bg-white transition-all hover:shadow-sm">
-                            <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-[11px] font-black text-slate-900 uppercase leading-none tracking-wider">{rule.grade}</span>
-                                <span className="text-[10px] font-black text-rose-800 italic leading-none tracking-widest uppercase">{rule.remark}</span>
-                            </div>
-                            <span className="text-base font-black text-slate-900 tracking-tighter">
-                                {rule.minScore}–{rule.maxScore}%
-                            </span>
-                        </div>
-                    ))}
-                </div>
-
-                {/* Show All / Collapse Toggle */}
-                {hasMore && (
-                    <div className="mt-4 flex justify-center">
-                        <button 
-                            onClick={() => setExpanded(!expanded)}
-                            className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] py-2 hover:text-primary transition-colors flex items-center gap-2 group/btn"
-                        >
-                            {expanded ? (
-                                <>Show Less <Zap className="h-3 w-3 rotate-180" /></>
-                            ) : (
-                                <>+{sys.rules.length - 4} More Rules</>
-                            )}
-                        </button>
-                    </div>
-                )}
-
-                {/* Action row */}
-                <div className="flex items-center gap-3 mt-6">
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
                     <Button
+                        type="button"
                         variant="outline"
-                        className="flex-1 font-black uppercase text-[11px] tracking-[0.1em] h-12 rounded-2xl border-2 border-dashed border-rose-900/20 text-rose-900 hover:bg-rose-50 hover:border-rose-900/40 transition-all flex items-center justify-center gap-3"
+                        size="sm"
                         onClick={onEdit}
+                        className="h-8 px-3 rounded-lg border-slate-200 bg-white text-xs font-semibold text-slate-700"
                     >
-                        <Pencil className="h-4 w-4" />
-                        Edit Grading System
+                        Edit Scale
                     </Button>
                     {!sys.isDefault && (
                         <Button
+                            type="button"
                             variant="outline"
-                            size="icon"
-                            className="h-12 w-12 rounded-2xl border-2 border-amber-200 text-amber-600 hover:bg-amber-50 hover:border-amber-400 shrink-0 shadow-sm"
-                            title="Set as Default"
+                            size="sm"
                             onClick={onSetDefault}
+                            className="h-8 px-3 rounded-lg border-slate-200 bg-white text-xs font-semibold text-slate-700"
                         >
-                            <StarOff className="h-5 w-5" />
-                        </Button>
-                    )}
-                    {sys.isDefault && (
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-12 w-12 rounded-2xl border-2 border-primary/30 text-primary bg-primary/5 shrink-0 cursor-default shadow-sm"
-                            title="Current Default"
-                            disabled
-                        >
-                            <Star className="h-5 w-5 fill-current" />
+                            Set Default
                         </Button>
                     )}
                 </div>
-            </CardContent>
-        </Card>
-    );
-}
 
-// ─── Mock Grading Card ─────────────────────────────────────────────────────────
-function MockGradingCard({ mock, systems }: { mock: any; systems: any[] }) {
-    const [saving, setSaving] = useState(false);
-    const [selectedId, setSelectedId] = useState<string>(mock.gradingSystemId ?? "__default__");
-
-    const handleChange = async (val: string) => {
-        setSaving(true);
-        setSelectedId(val);
-        await updateMockGradingSystem(mock.id, val === "__default__" ? null : val);
-        toast.success(`Grading updated for ${mock.name}`);
-        setSaving(false);
-    };
-
-    const selectedSystem = systems.find(s => s.id === selectedId);
-
-    return (
-        <div className={`relative border-2 rounded-2xl overflow-hidden bg-white shadow-sm transition-all hover:shadow-md ${
-            mock.isActive ? "border-primary/30 ring-1 ring-indigo-100" : "border-slate-100"
-        }`}>
-            {/* Header */}
-            <div className={`px-4 pt-4 pb-3 flex items-center gap-2.5 ${mock.isActive ? "bg-primary/10/50" : "bg-slate-50/50"}`}>
-                <div className={`h-8 w-8 rounded-xl flex items-center justify-center shadow-sm ${mock.isActive ? "bg-primary/20 text-primary" : "bg-slate-100 text-slate-400"}`}>
-                    <FlaskConical className="h-4 w-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                    <p className="text-xs font-black uppercase tracking-widest text-slate-900 leading-none truncate">{mock.name}</p>
-                    {mock.isActive && (
-                        <span className="text-[8px] font-black uppercase tracking-widest text-primary/70">● Active</span>
-                    )}
-                </div>
-            </div>
-
-            {/* Grading Picker */}
-            <div className="px-4 pb-4 pt-3 space-y-2">
-                <div className="flex items-center gap-1.5 mb-1">
-                    <Zap className="h-3 w-3 text-amber-500 shrink-0" />
-                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Grading System</p>
-                </div>
-
-                <div className="relative">
-                    <select
-                        value={selectedId}
-                        onChange={e => handleChange(e.target.value)}
-                        disabled={saving}
-                        className="w-full h-9 text-xs font-bold px-3 pr-8 rounded-xl border border-slate-200 bg-white text-slate-700 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-300 transition-all disabled:opacity-50"
-                    >
-                        <option value="__default__">— School Default —</option>
-                        {systems.map(gs => (
-                            <option key={gs.id} value={gs.id}>
-                                {gs.name}{gs.isDefault ? " ★" : ""}
-                            </option>
-                        ))}
-                    </select>
-                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                        {saving
-                            ? <Loader2 className="h-3 w-3 text-indigo-400 animate-spin" />
-                            : <span className="text-slate-400 text-[10px]">▾</span>
-                        }
-                    </div>
-                </div>
-
-                {selectedSystem && (
-                    <p className="text-[9px] font-semibold text-slate-400 truncate">
-                        {selectedSystem.rules.length} rules · {selectedSystem.isDefault ? "School Default" : "Custom"}
-                    </p>
-                )}
-                {selectedId === "__default__" && (
-                    <p className="text-[9px] font-semibold text-slate-400">Uses the school's default grading</p>
-                )}
+                <button
+                    type="button"
+                    onClick={onDelete}
+                    className="text-xs font-semibold text-rose-600 hover:underline px-2 py-1"
+                >
+                    Delete
+                </button>
             </div>
         </div>
     );
 }
-// ─── Main Dashboard ────────────────────────────────────────────────────────────
-export function ReportsDashboardClient({ 
-    classes, 
-    activeSession, 
+
+function MockGradingCard({
+    mock,
+    systems,
+}: {
+    mock: any;
+    systems: GradingSystem[];
+}) {
+    const [saving, setSaving] = useState(false);
+    const [selectedId, setSelectedId] = useState<string>(
+        mock.gradingSystemId ?? "__default__"
+    );
+
+    const handleChange = async (val: string) => {
+        setSaving(true);
+        setSelectedId(val);
+        const res = await updateMockGradingSystem(
+            mock.id,
+            val === "__default__" ? null : val
+        );
+        if (res.error) {
+            toast.error(res.error);
+        } else {
+            toast.success(`Updated grading scale for ${mock.name}.`);
+        }
+        setSaving(false);
+    };
+
+    const selectedSystem = systems.find((s) => s.id === selectedId);
+
+    return (
+        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-slate-900 truncate">
+                    {mock.name}
+                </p>
+                {mock.isActive && (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">
+                        Active
+                    </span>
+                )}
+            </div>
+
+            <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold text-slate-500 block">
+                    Assigned Grading Scale
+                </label>
+                <div className="relative">
+                    <select
+                        value={selectedId}
+                        onChange={(e) => handleChange(e.target.value)}
+                        disabled={saving}
+                        className="w-full h-9 text-xs font-semibold px-3 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10 disabled:opacity-50"
+                    >
+                        <option value="__default__">
+                            Use School Default Scale
+                        </option>
+                        {systems.map((gs) => (
+                            <option key={gs.id} value={gs.id}>
+                                {gs.name}
+                                {gs.isDefault ? " (Default)" : ""}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                    {saving
+                        ? "Saving change..."
+                        : selectedSystem
+                          ? `${selectedSystem.rules.length} bands configured`
+                          : "Inherits active default scale"}
+                </p>
+            </div>
+        </div>
+    );
+}
+
+export function ReportsDashboardClient({
+    activeSession,
     gradingSystems: initialSystems,
     reportSettings,
-    school
+    school,
 }: ReportsDashboardClientProps) {
-    const [searchQuery, setSearchQuery] = useState("");
     const [activeTab, setActiveTab] = useState("grading");
-    const [isLoading, setIsLoading] = useState(false);
-    const [submissions, setSubmissions] = useState<any[]>([]);
-    const [selectedBatch, setSelectedBatch] = useState<any>(null);
-    const [batchStudents, setBatchStudents] = useState<any[]>([]);
-    const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
-    const [isExporting, setIsExporting] = useState<string | null>(null);
 
-    // Grading systems local state
     const [systems, setSystems] = useState<GradingSystem[]>(initialSystems);
     const [gradingModalOpen, setGradingModalOpen] = useState(false);
     const [editTarget, setEditTarget] = useState<GradingSystem | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<GradingSystem | null>(
+        null
+    );
+    const [isDeleting, setIsDeleting] = useState(false);
 
-    // Settings local state
     const [settings, setSettings] = useState<any>(reportSettings || {});
-    
-    const handleSettingToggle = async (field: 'showRanking' | 'autoPublish' | 'principalComments', value: boolean) => {
-        setSettings((prev: any) => ({ ...prev, [field]: value }));
-        const res = await updateReportSettingToggle(field, value);
-        if (res.error) {
-            toast.error(res.error);
-            setSettings((prev: any) => ({ ...prev, [field]: !value })); // rollback on error
-        } else {
-            toast.success("Settings updated");
-        }
-    };
 
-    // ── Submissions ───────────────────────────────────────────────────────────
-    const fetchSubmissions = async () => {
-        try {
-            const res = await fetch("/api/admin/reports/publishing");
-            const data = await res.json();
-            setSubmissions(data);
-        } catch {
-            toast.error("Failed to fetch submissions");
-        }
-    };
-
-    useState(() => { fetchSubmissions(); });
-
-    const handleUpdateStatus = async (submissionId: string, status: string) => {
-        setIsLoading(true);
-        try {
-            const res = await fetch("/api/admin/reports/publishing", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ submissionId, status })
-            });
-            if (res.ok) {
-                toast.success(`Report ${status.toLowerCase()} successfully`);
-                fetchSubmissions();
-            } else {
-                toast.error("Failed to update status");
-            }
-        } catch {
-            toast.error("An error occurred");
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    const handleViewBatchDetails = async (batch: any) => {
-        setIsLoading(true);
-        setSelectedBatch(batch);
-        try {
-            const res = await fetch(`/api/admin/reports/publishing/students?classId=${batch.classId}&classArmId=${batch.classArmId || ""}&termId=${batch.termId}&sessionId=${batch.sessionId}`);
-            const students = await res.json();
-            setBatchStudents(students);
-            setIsPreviewModalOpen(true);
-        } catch {
-            toast.error("Failed to fetch students");
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    const handleToggleStudentPublish = async (studentId: string, isPublished: boolean) => {
-        if (!selectedBatch) return;
-        
-        // Optimistic update
-        setBatchStudents(prev => prev.map(s => s.id === studentId ? { ...s, isPublished } : s));
-
-        try {
-            const res = await fetch("/api/admin/reports/publishing/student-toggle", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    studentId,
-                    termId: selectedBatch.termId,
-                    sessionId: selectedBatch.sessionId,
-                    isPublished
-                })
-            });
-            if (!res.ok) throw new Error();
-            toast.success(isPublished ? "Result published" : "Result unpublished");
-        } catch {
-            toast.error("Failed to update status");
-            // Rollback
-            setBatchStudents(prev => prev.map(s => s.id === studentId ? { ...s, isPublished: !isPublished } : s));
-        }
-    };
-
-    const handleDownloadStudentReport = async (student: any) => {
-        if (!selectedBatch) return;
-        setIsExporting(student.id);
-        try {
-            const res = await fetch(`/api/student/reports/details?studentId=${student.id}&termId=${selectedBatch.termId}&sessionId=${selectedBatch.sessionId}`);
-            const data = await res.json();
-            await generateTermlyReportPDF(data);
-            toast.success("PDF Generated");
-        } catch {
-            toast.error("Generation failed");
-        } finally {
-            setIsExporting(null);
-        }
-    };
-
-    // ── Grading System Actions ─────────────────────────────────────────────────
     const handleSetDefault = async (system: GradingSystem) => {
         try {
-            const res = await fetch(`/api/admin/reports/grading-systems/${system.id}`, { method: "PATCH" });
+            const res = await fetch(
+                `/api/admin/reports/grading-systems/${system.id}`,
+                { method: "PATCH" }
+            );
             if (!res.ok) throw new Error();
-            setSystems(prev => prev.map(s => ({ ...s, isDefault: s.id === system.id })));
-            toast.success(`"${system.name}" is now the default grading system.`);
+            setSystems((prev) =>
+                prev.map((s) => ({ ...s, isDefault: s.id === system.id }))
+            );
+            toast.success(`"${system.name}" set as the school default scale.`);
         } catch {
-            toast.error("Failed to set default.");
+            toast.error("Failed to update default grading scale.");
         }
     };
 
-    const handleDelete = async (system: GradingSystem) => {
-        if (!confirm(`Delete "${system.name}"? This cannot be undone.`)) return;
+    const confirmDeleteSystem = async () => {
+        if (!deleteTarget) return;
+        setIsDeleting(true);
         try {
-            const res = await fetch(`/api/admin/reports/grading-systems/${system.id}`, { method: "DELETE" });
+            const res = await fetch(
+                `/api/admin/reports/grading-systems/${deleteTarget.id}`,
+                { method: "DELETE" }
+            );
             if (!res.ok) throw new Error();
-            setSystems(prev => prev.filter(s => s.id !== system.id));
-            toast.success("Grading system deleted.");
+            setSystems((prev) =>
+                prev.filter((s) => s.id !== deleteTarget.id)
+            );
+            toast.success(`Deleted "${deleteTarget.name}".`);
+            setDeleteTarget(null);
         } catch {
-            toast.error("Failed to delete.");
+            toast.error("Failed to delete grading scale.");
+        } finally {
+            setIsDeleting(false);
         }
     };
 
     const handleGradingSaved = (saved: GradingSystem) => {
-        setSystems(prev => {
-            const exists = prev.find(s => s.id === saved.id);
-            if (exists) return prev.map(s => s.id === saved.id ? saved : s);
+        setSystems((prev) => {
+            const exists = prev.find((s) => s.id === saved.id);
+            if (exists) return prev.map((s) => (s.id === saved.id ? saved : s));
             return [...prev, saved];
         });
     };
 
-    const openAdd = () => { setEditTarget(null); setGradingModalOpen(true); };
-    const openEdit = (s: GradingSystem) => { setEditTarget(s); setGradingModalOpen(true); };
+    const openAdd = () => {
+        setEditTarget(null);
+        setGradingModalOpen(true);
+    };
+    const openEdit = (s: GradingSystem) => {
+        setEditTarget(s);
+        setGradingModalOpen(true);
+    };
 
-    // ── Misc ──────────────────────────────────────────────────────────────────
-    const filteredClasses = classes.filter(c =>
-        c.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
     const activeTerm = activeSession?.terms?.find((t: any) => t.isActive);
+    const mocks: any[] = activeTerm?.mockExams ?? [];
+    const defaultSystem =
+        systems.find((s) => s.isDefault) ?? systems[0] ?? null;
+
+    const metadataFieldsFilled = [
+        settings?.address,
+        settings?.telephone,
+        settings?.email,
+        settings?.slogan,
+        settings?.nextTermDate,
+    ].filter((v) => Boolean(v && String(v).trim())).length;
 
     return (
         <>
-            {/* Grading System Modal */}
             <GradingSystemModal
                 open={gradingModalOpen}
-                onClose={() => { setGradingModalOpen(false); setEditTarget(null); }}
+                onClose={() => {
+                    setGradingModalOpen(false);
+                    setEditTarget(null);
+                }}
                 onSaved={handleGradingSaved}
                 initial={editTarget}
             />
 
-            <div className="space-y-6 animate-in fade-in duration-700">
-                {/* Page Header */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight text-slate-900 flex items-center gap-3">
-                            <div className="p-2 bg-primary rounded-xl shadow-lg shadow-primary/20">
-                                <Layout className="h-6 w-6 text-white" />
-                            </div>
-                            Report Sheet Management
-                        </h1>
-                        <div className="text-slate-500 mt-1 font-medium flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                            Session: <span className="text-slate-900 font-bold">{activeSession?.name || "No Active Session"}</span>
-                            <Separator orientation="vertical" className="h-4 mx-1" />
-                            Term: <span className="text-slate-900 font-bold">{activeTerm?.name || "N/A"}</span>
+            {/* Delete Grading System Dialog */}
+            <Dialog
+                open={deleteTarget !== null}
+                onOpenChange={(open) =>
+                    !open && !isDeleting && setDeleteTarget(null)
+                }
+            >
+                <DialogContent className="sm:max-w-md rounded-xl border border-slate-200 bg-white p-6">
+                    <DialogHeader>
+                        <DialogTitle className="text-base font-bold text-slate-900">
+                            Delete Grading Scale?
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-slate-500 pt-1 leading-relaxed">
+                            Are you sure you want to permanently delete{" "}
+                            <strong className="text-slate-900">
+                                {deleteTarget?.name}
+                            </strong>
+                            ? This action cannot be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex items-center justify-end gap-2.5 pt-4">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isDeleting}
+                            onClick={() => setDeleteTarget(null)}
+                            className="rounded-lg border-slate-200 text-xs font-semibold"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            disabled={isDeleting}
+                            onClick={confirmDeleteSystem}
+                            className="rounded-lg text-xs font-semibold"
+                        >
+                            {isDeleting && (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                            )}
+                            Delete Scale
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            <div className="space-y-6 pb-12">
+                {/* Header Card */}
+                <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-slate-900 text-white">
+                                Grading &amp; Report Standards
+                            </span>
+                            {activeSession && (
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                    Session: {activeSession.name}
+                                </span>
+                            )}
+                            {activeTerm && (
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                    Term: {activeTerm.name}
+                                </span>
+                            )}
                         </div>
+                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                            Grading Logic &amp; Report Configuration
+                        </h1>
+                        <p className="text-sm text-slate-500 max-w-2xl">
+                            Manage score-to-grade scales, configure printed report card masthead metadata and display rules, and maintain management remarks and digital signatures.
+                        </p>
                     </div>
 
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <Link
+                            href="/admin/report-sheets"
+                            className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white transition-colors"
+                        >
+                            Open Student Report Sheets →
+                        </Link>
+                    </div>
                 </div>
 
-                {/* Tabs */}
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-                    <div className="bg-white/60 backdrop-blur-xl border rounded-2xl p-1.5 shadow-sm inline-flex">
-                        <TabsList className="bg-transparent border-none p-0 h-auto gap-1 whitespace-nowrap overflow-x-auto">
-                            {["grading", "report_info", "management_comments"].map(tab => (
-                                <TabsTrigger
-                                    key={tab}
-                                    value={tab}
-                                    className="px-8 py-2.5 rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white transition-all font-bold text-slate-500 capitalize"
-                                >
-                                    {tab === "grading" ? "Grading Logic" : 
-                                     tab === "report_info" ? "Report Sheet Info" :
-                                     tab === "management_comments" ? "Management Comments" : 
-                                     ""}
-                                </TabsTrigger>
-                            ))}
-                        </TabsList>
+                {/* 4-Card Summary Strip */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-white border border-slate-200 rounded-xl p-5">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Grading Scales
+                        </p>
+                        <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                            {systems.length}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-1 truncate">
+                            {defaultSystem
+                                ? `Default: ${defaultSystem.name}`
+                                : "No scale defined yet"}
+                        </p>
                     </div>
 
-                    {/* ═══ GRADING LOGIC TAB ═══ */}
-                    <TabsContent value="grading" className="space-y-6 outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div className="bg-white border border-slate-200 rounded-xl p-5">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Active Grade Bands
+                        </p>
+                        <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                            {defaultSystem?.rules?.length ?? 0}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-1">
+                            Score intervals in active default scale
+                        </p>
+                    </div>
+
+                    <div className="bg-white border border-slate-200 rounded-xl p-5">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Term Mock Windows
+                        </p>
+                        <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                            {mocks.length}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-1">
+                            {mocks.length > 0
+                                ? "Configurable per-mock scale overrides"
+                                : "No mock exams in active term"}
+                        </p>
+                    </div>
+
+                    <div className="bg-white border border-slate-200 rounded-xl p-5">
                         <div className="flex items-center justify-between">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                Print Masthead Info
+                            </p>
+                            <span
+                                className={cn(
+                                    "px-2 py-0.5 rounded text-[10px] font-bold border",
+                                    metadataFieldsFilled >= 4
+                                        ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                        : "bg-amber-50 text-amber-800 border-amber-200"
+                                )}
+                            >
+                                {metadataFieldsFilled}/5 Set
+                            </span>
+                        </div>
+                        <p className="text-2xl font-bold text-slate-900 mt-2">
+                            {settings?.showRanking !== false
+                                ? "Ranked"
+                                : "Unranked"}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-1">
+                            {settings?.principalComments !== false
+                                ? "Management remarks enabled"
+                                : "Management remarks hidden"}
+                        </p>
+                    </div>
+                </div>
+
+                {/* Three Sub-Sections Tabs */}
+                <Tabs
+                    value={activeTab}
+                    onValueChange={setActiveTab}
+                    className="space-y-5"
+                >
+                    <TabsList className="bg-slate-100 p-1 rounded-lg border border-slate-200 inline-flex h-auto flex-wrap">
+                        <TabsTrigger
+                            value="grading"
+                            className="rounded-md px-4 py-2 text-xs font-semibold text-slate-600 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs transition-all"
+                        >
+                            1. Grading Logic ({systems.length})
+                        </TabsTrigger>
+                        <TabsTrigger
+                            value="report_info"
+                            className="rounded-md px-4 py-2 text-xs font-semibold text-slate-600 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs transition-all"
+                        >
+                            2. Report Sheet Info
+                        </TabsTrigger>
+                        <TabsTrigger
+                            value="management_comments"
+                            className="rounded-md px-4 py-2 text-xs font-semibold text-slate-600 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs transition-all"
+                        >
+                            3. Management Comments
+                        </TabsTrigger>
+                    </TabsList>
+
+                    {/* Sub-Section 1: Grading Logic */}
+                    <TabsContent
+                        value="grading"
+                        className="space-y-6 outline-none mt-0"
+                    >
+                        <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div>
-                                <h2 className="text-2xl font-black tracking-tighter flex items-center gap-3 text-slate-900">
-                                    <div className="p-2 bg-amber-500/10 rounded-xl">
-                                        <Trophy className="h-6 w-6 text-amber-600" />
-                                    </div>
-                                    Grading Logic Engine
+                                <h2 className="text-base font-bold text-slate-900">
+                                    Institutional Grading Scales
                                 </h2>
-                                <p className="text-slate-500 font-semibold text-sm mt-1 ml-14">
-                                    Define how numerical scores translate to performance letters.
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                    Define how percentage scores map to letter grades and remarks on student broadsheets and report cards.
                                 </p>
                             </div>
                             <Button
                                 onClick={openAdd}
-                                className="bg-primary hover:opacity-90 text-white font-black shadow-lg rounded-xl h-11 px-6 uppercase text-xs tracking-widest transition-all hover:scale-[1.02]"
+                                className="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0"
                             >
-                                <Plus className="mr-2 h-4 w-4" /> Add Custom
+                                + Create Grading Scale
                             </Button>
                         </div>
 
                         {systems.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-24 border-2 border-dashed border-slate-200 rounded-3xl bg-slate-50/50">
-                                <div className="h-16 w-16 rounded-2xl bg-white border-2 border-slate-200 flex items-center justify-center mb-4 shadow-sm">
-                                    <Trophy className="h-8 w-8 text-slate-300" />
+                            <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-3">
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900">
+                                        No Grading Scales Configured
+                                    </h3>
+                                    <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                                        Create your first grading scale (or start from a built-in WAEC / Standard 6-point template) to enable grade computation on report sheets.
+                                    </p>
                                 </div>
-                                <p className="font-black text-slate-500 uppercase tracking-widest text-sm">No grading systems yet</p>
-                                <p className="text-slate-400 font-medium text-xs mt-1">Click "Add Custom" to create your first grading system.</p>
-                                <Button onClick={openAdd} variant="outline" className="mt-6 font-black rounded-xl border-dashed hover:border-primary hover:text-primary">
-                                    <Plus className="mr-2 h-4 w-4" /> Create Grading System
+                                <Button
+                                    onClick={openAdd}
+                                    variant="outline"
+                                    size="sm"
+                                    className="rounded-lg border-slate-200 text-xs font-semibold"
+                                >
+                                    + Create First Grading Scale
                                 </Button>
                             </div>
                         ) : (
-                            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
                                 {systems.map((sys) => (
-                                    <GradingSystemCard 
-                                        key={sys.id} 
-                                        sys={sys} 
+                                    <GradingSystemCard
+                                        key={sys.id}
+                                        sys={sys}
                                         onEdit={() => openEdit(sys)}
-                                        onDelete={() => handleDelete(sys)}
-                                        onSetDefault={() => handleSetDefault(sys)}
+                                        onDelete={() => setDeleteTarget(sys)}
+                                        onSetDefault={() =>
+                                            handleSetDefault(sys)
+                                        }
                                     />
                                 ))}
                             </div>
                         )}
 
-                        {/* ── Mock Exam Grading Section ──────────────────────── */}
-                        {(() => {
-                            const activeTerm = activeSession?.terms?.find((t: any) => t.isActive);
-                            const mocks: any[] = activeTerm?.mockExams ?? [];
-                            if (mocks.length === 0) return null;
-                            return (
-                                <div className="mt-8 pt-8 border-t border-slate-100">
-                                    <div className="flex items-center gap-3 mb-5">
-                                        <div className="p-2 bg-primary/100/10 rounded-xl">
-                                            <FlaskConical className="h-5 w-5 text-primary" />
-                                        </div>
-                                        <div>
-                                            <h3 className="text-lg font-black tracking-tight text-slate-900">Mock Exam Grading</h3>
-                                            <p className="text-xs font-semibold text-slate-500 mt-0.5">Assign a specific grading system per mock exam, or use the school default.</p>
-                                        </div>
-                                    </div>
-                                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                        {mocks.map((mock: any) => (
-                                            <MockGradingCard key={mock.id} mock={mock} systems={systems} />
-                                        ))}
-                                    </div>
+                        {mocks.length > 0 && (
+                            <div className="space-y-3 pt-4 border-t border-slate-200">
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900">
+                                        Mock Exam Grading Overrides
+                                    </h3>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        Assign a dedicated grading scale to specific mock exam windows in {activeTerm?.name}, or inherit the school default scale.
+                                    </p>
                                 </div>
-                            );
-                        })()}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    {mocks.map((mock: any) => (
+                                        <MockGradingCard
+                                            key={mock.id}
+                                            mock={mock}
+                                            systems={systems}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </TabsContent>
 
-
-
-                    {/* ═══ REPORT SHEET INFO TAB ═══ */}
-                    <TabsContent value="report_info" className="outline-none animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-5xl">
-                        <div className="mb-6">
-                            <h2 className="text-xl font-bold text-slate-900">Report Sheet Info</h2>
-                            <p className="text-slate-500">Configure formatting and institutional text metadata structurally overlaid into active broadsheets securely during extraction bindings.</p>
-                        </div>
-                        <ReportSheetInfoSection settings={settings} school={school} />
+                    {/* Sub-Section 2: Report Sheet Info */}
+                    <TabsContent value="report_info" className="outline-none mt-0">
+                        <ReportSheetInfoSection
+                            settings={settings}
+                            school={school}
+                            onSettingChanged={(field, val) =>
+                                setSettings((prev: any) => ({
+                                    ...prev,
+                                    [field]: val,
+                                }))
+                            }
+                        />
                     </TabsContent>
 
-
-
-                    {/* ═══ MANAGEMENT COMMENTS TAB ═══ */}
-                    <TabsContent value="management_comments" className="space-y-6 outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {/* Sub-Section 3: Management Comments */}
+                    <TabsContent
+                        value="management_comments"
+                        className="outline-none mt-0"
+                    >
                         <ManagementCommentsSection />
                     </TabsContent>
                 </Tabs>
-
-                {/* Batch Preview Dialog */}
-                <Dialog open={isPreviewModalOpen} onOpenChange={setIsPreviewModalOpen}>
-                    <DialogContent className="max-w-4xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
-                        <div className="p-8 bg-white border-b border-slate-100">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                                <div className="space-y-1">
-                                    <h2 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                                        {selectedBatch?.session.name} <span className="text-slate-200">/</span> {selectedBatch?.term.name} <span className="text-slate-200">/</span> {batchStudents.length} Students
-                                    </h2>
-                                    <div className="flex items-center gap-4 mt-2">
-                                        <div className="h-10 w-10 bg-slate-900 rounded-xl flex items-center justify-center">
-                                            <Search className="h-5 w-5 text-indigo-400" />
-                                        </div>
-                                        <h3 className="text-2xl font-black text-slate-900 tracking-tight italic">
-                                            {selectedBatch?.class.name} {selectedBatch?.classArm?.name || ""}
-                                        </h3>
-                                    </div>
-                                </div>
-                                <div className="relative group min-w-[240px]">
-                                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                                    <input 
-                                        className="w-full pl-11 pr-4 py-3 bg-slate-50 border-none rounded-2xl text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all outline-none"
-                                        placeholder="Search students..."
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="p-4 max-h-[60vh] overflow-y-auto bg-white">
-                            <div className="space-y-2">
-                                {batchStudents.map((student) => (
-                                    <div key={student.id} className="flex items-center justify-between p-4 rounded-[1.5rem] hover:bg-slate-50 transition-all duration-300 group">
-                                        <div className="flex items-center gap-5">
-                                            <div className="h-14 w-14 rounded-2xl bg-slate-50 border-2 border-slate-100 flex items-center justify-center font-black text-slate-400 text-sm group-hover:scale-105 transition-all">
-                                                {student.user.name.substring(0, 2).toUpperCase()}
-                                            </div>
-                                            <div className="space-y-1">
-                                                <h4 className="font-black text-slate-900 text-lg leading-none uppercase tracking-tight">{student.user.name}</h4>
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{student.admissionNumber}</span>
-                                                    <span className="text-slate-200">•</span>
-                                                    <span className="text-[10px] font-black text-primary/60 uppercase tracking-widest">Active Report</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div className="flex items-center gap-3">
-                                            <div className="flex items-center gap-3 mr-4 pr-6 border-r border-slate-100">
-                                                <Label htmlFor={`publish-${student.id}`} className="text-[10px] font-black uppercase text-slate-400 tracking-widest cursor-pointer">
-                                                    {student.isPublished ? "PUBLISHED" : "UNPUBLISHED"}
-                                                </Label>
-                                                <Switch 
-                                                    id={`publish-${student.id}`}
-                                                    checked={student.isPublished}
-                                                    onCheckedChange={(val: boolean) => handleToggleStudentPublish(student.id, val)}
-                                                    className="data-[state=checked]:bg-green-500"
-                                                />
-                                            </div>
-
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className="rounded-xl font-black uppercase tracking-widest text-[10px] text-slate-600 hover:text-primary hover:bg-primary/5 px-4 h-10 transition-all"
-                                                onClick={() => handleDownloadStudentReport(student)}
-                                            >
-                                                <Eye className="h-4 w-4 mr-2" /> PREVIEW
-                                            </Button>
-
-                                            <Button
-                                                size="sm"
-                                                className="rounded-xl font-black uppercase tracking-widest text-[10px] bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 px-6 h-10 transition-all active:scale-95"
-                                                onClick={() => handleDownloadStudentReport(student)}
-                                                disabled={isExporting === student.id}
-                                            >
-                                                {isExporting === student.id
-                                                    ? <Loader2 className="h-4 w-4 animate-spin" />
-                                                    : <><Download className="h-4 w-4 mr-2" />EXPORT PDF</>
-                                                }
-                                            </Button>
-                                        </div>
-                                    </div>
-                                ))}
-                                {batchStudents.length === 0 && (
-                                    <div className="text-center py-12">
-                                        <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">No students found in this batch</p>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="p-6 bg-slate-50 border-t flex justify-end">
-                            <Button variant="ghost" className="rounded-xl font-black uppercase tracking-widest text-[10px] px-8 h-12" onClick={() => setIsPreviewModalOpen(false)}>
-                                Done
-                            </Button>
-                        </div>
-                    </DialogContent>
-                </Dialog>
             </div>
         </>
     );

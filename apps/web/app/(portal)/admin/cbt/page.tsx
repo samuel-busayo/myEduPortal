@@ -4,8 +4,10 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { AssessmentHubClient, AssessmentRecord } from "./assessment-hub-client";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminCBTPage({
-    searchParams
+    searchParams,
 }: {
     searchParams: Promise<{
         classId?: string;
@@ -44,39 +46,45 @@ export default async function AdminCBTPage({
         }
     }
 
-    // Parallel background preloading of classes, sessions, terms, and all assessments
     const [classesForFilter, sessions, terms, rawAssessments] = await Promise.all([
         (prisma as any).class.findMany({
             where: { schoolId: user.schoolId, status: "ACTIVE" },
-            select: { 
-                id: true, 
+            select: {
+                id: true,
                 name: true,
                 arms: { select: { id: true, name: true } },
                 subjects: { select: { id: true, name: true } },
-                _count: { select: { students: true } }
+                _count: { select: { students: true } },
             },
-            orderBy: { name: "asc" }
+            orderBy: { name: "asc" },
         }),
         (prisma as any).academicSession.findMany({
             where: { schoolId: user.schoolId },
-            select: { id: true, name: true, startDate: true, endDate: true },
-            orderBy: { startDate: "desc" }
+            select: { id: true, name: true, startDate: true, endDate: true, isActive: true },
+            orderBy: { startDate: "desc" },
         }),
         (prisma as any).academicTerm.findMany({
             where: { schoolId: user.schoolId },
-            select: { id: true, name: true, sessionId: true, startDate: true, endDate: true },
-            orderBy: { startDate: "desc" }
+            select: {
+                id: true,
+                name: true,
+                sessionId: true,
+                startDate: true,
+                endDate: true,
+                isActive: true,
+            },
+            orderBy: { startDate: "desc" },
         }),
         (prisma as any).exam.findMany({
             where: whereClause,
             include: {
                 subject: { select: { name: true } },
-                class: { 
-                    select: { 
-                        name: true, 
+                class: {
+                    select: {
+                        name: true,
                         arms: { select: { id: true, name: true } },
-                        _count: { select: { students: true } }
-                    } 
+                        _count: { select: { students: true } },
+                    },
                 },
                 classArm: { select: { name: true } },
                 _count: { select: { questions: true, submissions: true } },
@@ -86,16 +94,16 @@ export default async function AdminCBTPage({
                         score: true,
                         percentage: true,
                         status: true,
+                        submissionMethod: true,
                         studentId: true,
                         submittedAt: true,
-                    }
-                }
+                    },
+                },
             },
             orderBy: { createdAt: "desc" },
-        })
+        }),
     ]);
 
-    // Separate preloaded assessments into sub-hubs
     const assignments: AssessmentRecord[] = [];
     const testExams: AssessmentRecord[] = [];
 
@@ -108,11 +116,14 @@ export default async function AdminCBTPage({
         }
     }
 
-    const initialHub = (hub?.toUpperCase() === "EXAM" || hub?.toUpperCase() === "TEST_EXAM")
-        ? "TEST_EXAM"
-        : (hub?.toUpperCase() === "ASSIGNMENT")
+    const initialHub =
+        hub?.toUpperCase() === "EXAM" || hub?.toUpperCase() === "TEST_EXAM"
+            ? "TEST_EXAM"
+            : hub?.toUpperCase() === "ASSIGNMENT"
             ? "ASSIGNMENT"
-            : (assignments.length > 0 && testExams.length === 0 ? "ASSIGNMENT" : "TEST_EXAM");
+            : assignments.length > 0 && testExams.length === 0
+            ? "ASSIGNMENT"
+            : "TEST_EXAM";
 
     const initialTab = tab?.toUpperCase() === "RESULTS" ? "RESULTS" : "MANAGE";
 
@@ -127,6 +138,8 @@ export default async function AdminCBTPage({
             testExams={testExams}
             initialHub={initialHub}
             initialTab={initialTab}
+            initialSessionId={sessionId}
+            initialTermId={termId}
         />
     );
 }

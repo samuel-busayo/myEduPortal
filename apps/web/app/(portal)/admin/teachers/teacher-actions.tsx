@@ -2,21 +2,21 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Trash2, Loader2, Settings, UserCog } from "lucide-react";
 import { deleteTeacher } from "@/app/actions/admin";
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogHeader,
     DialogTitle,
     DialogFooter,
 } from "@/components/ui/dialog";
 import Link from "next/link";
 
-export function TeacherRowActions({ 
-    teacherProfileId, 
-    teacherName
-}: { 
+export function TeacherRowActions({
+    teacherProfileId,
+    teacherName,
+}: {
     teacherProfileId: string;
     teacherName: string;
 }) {
@@ -36,62 +36,55 @@ export function TeacherRowActions({
 
     return (
         <div className="flex items-center justify-end gap-2">
-            {error && <span className="text-xs text-rose-500 font-medium">{error}</span>}
-            
-            {/* Manage Assignments Link */}
+            {error && <span className="text-xs text-rose-600 font-medium">{error}</span>}
+
             <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 asChild
-                className="h-9 px-3 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-primary hover:bg-primary/10 rounded-xl"
-                title="Manage subject and class assignments"
+                className="h-8 px-3 text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900 rounded-lg"
             >
                 <Link href={`/admin/teachers/${teacherProfileId}/assignments`}>
-                    <UserCog className="h-3.5 w-3.5 mr-2" />
-                    Manage
+                    Manage Assignments
                 </Link>
             </Button>
 
-            {/* Delete Button */}
             <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setDeleteOpen(true)}
                 disabled={loading}
-                className="h-9 w-9 p-0 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-colors"
-                title="Remove this teacher"
+                className="h-8 px-2.5 text-xs font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
             >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                {loading ? "Removing..." : "Remove"}
             </Button>
 
-            {/* Delete Confirmation Dialog */}
             <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-                <DialogContent className="sm:max-w-[400px] border-none shadow-2xl rounded-3xl overflow-hidden p-0">
-                    <div className="h-1.5 bg-rose-500 w-full" />
-                    <DialogHeader className="p-8 pb-0">
-                        <DialogTitle className="text-2xl font-black text-slate-900 tracking-tight">Remove Teacher?</DialogTitle>
+                <DialogContent className="sm:max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+                    <DialogHeader>
+                        <DialogTitle className="text-lg font-bold text-slate-900">
+                            Remove Teacher Account
+                        </DialogTitle>
+                        <DialogDescription className="text-sm text-slate-500 pt-1.5 leading-relaxed">
+                            Are you sure you want to remove{" "}
+                            <span className="font-semibold text-slate-900">{teacherName}</span>?
+                            Their login credentials, class teacher roles, and subject allocations will be permanently removed.
+                        </DialogDescription>
                     </DialogHeader>
-                    <div className="p-8 pt-4">
-                        <p className="text-slate-500 font-medium leading-relaxed">
-                            Are you sure you want to remove <span className="font-black text-slate-900 underline decoration-rose-200 underline-offset-4">{teacherName}</span>? 
-                            This will permanently delete their account and all record associated with them.
-                        </p>
-                    </div>
-                    <DialogFooter className="p-8 pt-0 flex gap-2">
-                        <Button 
-                            variant="ghost" 
-                            onClick={() => setDeleteOpen(false)} 
-                            className="flex-1 rounded-xl font-bold text-slate-400 hover:bg-slate-50 h-12"
+                    <DialogFooter className="pt-4 flex flex-row justify-end gap-2.5">
+                        <Button
+                            variant="outline"
+                            onClick={() => setDeleteOpen(false)}
+                            className="rounded-lg font-semibold border-slate-200 h-9 px-4 text-xs"
                         >
-                            No, keep them
+                            Cancel
                         </Button>
                         <Button
                             onClick={handleDelete}
                             disabled={loading}
-                            className="flex-1 rounded-xl font-bold bg-rose-600 hover:bg-rose-700 text-white h-12 shadow-lg shadow-rose-200 transition-all active:scale-95"
+                            className="rounded-lg font-semibold bg-rose-600 hover:bg-rose-700 text-white h-9 px-4 text-xs"
                         >
-                            {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                            Yes, Remove
+                            {loading ? "Removing..." : "Remove Teacher"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

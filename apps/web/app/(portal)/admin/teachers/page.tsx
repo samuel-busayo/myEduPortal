@@ -2,11 +2,8 @@ import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Plus } from "lucide-react";
 import Link from "next/link";
-import { TeacherRowActions } from "./teacher-actions";
 import { BulkUploadButton } from "./bulk-upload";
 import { TeacherExportPdf } from "./teacher-export-pdf";
 import { TeacherDirectoryTable } from "./teacher-directory-table";
@@ -16,12 +13,18 @@ export default async function TeachersDirectoryPage() {
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
-    if (!user.schoolId) return <div className="p-10 font-bold text-rose-500">Error: Admin not bound to a school database.</div>;
+    if (!user.schoolId) {
+        return (
+            <div className="p-8 rounded-xl border border-rose-200 bg-rose-50 text-sm font-semibold text-rose-700">
+                Admin account is not bound to an active school.
+            </div>
+        );
+    }
 
     const [school, teachers, availableClasses] = await Promise.all([
         db.school.findUnique({
             where: { id: user.schoolId },
-            select: { name: true, themePrimary: true }
+            select: { name: true, themePrimary: true },
         }),
         (db as any).teacherProfile.findMany({
             where: { user: { schoolId: user.schoolId } },
@@ -29,58 +32,110 @@ export default async function TeachersDirectoryPage() {
                 user: { select: { id: true, name: true, email: true, createdAt: true } },
                 subjectAssignments: {
                     include: {
-                        subject: { select: { name: true } },
-                        class: { select: { name: true } },
-                        classArm: { select: { name: true } }
-                    }
+                        subject: { select: { id: true, name: true } },
+                        class: { select: { id: true, name: true } },
+                        classArm: { select: { id: true, name: true } },
+                    },
                 },
                 classTeacherRoles: {
                     include: {
-                        class: { select: { name: true } },
-                        classArm: { select: { name: true } }
-                    }
-                }
+                        class: { select: { id: true, name: true } },
+                        classArm: { select: { id: true, name: true } },
+                    },
+                },
             },
-            orderBy: { id: 'desc' }
+            orderBy: { user: { name: "asc" } },
         }),
         db.class.findMany({
-            where: { schoolId: user.schoolId },
+            where: { schoolId: user.schoolId, status: "ACTIVE" },
             select: { id: true, name: true },
-            orderBy: { name: 'asc' }
-        })
+            orderBy: { name: "asc" },
+        }),
     ]);
 
+    const schoolThemeColor = school?.themePrimary || "#1d4ed8";
+
+    const totalTeachers = teachers.length;
+    const classTeachersCount = teachers.filter(
+        (t: any) => (t.classTeacherRoles || []).length > 0
+    ).length;
+    const subjectTeachersCount = teachers.filter(
+        (t: any) => (t.subjectAssignments || []).length > 0
+    ).length;
+    const unassignedCount = teachers.filter(
+        (t: any) =>
+            (t.classTeacherRoles || []).length === 0 &&
+            (t.subjectAssignments || []).length === 0
+    ).length;
+
     return (
-        <div className="space-y-8 animate-in fade-in duration-500 pb-10">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div className="space-y-6 pb-12">
+            {/* Clean Page Header */}
+            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-black tracking-tight text-slate-900">Teachers</h1>
-                    <p className="text-slate-500 mt-1 font-medium">Manage teacher accounts, assign classes, and view the full staff list.</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        School Personnel
+                    </p>
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+                        Teachers &amp; Academic Staff
+                    </h1>
+                    <p className="text-sm text-slate-500 mt-1">
+                        Manage faculty accounts, class teacher appointments, and subject allocations for{" "}
+                        <span className="font-semibold text-slate-700">{school?.name || "your school"}</span>.
+                    </p>
                 </div>
-                <div className="flex items-center gap-3">
-                    <TeacherExportPdf teachers={teachers} schoolName={school?.name || "School Portal"} themePrimary={school?.themePrimary || "#3f51b5"} />
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <TeacherExportPdf
+                        teachers={teachers}
+                        schoolName={school?.name || "School Portal"}
+                        themePrimary={schoolThemeColor}
+                    />
                     <BulkUploadButton />
-                    <Button asChild className="bg-primary text-white hover:bg-primary/95 font-bold rounded-xl shadow-lg shadow-primary/10 transition-all active:scale-95">
-                        <Link href="/admin/teachers/new"><Plus className="mr-2 h-4 w-4" /> Add Teacher</Link>
+                    <Button
+                        asChild
+                        className="h-10 px-4 rounded-lg text-sm font-semibold text-white shadow-xs"
+                        style={{ backgroundColor: schoolThemeColor }}
+                    >
+                        <Link href="/admin/teachers/new">Add Teacher</Link>
                     </Button>
                 </div>
             </div>
 
-            <Card className="shadow-lg border-slate-100 overflow-hidden rounded-2xl bg-white text-slate-900">
-                <CardHeader className="border-b bg-white px-8 py-6">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2.5 bg-primary/10 text-primary rounded-xl">
-                            <BookOpen className="h-5 w-5" />
-                        </div>
-                        <CardTitle className="text-xl font-black text-slate-900">
-                            Teachers <span className="text-slate-400 font-normal text-base ml-2">({teachers.length})</span>
-                        </CardTitle>
-                    </div>
-                </CardHeader>
-                <CardContent className="p-0 bg-white">
-                    <TeacherDirectoryTable teachers={teachers} />
-                </CardContent>
-            </Card>
+            {/* Staff Overview Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Total Staff</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                        {totalTeachers}
+                    </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Class Teachers</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                        {classTeachersCount}
+                    </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Subject Teachers</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                        {subjectTeachersCount}
+                    </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Unassigned Staff</p>
+                    <p className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">
+                        {unassignedCount}
+                    </p>
+                </div>
+            </div>
+
+            {/* Filter Mechanism + Staff Table */}
+            <TeacherDirectoryTable
+                teachers={teachers}
+                availableClasses={availableClasses}
+                themePrimary={schoolThemeColor}
+            />
         </div>
     );
 }

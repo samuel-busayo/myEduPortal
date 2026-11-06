@@ -2,33 +2,52 @@ import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
-import { ArrowLeft, UserCircle2 } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { StudentProfileForm } from "./profile-form";
 
-export default async function StudentProfilePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function StudentProfilePage({
+    params,
+}: {
+    params: Promise<{ id: string }>;
+}) {
     const { id } = await params;
 
     const session = await getServerSession(authOptions);
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
-    if (!user.schoolId) return <div className="p-10 font-bold text-rose-500">Error: Admin not bound to a school database.</div>;
+    if (!user.schoolId) {
+        return (
+            <div className="p-8 rounded-xl border border-rose-200 bg-rose-50 text-sm font-semibold text-rose-700">
+                Admin account is not bound to an active school.
+            </div>
+        );
+    }
 
-    // Fetch school branding, student profile, and classes with arms in parallel
     const [school, student, rawClasses] = await Promise.all([
         db.school.findUnique({
             where: { id: user.schoolId },
-            select: { name: true, themePrimary: true }
+            select: { name: true, themePrimary: true },
         }),
         db.studentProfile.findFirst({
             where: { id, schoolId: user.schoolId },
             include: {
                 user: { select: { name: true, email: true } },
                 class: { select: { id: true, name: true } },
-                classArm: { select: { id: true, name: true } }
-            }
+                classArm: { select: { id: true, name: true } },
+                parent: {
+                    include: {
+                        user: { select: { name: true, email: true } },
+                    },
+                },
+                _count: {
+                    select: {
+                        scores: true,
+                        examSubmissions: true,
+                        reportStatuses: true,
+                    },
+                },
+            },
         }),
         db.class.findMany({
             where: { schoolId: user.schoolId },
@@ -37,11 +56,11 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
                 name: true,
                 arms: {
                     select: { id: true, name: true, classId: true },
-                    orderBy: { name: 'asc' }
-                }
+                    orderBy: { name: "asc" },
+                },
             },
-            orderBy: { name: 'asc' }
-        })
+            orderBy: { name: "asc" },
+        }),
     ]);
 
     if (!student) {
@@ -49,62 +68,96 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
     }
 
     const schoolThemeColor = school?.themePrimary || "#1d4ed8";
-    const classes = rawClasses.map(c => ({ id: c.id, name: c.name }));
-    const allArms = rawClasses.flatMap(c => c.arms);
+    const classes = rawClasses.map((c) => ({ id: c.id, name: c.name }));
+    const allArms = rawClasses.flatMap((c) => c.arms);
+
+    const statusBadgeClass = (st: string) => {
+        switch (st) {
+            case "ACTIVE":
+                return "bg-emerald-50 text-emerald-700 border-emerald-200";
+            case "GRADUATED":
+                return "bg-blue-50 text-blue-700 border-blue-200";
+            case "EXPELLED":
+                return "bg-rose-50 text-rose-700 border-rose-200";
+            default:
+                return "bg-slate-100 text-slate-600 border-slate-200";
+        }
+    };
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-300 pb-20 max-w-6xl mx-auto">
-            {/* Header with School Primary Double Outline */}
-            <div 
-                className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm flex items-center justify-between gap-4"
-                style={{ 
-                    border: `2px solid ${schoolThemeColor}`, 
-                    outline: `2px solid ${schoolThemeColor}33`, 
-                    outlineOffset: '2px' 
-                }}
-            >
-                <div className="flex items-center gap-4">
-                    <Button 
-                        variant="outline" 
-                        size="icon" 
-                        className="h-10 w-10 shrink-0 border-slate-200 text-slate-500 hover:text-slate-900 shadow-sm rounded-xl" 
-                        asChild
-                    >
-                        <Link href="/admin/students">
-                            <ArrowLeft className="h-5 w-5" />
-                        </Link>
-                    </Button>
-                    <div>
-                        <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider mb-1 bg-slate-100 text-slate-700">
-                            <UserCircle2 className="h-3.5 w-3.5" style={{ color: schoolThemeColor }} />
-                            Student Profile Record
-                        </div>
-                        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
-                            {student.firstName} {student.lastName}
+        <div className="space-y-6 pb-16 max-w-6xl mx-auto">
+            {/* Breadcrumb */}
+            <div className="flex items-center justify-between">
+                <Link
+                    href="/admin/students"
+                    className="text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
+                >
+                    &larr; Back to Student Directory
+                </Link>
+                <span className="text-xs font-medium text-slate-400">
+                    {school?.name || "School Portal"}
+                </span>
+            </div>
+
+            {/* Clean Record Header */}
+            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                            {student.firstName} {student.middleName ? `${student.middleName} ` : ""}
+                            {student.lastName}
                         </h1>
-                        <p className="text-slate-500 text-xs sm:text-sm mt-0.5 font-medium">
-                            Academic Placement: <span className="font-bold text-slate-700">{student.class?.name || "Unassigned"}{student.classArm ? ` • Arm ${student.classArm.name}` : ""}</span> | ID: <span className="font-mono font-bold text-slate-700">{student.admissionNumber}</span>
+                        <span
+                            className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-semibold border ${statusBadgeClass(
+                                student.status
+                            )}`}
+                        >
+                            {student.status}
+                        </span>
+                    </div>
+                    <p className="text-sm text-slate-500 mt-1">
+                        Admission ID:{" "}
+                        <span className="font-mono font-semibold text-slate-800">
+                            {student.admissionNumber}
+                        </span>{" "}
+                        &bull; Placement:{" "}
+                        <span className="font-semibold text-slate-800">
+                            {student.class?.name || "Unassigned"}
+                            {student.classArm ? ` (${student.classArm.name})` : ""}
+                        </span>
+                    </p>
+                </div>
+
+                {/* Record Quick Stats */}
+                <div className="grid grid-cols-3 gap-3 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
+                    <div className="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200/80 text-center">
+                        <p className="text-[11px] font-medium text-slate-500">Term Scores</p>
+                        <p className="text-base font-bold text-slate-900 tabular-nums">
+                            {student._count.scores}
+                        </p>
+                    </div>
+                    <div className="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200/80 text-center">
+                        <p className="text-[11px] font-medium text-slate-500">CBT Scripts</p>
+                        <p className="text-base font-bold text-slate-900 tabular-nums">
+                            {student._count.examSubmissions}
+                        </p>
+                    </div>
+                    <div className="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200/80 text-center">
+                        <p className="text-[11px] font-medium text-slate-500">Parent Link</p>
+                        <p className="text-xs font-bold text-slate-900 mt-0.5">
+                            {student.parent ? "Connected" : "Not Linked"}
                         </p>
                     </div>
                 </div>
-
-                <div className="hidden sm:block text-right">
-                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Institute</span>
-                    <span className="text-sm font-black text-slate-800">{school?.name || "School Portal"}</span>
-                </div>
             </div>
 
-            {/* Profile Overview Form */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-12">
-                    <StudentProfileForm 
-                        student={student} 
-                        classes={classes} 
-                        allArms={allArms} 
-                        themePrimary={schoolThemeColor}
-                    />
-                </div>
-            </div>
+            {/* Profile Form & Sidebar */}
+            <StudentProfileForm
+                student={student}
+                classes={classes}
+                allArms={allArms}
+                themePrimary={schoolThemeColor}
+            />
         </div>
     );
 }

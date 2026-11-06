@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
     Dialog,
     DialogContent,
@@ -13,9 +12,10 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import { Plus, Loader2, AlertCircle, CheckSquare, Square } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { createSchoolBill } from "@/app/actions/billing";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface CreateBillDialogProps {
     sessions: any[];
@@ -24,7 +24,12 @@ interface CreateBillDialogProps {
     classArms: any[];
 }
 
-export function CreateBillDialog({ sessions, terms, classes, classArms }: CreateBillDialogProps) {
+export function CreateBillDialog({
+    sessions,
+    terms,
+    classes,
+    classArms,
+}: CreateBillDialogProps) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -37,60 +42,87 @@ export function CreateBillDialog({ sessions, terms, classes, classArms }: Create
     const [sessionId, setSessionId] = useState("");
     const [termId, setTermId] = useState("");
 
-    // Set defaults
     React.useEffect(() => {
-        const activeSession = sessions.find(s => s.isActive);
-        const activeTerm = terms.find(t => t.isActive);
+        if (!open) return;
+        const activeSession = sessions.find((s) => s.isActive) ?? sessions[0];
+        const nextSessId = activeSession?.id || "";
+        setSessionId(nextSessId);
 
-        setSessionId(activeSession ? activeSession.id : (sessions[0]?.id || ""));
-        setTermId(activeTerm ? activeTerm.id : (terms[0]?.id || ""));
-        
-        // Default to first class selected
+        const sessionTerms = terms.filter((t) =>
+            t.sessionId ? t.sessionId === nextSessId : true
+        );
+        const activeTerm =
+            sessionTerms.find((t) => t.isActive) ?? sessionTerms[0];
+        setTermId(activeTerm?.id || "");
+
         if (classes[0]) {
             setSelectedClassIds([classes[0].id]);
         }
+        setSelectedClassArmIds([]);
+        setError(null);
     }, [sessions, terms, classes, open]);
 
+    const availableTerms = terms.filter((t) =>
+        t.sessionId && sessionId ? t.sessionId === sessionId : true
+    );
+
+    const handleSessionChange = (newSessionId: string) => {
+        setSessionId(newSessionId);
+        const matchingTerms = terms.filter((t) =>
+            t.sessionId ? t.sessionId === newSessionId : true
+        );
+        const defaultTerm =
+            matchingTerms.find((t) => t.isActive) ?? matchingTerms[0];
+        setTermId(defaultTerm?.id || "");
+    };
+
     const handleClassToggle = (classId: string) => {
-        setSelectedClassIds(prev => {
+        setSelectedClassIds((prev) => {
             const exists = prev.includes(classId);
             if (exists) {
-                const next = prev.filter(id => id !== classId);
-                // Also clean up checked arms that belong to the deselected class
-                const armsToRemove = classArms.filter(arm => arm.classId === classId).map(arm => arm.id);
-                setSelectedClassArmIds(arms => arms.filter(id => !armsToRemove.includes(id)));
+                const next = prev.filter((id) => id !== classId);
+                const armsToRemove = classArms
+                    .filter((arm) => arm.classId === classId)
+                    .map((arm) => arm.id);
+                setSelectedClassArmIds((arms) =>
+                    arms.filter((id) => !armsToRemove.includes(id))
+                );
                 return next;
-            } else {
-                return [...prev, classId];
             }
+            return [...prev, classId];
         });
     };
 
     const handleArmToggle = (armId: string) => {
-        setSelectedClassArmIds(prev =>
-            prev.includes(armId) ? prev.filter(id => id !== armId) : [...prev, armId]
+        setSelectedClassArmIds((prev) =>
+            prev.includes(armId)
+                ? prev.filter((id) => id !== armId)
+                : [...prev, armId]
         );
     };
 
-    const selectAllClasses = () => {
-        setSelectedClassIds(classes.map(c => c.id));
-    };
-
+    const selectAllClasses = () =>
+        setSelectedClassIds(classes.map((c) => c.id));
     const clearAllClasses = () => {
         setSelectedClassIds([]);
         setSelectedClassArmIds([]);
     };
 
-    const filteredClassArms = classArms.filter(arm => selectedClassIds.includes(arm.classId));
+    const filteredClassArms = classArms.filter((arm) =>
+        selectedClassIds.includes(arm.classId)
+    );
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        
+
         if (!title.trim()) {
-            setError("Bill title is required.");
+            setError("Bill schedule title is required.");
             return;
         }
-
+        if (!sessionId || !termId) {
+            setError("Please select an academic session and term.");
+            return;
+        }
         if (selectedClassIds.length === 0) {
             setError("Please select at least one target class.");
             return;
@@ -100,8 +132,8 @@ export function CreateBillDialog({ sessions, terms, classes, classArms }: Create
         setError(null);
 
         const res = await createSchoolBill({
-            title,
-            description,
+            title: title.trim(),
+            description: description.trim(),
             classIds: selectedClassIds,
             classArmIds: selectedClassArmIds,
             termId,
@@ -113,12 +145,12 @@ export function CreateBillDialog({ sessions, terms, classes, classArms }: Create
             toast.error(res.error);
             setIsLoading(false);
         } else if (res.success) {
-            toast.success(`Fee bill draft(s) created successfully!`);
+            toast.success(
+                `Created ${selectedClassIds.length} draft bill template(s). Open Manage to itemize charges.`
+            );
             setOpen(false);
             setTitle("");
             setDescription("");
-            setSelectedClassIds(classes[0] ? [classes[0].id] : []);
-            setSelectedClassArmIds([]);
             setIsLoading(false);
             router.refresh();
         }
@@ -127,172 +159,230 @@ export function CreateBillDialog({ sessions, terms, classes, classArms }: Create
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="shadow-md border-none font-bold transition-all hover:-translate-y-0.5 px-6 rounded-2xl h-11">
-                    <Plus className="mr-2 h-5 w-5" /> Create Bill Template
+                <Button className="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">
+                    + Create Bill Template
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px] max-h-[70vh] bg-white rounded-3xl p-0 border-none shadow-2xl overflow-hidden flex flex-col">
-                <DialogHeader className="p-6 bg-primary text-white shrink-0">
-                    <div className="flex items-center gap-3 mb-1">
-                        <div className="h-7 w-7 bg-white/20 rounded-lg flex items-center justify-center">
-                            <Plus className="h-4 w-4 text-white" />
-                        </div>
-                        <span className="text-[10px] font-black uppercase tracking-widest opacity-70">New Schedule</span>
-                    </div>
-                    <DialogTitle className="text-xl font-black capitalize tracking-tight text-white leading-none">Create Fee Bill Drafts</DialogTitle>
-                    <DialogDescription className="text-primary-foreground/60 font-semibold text-xs mt-1">
-                        Create billing templates for multiple classes. You will configure item charges next.
+            <DialogContent className="sm:max-w-[580px] max-h-[86vh] bg-white rounded-xl p-0 border border-slate-200 overflow-hidden flex flex-col">
+                <DialogHeader className="px-6 py-4 bg-slate-50/70 border-b border-slate-200 shrink-0">
+                    <DialogTitle className="text-base font-bold text-slate-900">
+                        Create Fee Schedule Template
+                    </DialogTitle>
+                    <DialogDescription className="text-xs text-slate-500 pt-0.5">
+                        Generate draft fee schedules for one or multiple classes. Line-item fee amounts are configured next.
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar">
+                <form
+                    onSubmit={handleSubmit}
+                    className="flex-1 overflow-y-auto p-6 space-y-5"
+                >
                     {error && (
-                        <div className="p-4 text-xs font-semibold bg-rose-50 text-rose-600 rounded-2xl border border-rose-100 flex items-center gap-2">
-                            <AlertCircle className="h-4 w-4 shrink-0" />
+                        <div className="p-3 text-xs font-semibold bg-rose-50 text-rose-700 rounded-lg border border-rose-200">
                             {error}
                         </div>
                     )}
 
                     <div className="space-y-4">
-                        <div className="space-y-1.5">
-                            <Label className="text-xs font-bold uppercase tracking-widest text-slate-400">Bill Title</Label>
+                        <div>
+                            <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
+                                Bill Title <span className="text-rose-600">*</span>
+                            </label>
                             <Input
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
-                                placeholder="e.g. Third Term School Fees"
-                                className="h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium"
+                                placeholder="e.g. First Term Tuition & Fees Schedule"
+                                className="h-10 rounded-lg border-slate-200 text-sm font-medium"
                                 required
                                 disabled={isLoading}
                             />
                         </div>
 
-                        <div className="space-y-1.5">
-                            <Label className="text-xs font-bold uppercase tracking-widest text-slate-400">Description / Instructions</Label>
+                        <div>
+                            <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
+                                Payment Instructions / Notes (Optional)
+                            </label>
                             <Input
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                placeholder="e.g. Mandatory fees breakdown, please pay by mid-term."
-                                className="h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium"
+                                placeholder="e.g. Payable before resumption via designated school bank account."
+                                className="h-10 rounded-lg border-slate-200 text-sm font-medium"
                                 disabled={isLoading}
                             />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                                <Label className="text-xs font-bold uppercase tracking-widest text-slate-400">Academic Session</Label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
+                                    Academic Session
+                                </label>
                                 <select
                                     value={sessionId}
-                                    onChange={(e) => setSessionId(e.target.value)}
-                                    className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white outline-none focus:ring-2 focus:ring-primary/20"
+                                    onChange={(e) =>
+                                        handleSessionChange(e.target.value)
+                                    }
+                                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                                     required
                                     disabled={isLoading}
                                 >
-                                    {sessions.map((session) => (
-                                        <option key={session.id} value={session.id}>
-                                            {session.name} {session.isActive ? "(Active)" : ""}
+                                    {sessions.map((s) => (
+                                        <option key={s.id} value={s.id}>
+                                            {s.name}{" "}
+                                            {s.isActive ? "(Active)" : ""}
                                         </option>
                                     ))}
                                 </select>
                             </div>
 
-                            <div className="space-y-1.5">
-                                <Label className="text-xs font-bold uppercase tracking-widest text-slate-400">Academic Term</Label>
+                            <div>
+                                <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
+                                    Academic Term
+                                </label>
                                 <select
                                     value={termId}
                                     onChange={(e) => setTermId(e.target.value)}
-                                    className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white outline-none focus:ring-2 focus:ring-primary/20"
+                                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                                     required
-                                    disabled={isLoading}
+                                    disabled={
+                                        isLoading || availableTerms.length === 0
+                                    }
                                 >
-                                    {terms.map((term) => (
-                                        <option key={term.id} value={term.id}>
-                                            {term.name} {term.isActive ? "(Active)" : ""}
+                                    {availableTerms.map((t) => (
+                                        <option key={t.id} value={t.id}>
+                                            {t.name}{" "}
+                                            {t.isActive ? "(Active)" : ""}
                                         </option>
                                     ))}
                                 </select>
                             </div>
                         </div>
 
-                        {/* Multi-Select Class List */}
+                        {/* Multi-Select Classes */}
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                                <Label className="text-xs font-bold uppercase tracking-widest text-slate-400">Target Classes (Multiple)</Label>
-                                <div className="flex gap-2">
-                                    <button type="button" onClick={selectAllClasses} className="text-[10px] font-bold text-primary hover:underline">Select All</button>
-                                    <span className="text-slate-300 text-[10px]">|</span>
-                                    <button type="button" onClick={clearAllClasses} className="text-[10px] font-bold text-slate-400 hover:underline">Clear</button>
+                                <label className="text-xs font-semibold text-slate-700">
+                                    Target Classes ({selectedClassIds.length}{" "}
+                                    selected)
+                                </label>
+                                <div className="flex items-center gap-2 text-xs">
+                                    <button
+                                        type="button"
+                                        onClick={selectAllClasses}
+                                        className="font-semibold text-slate-800 hover:underline"
+                                    >
+                                        Select All
+                                    </button>
+                                    <span className="text-slate-300">·</span>
+                                    <button
+                                        type="button"
+                                        onClick={clearAllClasses}
+                                        className="font-semibold text-slate-500 hover:text-slate-800 hover:underline"
+                                    >
+                                        Clear
+                                    </button>
                                 </div>
                             </div>
-                            <div className="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-100 max-h-[120px] overflow-y-auto custom-scrollbar">
+
+                            <div className="flex flex-wrap gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200 max-h-[140px] overflow-y-auto">
                                 {classes.map((cls) => {
-                                    const checked = selectedClassIds.includes(cls.id);
+                                    const checked = selectedClassIds.includes(
+                                        cls.id
+                                    );
                                     return (
                                         <button
                                             key={cls.id}
                                             type="button"
-                                            onClick={() => handleClassToggle(cls.id)}
-                                            className={`flex items-center gap-2 p-2 rounded-lg text-left text-xs font-semibold border transition-all ${
-                                                checked 
-                                                    ? "bg-primary/5 border-primary/20 text-primary" 
-                                                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-                                            }`}
+                                            onClick={() =>
+                                                handleClassToggle(cls.id)
+                                            }
+                                            className={cn(
+                                                "px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors",
+                                                checked
+                                                    ? "bg-slate-900 text-white border-slate-900"
+                                                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                                            )}
                                         >
-                                            {checked ? <CheckSquare className="h-4 w-4 shrink-0" /> : <Square className="h-4 w-4 shrink-0" />}
-                                            <span className="truncate">{cls.name}</span>
+                                            {cls.name}
                                         </button>
                                     );
                                 })}
                             </div>
                         </div>
 
-                        {/* Multi-Select Arm List */}
-                        {selectedClassIds.length > 0 && filteredClassArms.length > 0 && (
-                            <div className="space-y-2">
-                                <Label className="text-xs font-bold uppercase tracking-widest text-slate-400">Class Arms (Optional)</Label>
-                                <p className="text-[10px] text-slate-400 font-medium italic mb-1">If no arms are selected for a class, the bill applies to "All Arms".</p>
-                                <div className="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-100 max-h-[120px] overflow-y-auto custom-scrollbar">
-                                    {filteredClassArms.map((arm) => {
-                                        const checked = selectedClassArmIds.includes(arm.id);
-                                        const parentClass = classes.find(c => c.id === arm.classId);
-                                        return (
-                                            <button
-                                                key={arm.id}
-                                                type="button"
-                                                onClick={() => handleArmToggle(arm.id)}
-                                                className={`flex items-center gap-2 p-2 rounded-lg text-left text-xs font-semibold border transition-all ${
-                                                    checked 
-                                                        ? "bg-emerald-50 border-emerald-200 text-emerald-700" 
-                                                        : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-                                                }`}
-                                            >
-                                                {checked ? <CheckSquare className="h-4 w-4 shrink-0 text-emerald-600" /> : <Square className="h-4 w-4 shrink-0" />}
-                                                <span className="truncate">{parentClass?.name} - {arm.name}</span>
-                                            </button>
-                                        );
-                                    })}
+                        {/* Optional Arm Scoping */}
+                        {selectedClassIds.length > 0 &&
+                            filteredClassArms.length > 0 && (
+                                <div className="space-y-2">
+                                    <div>
+                                        <label className="text-xs font-semibold text-slate-700 block">
+                                            Restrict to Specific Class Arms (Optional)
+                                        </label>
+                                        <p className="text-[11px] text-slate-500">
+                                            Leave unselected to apply the bill across all arms of each selected class.
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200 max-h-[130px] overflow-y-auto">
+                                        {filteredClassArms.map((arm) => {
+                                            const checked =
+                                                selectedClassArmIds.includes(
+                                                    arm.id
+                                                );
+                                            const parentClass = classes.find(
+                                                (c) => c.id === arm.classId
+                                            );
+                                            return (
+                                                <button
+                                                    key={arm.id}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        handleArmToggle(arm.id)
+                                                    }
+                                                    className={cn(
+                                                        "px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors",
+                                                        checked
+                                                            ? "bg-emerald-700 text-white border-emerald-700"
+                                                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                                                    )}
+                                                >
+                                                    {parentClass?.name}{" "}
+                                                    {arm.name}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
-                            </div>
-                        )}
+                            )}
                     </div>
 
-                    <div className="pt-4 border-t flex justify-end gap-3 shrink-0">
+                    <div className="pt-4 border-t border-slate-200 flex justify-end gap-2.5">
                         <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
+                            size="sm"
                             onClick={() => setOpen(false)}
-                            className="rounded-xl h-11 px-6 font-bold"
+                            className="h-9 px-4 rounded-lg border-slate-200 text-xs font-semibold"
                             disabled={isLoading}
                         >
                             Cancel
                         </Button>
                         <Button
                             type="submit"
-                            className="rounded-xl h-11 px-6 font-black uppercase tracking-widest text-xs"
-                            disabled={isLoading || !title.trim() || selectedClassIds.length === 0}
+                            size="sm"
+                            className="h-9 px-5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
+                            disabled={
+                                isLoading ||
+                                !title.trim() ||
+                                selectedClassIds.length === 0
+                            }
                         >
                             {isLoading ? (
-                                <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Creating...</>
-                            ) : "Create Draft"}
+                                <>
+                                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                                    Creating...
+                                </>
+                            ) : (
+                                "Create Draft Schedule"
+                            )}
                         </Button>
                     </div>
                 </form>

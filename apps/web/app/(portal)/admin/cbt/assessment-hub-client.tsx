@@ -1,24 +1,19 @@
 "use client";
 
-import { useState, useMemo, useTransition } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { 
-    BookOpen, Users, ArrowRight, ArrowLeft, PlusCircle, Eye, FileText, Clock, 
-    CheckCircle2, XCircle, Monitor, FlaskConical, Layers, BarChart3, 
-    Search, SlidersHorizontal, Sparkles, Calendar, GraduationCap, Award, 
-    ArrowUpRight, Check, FileUp, TrendingUp, FolderCheck, BookOpenCheck,
-    ClipboardCheck, AlertCircle, RefreshCw, ChevronRight, X, PlayCircle
-} from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
-import { createExam } from "@/app/actions/cbt";
-import { resolveAssessmentCategory, extractCbeScores } from "@/lib/cbt-category";
+import { resolveAssessmentCategory, extractCbeScores, isManualGradingRequired } from "@/lib/cbt-category";
 
-export function getAssessmentCategory(item: { assessmentType?: string | null; allowFileUpload?: boolean; questions?: any[] }): "CBT" | "CBP" | "CBE" {
+export function getAssessmentCategory(item: {
+    assessmentType?: string | null;
+    allowFileUpload?: boolean;
+    questions?: any[];
+}): "CBT" | "CBP" | "CBE" {
     return resolveAssessmentCategory(item);
 }
 
@@ -39,8 +34,8 @@ export interface AssessmentRecord {
     instructions?: string | null;
     passMark?: number | null;
     subject: { name: string };
-    class: { 
-        name: string; 
+    class: {
+        name: string;
         arms?: { id: string; name: string }[];
         _count?: { students: number };
     };
@@ -51,6 +46,7 @@ export interface AssessmentRecord {
         score: number | null;
         percentage: number | null;
         status: string;
+        submissionMethod?: string | null;
         studentId: string;
         submittedAt: string | Date | null;
     }[];
@@ -61,6 +57,7 @@ interface ClassOption {
     name: string;
     arms?: { id: string; name: string }[];
     subjects?: { id: string; name: string }[];
+    _count?: { students: number };
 }
 
 interface SessionOption {
@@ -68,6 +65,7 @@ interface SessionOption {
     name: string;
     startDate?: string | Date;
     endDate?: string | Date;
+    isActive?: boolean;
 }
 
 interface TermOption {
@@ -76,11 +74,12 @@ interface TermOption {
     sessionId?: string;
     startDate?: string | Date;
     endDate?: string | Date;
+    isActive?: boolean;
 }
 
 interface AssessmentHubClientProps {
     role: "ADMIN" | "TEACHER" | "SUPERADMIN" | "CLASS_TEACHER";
-    baseUrl: string; // e.g. "/admin/cbt" or "/teacher/cbt"
+    baseUrl: string;
     classes: ClassOption[];
     sessions: SessionOption[];
     terms: TermOption[];
@@ -88,23 +87,293 @@ interface AssessmentHubClientProps {
     testExams: AssessmentRecord[];
     initialHub?: "ASSIGNMENT" | "TEST_EXAM";
     initialTab?: "MANAGE" | "RESULTS";
+    initialSessionId?: string;
+    initialTermId?: string;
+}
+
+function calcMedian(nums: number[]): number {
+    if (nums.length === 0) return 0;
+    const sorted = [...nums].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    if (sorted.length % 2 === 0) {
+        return Math.round(((sorted[mid - 1] || 0) + (sorted[mid] || 0)) / 2);
+    }
+    return Math.round(sorted[mid] || 0);
+}
+
+function calcStdDev(nums: number[], mean: number): number {
+    if (nums.length <= 1) return 0;
+    const variance =
+        nums.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / nums.length;
+    return Math.round(Math.sqrt(variance) * 10) / 10;
+}
+
+function computeDatasetStats(items: AssessmentRecord[]) {
+    const now = new Date();
+    const totalCount = items.length;
+    const activeCount = items.filter((item) => {
+        const start = new Date(item.startAt);
+        const end = new Date(item.endAt);
+        return (
+            item.status === "ACTIVE" ||
+            (item.status === "PUBLISHED" && start <= now && end >= now)
+        );
+    }).length;
+    const draftCount = items.filter((i) => i.status === "DRAFT").length;
+    const closedCount = items.filter((i) => i.status === "CLOSED").length;
+
+    let totalSubmissions = 0;
+    let totalEligible = 0;
+    let pendingManualGrading = 0;
+    let gradedCount = 0;
+    let inProgressCount = 0;
+    let normalSubmitCount = 0;
+    let timeoutSubmitCount = 0;
+    let appExitSubmitCount = 0;
+
+    const uniqueStudents = new Set<string>();
+    const allPercentages: number[] = [];
+    let passedScripts = 0;
+
+    // Grade bands
+    const bands = {
+        distinction: 0, // 75 - 100
+        credit: 0, // 60 - 74.99
+        pass: 0, // 50 - 59.99
+        weakPass: 0, // 40 - 49.99
+        fail: 0, // < 40
+    };
+
+    // Per-format breakdown
+    const byFormat: Record<
+        "CBT" | "CBP" | "CBE",
+        {
+            count: number;
+            submissions: number;
+            pendingReview: number;
+            percentages: number[];
+            passed: number;
+        }
+    > = {
+        CBT: { count: 0, submissions: 0, pendingReview: 0, percentages: [], passed: 0 },
+        CBP: { count: 0, submissions: 0, pendingReview: 0, percentages: [], passed: 0 },
+        CBE: { count: 0, submissions: 0, pendingReview: 0, percentages: [], passed: 0 },
+    };
+
+    // Per-class breakdown
+    const byClassMap = new Map<
+        string,
+        {
+            classId: string;
+            className: string;
+            assessments: number;
+            submissions: number;
+            eligible: number;
+            percentages: number[];
+            passed: number;
+        }
+    >();
+
+    // Per-subject breakdown
+    const bySubjectMap = new Map<
+        string,
+        {
+            subjectName: string;
+            assessments: number;
+            submissions: number;
+            percentages: number[];
+            passed: number;
+        }
+    >();
+
+    for (const item of items) {
+        const cat = getAssessmentCategory(item);
+        const manualNeeded = isManualGradingRequired(item);
+        const enrolled = item.class._count?.students || 0;
+        const subCount = item._count.submissions || 0;
+        const passMark = item.passMark ?? 50;
+
+        totalSubmissions += subCount;
+        if (enrolled > 0) totalEligible += enrolled;
+
+        byFormat[cat].count += 1;
+        byFormat[cat].submissions += subCount;
+
+        if (!byClassMap.has(item.classId)) {
+            byClassMap.set(item.classId, {
+                classId: item.classId,
+                className: item.class.name,
+                assessments: 0,
+                submissions: 0,
+                eligible: 0,
+                percentages: [],
+                passed: 0,
+            });
+        }
+        const classStat = byClassMap.get(item.classId)!;
+        classStat.assessments += 1;
+        classStat.submissions += subCount;
+        classStat.eligible += enrolled;
+
+        const subjKey = item.subject.name.trim();
+        if (!bySubjectMap.has(subjKey)) {
+            bySubjectMap.set(subjKey, {
+                subjectName: subjKey,
+                assessments: 0,
+                submissions: 0,
+                percentages: [],
+                passed: 0,
+            });
+        }
+        const subjStat = bySubjectMap.get(subjKey)!;
+        subjStat.assessments += 1;
+        subjStat.submissions += subCount;
+
+        for (const sub of item.submissions || []) {
+            if (sub.studentId) uniqueStudents.add(sub.studentId);
+
+            if (sub.status === "IN_PROGRESS") {
+                inProgressCount += 1;
+            } else if (sub.status === "SUBMITTED" && manualNeeded) {
+                pendingManualGrading += 1;
+                byFormat[cat].pendingReview += 1;
+            } else {
+                gradedCount += 1;
+            }
+
+            const method = (sub.submissionMethod || "NORMAL").toUpperCase();
+            if (sub.status !== "IN_PROGRESS") {
+                if (method === "TIMEOUT") timeoutSubmitCount += 1;
+                else if (method === "APP_EXIT") appExitSubmitCount += 1;
+                else normalSubmitCount += 1;
+            }
+
+            if (typeof sub.percentage === "number" && !isNaN(sub.percentage)) {
+                const pct = sub.percentage;
+                allPercentages.push(pct);
+                byFormat[cat].percentages.push(pct);
+                classStat.percentages.push(pct);
+                subjStat.percentages.push(pct);
+
+                if (pct >= passMark) {
+                    passedScripts += 1;
+                    byFormat[cat].passed += 1;
+                    classStat.passed += 1;
+                    subjStat.passed += 1;
+                }
+
+                if (pct >= 75) bands.distinction += 1;
+                else if (pct >= 60) bands.credit += 1;
+                else if (pct >= 50) bands.pass += 1;
+                else if (pct >= 40) bands.weakPass += 1;
+                else bands.fail += 1;
+            }
+        }
+    }
+
+    const scoredCount = allPercentages.length;
+    const rawMean =
+        scoredCount > 0
+            ? allPercentages.reduce((a, b) => a + b, 0) / scoredCount
+            : 0;
+    const avgScore = scoredCount > 0 ? Math.round(rawMean * 10) / 10 : 0;
+    const medianScore = calcMedian(allPercentages);
+    const stdDev = calcStdDev(allPercentages, rawMean);
+    const highScore = scoredCount > 0 ? Math.round(Math.max(...allPercentages)) : 0;
+    const lowScore = scoredCount > 0 ? Math.round(Math.min(...allPercentages)) : 0;
+    const passRate =
+        scoredCount > 0 ? Math.round((passedScripts / scoredCount) * 100) : 0;
+    const turnoutRate =
+        totalEligible > 0
+            ? Math.min(100, Math.round((totalSubmissions / totalEligible) * 100))
+            : totalSubmissions > 0
+            ? 100
+            : 0;
+
+    const classBreakdown = Array.from(byClassMap.values())
+        .map((c) => {
+            const n = c.percentages.length;
+            const mean =
+                n > 0 ? Math.round(c.percentages.reduce((a, b) => a + b, 0) / n) : 0;
+            const pass = n > 0 ? Math.round((c.passed / n) * 100) : 0;
+            const turnout =
+                c.eligible > 0
+                    ? Math.min(100, Math.round((c.submissions / c.eligible) * 100))
+                    : 0;
+            return { ...c, scoredCount: n, mean, pass, turnout };
+        })
+        .sort((a, b) => b.mean - a.mean || b.submissions - a.submissions);
+
+    const subjectBreakdown = Array.from(bySubjectMap.values())
+        .map((s) => {
+            const n = s.percentages.length;
+            const mean =
+                n > 0 ? Math.round(s.percentages.reduce((a, b) => a + b, 0) / n) : 0;
+            const pass = n > 0 ? Math.round((s.passed / n) * 100) : 0;
+            return { ...s, scoredCount: n, mean, pass };
+        })
+        .sort((a, b) => b.mean - a.mean || b.submissions - a.submissions);
+
+    const formatBreakdown = (["CBT", "CBP", "CBE"] as const).map((fmt) => {
+        const f = byFormat[fmt];
+        const n = f.percentages.length;
+        const mean =
+            n > 0 ? Math.round(f.percentages.reduce((a, b) => a + b, 0) / n) : 0;
+        const pass = n > 0 ? Math.round((f.passed / n) * 100) : 0;
+        return {
+            format: fmt,
+            count: f.count,
+            submissions: f.submissions,
+            pendingReview: f.pendingReview,
+            scoredCount: n,
+            mean,
+            pass,
+        };
+    });
+
+    return {
+        totalCount,
+        activeCount,
+        draftCount,
+        closedCount,
+        totalSubmissions,
+        uniqueStudentsCount: uniqueStudents.size,
+        turnoutRate,
+        scoredCount,
+        avgScore,
+        medianScore,
+        stdDev,
+        highScore,
+        lowScore,
+        passedScripts,
+        passRate,
+        pendingManualGrading,
+        gradedCount,
+        inProgressCount,
+        normalSubmitCount,
+        timeoutSubmitCount,
+        appExitSubmitCount,
+        bands,
+        formatBreakdown,
+        classBreakdown,
+        subjectBreakdown,
+    };
 }
 
 export function AssessmentHubClient({
-    role,
     baseUrl,
     classes,
     sessions,
     terms,
     assignments,
     testExams,
-    initialHub = "ASSIGNMENT",
-    initialTab = "MANAGE"
+    initialHub = "TEST_EXAM",
+    initialTab = "MANAGE",
+    initialSessionId,
+    initialTermId,
 }: AssessmentHubClientProps) {
-    const router = useRouter();
     const searchParams = useSearchParams();
 
-    // Active Sub-Hub & Sub-Tab State
     const [activeHub, setActiveHub] = useState<"ASSIGNMENT" | "TEST_EXAM">(() => {
         const h = searchParams.get("hub")?.toUpperCase();
         if (h === "EXAM" || h === "TEST_EXAM") return "TEST_EXAM";
@@ -118,32 +387,27 @@ export function AssessmentHubClient({
         return initialTab;
     });
 
-    // In-memory Filter States (Instant zero-latency filtering across preloaded datasets)
+    // Multi-dimensional filter states
     const [searchQuery, setSearchQuery] = useState("");
-    const [selectedClassId, setSelectedClassId] = useState(searchParams.get("classId") || "all");
-    const [selectedSessionId, setSelectedSessionId] = useState(searchParams.get("sessionId") || "all");
-    const [selectedTermId, setSelectedTermId] = useState(searchParams.get("termId") || "all");
+    const [selectedClassId, setSelectedClassId] = useState(
+        searchParams.get("classId") || "all"
+    );
+    const [selectedSessionId, setSelectedSessionId] = useState(
+        searchParams.get("sessionId") || initialSessionId || "all"
+    );
+    const [selectedTermId, setSelectedTermId] = useState(
+        searchParams.get("termId") || initialTermId || "all"
+    );
     const [selectedStatus, setSelectedStatus] = useState<string>("all");
-    const [selectedType, setSelectedType] = useState<string>("all"); // For test/exam: CBT, CBP, CBE
+    const [selectedType, setSelectedType] = useState<string>("all");
+    const [resultsSort, setResultsSort] = useState<
+        "RECENT" | "HIGH_MEAN" | "LOW_MEAN" | "SUBMISSIONS"
+    >("RECENT");
 
-    // Quick Create Modal States
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-    const [createHubTarget, setCreateHubTarget] = useState<"ASSIGNMENT" | "TEST_EXAM">("ASSIGNMENT");
-    const [isSubmittingQuick, startQuickTransition] = useTransition();
-
-    // Quick Create Form Fields
-    const [quickTitle, setQuickTitle] = useState("");
-    const [quickClassId, setQuickClassId] = useState("");
-    const [quickSubjectId, setQuickSubjectId] = useState("");
-    const [quickDuration, setQuickDuration] = useState(1440); // default 1 day for assignment
-    const [quickTotalScore, setQuickTotalScore] = useState(20);
-    const [quickCbeCbtScore, setQuickCbeCbtScore] = useState(10);
-    const [quickCbePracticalScore, setQuickCbePracticalScore] = useState(10);
-    const [quickFormat, setQuickFormat] = useState<"CBT" | "CBP" | "CBE">("CBT");
-    const [quickInstructions, setQuickInstructions] = useState("");
-
-    // Sync URL shallowly without triggering Next.js server re-renders
-    const switchHub = (hub: "ASSIGNMENT" | "TEST_EXAM", tab: "MANAGE" | "RESULTS" = "MANAGE") => {
+    const switchHub = (
+        hub: "ASSIGNMENT" | "TEST_EXAM",
+        tab: "MANAGE" | "RESULTS" = activeSubTab
+    ) => {
         setActiveHub(hub);
         setActiveSubTab(tab);
         const params = new URLSearchParams(searchParams.toString());
@@ -160,317 +424,458 @@ export function AssessmentHubClient({
         window.history.replaceState(null, "", `${baseUrl}?${params.toString()}`);
     };
 
-    // Calculate aggregated metrics for Assignment Hub
-    const assignmentStats = useMemo(() => {
-        const totalCount = assignments.length;
-        const now = new Date();
-        const activeCount = assignments.filter(a => {
-            const start = new Date(a.startAt);
-            const end = new Date(a.endAt);
-            return a.status === "ACTIVE" || (a.status === "PUBLISHED" && start <= now && end >= now);
-        }).length;
+    const availableTerms = useMemo(() => {
+        if (selectedSessionId === "all") return terms;
+        return terms.filter((t) => t.sessionId === selectedSessionId);
+    }, [terms, selectedSessionId]);
 
-        const totalSubmissions = assignments.reduce((sum, a) => sum + (a._count.submissions || 0), 0);
-        
-        // Calculate average score across all assignment submissions
-        let scoreSum = 0;
-        let scoreCount = 0;
-        assignments.forEach(a => {
-            if (a.submissions && a.submissions.length > 0) {
-                a.submissions.forEach(s => {
-                    if (typeof s.percentage === "number" && !isNaN(s.percentage)) {
-                        scoreSum += s.percentage;
-                        scoreCount++;
-                    }
-                });
-            }
-        });
-        const avgScore = scoreCount > 0 ? Math.round(scoreSum / scoreCount) : 0;
+    // Global summary across all assessments in both hubs
+    const overallAssignmentStats = useMemo(
+        () => computeDatasetStats(assignments),
+        [assignments]
+    );
+    const overallExamStats = useMemo(() => computeDatasetStats(testExams), [testExams]);
 
-        // Submissions rate across assignments
-        let totalEligibleStudents = 0;
-        assignments.forEach(a => {
-            const enrolled = a.class._count?.students || 0;
-            if (enrolled > 0) totalEligibleStudents += enrolled;
-        });
-        const submissionRate = totalEligibleStudents > 0 
-            ? Math.min(100, Math.round((totalSubmissions / totalEligibleStudents) * 100))
-            : (totalSubmissions > 0 ? 100 : 0);
+    const portalTotalAssessments = assignments.length + testExams.length;
+    const portalLiveNow =
+        overallAssignmentStats.activeCount + overallExamStats.activeCount;
+    const portalTotalScripts =
+        overallAssignmentStats.totalSubmissions + overallExamStats.totalSubmissions;
+    const portalPendingGrading =
+        overallAssignmentStats.pendingManualGrading +
+        overallExamStats.pendingManualGrading;
 
-        return { totalCount, activeCount, totalSubmissions, avgScore, submissionRate };
-    }, [assignments]);
-
-    // Calculate aggregated metrics for Test/Exam Hub
-    const testExamStats = useMemo(() => {
-        const totalCount = testExams.length;
-        const now = new Date();
-        const activeCount = testExams.filter(e => {
-            const start = new Date(e.startAt);
-            const end = new Date(e.endAt);
-            return e.status === "ACTIVE" || (e.status === "PUBLISHED" && start <= now && end >= now);
-        }).length;
-
-        const totalSubmissions = testExams.reduce((sum, e) => sum + (e._count.submissions || 0), 0);
-        
-        let scoreSum = 0;
-        let scoreCount = 0;
-        let passedCount = 0;
-        testExams.forEach(e => {
-            const passMark = e.passMark ?? 50;
-            if (e.submissions && e.submissions.length > 0) {
-                e.submissions.forEach(s => {
-                    if (typeof s.percentage === "number" && !isNaN(s.percentage)) {
-                        scoreSum += s.percentage;
-                        scoreCount++;
-                        if (s.percentage >= passMark) passedCount++;
-                    }
-                });
-            }
-        });
-        const avgScore = scoreCount > 0 ? Math.round(scoreSum / scoreCount) : 0;
-        const passRate = scoreCount > 0 ? Math.round((passedCount / scoreCount) * 100) : 0;
-
-        return { totalCount, activeCount, totalSubmissions, avgScore, passRate };
-    }, [testExams]);
-
-    // Filter current dataset in memory
+    // Filter active dataset in memory (including Session & Term date windows)
     const activeDataset = activeHub === "ASSIGNMENT" ? assignments : testExams;
 
     const filteredItems = useMemo(() => {
-        return activeDataset.filter(item => {
-            // Search query
+        let windowStart: Date | null = null;
+        let windowEnd: Date | null = null;
+
+        if (selectedTermId !== "all") {
+            const term = terms.find((t) => t.id === selectedTermId);
+            if (term?.startDate && term?.endDate) {
+                windowStart = new Date(term.startDate);
+                windowEnd = new Date(term.endDate);
+                windowEnd.setHours(23, 59, 59, 999);
+            }
+        } else if (selectedSessionId !== "all") {
+            const sess = sessions.find((s) => s.id === selectedSessionId);
+            if (sess?.startDate && sess?.endDate) {
+                windowStart = new Date(sess.startDate);
+                windowEnd = new Date(sess.endDate);
+                windowEnd.setHours(23, 59, 59, 999);
+            }
+        }
+
+        const now = new Date();
+
+        return activeDataset.filter((item) => {
             if (searchQuery.trim()) {
-                const q = searchQuery.toLowerCase();
+                const q = searchQuery.toLowerCase().trim();
                 const titleMatch = item.title.toLowerCase().includes(q);
                 const subjectMatch = item.subject.name.toLowerCase().includes(q);
                 const classMatch = item.class.name.toLowerCase().includes(q);
                 if (!titleMatch && !subjectMatch && !classMatch) return false;
             }
 
-            // Class Filter
             if (selectedClassId !== "all" && item.classId !== selectedClassId) {
                 return false;
             }
 
-            // Status Filter
-            if (selectedStatus !== "all" && item.status !== selectedStatus) {
-                return false;
+            if (selectedStatus !== "all") {
+                if (selectedStatus === "ACTIVE") {
+                    const start = new Date(item.startAt);
+                    const end = new Date(item.endAt);
+                    const isLive =
+                        item.status === "ACTIVE" ||
+                        (item.status === "PUBLISHED" && start <= now && end >= now);
+                    if (!isLive) return false;
+                } else if (item.status !== selectedStatus) {
+                    return false;
+                }
             }
 
-            // Format / Category Filter (Active for both Assignment Hub and Test/Exam Hub)
             if (selectedType !== "all") {
                 const itemCat = getAssessmentCategory(item);
                 if (itemCat !== selectedType.toUpperCase()) return false;
             }
 
+            if (windowStart && windowEnd) {
+                const itemStart = new Date(item.startAt);
+                if (itemStart < windowStart || itemStart > windowEnd) {
+                    return false;
+                }
+            }
+
             return true;
         });
-    }, [activeDataset, searchQuery, selectedClassId, selectedStatus, selectedType]);
+    }, [
+        activeDataset,
+        searchQuery,
+        selectedClassId,
+        selectedSessionId,
+        selectedTermId,
+        selectedStatus,
+        selectedType,
+        sessions,
+        terms,
+    ]);
 
-    // Items with submissions for Results Analytics
+    // Live statistical insights computed strictly on the filtered dataset
+    const filteredStats = useMemo(
+        () => computeDatasetStats(filteredItems),
+        [filteredItems]
+    );
+
     const resultsItems = useMemo(() => {
-        return filteredItems.filter(item => (item._count.submissions || 0) > 0);
-    }, [filteredItems]);
+        const withSubs = filteredItems
+            .filter((item) => (item._count.submissions || 0) > 0)
+            .map((item) => {
+                const cat = getAssessmentCategory(item);
+                const manualNeeded = isManualGradingRequired(item);
+                const validPcts =
+                    item.submissions
+                        ?.map((s) => s.percentage)
+                        .filter((p): p is number => typeof p === "number" && !isNaN(p)) || [];
+                const mean =
+                    validPcts.length > 0
+                        ? Math.round(
+                              validPcts.reduce((a, b) => a + b, 0) / validPcts.length
+                          )
+                        : 0;
+                const median = calcMedian(validPcts);
+                const high = validPcts.length > 0 ? Math.round(Math.max(...validPcts)) : 0;
+                const low = validPcts.length > 0 ? Math.round(Math.min(...validPcts)) : 0;
+                const passMark = item.passMark ?? 50;
+                const passRate =
+                    validPcts.length > 0
+                        ? Math.round(
+                              (validPcts.filter((p) => p >= passMark).length /
+                                  validPcts.length) *
+                                  100
+                          )
+                        : 0;
+                const pendingReview = manualNeeded
+                    ? (item.submissions || []).filter((s) => s.status === "SUBMITTED")
+                          .length
+                    : 0;
 
-    // Handle Quick Create
-    const handleQuickCreate = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!quickTitle.trim() || !quickClassId || !quickSubjectId) {
-            toast.error("Please fill in all required fields (Title, Class, Subject)");
-            return;
-        }
-
-        const now = new Date();
-        const startAt = now.toISOString();
-        const endAt = new Date(now.getTime() + quickDuration * 60 * 1000).toISOString();
-
-        startQuickTransition(async () => {
-            const isAssignment = createHubTarget === "ASSIGNMENT";
-            const finalType = isAssignment ? `ASSIGNMENT_${quickFormat}` : quickFormat;
-            const isCbe = quickFormat === "CBE";
-            const finalScore = isCbe ? (Number(quickCbeCbtScore) + Number(quickCbePracticalScore)) : quickTotalScore;
-
-            const res = await createExam({
-                title: quickTitle.trim(),
-                subjectId: quickSubjectId,
-                classId: quickClassId,
-                totalScore: finalScore,
-                cbtScore: isCbe ? Number(quickCbeCbtScore) : undefined,
-                practicalScore: isCbe ? Number(quickCbePracticalScore) : undefined,
-                duration: quickDuration,
-                startAt,
-                endAt,
-                instructions: quickInstructions.trim() || null,
-                assessmentType: finalType,
-                allowFileUpload: quickFormat === "CBP" || quickFormat === "CBE",
+                return {
+                    item,
+                    cat,
+                    mean,
+                    median,
+                    high,
+                    low,
+                    passRate,
+                    pendingReview,
+                    scoredCount: validPcts.length,
+                };
             });
 
-            if (res.success && res.exam) {
-                toast.success(`${isAssignment ? "Assignment" : "Exam"} created successfully!`);
-                setIsCreateModalOpen(false);
-                setQuickTitle("");
-                router.refresh();
-                router.push(`${baseUrl}/${res.exam.id}`);
-            } else {
-                toast.error(res.error || "Failed to create assessment");
-            }
-        });
-    };
+        if (resultsSort === "HIGH_MEAN") {
+            return [...withSubs].sort((a, b) => b.mean - a.mean);
+        }
+        if (resultsSort === "LOW_MEAN") {
+            return [...withSubs].sort((a, b) => a.mean - b.mean);
+        }
+        if (resultsSort === "SUBMISSIONS") {
+            return [...withSubs].sort(
+                (a, b) =>
+                    (b.item._count.submissions || 0) - (a.item._count.submissions || 0)
+            );
+        }
+        return withSubs;
+    }, [filteredItems, resultsSort]);
 
-    // Helper for status badge
-    const getStatusBadge = (status: string) => {
+    const getStatusBadge = (item: AssessmentRecord) => {
+        const now = new Date();
+        const start = new Date(item.startAt);
+        const end = new Date(item.endAt);
+        const isLive =
+            item.status === "ACTIVE" ||
+            (item.status === "PUBLISHED" && start <= now && end >= now);
+
+        if (isLive) {
+            return (
+                <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border-emerald-200">
+                    Active Now
+                </span>
+            );
+        }
+
         const config: Record<string, { label: string; className: string }> = {
-            DRAFT: { label: "Draft", className: "text-slate-500 bg-slate-100 border-slate-200" },
-            PUBLISHED: { label: "Published", className: "text-blue-700 bg-blue-50 border-blue-200" },
-            ACTIVE: { label: "Active Now", className: "text-emerald-700 bg-emerald-50 border-emerald-200 animate-pulse" },
-            CLOSED: { label: "Closed", className: "text-rose-700 bg-rose-50 border-rose-200" },
+            DRAFT: {
+                label: "Draft",
+                className: "text-slate-600 bg-slate-100 border-slate-200",
+            },
+            PUBLISHED: {
+                label: "Published",
+                className: "text-blue-700 bg-blue-50 border-blue-200",
+            },
+            CLOSED: {
+                label: "Closed",
+                className: "text-rose-700 bg-rose-50 border-rose-200",
+            },
         };
-        const s = config[status] || { label: status, className: "text-slate-500 bg-slate-100 border-slate-200" };
+        const s = config[item.status] || {
+            label: item.status,
+            className: "text-slate-600 bg-slate-100 border-slate-200",
+        };
         return (
-            <span className={cn("text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border tracking-wider", s.className)}>
+            <span
+                className={cn(
+                    "inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold",
+                    s.className
+                )}
+            >
                 {s.label}
             </span>
         );
     };
 
-    const hasActiveFilters = searchQuery !== "" || selectedClassId !== "all" || selectedStatus !== "all" || selectedType !== "all";
+    const getFormatBadge = (cat: "CBT" | "CBP" | "CBE") => {
+        if (cat === "CBP") {
+            return (
+                <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold bg-purple-50 text-purple-700 border-purple-200">
+                    CBP Practical
+                </span>
+            );
+        }
+        if (cat === "CBE") {
+            return (
+                <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold bg-indigo-50 text-indigo-700 border-indigo-200">
+                    CBE Combined
+                </span>
+            );
+        }
+        return (
+            <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold bg-blue-50 text-blue-700 border-blue-200">
+                CBT Objective
+            </span>
+        );
+    };
+
+    const hasActiveFilters =
+        searchQuery !== "" ||
+        selectedClassId !== "all" ||
+        selectedSessionId !== "all" ||
+        selectedTermId !== "all" ||
+        selectedStatus !== "all" ||
+        selectedType !== "all";
+
     const resetFilters = () => {
         setSearchQuery("");
         setSelectedClassId("all");
+        setSelectedSessionId("all");
+        setSelectedTermId("all");
         setSelectedStatus("all");
         setSelectedType("all");
     };
 
+    const gradeBandRows = [
+        {
+            label: "Distinction (75% – 100%)",
+            count: filteredStats.bands.distinction,
+            barClass: "bg-emerald-600",
+            textClass: "text-emerald-700",
+        },
+        {
+            label: "Credit (60% – 74%)",
+            count: filteredStats.bands.credit,
+            barClass: "bg-blue-600",
+            textClass: "text-blue-700",
+        },
+        {
+            label: "Pass (50% – 59%)",
+            count: filteredStats.bands.pass,
+            barClass: "bg-slate-700",
+            textClass: "text-slate-700",
+        },
+        {
+            label: "Weak Pass (40% – 49%)",
+            count: filteredStats.bands.weakPass,
+            barClass: "bg-amber-500",
+            textClass: "text-amber-700",
+        },
+        {
+            label: "Fail (0% – 39%)",
+            count: filteredStats.bands.fail,
+            barClass: "bg-rose-600",
+            textClass: "text-rose-700",
+        },
+    ];
+
+    const completedScriptsTotal =
+        filteredStats.normalSubmitCount +
+        filteredStats.timeoutSubmitCount +
+        filteredStats.appExitSubmitCount;
+
     return (
-        <div className="space-y-8 animate-in fade-in duration-500 pb-16">
-            {/* Top Page Header & Fast Status Banner */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5">
-                <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                        <Button 
-                            asChild
-                            variant="outline"
-                            size="sm"
-                            className="h-7 px-2.5 rounded-lg border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 shadow-sm flex items-center gap-1"
-                        >
-                            <Link href={baseUrl === "/admin/cbt" ? "/admin" : "/teacher"}>
-                                <ArrowLeft className="h-3 w-3" /> Back to Dashboard
-                            </Link>
-                        </Button>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-slate-900 text-white shadow-sm">
-                            <Monitor className="h-3 w-3 text-secondary" />
-                            Assessment Hub
-                        </span>
-                    </div>
-                    <h1 className="text-2xl sm:text-3xl font-black text-slate-900 uppercase tracking-tight">
-                        Unified Assessment Hub
+        <div className="space-y-6 pb-16">
+            {/* Clean Page Header */}
+            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Academics &amp; Evaluation
+                    </p>
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+                        Assessment Hub &amp; Statistical Analytics
                     </h1>
-                    <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                        Seamlessly create, manage, and inspect results for <span className="text-emerald-600 font-bold">Assignments</span> and <span className="text-indigo-600 font-bold">Tests & Exams</span>.
+                    <p className="text-sm text-slate-500 mt-1">
+                        Administer computer-based tests, practical coursework, and analyze cohort performance across assignments and examinations.
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2.5 flex-wrap">
-                    <Button 
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <Button
                         asChild
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs uppercase tracking-wider h-10 px-4 shadow-sm transition-all flex items-center gap-1.5"
+                        variant="outline"
+                        className="h-10 px-4 rounded-lg border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold"
                     >
                         <Link href={`${baseUrl}/create?hub=ASSIGNMENT`}>
-                            <PlusCircle className="h-3.5 w-3.5 mr-1" /> New Assignment
+                            New Assignment
                         </Link>
                     </Button>
-                    <Button 
+                    <Button
                         asChild
-                        className="bg-slate-900 hover:bg-primary text-white font-bold rounded-xl text-xs uppercase tracking-wider h-10 px-4 shadow-sm transition-all flex items-center gap-1.5"
+                        className="h-10 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold"
                     >
                         <Link href={`${baseUrl}/create?hub=TEST_EXAM`}>
-                            <PlusCircle className="h-3.5 w-3.5 mr-1" /> New Test / Exam
+                            New Test / Exam
                         </Link>
                     </Button>
                 </div>
             </div>
 
-            {/* ══════════════════════════════════════════════════════════════════════════ */}
-            {/* THE TWO DISTINCT CARD MODALS (SUB-HUB SWITCHERS)                           */}
-            {/* ══════════════════════════════════════════════════════════════════════════ */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* ── CARD MODAL 1: ASSIGNMENT HUB ── */}
-                <div 
-                    onClick={() => { if (activeHub !== "ASSIGNMENT") switchHub("ASSIGNMENT", "MANAGE"); }}
+            {/* Institution-Wide Executive Pulse Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Total Assessments</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                        {portalTotalAssessments}
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                        {assignments.length} assignments • {testExams.length} exams
+                    </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Live Windows Now</p>
+                    <p className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">
+                        {portalLiveNow}
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                        Open for student submissions
+                    </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Total Scripts Recorded</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                        {portalTotalScripts.toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                        Across CBT, CBP, and CBE engines
+                    </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Pending Manual Review</p>
+                    <p
+                        className={cn(
+                            "text-2xl font-bold mt-1 tabular-nums",
+                            portalPendingGrading > 0 ? "text-amber-700" : "text-slate-900"
+                        )}
+                    >
+                        {portalPendingGrading}
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                        {portalPendingGrading > 0
+                            ? "Practical / CBE scripts awaiting teacher score"
+                            : "All submitted scripts graded"}
+                    </p>
+                </div>
+            </div>
+
+            {/* Two Clean Solid Sub-Hub Switcher Cards */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* Sub-Hub 1: Assignment Hub */}
+                <div
+                    onClick={() => {
+                        if (activeHub !== "ASSIGNMENT") switchHub("ASSIGNMENT", activeSubTab);
+                    }}
                     className={cn(
-                        "relative rounded-3xl p-6 transition-all duration-300 border-2 select-none",
+                        "rounded-xl p-5 bg-white border transition-colors select-none",
                         activeHub === "ASSIGNMENT"
-                            ? "border-emerald-500 bg-gradient-to-br from-white via-white to-emerald-50/50 shadow-xl shadow-emerald-500/10 ring-4 ring-emerald-500/10"
-                            : "border-slate-200/80 bg-white hover:border-emerald-300 hover:shadow-md cursor-pointer opacity-90 hover:opacity-100"
+                            ? "border-2 border-emerald-600 shadow-xs"
+                            : "border-slate-200 hover:border-slate-300 cursor-pointer"
                     )}
                 >
-                    {/* Active Hub Pill / Header Badge */}
-                    <div className="flex items-center justify-between gap-2 mb-4">
-                        <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800">
-                                Sub-Hub 01
-                            </span>
-                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                                CBT • CBE • CBP Assignments
-                            </span>
-                        </div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            Section 01 • Homework &amp; Coursework
+                        </span>
                         {activeHub === "ASSIGNMENT" ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-emerald-600 text-white shadow-sm">
-                                <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                                Active Hub
+                            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-600 text-white">
+                                Selected Hub
                             </span>
                         ) : (
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-emerald-600 transition-colors">
-                                Click to Activate Hub
+                            <span className="text-xs font-semibold text-slate-400">
+                                Click to switch
                             </span>
                         )}
                     </div>
 
-                    {/* Card Title & Icon */}
-                    <div className="flex items-start gap-4 mb-5">
-                        <div className={cn(
-                            "h-14 w-14 rounded-2xl flex items-center justify-center shrink-0 shadow-md transition-transform",
-                            activeHub === "ASSIGNMENT" 
-                                ? "bg-emerald-600 text-white shadow-emerald-600/30 scale-105" 
-                                : "bg-emerald-100 text-emerald-700"
-                        )}>
-                            <BookOpenCheck className="h-7 w-7" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase leading-tight">
-                                Assignment Hub
-                            </h2>
-                            <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">
-                                Create and supervise homework, coursework, and take-home practical projects with student answer sheets and attachment uploads.
-                            </p>
-                        </div>
-                    </div>
+                    <h2 className="text-lg font-bold text-slate-900">Assignment Hub</h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                        Take-home assignments, essays, lab projects, and continuous assessment drills.
+                    </p>
 
-                    {/* Real-Time Preloaded Metrics Ribbon */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-2xl bg-slate-50/80 border border-slate-100 mb-5">
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Assignments</span>
-                            <span className="text-base font-black text-slate-900 mt-0.5">{assignmentStats.totalCount}</span>
+                    <div className="grid grid-cols-4 gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200/80 my-4 text-center">
+                        <div>
+                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                                Total
+                            </span>
+                            <span className="text-sm font-bold text-slate-900 tabular-nums">
+                                {overallAssignmentStats.totalCount}
+                            </span>
                         </div>
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Active Now</span>
-                            <span className="text-base font-black text-emerald-600 mt-0.5">{assignmentStats.activeCount}</span>
+                        <div>
+                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                                Turn-in
+                            </span>
+                            <span className="text-sm font-bold text-slate-900 tabular-nums">
+                                {overallAssignmentStats.turnoutRate}%
+                            </span>
                         </div>
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Submissions</span>
-                            <span className="text-base font-black text-slate-900 mt-0.5">{assignmentStats.totalSubmissions}</span>
+                        <div>
+                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                                Mean
+                            </span>
+                            <span className="text-sm font-bold text-emerald-700 tabular-nums">
+                                {overallAssignmentStats.scoredCount > 0
+                                    ? `${overallAssignmentStats.avgScore}%`
+                                    : "—"}
+                            </span>
                         </div>
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Avg Score</span>
-                            <span className="text-base font-black text-teal-600 mt-0.5">
-                                {assignmentStats.avgScore > 0 ? `${assignmentStats.avgScore}%` : "--"}
+                        <div>
+                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                                Unscored
+                            </span>
+                            <span
+                                className={cn(
+                                    "text-sm font-bold tabular-nums",
+                                    overallAssignmentStats.pendingManualGrading > 0
+                                        ? "text-amber-700"
+                                        : "text-slate-700"
+                                )}
+                            >
+                                {overallAssignmentStats.pendingManualGrading}
                             </span>
                         </div>
                     </div>
 
-                    {/* Sub-Tab Navigation inside Card */}
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 flex-wrap">
-                        <div className="inline-flex p-1 bg-slate-100 rounded-xl gap-1">
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 flex-wrap">
+                        <div className="inline-flex p-1 bg-slate-100 rounded-lg gap-1">
                             <button
                                 type="button"
                                 onClick={(e) => {
@@ -478,10 +883,10 @@ export function AssessmentHubClient({
                                     switchHub("ASSIGNMENT", "MANAGE");
                                 }}
                                 className={cn(
-                                    "px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all",
+                                    "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors",
                                     activeHub === "ASSIGNMENT" && activeSubTab === "MANAGE"
-                                        ? "bg-emerald-600 text-white shadow-sm"
-                                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
+                                        ? "bg-white text-slate-900 shadow-xs"
+                                        : "text-slate-600 hover:text-slate-900"
                                 )}
                             >
                                 Manage Assignments
@@ -493,107 +898,103 @@ export function AssessmentHubClient({
                                     switchHub("ASSIGNMENT", "RESULTS");
                                 }}
                                 className={cn(
-                                    "px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all flex items-center gap-1.5",
+                                    "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors",
                                     activeHub === "ASSIGNMENT" && activeSubTab === "RESULTS"
-                                        ? "bg-emerald-600 text-white shadow-sm"
-                                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
+                                        ? "bg-white text-slate-900 shadow-xs"
+                                        : "text-slate-600 hover:text-slate-900"
                                 )}
                             >
-                                <BarChart3 className="h-3 w-3" /> Results Analytics
+                                Statistical Insights
                             </button>
                         </div>
 
-                        <Button 
+                        <Button
                             asChild
                             variant="outline"
                             size="sm"
                             onClick={(e) => e.stopPropagation()}
-                            className="h-8 text-[11px] font-bold uppercase tracking-wider text-emerald-700 border-emerald-200 hover:bg-emerald-50 rounded-xl"
+                            className="h-8 px-3 text-xs font-semibold text-emerald-700 border-emerald-200 hover:bg-emerald-50 rounded-lg"
                         >
                             <Link href={`${baseUrl}/create?hub=ASSIGNMENT`}>
-                                <PlusCircle className="h-3 w-3 mr-1" /> Add
+                                + Create Assignment
                             </Link>
                         </Button>
                     </div>
                 </div>
 
-                {/* ── CARD MODAL 2: TEST / EXAM HUB ── */}
-                <div 
-                    onClick={() => { if (activeHub !== "TEST_EXAM") switchHub("TEST_EXAM", "MANAGE"); }}
+                {/* Sub-Hub 2: Test & Exam Hub */}
+                <div
+                    onClick={() => {
+                        if (activeHub !== "TEST_EXAM") switchHub("TEST_EXAM", activeSubTab);
+                    }}
                     className={cn(
-                        "relative rounded-3xl p-6 transition-all duration-300 border-2 select-none",
+                        "rounded-xl p-5 bg-white border transition-colors select-none",
                         activeHub === "TEST_EXAM"
-                            ? "border-indigo-500 bg-gradient-to-br from-white via-white to-indigo-50/50 shadow-xl shadow-indigo-500/10 ring-4 ring-indigo-500/10"
-                            : "border-slate-200/80 bg-white hover:border-indigo-300 hover:shadow-md cursor-pointer opacity-90 hover:opacity-100"
+                            ? "border-2 border-slate-900 shadow-xs"
+                            : "border-slate-200 hover:border-slate-300 cursor-pointer"
                     )}
                 >
-                    {/* Active Hub Pill / Header Badge */}
-                    <div className="flex items-center justify-between gap-2 mb-4">
-                        <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800">
-                                Sub-Hub 02
-                            </span>
-                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                                CBT • CBE • CBP Tests & Exams
-                            </span>
-                        </div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            Section 02 • Timed Evaluations
+                        </span>
                         {activeHub === "TEST_EXAM" ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-indigo-600 text-white shadow-sm">
-                                <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                                Active Hub
+                            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white">
+                                Selected Hub
                             </span>
                         ) : (
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-indigo-600 transition-colors">
-                                Click to Activate Hub
+                            <span className="text-xs font-semibold text-slate-400">
+                                Click to switch
                             </span>
                         )}
                     </div>
 
-                    {/* Card Title & Icon */}
-                    <div className="flex items-start gap-4 mb-5">
-                        <div className={cn(
-                            "h-14 w-14 rounded-2xl flex items-center justify-center shrink-0 shadow-md transition-transform",
-                            activeHub === "TEST_EXAM" 
-                                ? "bg-indigo-600 text-white shadow-indigo-600/30 scale-105" 
-                                : "bg-indigo-100 text-indigo-700"
-                        )}>
-                            <Monitor className="h-7 w-7" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase leading-tight">
-                                Test & Exam Hub
-                            </h2>
-                            <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">
-                                Configure timed computer-based tests, terminal examinations, practical exams, and automatic objective scoring engines.
-                            </p>
-                        </div>
-                    </div>
+                    <h2 className="text-lg font-bold text-slate-900">Test &amp; Exam Hub</h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                        Timed CBT objective papers, practical lab exams, and combined terminal assessments.
+                    </p>
 
-                    {/* Real-Time Preloaded Metrics Ribbon */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-2xl bg-slate-50/80 border border-slate-100 mb-5">
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Tests & Exams</span>
-                            <span className="text-base font-black text-slate-900 mt-0.5">{testExamStats.totalCount}</span>
+                    <div className="grid grid-cols-4 gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200/80 my-4 text-center">
+                        <div>
+                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                                Total
+                            </span>
+                            <span className="text-sm font-bold text-slate-900 tabular-nums">
+                                {overallExamStats.totalCount}
+                            </span>
                         </div>
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Active Now</span>
-                            <span className="text-base font-black text-indigo-600 mt-0.5">{testExamStats.activeCount}</span>
+                        <div>
+                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                                Scripts
+                            </span>
+                            <span className="text-sm font-bold text-slate-900 tabular-nums">
+                                {overallExamStats.totalSubmissions}
+                            </span>
                         </div>
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Candidates</span>
-                            <span className="text-base font-black text-slate-900 mt-0.5">{testExamStats.totalSubmissions}</span>
+                        <div>
+                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                                Mean
+                            </span>
+                            <span className="text-sm font-bold text-blue-700 tabular-nums">
+                                {overallExamStats.scoredCount > 0
+                                    ? `${overallExamStats.avgScore}%`
+                                    : "—"}
+                            </span>
                         </div>
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Pass Rate</span>
-                            <span className="text-base font-black text-violet-600 mt-0.5">
-                                {testExamStats.passRate > 0 ? `${testExamStats.passRate}%` : "--"}
+                        <div>
+                            <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                                Pass Rate
+                            </span>
+                            <span className="text-sm font-bold text-emerald-700 tabular-nums">
+                                {overallExamStats.scoredCount > 0
+                                    ? `${overallExamStats.passRate}%`
+                                    : "—"}
                             </span>
                         </div>
                     </div>
 
-                    {/* Sub-Tab Navigation inside Card */}
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 flex-wrap">
-                        <div className="inline-flex p-1 bg-slate-100 rounded-xl gap-1">
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 flex-wrap">
+                        <div className="inline-flex p-1 bg-slate-100 rounded-lg gap-1">
                             <button
                                 type="button"
                                 onClick={(e) => {
@@ -601,13 +1002,13 @@ export function AssessmentHubClient({
                                     switchHub("TEST_EXAM", "MANAGE");
                                 }}
                                 className={cn(
-                                    "px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all",
+                                    "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors",
                                     activeHub === "TEST_EXAM" && activeSubTab === "MANAGE"
-                                        ? "bg-indigo-600 text-white shadow-sm"
-                                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
+                                        ? "bg-white text-slate-900 shadow-xs"
+                                        : "text-slate-600 hover:text-slate-900"
                                 )}
                             >
-                                Manage Tests & Exams
+                                Manage Tests &amp; Exams
                             </button>
                             <button
                                 type="button"
@@ -616,1033 +1017,969 @@ export function AssessmentHubClient({
                                     switchHub("TEST_EXAM", "RESULTS");
                                 }}
                                 className={cn(
-                                    "px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all flex items-center gap-1.5",
+                                    "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors",
                                     activeHub === "TEST_EXAM" && activeSubTab === "RESULTS"
-                                        ? "bg-indigo-600 text-white shadow-sm"
-                                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
+                                        ? "bg-white text-slate-900 shadow-xs"
+                                        : "text-slate-600 hover:text-slate-900"
                                 )}
                             >
-                                <BarChart3 className="h-3 w-3" /> Results Analytics
+                                Statistical Insights
                             </button>
                         </div>
 
-                        <Button 
+                        <Button
                             asChild
                             variant="outline"
                             size="sm"
-                            className="h-8 text-[11px] font-bold uppercase tracking-wider text-indigo-700 border-indigo-200 hover:bg-indigo-50 rounded-xl"
+                            onClick={(e) => e.stopPropagation()}
+                            className="h-8 px-3 text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-50 rounded-lg"
                         >
                             <Link href={`${baseUrl}/create?hub=TEST_EXAM`}>
-                                <PlusCircle className="h-3 w-3 mr-1" /> Add
+                                + Create Exam
                             </Link>
                         </Button>
                     </div>
                 </div>
             </div>
 
-            {/* ══════════════════════════════════════════════════════════════════════════ */}
-            {/* FAST IN-MEMORY FILTER TOOLBAR (ZERO SERVER ROUNDTRIPS)                    */}
-            {/* ══════════════════════════════════════════════════════════════════════════ */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3">
-                <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-                    {/* Search Bar */}
-                    <div className="relative flex-1 min-w-[240px]">
-                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            {/* Multi-Dimensional Filter Bar */}
+            <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+                    <div className="sm:col-span-2">
+                        <label className="text-[11px] font-semibold text-slate-500 block mb-1">
+                            Keyword Search
+                        </label>
                         <Input
-                            placeholder={`Search ${activeHub === "ASSIGNMENT" ? "assignments" : "exams"} by title, subject, or class...`}
+                            placeholder={`Search ${
+                                activeHub === "ASSIGNMENT" ? "assignments" : "exams"
+                            } by title, subject, or class...`}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pl-10 h-10 rounded-xl border-slate-200 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus-visible:ring-primary/20"
+                            className="h-9 rounded-lg border-slate-200 bg-slate-50 focus:bg-white text-xs font-medium"
                         />
-                        {searchQuery && (
-                            <button 
-                                onClick={() => setSearchQuery("")}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                            >
-                                <X className="h-3.5 w-3.5" />
-                            </button>
-                        )}
                     </div>
 
-                    {/* Filter Dropdowns */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                        {/* Class Filter */}
+                    <div>
+                        <label className="text-[11px] font-semibold text-slate-500 block mb-1">
+                            Session
+                        </label>
+                        <select
+                            value={selectedSessionId}
+                            onChange={(e) => {
+                                setSelectedSessionId(e.target.value);
+                                setSelectedTermId("all");
+                            }}
+                            className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700"
+                        >
+                            <option value="all">All Sessions</option>
+                            {sessions.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                    {s.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label className="text-[11px] font-semibold text-slate-500 block mb-1">
+                            Term
+                        </label>
+                        <select
+                            value={selectedTermId}
+                            onChange={(e) => setSelectedTermId(e.target.value)}
+                            className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700"
+                        >
+                            <option value="all">All Terms</option>
+                            {availableTerms.map((t) => (
+                                <option key={t.id} value={t.id}>
+                                    {t.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label className="text-[11px] font-semibold text-slate-500 block mb-1">
+                            Class Level
+                        </label>
                         <select
                             value={selectedClassId}
                             onChange={(e) => setSelectedClassId(e.target.value)}
-                            aria-label="Filter by class"
-                            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700"
                         >
                             <option value="all">All Classes</option>
-                            {classes.map(c => (
-                                <option key={c.id} value={c.id}>{c.name}</option>
+                            {classes.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                    {c.name}
+                                </option>
                             ))}
                         </select>
+                    </div>
 
-                        {/* Status Filter */}
-                        <select
-                            value={selectedStatus}
-                            onChange={(e) => setSelectedStatus(e.target.value)}
-                            aria-label="Filter by status"
-                            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                        >
-                            <option value="all">All Statuses</option>
-                            <option value="ACTIVE">Active Now</option>
-                            <option value="PUBLISHED">Published</option>
-                            <option value="DRAFT">Draft</option>
-                            <option value="CLOSED">Closed</option>
-                        </select>
-
-                        {/* Assessment Format / Category Filter (Active for both Assignment & Test/Exam Hubs) */}
-                        <select
-                            value={selectedType}
-                            onChange={(e) => setSelectedType(e.target.value)}
-                            aria-label="Filter by assessment format"
-                            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                        >
-                            <option value="all">All Formats</option>
-                            <option value="CBT">CBT Objective (MCQ)</option>
-                            <option value="CBP">CBP Practical Tasks</option>
-                            <option value="CBE">CBE Combined (MCQ + Practical)</option>
-                        </select>
-
-                        {hasActiveFilters && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={resetFilters}
-                                className="h-10 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 font-bold rounded-xl px-3"
+                    <div>
+                        <label className="text-[11px] font-semibold text-slate-500 block mb-1">
+                            Format &amp; Status
+                        </label>
+                        <div className="grid grid-cols-2 gap-1.5">
+                            <select
+                                value={selectedType}
+                                onChange={(e) => setSelectedType(e.target.value)}
+                                aria-label="Format filter"
+                                className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700"
                             >
-                                Reset Filters
-                            </Button>
-                        )}
+                                <option value="all">Format</option>
+                                <option value="CBT">CBT</option>
+                                <option value="CBP">CBP</option>
+                                <option value="CBE">CBE</option>
+                            </select>
+                            <select
+                                value={selectedStatus}
+                                onChange={(e) => setSelectedStatus(e.target.value)}
+                                aria-label="Status filter"
+                                className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700"
+                            >
+                                <option value="all">Status</option>
+                                <option value="ACTIVE">Live</option>
+                                <option value="PUBLISHED">Published</option>
+                                <option value="DRAFT">Draft</option>
+                                <option value="CLOSED">Closed</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 pt-2 border-t border-slate-100 flex-wrap gap-2">
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500 flex-wrap gap-2">
                     <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-700">
-                            {activeSubTab === "MANAGE" ? "Active Manage View" : "Active Results View"}:
-                        </span>
-                        <span className="uppercase font-black text-slate-900">
-                            {activeHub === "ASSIGNMENT" ? "Assignment Hub" : "Test & Exam Hub"}
+                        <span className="font-semibold text-slate-800">
+                            {activeHub === "ASSIGNMENT" ? "Assignment Hub" : "Test & Exam Hub"} —{" "}
+                            {activeSubTab === "MANAGE"
+                                ? "Assessment Directory"
+                                : "Statistical Analysis"}
                         </span>
                         <span>•</span>
-                        <span>Showing {filteredItems.length} of {activeDataset.length} items</span>
+                        <span>
+                            Showing {filteredItems.length} of {activeDataset.length} record
+                            {activeDataset.length === 1 ? "" : "s"}
+                        </span>
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                            Instant In-Memory Mode
-                        </span>
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="text-xs font-semibold text-rose-600 hover:text-rose-700"
+                            >
+                                Reset all filters
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() =>
+                                switchSubTab(activeSubTab === "MANAGE" ? "RESULTS" : "MANAGE")
+                            }
+                            className="text-xs font-semibold text-primary hover:underline"
+                        >
+                            {activeSubTab === "MANAGE"
+                                ? "Switch to Statistical Insights →"
+                                : "← Back to Manage List"}
+                        </button>
                     </div>
                 </div>
             </div>
 
             {/* ══════════════════════════════════════════════════════════════════════════ */}
-            {/* VIEW 1: ASSIGNMENT HUB — MANAGE VIEW                                      */}
+            {/* MANAGE VIEW (FOR BOTH ASSIGNMENT HUB & TEST/EXAM HUB)                     */}
             {/* ══════════════════════════════════════════════════════════════════════════ */}
-            {activeHub === "ASSIGNMENT" && activeSubTab === "MANAGE" && (
-                <div className="space-y-4">
-                    {filteredItems.map(item => {
-                        const enrolledStudents = item.class._count?.students || 0;
-                        const submissionsCount = item._count.submissions || 0;
-                        const subPercentage = enrolledStudents > 0 
-                            ? Math.min(100, Math.round((submissionsCount / enrolledStudents) * 100))
-                            : 0;
+            {activeSubTab === "MANAGE" && (
+                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                    <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h2 className="text-base font-bold text-slate-900">
+                                {activeHub === "ASSIGNMENT"
+                                    ? "Configured Assignments"
+                                    : "Configured Tests & Examinations"}
+                            </h2>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                                {filteredStats.activeCount} live • {filteredStats.draftCount} draft
+                                {filteredStats.draftCount === 1 ? "" : "s"} •{" "}
+                                {filteredStats.pendingManualGrading} script
+                                {filteredStats.pendingManualGrading === 1 ? "" : "s"} pending manual grading
+                            </p>
+                        </div>
+                    </div>
 
-                        const activeArmNames = item.targetArmIds && item.targetArmIds.length > 0 && item.class.arms
-                            ? item.class.arms.filter(a => item.targetArmIds!.includes(a.id)).map(a => a.name).join(", ")
-                            : (item.classArm?.name || "All Arms");
+                    {filteredItems.length === 0 ? (
+                        <div className="py-16 px-6 text-center space-y-3">
+                            <p className="text-sm font-semibold text-slate-700">
+                                No {activeHub === "ASSIGNMENT" ? "assignments" : "tests or exams"}{" "}
+                                found
+                            </p>
+                            <p className="text-xs text-slate-500 max-w-md mx-auto">
+                                {hasActiveFilters
+                                    ? "No assessments match your current filter selection. Try resetting filters above."
+                                    : `Create your first ${
+                                          activeHub === "ASSIGNMENT"
+                                              ? "assignment or coursework project"
+                                              : "computer-based test or examination"
+                                      } to get started.`}
+                            </p>
+                            {!hasActiveFilters && (
+                                <Button
+                                    asChild
+                                    className="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold mt-1"
+                                >
+                                    <Link href={`${baseUrl}/create?hub=${activeHub}`}>
+                                        Create{" "}
+                                        {activeHub === "ASSIGNMENT"
+                                            ? "First Assignment"
+                                            : "First Test / Exam"}
+                                    </Link>
+                                </Button>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow className="bg-slate-50 hover:bg-slate-50 border-b border-slate-200">
+                                        <TableHead className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                            Assessment Title &amp; Format
+                                        </TableHead>
+                                        <TableHead className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                            Class &amp; Subject
+                                        </TableHead>
+                                        <TableHead className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                            Configuration
+                                        </TableHead>
+                                        <TableHead className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                            Submissions
+                                        </TableHead>
+                                        <TableHead className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                            Status
+                                        </TableHead>
+                                        <TableHead className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 text-right">
+                                            Actions
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody className="divide-y divide-slate-100 bg-white">
+                                    {filteredItems.map((item) => {
+                                        const cat = getAssessmentCategory(item);
+                                        const cbeScores =
+                                            cat === "CBE" ? extractCbeScores(item) : null;
+                                        const enrolled = item.class._count?.students || 0;
+                                        const subs = item._count.submissions || 0;
+                                        const subPct =
+                                            enrolled > 0
+                                                ? Math.min(100, Math.round((subs / enrolled) * 100))
+                                                : 0;
+                                        const manualNeeded = isManualGradingRequired(item);
+                                        const pendingReview = manualNeeded
+                                            ? (item.submissions || []).filter(
+                                                  (s) => s.status === "SUBMITTED"
+                                              ).length
+                                            : 0;
 
-                        const dueDate = new Date(item.endAt).toLocaleDateString("en-GB", {
-                            day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
-                        });
+                                        const activeArmNames =
+                                            item.targetArmIds &&
+                                            item.targetArmIds.length > 0 &&
+                                            item.class.arms
+                                                ? item.class.arms
+                                                      .filter((a) =>
+                                                          item.targetArmIds!.includes(a.id)
+                                                      )
+                                                      .map((a) => a.name)
+                                                      .join(", ")
+                                                : item.classArm?.name || "All Arms";
 
-                        return (
-                            <Card 
-                                key={item.id} 
-                                className="overflow-hidden border-slate-200/90 border hover:border-emerald-500 transition-all group shadow-sm hover:shadow-md bg-white rounded-2xl"
-                            >
-                                <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                                    <div className="flex items-start gap-4">
-                                        <div className="h-12 w-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-all shadow-sm">
-                                            <BookOpenCheck className="h-6 w-6" />
-                                        </div>
-                                        <div className="space-y-1.5 flex-1 min-w-0">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <h3 className="text-base font-black text-slate-900 group-hover:text-emerald-700 transition-colors uppercase leading-tight">
-                                                    {item.title}
-                                                </h3>
-                                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-teal-700 bg-teal-50 border-teal-200 flex items-center gap-1">
-                                                    <BookOpenCheck className="h-3 w-3 text-teal-600" /> Assignment
-                                                </span>
-                                                {getAssessmentCategory(item) === "CBP" ? (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-purple-700 bg-purple-50 border-purple-200 flex items-center gap-1">
-                                                        <FlaskConical className="h-3 w-3 text-purple-600" /> CBP Practical
+                                        const closeDateStr = new Date(
+                                            item.endAt
+                                        ).toLocaleDateString("en-GB", {
+                                            day: "2-digit",
+                                            month: "short",
+                                            year: "numeric",
+                                        });
+
+                                        return (
+                                            <TableRow
+                                                key={item.id}
+                                                className="hover:bg-slate-50/70 transition-colors"
+                                            >
+                                                <TableCell className="px-6 py-3.5">
+                                                    <Link
+                                                        href={`${baseUrl}/${item.id}`}
+                                                        className="text-sm font-bold text-slate-900 hover:text-primary transition-colors block"
+                                                    >
+                                                        {item.title}
+                                                    </Link>
+                                                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                                        {getFormatBadge(cat)}
+                                                        <span className="text-[11px] text-slate-500">
+                                                            Closes {closeDateStr}
+                                                        </span>
+                                                    </div>
+                                                </TableCell>
+
+                                                <TableCell className="px-4 py-3.5">
+                                                    <span className="text-sm font-semibold text-slate-800 block">
+                                                        {item.subject.name}
                                                     </span>
-                                                ) : getAssessmentCategory(item) === "CBE" ? (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-indigo-700 bg-indigo-50 border-indigo-200 flex items-center gap-1">
-                                                        <Layers className="h-3 w-3 text-indigo-600" /> CBE Combined
+                                                    <span className="text-xs text-slate-500">
+                                                        {item.class.name} ({activeArmNames})
                                                     </span>
-                                                ) : (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-blue-700 bg-blue-50 border-blue-200 flex items-center gap-1">
-                                                        <Monitor className="h-3 w-3 text-blue-600" /> CBT Objective
-                                                    </span>
-                                                )}
-                                                {getStatusBadge(item.status)}
-                                            </div>
+                                                </TableCell>
 
-                                            {/* Details Badges */}
-                                            <div className="flex items-center gap-2.5 flex-wrap text-slate-500 font-bold text-xs">
-                                                <span className="flex items-center gap-1 text-slate-700">
-                                                    <BookOpen className="h-3.5 w-3.5 text-emerald-600" />
-                                                    {item.subject.name}
-                                                </span>
-                                                <span className="text-slate-300">•</span>
-                                                <span className="flex items-center gap-1 text-slate-700">
-                                                    <Users className="h-3.5 w-3.5 text-slate-400" />
-                                                    {item.class.name} ({activeArmNames})
-                                                </span>
-                                                <span className="text-slate-300">•</span>
-                                                <span className="flex items-center gap-1 text-slate-600">
-                                                    <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                                                    Due: {dueDate}
-                                                </span>
-                                                <span className="text-slate-300">•</span>
-                                                {(() => {
-                                                    const itemCat = getAssessmentCategory(item);
-                                                    const cbeScores = itemCat === "CBE" ? extractCbeScores(item) : null;
-                                                    return (
-                                                        <span className="text-[11px] font-black uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
-                                                            {item._count.questions} {itemCat === "CBP" ? "Tasks" : itemCat === "CBE" ? "Tasks / Qs" : "Questions"} • {item.totalScore} Pts
-                                                            {cbeScores && (
-                                                                <span className="text-emerald-950 font-bold ml-1">
-                                                                    (MCQ: {cbeScores.cbtScore} • Prac: {cbeScores.practicalScore})
+                                                <TableCell className="px-4 py-3.5 text-xs text-slate-700">
+                                                    <span className="font-semibold block tabular-nums">
+                                                        {item._count.questions}{" "}
+                                                        {cat === "CBP" ? "tasks" : "questions"} •{" "}
+                                                        {item.totalScore} pts
+                                                    </span>
+                                                    <span className="text-[11px] text-slate-500 block">
+                                                        {cbeScores
+                                                            ? `MCQ ${cbeScores.cbtScore} / Prac ${cbeScores.practicalScore}`
+                                                            : `${item.duration} mins allotted`}
+                                                    </span>
+                                                </TableCell>
+
+                                                <TableCell className="px-4 py-3.5">
+                                                    <div className="space-y-1 min-w-[130px]">
+                                                        <div className="flex items-center justify-between text-xs">
+                                                            <span className="font-semibold text-slate-800 tabular-nums">
+                                                                {subs}
+                                                                {enrolled > 0
+                                                                    ? ` / ${enrolled}`
+                                                                    : " scripts"}
+                                                            </span>
+                                                            {enrolled > 0 && (
+                                                                <span className="text-[11px] text-slate-500 tabular-nums">
+                                                                    {subPct}%
                                                                 </span>
                                                             )}
-                                                        </span>
-                                                    );
-                                                })()}
-                                            </div>
+                                                        </div>
+                                                        {enrolled > 0 && (
+                                                            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                                                <div
+                                                                    className="h-full bg-slate-800 rounded-full"
+                                                                    style={{ width: `${subPct}%` }}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                        {pendingReview > 0 && (
+                                                            <span className="inline-block text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded">
+                                                                {pendingReview} ungraded
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </TableCell>
 
-                                            {/* Student Submission Progress */}
-                                            <div className="pt-1 flex items-center gap-3 max-w-md">
-                                                <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
-                                                    <div 
-                                                        className="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                                                        style={{ width: `${subPercentage}%` }}
-                                                    />
-                                                </div>
-                                                <span className="text-[11px] font-black text-slate-700 shrink-0">
-                                                    {submissionsCount} {enrolledStudents > 0 ? `/ ${enrolledStudents}` : "submitted"} ({subPercentage}%)
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
+                                                <TableCell className="px-4 py-3.5">
+                                                    {getStatusBadge(item)}
+                                                </TableCell>
 
-                                    {/* Action Buttons */}
-                                    <div className="flex items-center gap-2 self-end md:self-center shrink-0 flex-wrap">
-                                        <Button 
-                                            asChild
-                                            variant="outline"
-                                            className="h-9 px-3.5 text-[11px] font-bold uppercase tracking-wider rounded-xl text-slate-700 hover:text-emerald-700 border-slate-200 hover:border-emerald-300"
-                                        >
-                                            <Link href={`${baseUrl}/${item.id}/results`}>
-                                                <BarChart3 className="h-3.5 w-3.5 mr-1.5" /> Results
-                                            </Link>
-                                        </Button>
-
-                                        <Button 
-                                            asChild
-                                            className="h-9 px-4 text-[11px] font-bold uppercase tracking-wider rounded-xl bg-slate-900 hover:bg-emerald-600 text-white shadow-sm transition-all"
-                                        >
-                                            <Link href={`${baseUrl}/${item.id}`}>
-                                                Manage <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                                            </Link>
-                                        </Button>
-                                    </div>
-                                </div>
-                            </Card>
-                        );
-                    })}
-
-                    {filteredItems.length === 0 && (
-                        <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-14 text-center space-y-3">
-                            <div className="h-14 w-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-2">
-                                <BookOpenCheck className="h-7 w-7" />
-                            </div>
-                            <h3 className="text-base font-black text-slate-800 uppercase tracking-tight">
-                                No assignments found
-                            </h3>
-                            <p className="text-xs text-slate-500 max-w-md mx-auto font-medium">
-                                No assignments match your active search or filters. Create homework or take-home projects to engage your students.
-                            </p>
-                            <Button 
-                                asChild
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs uppercase tracking-wider h-10 px-5 shadow-sm mt-2"
-                            >
-                                <Link href={`${baseUrl}/create?hub=ASSIGNMENT`}>
-                                    <PlusCircle className="h-3.5 w-3.5 mr-1.5" /> Create First Assignment
-                                </Link>
-                            </Button>
+                                                <TableCell className="px-6 py-3.5 text-right">
+                                                    <div className="inline-flex items-center gap-2">
+                                                        <Button
+                                                            asChild
+                                                            variant="outline"
+                                                            size="sm"
+                                                            className="h-8 px-3 rounded-lg border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
+                                                        >
+                                                            <Link
+                                                                href={`${baseUrl}/${item.id}/results`}
+                                                            >
+                                                                Results
+                                                            </Link>
+                                                        </Button>
+                                                        <Button
+                                                            asChild
+                                                            size="sm"
+                                                            className="h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white"
+                                                        >
+                                                            <Link href={`${baseUrl}/${item.id}`}>
+                                                                Manage
+                                                            </Link>
+                                                        </Button>
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    })}
+                                </TableBody>
+                            </Table>
                         </div>
                     )}
                 </div>
             )}
 
             {/* ══════════════════════════════════════════════════════════════════════════ */}
-            {/* VIEW 2: ASSIGNMENT HUB — DEDICATED RESULTS ANALYTICS                      */}
+            {/* STATISTICAL INSIGHTS & RESULTS ANALYTICS VIEW                             */}
             {/* ══════════════════════════════════════════════════════════════════════════ */}
-            {activeHub === "ASSIGNMENT" && activeSubTab === "RESULTS" && (
+            {activeSubTab === "RESULTS" && (
                 <div className="space-y-6">
-                    {/* Analytics Overview Cards */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <Card className="p-4 rounded-2xl border-slate-200 bg-white shadow-sm flex items-center gap-3">
-                            <div className="h-11 w-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                                <ClipboardCheck className="h-5 w-5" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Assessed Assignments</p>
-                                <p className="text-xl font-black text-slate-900">{resultsItems.length}</p>
-                            </div>
-                        </Card>
-
-                        <Card className="p-4 rounded-2xl border-slate-200 bg-white shadow-sm flex items-center gap-3">
-                            <div className="h-11 w-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
-                                <TrendingUp className="h-5 w-5" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Overall Turn-in Rate</p>
-                                <p className="text-xl font-black text-slate-900">{assignmentStats.submissionRate}%</p>
-                            </div>
-                        </Card>
-
-                        <Card className="p-4 rounded-2xl border-slate-200 bg-white shadow-sm flex items-center gap-3">
-                            <div className="h-11 w-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                                <Award className="h-5 w-5" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Class Mean Score</p>
-                                <p className="text-xl font-black text-slate-900">
-                                    {assignmentStats.avgScore > 0 ? `${assignmentStats.avgScore}%` : "--"}
-                                </p>
-                            </div>
-                        </Card>
-
-                        <Card className="p-4 rounded-2xl border-slate-200 bg-white shadow-sm flex items-center gap-3">
-                            <div className="h-11 w-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                                <Users className="h-5 w-5" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Submissions</p>
-                                <p className="text-xl font-black text-slate-900">{assignmentStats.totalSubmissions}</p>
-                            </div>
-                        </Card>
-                    </div>
-
-                    {/* Results Table / Cards */}
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                                Assignment Results Breakdown ({resultsItems.length})
-                            </h3>
-                        </div>
-
-                        {resultsItems.map(item => {
-                            const enrolled = item.class._count?.students || 0;
-                            const subCount = item._count.submissions || 0;
-                            const subRate = enrolled > 0 ? Math.min(100, Math.round((subCount / enrolled) * 100)) : 100;
-
-                            // Calculate individual assignment metrics
-                            const validPercentages = item.submissions?.map(s => s.percentage).filter((p): p is number => typeof p === "number" && !isNaN(p)) || [];
-                            const avgPercentage = validPercentages.length > 0 
-                                ? Math.round(validPercentages.reduce((a, b) => a + b, 0) / validPercentages.length)
-                                : 0;
-                            const highestPercentage = validPercentages.length > 0 ? Math.max(...validPercentages) : 0;
-                            const passMark = item.passMark ?? 50;
-                            const passRate = validPercentages.length > 0
-                                ? Math.round((validPercentages.filter(p => p >= passMark).length / validPercentages.length) * 100)
-                                : 0;
-
-                            return (
-                                <Card 
-                                    key={item.id}
-                                    className="p-5 rounded-2xl border border-slate-200 bg-white hover:border-emerald-300 transition-all shadow-sm"
-                                >
-                                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                                        <div className="space-y-1.5 flex-1">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <h4 className="text-base font-black text-slate-900 uppercase">
-                                                    {item.title}
-                                                </h4>
-                                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-teal-700 bg-teal-50 border-teal-200">
-                                                    {item.subject.name}
-                                                </span>
-                                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-slate-600 bg-slate-50 border-slate-200">
-                                                    {item.class.name}
-                                                </span>
-                                                {getAssessmentCategory(item) === "CBP" ? (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-purple-700 bg-purple-50 border-purple-200">
-                                                        CBP Practical
-                                                    </span>
-                                                ) : getAssessmentCategory(item) === "CBE" ? (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-indigo-700 bg-indigo-50 border-indigo-200">
-                                                        CBE Combined
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-blue-700 bg-blue-50 border-blue-200">
-                                                        CBT Objective
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            {/* Submissions rate progress */}
-                                            <div className="pt-1 flex items-center gap-3 max-w-sm">
-                                                <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
-                                                    <div 
-                                                        className="h-full bg-emerald-500 rounded-full transition-all"
-                                                        style={{ width: `${subRate}%` }}
-                                                    />
-                                                </div>
-                                                <span className="text-[11px] font-bold text-slate-600 shrink-0">
-                                                    {subCount} of {enrolled || subCount} turned in ({subRate}%)
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        {/* Performance metrics pill block */}
-                                        <div className="flex items-center gap-3 flex-wrap">
-                                            <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 text-center min-w-[80px]">
-                                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block">Avg Score</span>
-                                                <span className={cn(
-                                                    "text-sm font-black",
-                                                    avgPercentage >= 70 ? "text-emerald-600" : avgPercentage >= 50 ? "text-blue-600" : "text-rose-600"
-                                                )}>
-                                                    {avgPercentage}%
-                                                </span>
-                                            </div>
-
-                                            <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 text-center min-w-[80px]">
-                                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block">High Score</span>
-                                                <span className="text-sm font-black text-slate-900">{highestPercentage}%</span>
-                                            </div>
-
-                                            <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 text-center min-w-[80px]">
-                                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block">Pass Rate</span>
-                                                <span className="text-sm font-black text-indigo-600">{passRate}%</span>
-                                            </div>
-
-                                            <Button 
-                                                asChild
-                                                className="h-9 px-4 text-[11px] font-bold uppercase tracking-wider rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
-                                            >
-                                                <Link href={`${baseUrl}/${item.id}/results`}>
-                                                    Inspect Submissions & Grades <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                                                </Link>
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </Card>
-                            );
-                        })}
-
-                        {resultsItems.length === 0 && (
-                            <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-14 text-center space-y-3">
-                                <div className="h-14 w-14 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-2">
-                                    <BarChart3 className="h-7 w-7" />
-                                </div>
-                                <h3 className="text-base font-black text-slate-800 uppercase tracking-tight">
-                                    No assignment submissions yet
-                                </h3>
-                                <p className="text-xs text-slate-500 max-w-md mx-auto font-medium">
-                                    Student results and analytics will automatically populate here as students submit their assignments.
-                                </p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* ══════════════════════════════════════════════════════════════════════════ */}
-            {/* VIEW 3: TEST & EXAM HUB — MANAGE VIEW                                     */}
-            {/* ══════════════════════════════════════════════════════════════════════════ */}
-            {activeHub === "TEST_EXAM" && activeSubTab === "MANAGE" && (
-                <div className="space-y-4">
-                    {filteredItems.map(item => {
-                        const examType = (item.assessmentType || "CBT").toUpperCase();
-                        const activeArmNames = item.targetArmIds && item.targetArmIds.length > 0 && item.class.arms
-                            ? item.class.arms.filter(a => item.targetArmIds!.includes(a.id)).map(a => a.name).join(", ")
-                            : (item.classArm?.name || "All Arms");
-
-                        return (
-                            <Card 
-                                key={item.id} 
-                                className="overflow-hidden border-slate-200/90 border hover:border-indigo-500 transition-all group shadow-sm hover:shadow-md bg-white rounded-2xl"
-                            >
-                                <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                                    <div className="flex items-start gap-4">
-                                        <div className="h-12 w-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-sm">
-                                            <Monitor className="h-6 w-6" />
-                                        </div>
-                                        <div className="space-y-1.5 flex-1 min-w-0">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <h3 className="text-base font-black text-slate-900 group-hover:text-indigo-700 transition-colors uppercase leading-tight">
-                                                    {item.title}
-                                                </h3>
-
-                                                {/* Format Badge */}
-                                                {examType === "CBP" ? (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-purple-700 bg-purple-50 border-purple-200 flex items-center gap-1">
-                                                        <FlaskConical className="h-3 w-3 text-purple-600" /> CBP Practical
-                                                    </span>
-                                                ) : examType === "CBE" ? (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-indigo-700 bg-indigo-50 border-indigo-200 flex items-center gap-1">
-                                                        <Layers className="h-3 w-3 text-indigo-600" /> CBE Combined
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-blue-700 bg-blue-50 border-blue-200 flex items-center gap-1">
-                                                        <CheckCircle2 className="h-3 w-3 text-blue-600" /> CBT Objective
-                                                    </span>
-                                                )}
-
-                                                {getStatusBadge(item.status)}
-                                            </div>
-
-                                            {/* Details Badges */}
-                                            <div className="flex items-center gap-2.5 flex-wrap text-slate-500 font-bold text-xs">
-                                                <span className="flex items-center gap-1 text-slate-700">
-                                                    <BookOpen className="h-3.5 w-3.5 text-indigo-600" />
-                                                    {item.subject.name}
-                                                </span>
-                                                <span className="text-slate-300">•</span>
-                                                <span className="flex items-center gap-1 text-slate-700">
-                                                    <Users className="h-3.5 w-3.5 text-slate-400" />
-                                                    {item.class.name} ({activeArmNames})
-                                                </span>
-                                                <span className="text-slate-300">•</span>
-                                                <span className="flex items-center gap-1 text-slate-600">
-                                                    <Clock className="h-3.5 w-3.5 text-slate-400" />
-                                                    {item.duration} mins
-                                                </span>
-                                                <span className="text-slate-300">•</span>
-                                                {(() => {
-                                                    const itemCat = (item.assessmentType || "CBT").toUpperCase();
-                                                    const cbeScores = itemCat === "CBE" ? extractCbeScores(item) : null;
-                                                    return (
-                                                        <span className="text-[11px] font-black uppercase text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
-                                                            {item._count.questions} Qs • {item.totalScore} Pts
-                                                            {cbeScores && (
-                                                                <span className="text-indigo-950 font-bold ml-1">
-                                                                    (MCQ: {cbeScores.cbtScore} • Prac: {cbeScores.practicalScore})
-                                                                </span>
-                                                            )}
-                                                        </span>
-                                                    );
-                                                })()}
-                                                {item._count.submissions > 0 && (
-                                                    <>
-                                                        <span className="text-slate-300">•</span>
-                                                        <span className="text-[11px] font-black text-slate-600">
-                                                            {item._count.submissions} sat
-                                                        </span>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Action Buttons */}
-                                    <div className="flex items-center gap-2 self-end md:self-center shrink-0 flex-wrap">
-                                        <Button 
-                                            asChild
-                                            variant="outline"
-                                            className="h-9 px-3.5 text-[11px] font-bold uppercase tracking-wider rounded-xl text-slate-700 hover:text-indigo-700 border-slate-200 hover:border-indigo-300"
-                                        >
-                                            <Link href={`${baseUrl}/${item.id}/results`}>
-                                                <BarChart3 className="h-3.5 w-3.5 mr-1.5" /> Results
-                                            </Link>
-                                        </Button>
-
-                                        <Button 
-                                            asChild
-                                            className="h-9 px-4 text-[11px] font-bold uppercase tracking-wider rounded-xl bg-slate-900 hover:bg-indigo-600 text-white shadow-sm transition-all"
-                                        >
-                                            <Link href={`${baseUrl}/${item.id}`}>
-                                                Manage <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                                            </Link>
-                                        </Button>
-                                    </div>
-                                </div>
-                            </Card>
-                        );
-                    })}
-
-                    {filteredItems.length === 0 && (
-                        <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-14 text-center space-y-3">
-                            <div className="h-14 w-14 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-2">
-                                <Monitor className="h-7 w-7" />
-                            </div>
-                            <h3 className="text-base font-black text-slate-800 uppercase tracking-tight">
-                                No tests or exams found
-                            </h3>
-                            <p className="text-xs text-slate-500 max-w-md mx-auto font-medium">
-                                No computer-based exams match your filters. Create your first CBT, CBE, or CBP test to get started.
+                    {/* 6-Metric Core Statistical Grid */}
+                    <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+                        <div className="bg-white border border-slate-200 rounded-xl p-4">
+                            <p className="text-xs font-medium text-slate-500">Evaluated</p>
+                            <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                                {resultsItems.length}
                             </p>
-                            <Button 
-                                asChild
-                                className="bg-slate-900 hover:bg-indigo-600 text-white font-bold rounded-xl text-xs uppercase tracking-wider h-10 px-5 shadow-sm mt-2"
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                of {filteredItems.length} total
+                            </p>
+                        </div>
+
+                        <div className="bg-white border border-slate-200 rounded-xl p-4">
+                            <p className="text-xs font-medium text-slate-500">Turnout &amp; Scripts</p>
+                            <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                                {filteredStats.turnoutRate}%
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                {filteredStats.totalSubmissions} scripts •{" "}
+                                {filteredStats.uniqueStudentsCount} students
+                            </p>
+                        </div>
+
+                        <div className="bg-white border border-slate-200 rounded-xl p-4">
+                            <p className="text-xs font-medium text-slate-500">Mean &amp; Median</p>
+                            <p className="text-2xl font-bold text-blue-700 mt-1 tabular-nums">
+                                {filteredStats.scoredCount > 0
+                                    ? `${filteredStats.avgScore}%`
+                                    : "—"}
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                Median:{" "}
+                                {filteredStats.scoredCount > 0
+                                    ? `${filteredStats.medianScore}%`
+                                    : "—"}
+                            </p>
+                        </div>
+
+                        <div className="bg-white border border-slate-200 rounded-xl p-4">
+                            <p className="text-xs font-medium text-slate-500">Spread &amp; Std Dev</p>
+                            <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                                {filteredStats.scoredCount > 0
+                                    ? `±${filteredStats.stdDev}%`
+                                    : "—"}
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                {filteredStats.scoredCount > 0
+                                    ? `Range: ${filteredStats.lowScore}% – ${filteredStats.highScore}%`
+                                    : "No graded scripts"}
+                            </p>
+                        </div>
+
+                        <div className="bg-white border border-slate-200 rounded-xl p-4">
+                            <p className="text-xs font-medium text-slate-500">Overall Pass Rate</p>
+                            <p
+                                className={cn(
+                                    "text-2xl font-bold mt-1 tabular-nums",
+                                    filteredStats.passRate >= 60
+                                        ? "text-emerald-700"
+                                        : filteredStats.passRate >= 45
+                                        ? "text-amber-700"
+                                        : "text-rose-700"
+                                )}
                             >
-                                <Link href={`${baseUrl}/create?hub=TEST_EXAM`}>
-                                    <PlusCircle className="h-3.5 w-3.5 mr-1.5" /> Create Test / Exam
-                                </Link>
-                            </Button>
-                        </div>
-                    )}
-                </div>
-            )}
-
-            {/* ══════════════════════════════════════════════════════════════════════════ */}
-            {/* VIEW 4: TEST & EXAM HUB — DEDICATED RESULTS ANALYTICS                     */}
-            {/* ══════════════════════════════════════════════════════════════════════════ */}
-            {activeHub === "TEST_EXAM" && activeSubTab === "RESULTS" && (
-                <div className="space-y-6">
-                    {/* Analytics Overview Cards */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <Card className="p-4 rounded-2xl border-slate-200 bg-white shadow-sm flex items-center gap-3">
-                            <div className="h-11 w-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                                <Monitor className="h-5 w-5" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Exams Administered</p>
-                                <p className="text-xl font-black text-slate-900">{resultsItems.length}</p>
-                            </div>
-                        </Card>
-
-                        <Card className="p-4 rounded-2xl border-slate-200 bg-white shadow-sm flex items-center gap-3">
-                            <div className="h-11 w-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                                <Users className="h-5 w-5" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Candidates Sat</p>
-                                <p className="text-xl font-black text-slate-900">{testExamStats.totalSubmissions}</p>
-                            </div>
-                        </Card>
-
-                        <Card className="p-4 rounded-2xl border-slate-200 bg-white shadow-sm flex items-center gap-3">
-                            <div className="h-11 w-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                                <Award className="h-5 w-5" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Overall Pass Rate</p>
-                                <p className="text-xl font-black text-slate-900">{testExamStats.passRate}%</p>
-                            </div>
-                        </Card>
-
-                        <Card className="p-4 rounded-2xl border-slate-200 bg-white shadow-sm flex items-center gap-3">
-                            <div className="h-11 w-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                                <TrendingUp className="h-5 w-5" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Average Score</p>
-                                <p className="text-xl font-black text-slate-900">
-                                    {testExamStats.avgScore > 0 ? `${testExamStats.avgScore}%` : "--"}
-                                </p>
-                            </div>
-                        </Card>
-                    </div>
-
-                    {/* Results Table / Cards */}
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                                <span className="h-2 w-2 rounded-full bg-indigo-500" />
-                                Test & Exam Analytics ({resultsItems.length})
-                            </h3>
+                                {filteredStats.scoredCount > 0
+                                    ? `${filteredStats.passRate}%`
+                                    : "—"}
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                {filteredStats.passedScripts} of {filteredStats.scoredCount} passed
+                            </p>
                         </div>
 
-                        {resultsItems.map(item => {
-                            const subCount = item._count.submissions || 0;
-                            const examType = (item.assessmentType || "CBT").toUpperCase();
-
-                            const validPercentages = item.submissions?.map(s => s.percentage).filter((p): p is number => typeof p === "number" && !isNaN(p)) || [];
-                            const avgPercentage = validPercentages.length > 0 
-                                ? Math.round(validPercentages.reduce((a, b) => a + b, 0) / validPercentages.length)
-                                : 0;
-                            const highestPercentage = validPercentages.length > 0 ? Math.max(...validPercentages) : 0;
-                            const passMark = item.passMark ?? 50;
-                            const passRate = validPercentages.length > 0
-                                ? Math.round((validPercentages.filter(p => p >= passMark).length / validPercentages.length) * 100)
-                                : 0;
-
-                            return (
-                                <Card 
-                                    key={item.id}
-                                    className="p-5 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 transition-all shadow-sm"
-                                >
-                                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                                        <div className="space-y-1.5 flex-1">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <h4 className="text-base font-black text-slate-900 uppercase">
-                                                    {item.title}
-                                                </h4>
-                                                {examType === "CBP" ? (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-purple-700 bg-purple-50 border-purple-200">
-                                                        CBP Practical
-                                                    </span>
-                                                ) : examType === "CBE" ? (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-indigo-700 bg-indigo-50 border-indigo-200">
-                                                        CBE Combined
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-blue-700 bg-blue-50 border-blue-200">
-                                                        CBT Objective
-                                                    </span>
-                                                )}
-                                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-teal-700 bg-teal-50 border-teal-200">
-                                                    {item.subject.name}
-                                                </span>
-                                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border text-slate-600 bg-slate-50 border-slate-200">
-                                                    {item.class.name}
-                                                </span>
-                                            </div>
-
-                                            <p className="text-xs text-slate-500 font-medium">
-                                                Exam format: {examType} • {item._count.questions} questions • {item.duration} minutes allotted • {item.totalScore} total marks
-                                            </p>
-                                        </div>
-
-                                        {/* Performance metrics pill block */}
-                                        <div className="flex items-center gap-3 flex-wrap">
-                                            <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 text-center min-w-[80px]">
-                                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block">Candidates</span>
-                                                <span className="text-sm font-black text-slate-900">{subCount}</span>
-                                            </div>
-
-                                            <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 text-center min-w-[80px]">
-                                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block">Avg Score</span>
-                                                <span className={cn(
-                                                    "text-sm font-black",
-                                                    avgPercentage >= 70 ? "text-emerald-600" : avgPercentage >= 50 ? "text-blue-600" : "text-rose-600"
-                                                )}>
-                                                    {avgPercentage}%
-                                                </span>
-                                            </div>
-
-                                            <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 text-center min-w-[80px]">
-                                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block">High Score</span>
-                                                <span className="text-sm font-black text-slate-900">{highestPercentage}%</span>
-                                            </div>
-
-                                            <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 text-center min-w-[80px]">
-                                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block">Pass Rate</span>
-                                                <span className="text-sm font-black text-indigo-600">{passRate}%</span>
-                                            </div>
-
-                                            <Button 
-                                                asChild
-                                                className="h-9 px-4 text-[11px] font-bold uppercase tracking-wider rounded-xl bg-slate-900 hover:bg-indigo-600 text-white shadow-sm"
-                                            >
-                                                <Link href={`${baseUrl}/${item.id}/results`}>
-                                                    Detailed Analytics <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                                                </Link>
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </Card>
-                            );
-                        })}
-
-                        {resultsItems.length === 0 && (
-                            <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-14 text-center space-y-3">
-                                <div className="h-14 w-14 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-2">
-                                    <BarChart3 className="h-7 w-7" />
-                                </div>
-                                <h3 className="text-base font-black text-slate-800 uppercase tracking-tight">
-                                    No exam submissions recorded yet
-                                </h3>
-                                <p className="text-xs text-slate-500 max-w-md mx-auto font-medium">
-                                    Exam broadsheets and score distributions will automatically appear here once candidates complete tests in the CBT app or web player.
-                                </p>
-                            </div>
-                        )}
+                        <div className="bg-white border border-slate-200 rounded-xl p-4">
+                            <p className="text-xs font-medium text-slate-500">Manual Queue</p>
+                            <p
+                                className={cn(
+                                    "text-2xl font-bold mt-1 tabular-nums",
+                                    filteredStats.pendingManualGrading > 0
+                                        ? "text-amber-700"
+                                        : "text-slate-900"
+                                )}
+                            >
+                                {filteredStats.pendingManualGrading}
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                {filteredStats.inProgressCount > 0
+                                    ? `${filteredStats.inProgressCount} in progress`
+                                    : "Awaiting score review"}
+                            </p>
+                        </div>
                     </div>
-                </div>
-            )}
 
-            {/* ══════════════════════════════════════════════════════════════════════════ */}
-            {/* FAST QUICK-CREATE MODAL                                                   */}
-            {/* ══════════════════════════════════════════════════════════════════════════ */}
-            {isCreateModalOpen && (
-                <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-                    <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-5">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                            <div className="flex items-center gap-2">
-                                <div className={cn(
-                                    "h-9 w-9 rounded-xl flex items-center justify-center text-white",
-                                    createHubTarget === "ASSIGNMENT" ? "bg-emerald-600" : "bg-indigo-600"
-                                )}>
-                                    {createHubTarget === "ASSIGNMENT" ? <BookOpenCheck className="h-5 w-5" /> : <Monitor className="h-5 w-5" />}
-                                </div>
+                    {/* Analytical Panels Row 1: Grade Band Distribution + Modality & Integrity */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        {/* Score Distribution Histogram */}
+                        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                            <div className="flex items-center justify-between">
                                 <div>
-                                    <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">
-                                        Quick Create {createHubTarget === "ASSIGNMENT" ? "Assignment" : "Test / Exam"}
+                                    <h3 className="text-sm font-bold text-slate-900">
+                                        Score Band Distribution
                                     </h3>
-                                    <p className="text-[11px] text-slate-400 font-medium">
-                                        Configure basic details. You can add questions & rubrics after saving.
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        Cohort performance curve across {filteredStats.scoredCount}{" "}
+                                        scored script{filteredStats.scoredCount === 1 ? "" : "s"}.
                                     </p>
                                 </div>
                             </div>
-                            <button 
-                                onClick={() => setIsCreateModalOpen(false)}
-                                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100"
-                            >
-                                <X className="h-4 w-4" />
-                            </button>
+
+                            <div className="space-y-3 pt-1">
+                                {gradeBandRows.map((band) => {
+                                    const pct =
+                                        filteredStats.scoredCount > 0
+                                            ? Math.round(
+                                                  (band.count / filteredStats.scoredCount) * 100
+                                              )
+                                            : 0;
+                                    return (
+                                        <div key={band.label} className="space-y-1.5">
+                                            <div className="flex items-center justify-between text-xs">
+                                                <span className="font-semibold text-slate-700">
+                                                    {band.label}
+                                                </span>
+                                                <span className="tabular-nums font-semibold text-slate-900">
+                                                    {band.count}{" "}
+                                                    <span className="text-slate-400 font-normal">
+                                                        ({pct}%)
+                                                    </span>
+                                                </span>
+                                            </div>
+                                            <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                                                <div
+                                                    className={cn(
+                                                        "h-full rounded-full transition-all",
+                                                        band.barClass
+                                                    )}
+                                                    style={{ width: `${pct}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
 
-                        <form onSubmit={handleQuickCreate} className="space-y-4">
-                            <div className="space-y-1.5">
-                                <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                                    {createHubTarget === "ASSIGNMENT" ? "Assignment Title" : "Exam Title"} *
-                                </label>
-                                <Input
-                                    required
-                                    placeholder={createHubTarget === "ASSIGNMENT" ? "e.g. Week 4 Biology Cell Structure Assignment" : "e.g. Mid-Term Chemistry Examination"}
-                                    value={quickTitle}
-                                    onChange={(e) => setQuickTitle(e.target.value)}
-                                    className="h-10 rounded-xl text-xs font-semibold"
-                                />
-                            </div>
+                        {/* Format Modality Comparison + Submission Integrity */}
+                        <div className="lg:col-span-6 space-y-4">
+                            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900">
+                                        Evaluation Format Comparison
+                                    </h3>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        Volume, mean score, and pass rate across CBT, CBP, and CBE engines.
+                                    </p>
+                                </div>
 
-                            {/* Format Engine Selector (CBT, CBP, CBE) */}
-                            <div className="space-y-1.5">
-                                <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                                    Assessment Category & Format Engine
-                                </label>
-                                <div className="grid grid-cols-3 gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => setQuickFormat("CBT")}
-                                        className={cn(
-                                            "p-2.5 rounded-xl border text-center transition-all",
-                                            quickFormat === "CBT"
-                                                ? "border-blue-500 bg-blue-50/80 text-blue-700 shadow-sm font-black"
-                                                : "border-slate-200 bg-slate-50/50 text-slate-600 hover:border-slate-300"
-                                        )}
-                                    >
-                                        <div className="flex items-center justify-center gap-1.5 mb-0.5">
-                                            <Monitor className="h-3.5 w-3.5 text-blue-600" />
-                                            <span className="text-xs font-black">CBT</span>
+                                <div className="grid grid-cols-3 gap-2.5 pt-1">
+                                    {filteredStats.formatBreakdown.map((f) => (
+                                        <div
+                                            key={f.format}
+                                            className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5"
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-xs font-bold text-slate-900">
+                                                    {f.format}
+                                                </span>
+                                                <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                                                    {f.count} items
+                                                </span>
+                                            </div>
+                                            <div className="text-xs text-slate-600 space-y-0.5 pt-1 border-t border-slate-200/80">
+                                                <div className="flex justify-between">
+                                                    <span className="text-slate-500">Scripts</span>
+                                                    <span className="font-semibold text-slate-800 tabular-nums">
+                                                        {f.submissions}
+                                                    </span>
+                                                </div>
+                                                <div className="flex justify-between">
+                                                    <span className="text-slate-500">Mean</span>
+                                                    <span className="font-semibold text-slate-800 tabular-nums">
+                                                        {f.scoredCount > 0 ? `${f.mean}%` : "—"}
+                                                    </span>
+                                                </div>
+                                                <div className="flex justify-between">
+                                                    <span className="text-slate-500">Pass</span>
+                                                    <span className="font-semibold text-emerald-700 tabular-nums">
+                                                        {f.scoredCount > 0 ? `${f.pass}%` : "—"}
+                                                    </span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <p className="text-[9px] font-bold text-slate-400">Objective / Auto</p>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => setQuickFormat("CBP")}
-                                        className={cn(
-                                            "p-2.5 rounded-xl border text-center transition-all",
-                                            quickFormat === "CBP"
-                                                ? "border-purple-500 bg-purple-50/80 text-purple-700 shadow-sm font-black"
-                                                : "border-slate-200 bg-slate-50/50 text-slate-600 hover:border-slate-300"
-                                        )}
-                                    >
-                                        <div className="flex items-center justify-center gap-1.5 mb-0.5">
-                                            <FlaskConical className="h-3.5 w-3.5 text-purple-600" />
-                                            <span className="text-xs font-black">CBP</span>
-                                        </div>
-                                        <p className="text-[9px] font-bold text-slate-400">Practical / Manual</p>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => setQuickFormat("CBE")}
-                                        className={cn(
-                                            "p-2.5 rounded-xl border text-center transition-all",
-                                            quickFormat === "CBE"
-                                                ? "border-indigo-500 bg-indigo-50/80 text-indigo-700 shadow-sm font-black"
-                                                : "border-slate-200 bg-slate-50/50 text-slate-600 hover:border-slate-300"
-                                        )}
-                                    >
-                                        <div className="flex items-center justify-center gap-1.5 mb-0.5">
-                                            <Layers className="h-3.5 w-3.5 text-indigo-600" />
-                                            <span className="text-xs font-black">CBE</span>
-                                        </div>
-                                        <p className="text-[9px] font-bold text-slate-400">Combined MCQ+Prac</p>
-                                    </button>
+                                    ))}
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                                        Target Class *
-                                    </label>
-                                    <select
-                                        required
-                                        value={quickClassId}
-                                        onChange={(e) => {
-                                            setQuickClassId(e.target.value);
-                                            setQuickSubjectId("");
-                                        }}
-                                        className="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                                    >
-                                        <option value="">Select Class...</option>
-                                        {classes.map(c => (
-                                            <option key={c.id} value={c.id}>{c.name}</option>
-                                        ))}
-                                    </select>
+                            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900">
+                                        Submission Completion &amp; Integrity
+                                    </h3>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        How candidates finalized their sessions across recorded scripts.
+                                    </p>
                                 </div>
 
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                                        Subject *
-                                    </label>
-                                    <select
-                                        required
-                                        value={quickSubjectId}
-                                        onChange={(e) => setQuickSubjectId(e.target.value)}
-                                        disabled={!quickClassId}
-                                        className="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
-                                    >
-                                        <option value="">Select Subject...</option>
-                                        {classes.find(c => c.id === quickClassId)?.subjects?.map(s => (
-                                            <option key={s.id} value={s.id}>{s.name}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-
-                            {quickFormat === "CBE" ? (
-                                <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-2.5">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[10px] font-black text-indigo-950 uppercase tracking-widest flex items-center gap-1.5">
-                                            <Layers className="h-3 w-3 text-indigo-600" />
-                                            CBE Dual-Category Score Allocation
+                                <div className="grid grid-cols-3 gap-2.5 text-center">
+                                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                                        <span className="text-[11px] font-medium text-slate-500 block">
+                                            Normal Submit
                                         </span>
-                                        <span className="text-[11px] font-black text-indigo-900 bg-white px-2 py-0.5 rounded-md border border-indigo-200">
-                                            Total: {quickCbeCbtScore + quickCbePracticalScore} pts
+                                        <span className="text-base font-bold text-emerald-700 tabular-nums mt-0.5 block">
+                                            {filteredStats.normalSubmitCount}
+                                        </span>
+                                        <span className="text-[10px] text-slate-400 tabular-nums">
+                                            {completedScriptsTotal > 0
+                                                ? `${Math.round(
+                                                      (filteredStats.normalSubmitCount /
+                                                          completedScriptsTotal) *
+                                                          100
+                                                  )}%`
+                                                : "0%"}
                                         </span>
                                     </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black uppercase tracking-wider text-blue-900">
-                                                MCQ / CBT Part Points *
-                                            </label>
-                                            <Input
-                                                type="number"
-                                                required
-                                                min={1}
-                                                value={quickCbeCbtScore}
-                                                onChange={(e) => setQuickCbeCbtScore(Math.max(1, parseFloat(e.target.value) || 0))}
-                                                className="h-9 rounded-xl text-xs font-bold bg-white border-blue-200 text-blue-950"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black uppercase tracking-wider text-purple-900">
-                                                Practical Part Points *
-                                            </label>
-                                            <Input
-                                                type="number"
-                                                required
-                                                min={1}
-                                                value={quickCbePracticalScore}
-                                                onChange={(e) => setQuickCbePracticalScore(Math.max(1, parseFloat(e.target.value) || 0))}
-                                                className="h-9 rounded-xl text-xs font-bold bg-white border-purple-200 text-purple-950"
-                                            />
-                                        </div>
+                                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                                        <span className="text-[11px] font-medium text-slate-500 block">
+                                            Time-Out Auto
+                                        </span>
+                                        <span className="text-base font-bold text-amber-700 tabular-nums mt-0.5 block">
+                                            {filteredStats.timeoutSubmitCount}
+                                        </span>
+                                        <span className="text-[10px] text-slate-400 tabular-nums">
+                                            {completedScriptsTotal > 0
+                                                ? `${Math.round(
+                                                      (filteredStats.timeoutSubmitCount /
+                                                          completedScriptsTotal) *
+                                                          100
+                                                  )}%`
+                                                : "0%"}
+                                        </span>
+                                    </div>
+                                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                                        <span className="text-[11px] font-medium text-slate-500 block">
+                                            App Exit Flag
+                                        </span>
+                                        <span className="text-base font-bold text-rose-700 tabular-nums mt-0.5 block">
+                                            {filteredStats.appExitSubmitCount}
+                                        </span>
+                                        <span className="text-[10px] text-slate-400 tabular-nums">
+                                            {completedScriptsTotal > 0
+                                                ? `${Math.round(
+                                                      (filteredStats.appExitSubmitCount /
+                                                          completedScriptsTotal) *
+                                                          100
+                                                  )}%`
+                                                : "0%"}
+                                        </span>
                                     </div>
                                 </div>
-                            ) : null}
+                            </div>
+                        </div>
+                    </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                                        {quickFormat === "CBE" ? "Combined Total Points" : "Total Points *"}
-                                    </label>
-                                    {quickFormat === "CBE" ? (
-                                        <Input
-                                            type="number"
-                                            readOnly
-                                            disabled
-                                            value={quickCbeCbtScore + quickCbePracticalScore}
-                                            className="h-10 rounded-xl text-xs font-black bg-slate-50 text-slate-800 border-slate-200 cursor-not-allowed"
-                                        />
-                                    ) : (
-                                        <Input
-                                            type="number"
-                                            required
-                                            min={1}
-                                            value={quickTotalScore}
-                                            onChange={(e) => setQuickTotalScore(parseFloat(e.target.value) || 20)}
-                                            className="h-10 rounded-xl text-xs font-semibold"
-                                        />
-                                    )}
+                    {/* Analytical Panels Row 2: Class Breakdown & Subject Breakdown */}
+                    {(filteredStats.classBreakdown.length > 0 ||
+                        filteredStats.subjectBreakdown.length > 0) && (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            {/* Class Performance Leaderboard */}
+                            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                                <div className="px-6 py-4 border-b border-slate-200">
+                                    <h3 className="text-sm font-bold text-slate-900">
+                                        Performance by Class
+                                    </h3>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        Turnout, mean score, and pass rate across participating classes.
+                                    </p>
                                 </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                                        Duration (Minutes) *
-                                    </label>
-                                    <Input
-                                        type="number"
-                                        required
-                                        min={5}
-                                        value={quickDuration}
-                                        onChange={(e) => setQuickDuration(parseInt(e.target.value) || 60)}
-                                        className="h-10 rounded-xl text-xs font-semibold"
-                                    />
-                                    <span className="text-[9px] text-slate-400 font-medium block">
-                                        {createHubTarget === "ASSIGNMENT" ? "e.g. 1440 for 1 day, 4320 for 3 days" : "e.g. 45 or 60 mins"}
-                                    </span>
+                                <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto">
+                                    {filteredStats.classBreakdown.map((cls) => (
+                                        <div
+                                            key={cls.classId}
+                                            className="px-6 py-3 flex items-center justify-between gap-4 text-xs"
+                                        >
+                                            <div className="min-w-0">
+                                                <span className="font-bold text-slate-900 block">
+                                                    {cls.className}
+                                                </span>
+                                                <span className="text-[11px] text-slate-500">
+                                                    {cls.assessments} assessment
+                                                    {cls.assessments === 1 ? "" : "s"} •{" "}
+                                                    {cls.submissions} scripts ({cls.turnout}% turnout)
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-4 shrink-0 tabular-nums">
+                                                <div className="text-right">
+                                                    <span className="text-[10px] uppercase text-slate-400 block">
+                                                        Mean
+                                                    </span>
+                                                    <span className="font-bold text-slate-900">
+                                                        {cls.scoredCount > 0 ? `${cls.mean}%` : "—"}
+                                                    </span>
+                                                </div>
+                                                <div className="text-right">
+                                                    <span className="text-[10px] uppercase text-slate-400 block">
+                                                        Pass
+                                                    </span>
+                                                    <span
+                                                        className={cn(
+                                                            "font-bold",
+                                                            cls.pass >= 60
+                                                                ? "text-emerald-700"
+                                                                : cls.pass >= 45
+                                                                ? "text-amber-700"
+                                                                : "text-rose-700"
+                                                        )}
+                                                    >
+                                                        {cls.scoredCount > 0 ? `${cls.pass}%` : "—"}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
 
-                            <div className="space-y-1.5">
-                                <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                                    Instructions / Description (Optional)
-                                </label>
-                                <textarea
-                                    rows={2}
-                                    placeholder="Guidelines or rubric for students..."
-                                    value={quickInstructions}
-                                    onChange={(e) => setQuickInstructions(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-200 p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                                />
+                            {/* Subject Performance Leaderboard */}
+                            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                                <div className="px-6 py-4 border-b border-slate-200">
+                                    <h3 className="text-sm font-bold text-slate-900">
+                                        Performance by Subject
+                                    </h3>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        Ranked by mean score to highlight strong and at-risk subjects.
+                                    </p>
+                                </div>
+                                <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto">
+                                    {filteredStats.subjectBreakdown.map((subj) => (
+                                        <div
+                                            key={subj.subjectName}
+                                            className="px-6 py-3 flex items-center justify-between gap-4 text-xs"
+                                        >
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="font-bold text-slate-900 truncate">
+                                                        {subj.subjectName}
+                                                    </span>
+                                                    {subj.scoredCount > 0 && subj.mean < 50 && (
+                                                        <span className="px-1.5 py-0.2 rounded bg-rose-50 border border-rose-200 text-[10px] font-semibold text-rose-700 shrink-0">
+                                                            Needs Attention
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <span className="text-[11px] text-slate-500">
+                                                    {subj.assessments} assessment
+                                                    {subj.assessments === 1 ? "" : "s"} •{" "}
+                                                    {subj.submissions} scripts
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-4 shrink-0 tabular-nums">
+                                                <div className="text-right">
+                                                    <span className="text-[10px] uppercase text-slate-400 block">
+                                                        Mean
+                                                    </span>
+                                                    <span className="font-bold text-slate-900">
+                                                        {subj.scoredCount > 0
+                                                            ? `${subj.mean}%`
+                                                            : "—"}
+                                                    </span>
+                                                </div>
+                                                <div className="text-right">
+                                                    <span className="text-[10px] uppercase text-slate-400 block">
+                                                        Pass
+                                                    </span>
+                                                    <span
+                                                        className={cn(
+                                                            "font-bold",
+                                                            subj.pass >= 60
+                                                                ? "text-emerald-700"
+                                                                : subj.pass >= 45
+                                                                ? "text-amber-700"
+                                                                : "text-rose-700"
+                                                        )}
+                                                    >
+                                                        {subj.scoredCount > 0
+                                                            ? `${subj.pass}%`
+                                                            : "—"}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Detailed Per-Assessment Statistical Register */}
+                    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                        <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900">
+                                    Assessment Statistical Register ({resultsItems.length})
+                                </h3>
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                    Granular central tendency, score spread, and pass metrics per assessment.
+                                </p>
                             </div>
 
-                            <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
-                                <Link 
-                                    href={`${baseUrl}/create?type=${createHubTarget === "ASSIGNMENT" ? `ASSIGNMENT_${quickFormat}` : quickFormat}`}
-                                    className="text-xs font-bold text-primary hover:underline"
-                                >
-                                    Open Full Creator Form →
-                                </Link>
+                            <select
+                                value={resultsSort}
+                                onChange={(e) => setResultsSort(e.target.value as any)}
+                                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 self-start sm:self-auto"
+                            >
+                                <option value="RECENT">Sort: Most Recent</option>
+                                <option value="HIGH_MEAN">Sort: Highest Mean Score</option>
+                                <option value="LOW_MEAN">Sort: Lowest Mean Score</option>
+                                <option value="SUBMISSIONS">Sort: Most Submissions</option>
+                            </select>
+                        </div>
 
-                                <div className="flex items-center gap-2">
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={() => setIsCreateModalOpen(false)}
-                                        className="h-10 text-xs font-bold text-slate-500 rounded-xl"
-                                    >
-                                        Cancel
-                                    </Button>
-                                    <Button
-                                        type="submit"
-                                        disabled={isSubmittingQuick}
-                                        className={cn(
-                                            "h-10 px-5 text-xs font-bold uppercase tracking-wider rounded-xl text-white shadow-sm",
-                                            createHubTarget === "ASSIGNMENT" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-slate-900 hover:bg-primary"
+                        {resultsItems.length === 0 ? (
+                            <div className="py-14 px-6 text-center">
+                                <p className="text-sm font-semibold text-slate-700">
+                                    No recorded submissions for this view yet
+                                </p>
+                                <p className="text-xs text-slate-500 mt-1">
+                                    Statistical distributions populate automatically as students turn in scripts.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow className="bg-slate-50 hover:bg-slate-50 border-b border-slate-200">
+                                            <TableHead className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                                Assessment
+                                            </TableHead>
+                                            <TableHead className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                                Scripts
+                                            </TableHead>
+                                            <TableHead className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                                Mean / Median
+                                            </TableHead>
+                                            <TableHead className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                                Low – High
+                                            </TableHead>
+                                            <TableHead className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                                Pass Rate
+                                            </TableHead>
+                                            <TableHead className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 text-right">
+                                                Action
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody className="divide-y divide-slate-100 bg-white">
+                                        {resultsItems.map(
+                                            ({
+                                                item,
+                                                cat,
+                                                mean,
+                                                median,
+                                                high,
+                                                low,
+                                                passRate,
+                                                pendingReview,
+                                                scoredCount,
+                                            }) => {
+                                                const enrolled = item.class._count?.students || 0;
+                                                const subCount = item._count.submissions || 0;
+                                                return (
+                                                    <TableRow
+                                                        key={item.id}
+                                                        className="hover:bg-slate-50/70 transition-colors"
+                                                    >
+                                                        <TableCell className="px-6 py-3.5">
+                                                            <span className="text-sm font-bold text-slate-900 block">
+                                                                {item.title}
+                                                            </span>
+                                                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                                                {getFormatBadge(cat)}
+                                                                <span className="text-xs text-slate-600 font-medium">
+                                                                    {item.subject.name} •{" "}
+                                                                    {item.class.name}
+                                                                </span>
+                                                            </div>
+                                                        </TableCell>
+
+                                                        <TableCell className="px-4 py-3.5 text-xs tabular-nums">
+                                                            <span className="font-semibold text-slate-900 block">
+                                                                {subCount}
+                                                                {enrolled > 0
+                                                                    ? ` / ${enrolled}`
+                                                                    : ""}
+                                                            </span>
+                                                            {pendingReview > 0 && (
+                                                                <span className="text-[11px] font-semibold text-amber-700">
+                                                                    {pendingReview} pending review
+                                                                </span>
+                                                            )}
+                                                        </TableCell>
+
+                                                        <TableCell className="px-4 py-3.5 text-xs tabular-nums">
+                                                            <span className="font-bold text-slate-900 block">
+                                                                {scoredCount > 0
+                                                                    ? `${mean}%`
+                                                                    : "—"}
+                                                            </span>
+                                                            <span className="text-[11px] text-slate-500">
+                                                                Median:{" "}
+                                                                {scoredCount > 0
+                                                                    ? `${median}%`
+                                                                    : "—"}
+                                                            </span>
+                                                        </TableCell>
+
+                                                        <TableCell className="px-4 py-3.5 text-xs font-medium text-slate-700 tabular-nums">
+                                                            {scoredCount > 0
+                                                                ? `${low}% – ${high}%`
+                                                                : "—"}
+                                                        </TableCell>
+
+                                                        <TableCell className="px-4 py-3.5 text-xs tabular-nums">
+                                                            <span
+                                                                className={cn(
+                                                                    "inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold",
+                                                                    scoredCount === 0
+                                                                        ? "bg-slate-100 text-slate-500 border-slate-200"
+                                                                        : passRate >= 60
+                                                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                                        : passRate >= 45
+                                                                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                                                                        : "bg-rose-50 text-rose-700 border-rose-200"
+                                                                )}
+                                                            >
+                                                                {scoredCount > 0
+                                                                    ? `${passRate}%`
+                                                                    : "Ungraded"}
+                                                            </span>
+                                                        </TableCell>
+
+                                                        <TableCell className="px-6 py-3.5 text-right">
+                                                            <Button
+                                                                asChild
+                                                                variant="outline"
+                                                                size="sm"
+                                                                className="h-8 px-3 rounded-lg border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
+                                                            >
+                                                                <Link
+                                                                    href={`${baseUrl}/${item.id}/results`}
+                                                                >
+                                                                    Inspect Sheet
+                                                                </Link>
+                                                            </Button>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                );
+                                            }
                                         )}
-                                    >
-                                        {isSubmittingQuick ? "Saving..." : "Create & Add Questions"}
-                                    </Button>
-                                </div>
+                                    </TableBody>
+                                </Table>
                             </div>
-                        </form>
+                        )}
                     </div>
                 </div>
             )}

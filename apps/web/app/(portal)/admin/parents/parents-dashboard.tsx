@@ -1,45 +1,130 @@
 "use client";
 
-import React, { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import React, { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ParentsTable } from "./parents-table";
 import { CopyLinkWidget } from "./copy-link-widget";
-import { Users, Link as LinkIcon, Send, Megaphone, Loader2, Calendar, FileText, CheckCircle2 } from "lucide-react";
 import { sendParentMessage } from "@/app/actions/parent-messages";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
 interface ParentsDashboardProps {
+    schoolName: string;
+    themePrimary?: string;
     parents: any[];
     parentRegUrl: string;
     broadcasts: any[];
 }
 
-export function ParentsDashboard({ parents, parentRegUrl, broadcasts }: ParentsDashboardProps) {
+const QUICK_TEMPLATES = [
+    {
+        label: "PTA Meeting",
+        title: "Notice of General PTA Meeting",
+        body: "Dear Parents/Guardians,\n\nYou are cordially invited to our upcoming Parent-Teacher Association (PTA) meeting. Your attendance and input are vital to our students' continued progress.\n\nDate: \nTime: \nVenue: School Hall\n\nThank you for your continued cooperation.",
+    },
+    {
+        label: "Fee Reminder",
+        title: "Termly School Fees Reminder",
+        body: "Dear Parents/Guardians,\n\nKindly review your ward's termly bill on the Parent Portal and ensure outstanding balances are settled before the deadline.\n\nThank you for your prompt attention.",
+    },
+    {
+        label: "Mid-Term Break",
+        title: "Mid-Term Break Schedule",
+        body: "Dear Parents/Guardians,\n\nPlease be informed that the school will observe its Mid-Term Break starting from [Start Date] and academic activities will resume on [Resumption Date].\n\nWarm regards,\nSchool Management",
+    },
+    {
+        label: "Results Published",
+        title: "Termly Assessment Results Now Available",
+        body: "Dear Parents/Guardians,\n\nTermly report cards have been published. Please log in to your Parent Dashboard to view and download your child's academic performance sheet.",
+    },
+];
+
+export function ParentsDashboard({
+    schoolName,
+    themePrimary = "#1d4ed8",
+    parents,
+    parentRegUrl,
+    broadcasts,
+}: ParentsDashboardProps) {
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<"directory" | "broadcast">("directory");
+
+    // Directory search & filter state
+    const [parentSearch, setParentSearch] = useState("");
+    const [linkFilter, setLinkFilter] = useState<"ALL" | "LINKED" | "UNLINKED">("ALL");
+
+    // Broadcast compose & search state
     const [title, setTitle] = useState("");
     const [content, setContent] = useState("");
     const [isSending, setIsSending] = useState(false);
+    const [broadcastSearch, setBroadcastSearch] = useState("");
+
+    const stats = useMemo(() => {
+        const linkedParents = parents.filter((p) => (p.students || []).length > 0).length;
+        const unlinkedParents = parents.length - linkedParents;
+        const totalLinkedChildren = parents.reduce(
+            (sum, p) => sum + (p.students?.length || 0),
+            0
+        );
+        return {
+            totalParents: parents.length,
+            linkedParents,
+            unlinkedParents,
+            totalLinkedChildren,
+            totalBroadcasts: broadcasts.length,
+        };
+    }, [parents, broadcasts]);
+
+    const filteredParents = useMemo(() => {
+        const q = parentSearch.trim().toLowerCase();
+        return parents.filter((p) => {
+            const children: any[] = p.students || [];
+            if (linkFilter === "LINKED" && children.length === 0) return false;
+            if (linkFilter === "UNLINKED" && children.length > 0) return false;
+
+            if (q) {
+                const childrenText = children
+                    .map(
+                        (s) =>
+                            `${s.firstName} ${s.lastName} ${s.admissionNumber} ${
+                                s.class?.name || ""
+                            }`
+                    )
+                    .join(" ");
+                const hay = `${p.user?.name || ""} ${
+                    p.user?.email || ""
+                } ${childrenText}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+    }, [parents, parentSearch, linkFilter]);
+
+    const filteredBroadcasts = useMemo(() => {
+        const q = broadcastSearch.trim().toLowerCase();
+        if (!q) return broadcasts;
+        return broadcasts.filter((b) =>
+            `${b.title} ${b.content}`.toLowerCase().includes(q)
+        );
+    }, [broadcasts, broadcastSearch]);
 
     const handleSendBroadcast = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!title.trim() || !content.trim()) {
-            toast.error("Please fill in both title and content fields.");
+            toast.error("Please enter both an announcement title and message body.");
             return;
         }
 
         setIsSending(true);
-        const res = await sendParentMessage({ title, content });
+        const res = await sendParentMessage({ title: title.trim(), content: content.trim() });
         setIsSending(false);
 
         if (res.error) {
             toast.error(res.error);
         } else {
-            toast.success("Broadcast message successfully sent to all parents!");
+            toast.success("Announcement published to all parent dashboards.");
             setTitle("");
             setContent("");
             router.refresh();
@@ -48,160 +133,345 @@ export function ParentsDashboard({ parents, parentRegUrl, broadcasts }: ParentsD
 
     return (
         <div className="space-y-6">
-            {/* Custom Tab Navigation */}
-            <div className="flex border-b border-slate-200">
-                <button
-                    onClick={() => setActiveTab("directory")}
-                    className={`py-3 px-6 text-sm font-black uppercase tracking-wider border-b-2 transition-all gap-2 flex items-center ${
-                        activeTab === "directory"
-                            ? "border-primary text-primary"
-                            : "border-transparent text-slate-400 hover:text-slate-600"
-                    }`}
-                >
-                    <Users className="h-4 w-4" /> Parents Directory
-                </button>
-                <button
-                    onClick={() => setActiveTab("broadcast")}
-                    className={`py-3 px-6 text-sm font-black uppercase tracking-wider border-b-2 transition-all gap-2 flex items-center ${
-                        activeTab === "broadcast"
-                            ? "border-primary text-primary"
-                            : "border-transparent text-slate-400 hover:text-slate-600"
-                    }`}
-                >
-                    <Megaphone className="h-4 w-4" /> Send Announcement
-                </button>
+            {/* Clean Page Header */}
+            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        School Personnel &amp; Communications
+                    </p>
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+                        Parent Portal &amp; Announcements
+                    </h1>
+                    <p className="text-sm text-slate-500 mt-1">
+                        Manage registered parent accounts, student-guardian links, and school-wide announcements for{" "}
+                        <span className="font-semibold text-slate-700">{schoolName}</span>.
+                    </p>
+                </div>
+
+                {/* Sub-Tab Segmented Switcher */}
+                <div className="inline-flex items-center rounded-lg bg-slate-100 p-1 self-start lg:self-auto shrink-0">
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab("directory")}
+                        className={`px-4 py-2 rounded-md text-xs font-semibold transition-colors ${
+                            activeTab === "directory"
+                                ? "bg-white text-slate-900 shadow-xs"
+                                : "text-slate-600 hover:text-slate-900"
+                        }`}
+                    >
+                        Parent Directory ({stats.totalParents})
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab("broadcast")}
+                        className={`px-4 py-2 rounded-md text-xs font-semibold transition-colors ${
+                            activeTab === "broadcast"
+                                ? "bg-white text-slate-900 shadow-xs"
+                                : "text-slate-600 hover:text-slate-900"
+                        }`}
+                    >
+                        Announcements ({stats.totalBroadcasts})
+                    </button>
+                </div>
             </div>
 
-            {activeTab === "directory" ? (
-                <div className="space-y-6 animate-in fade-in duration-300">
-                    {/* Registration Link Widget */}
-                    <Card className="shadow-sm border-slate-200 overflow-hidden rounded-2xl bg-white text-slate-900">
-                        <CardHeader className="border-b bg-slate-50/50 px-6 py-4">
-                            <div className="flex items-center gap-3">
-                                <div className="p-2 bg-primary/10 text-primary rounded-xl">
-                                    <LinkIcon className="h-4 w-4" />
-                                </div>
-                                <CardTitle className="text-sm font-bold text-slate-900">
-                                    Parent Registration Link
-                                </CardTitle>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="px-6 py-5 space-y-3">
-                            <p className="text-xs font-semibold text-slate-500 leading-normal">
-                                Share this unique link with parents to let them automatically sign up and link their dashboard to their children's accounts:
-                            </p>
-                            <CopyLinkWidget link={parentRegUrl} />
-                        </CardContent>
-                    </Card>
-
-                    {/* Directory Card */}
-                    <Card className="shadow-sm border-slate-200 overflow-hidden rounded-2xl bg-white text-slate-900">
-                        <CardHeader className="border-b bg-slate-50/50 px-6 py-5">
-                            <div className="flex items-center gap-3">
-                                <div className="p-2 bg-primary/10 text-primary rounded-xl">
-                                    <Users className="h-4.5 w-4.5" />
-                                </div>
-                                <CardTitle className="text-md font-bold text-slate-900">
-                                    Registered Parents Directory <span className="text-slate-400 font-normal text-sm ml-1.5">({parents.length})</span>
-                                </CardTitle>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="p-0 bg-white">
-                            <ParentsTable parents={parents} />
-                        </CardContent>
-                    </Card>
+            {/* Summary KPI Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Registered Parents</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                        {stats.totalParents}
+                    </p>
                 </div>
-            ) : (
-                <div className="grid gap-6 lg:grid-cols-3 animate-in fade-in duration-300">
-                    {/* Send Broadcast form */}
-                    <div className="lg:col-span-1 space-y-6">
-                        <Card className="shadow-sm border-slate-200 rounded-2xl bg-white text-slate-900">
-                            <CardHeader className="border-b bg-slate-50/50 px-6 py-4">
-                                <CardTitle className="text-base font-bold flex items-center gap-2">
-                                    <Send className="h-4.5 w-4.5 text-primary" /> Send New Message
-                                </CardTitle>
-                                <CardDescription className="text-xs">Broadcast a customized portal notification to all parents.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="p-6">
-                                <form onSubmit={handleSendBroadcast} className="space-y-4">
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs font-bold uppercase tracking-widest text-slate-400">Message Title</Label>
-                                        <Input
-                                            value={title}
-                                            onChange={(e) => setTitle(e.target.value)}
-                                            placeholder="e.g. Mid-Term Assessment Notification"
-                                            className="rounded-xl h-11"
-                                            disabled={isSending}
-                                            required
-                                        />
-                                    </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Linked Wards</p>
+                    <p className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">
+                        {stats.totalLinkedChildren}
+                    </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Unlinked Accounts</p>
+                    <p className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">
+                        {stats.unlinkedParents}
+                    </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Published Notices</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                        {stats.totalBroadcasts}
+                    </p>
+                </div>
+            </div>
 
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs font-bold uppercase tracking-widest text-slate-400">Content / Message Body</Label>
-                                        <textarea
-                                            value={content}
-                                            onChange={(e) => setContent(e.target.value)}
-                                            placeholder="Write your customized message here..."
-                                            className="w-full min-h-[140px] p-3 text-sm bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-slate-50 disabled:text-slate-500"
-                                            disabled={isSending}
-                                            required
-                                        />
-                                    </div>
-
-                                    <Button
-                                        type="submit"
-                                        disabled={isSending}
-                                        className="w-full h-11 font-bold rounded-2xl gap-2 shadow-sm uppercase tracking-wider text-xs"
-                                    >
-                                        {isSending ? (
-                                            <><Loader2 className="h-4 w-4 animate-spin" /> Broadcasting...</>
-                                        ) : (
-                                            <><Megaphone className="h-4 w-4" /> Send Announcement</>
-                                        )}
-                                    </Button>
-                                </form>
-                            </CardContent>
-                        </Card>
+            {/* SUB-TAB 1: PARENT DIRECTORY */}
+            {activeTab === "directory" && (
+                <div className="space-y-4">
+                    {/* Onboarding Link Card */}
+                    <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div className="max-w-xl">
+                            <h2 className="text-sm font-bold text-slate-900">
+                                Parent Self-Onboarding Portal Link
+                            </h2>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                                Share this URL with guardians so they can create their Parent Portal account and connect their children&apos;s admission numbers.
+                            </p>
+                        </div>
+                        <div className="w-full lg:w-[460px] shrink-0">
+                            <CopyLinkWidget link={parentRegUrl} themePrimary={themePrimary} />
+                        </div>
                     </div>
 
-                    {/* Broadcast History */}
-                    <div className="lg:col-span-2">
-                        <Card className="shadow-sm border-slate-200 rounded-2xl bg-white text-slate-900 h-full flex flex-col">
-                            <CardHeader className="border-b bg-slate-50/50 px-6 py-4">
-                                <CardTitle className="text-base font-bold flex items-center gap-2">
-                                    <FileText className="h-4.5 w-4.5 text-primary" /> Sent Announcements History
-                                </CardTitle>
-                                <CardDescription className="text-xs">History of all broadcasted notifications sent to parents.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="p-6 flex-1 overflow-y-auto max-h-[500px] custom-scrollbar">
-                                {broadcasts.length > 0 ? (
-                                    <div className="space-y-4">
-                                        {broadcasts.map((msg) => (
-                                            <div key={msg.id} className="p-4 border border-slate-150 rounded-2xl bg-slate-50/30 space-y-2 hover:bg-slate-50/70 transition-colors">
-                                                <div className="flex items-center justify-between">
-                                                    <h4 className="text-sm font-bold text-slate-900">{msg.title}</h4>
-                                                    <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1.5 shrink-0">
-                                                        <Calendar className="h-3.5 w-3.5" />
-                                                        {new Date(msg.createdAt).toLocaleDateString(undefined, {
+                    {/* Search & Filter Toolbar */}
+                    <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div className="inline-flex items-center rounded-lg bg-slate-100 p-1 self-start">
+                            {(
+                                [
+                                    { key: "ALL", label: `All (${stats.totalParents})` },
+                                    { key: "LINKED", label: `Linked (${stats.linkedParents})` },
+                                    {
+                                        key: "UNLINKED",
+                                        label: `Unlinked (${stats.unlinkedParents})`,
+                                    },
+                                ] as const
+                            ).map((tab) => (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => setLinkFilter(tab.key)}
+                                    className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                                        linkFilter === tab.key
+                                            ? "bg-white text-slate-900 shadow-xs"
+                                            : "text-slate-600 hover:text-slate-900"
+                                    }`}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="relative w-full md:w-80">
+                            <Input
+                                value={parentSearch}
+                                onChange={(e) => setParentSearch(e.target.value)}
+                                placeholder="Search parent, email, or student..."
+                                className="h-9 bg-white border-slate-200 rounded-lg text-xs pr-12"
+                            />
+                            {parentSearch && (
+                                <button
+                                    type="button"
+                                    onClick={() => setParentSearch("")}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-400 hover:text-slate-700"
+                                >
+                                    Clear
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Parents Directory Table */}
+                    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                            <div>
+                                <h2 className="text-base font-bold text-slate-900">
+                                    Registered Parents Directory
+                                </h2>
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                    Showing {filteredParents.length} of {parents.length} parent account
+                                    {parents.length === 1 ? "" : "s"}
+                                </p>
+                            </div>
+                        </div>
+
+                        <ParentsTable
+                            parents={filteredParents}
+                            totalRegistered={parents.length}
+                            themePrimary={themePrimary}
+                        />
+                    </div>
+                </div>
+            )}
+
+            {/* SUB-TAB 2: ANNOUNCEMENTS */}
+            {activeTab === "broadcast" && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    {/* Compose Announcement Form */}
+                    <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
+                        <div className="px-6 py-4 border-b border-slate-200">
+                            <h2 className="text-base font-bold text-slate-900">
+                                Compose Announcement
+                            </h2>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                                Delivered immediately to all {stats.totalParents} registered parent portal accounts.
+                            </p>
+                        </div>
+
+                        <form onSubmit={handleSendBroadcast} className="p-6 space-y-4">
+                            <div className="space-y-1.5">
+                                <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                    Quick Templates
+                                </span>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {QUICK_TEMPLATES.map((tpl) => (
+                                        <button
+                                            key={tpl.label}
+                                            type="button"
+                                            onClick={() => {
+                                                setTitle(tpl.title);
+                                                setContent(tpl.body);
+                                            }}
+                                            className="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors"
+                                        >
+                                            {tpl.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label className="text-xs font-semibold text-slate-700">
+                                    Subject / Headline <span className="text-rose-500">*</span>
+                                </Label>
+                                <Input
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                    placeholder="e.g. Notice of Mid-Term Assessment"
+                                    className="h-10 bg-white border-slate-200 rounded-lg text-sm"
+                                    disabled={isSending}
+                                    required
+                                />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                    <Label className="text-xs font-semibold text-slate-700">
+                                        Announcement Body <span className="text-rose-500">*</span>
+                                    </Label>
+                                    <span className="text-[11px] text-slate-400 tabular-nums">
+                                        {content.length} chars
+                                    </span>
+                                </div>
+                                <textarea
+                                    value={content}
+                                    onChange={(e) => setContent(e.target.value)}
+                                    placeholder="Write clear details for parents and guardians..."
+                                    className="w-full min-h-[180px] p-3 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:bg-slate-50 disabled:text-slate-500 leading-relaxed"
+                                    disabled={isSending}
+                                    required
+                                />
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-2">
+                                {(title || content) && (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={isSending}
+                                        onClick={() => {
+                                            setTitle("");
+                                            setContent("");
+                                        }}
+                                        className="h-10 px-3 text-xs font-semibold text-slate-500"
+                                    >
+                                        Clear
+                                    </Button>
+                                )}
+                                <Button
+                                    type="submit"
+                                    disabled={isSending}
+                                    className="h-10 px-5 rounded-lg text-xs font-semibold text-white"
+                                    style={{ backgroundColor: themePrimary }}
+                                >
+                                    {isSending ? "Publishing..." : "Publish Announcement"}
+                                </Button>
+                            </div>
+                        </form>
+                    </div>
+
+                    {/* Published Announcements History */}
+                    <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
+                        <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h2 className="text-base font-bold text-slate-900">
+                                    Published Announcements
+                                </h2>
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                    Archive of school notices and parent read receipts.
+                                </p>
+                            </div>
+
+                            {broadcasts.length > 0 && (
+                                <div className="w-full sm:w-56">
+                                    <Input
+                                        value={broadcastSearch}
+                                        onChange={(e) => setBroadcastSearch(e.target.value)}
+                                        placeholder="Filter announcements..."
+                                        className="h-9 bg-white border-slate-200 rounded-lg text-xs"
+                                    />
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
+                            {filteredBroadcasts.length === 0 ? (
+                                <div className="py-16 px-6 text-center">
+                                    <p className="text-sm font-semibold text-slate-700">
+                                        {broadcasts.length === 0
+                                            ? "No announcements published yet"
+                                            : "No announcements match your search"}
+                                    </p>
+                                    <p className="text-xs text-slate-500 mt-1">
+                                        {broadcasts.length === 0
+                                            ? "Use the composer on the left to send your first school-wide parent notice."
+                                            : "Try clearing the filter keyword above."}
+                                    </p>
+                                </div>
+                            ) : (
+                                filteredBroadcasts.map((msg) => {
+                                    const readCount = msg._count?.reads ?? 0;
+                                    const readPct =
+                                        stats.totalParents > 0
+                                            ? Math.min(
+                                                  100,
+                                                  Math.round(
+                                                      (readCount / stats.totalParents) * 100
+                                                  )
+                                              )
+                                            : 0;
+
+                                    return (
+                                        <div
+                                            key={msg.id}
+                                            className="p-6 hover:bg-slate-50/50 transition-colors space-y-2.5"
+                                        >
+                                            <div className="flex flex-wrap items-start justify-between gap-2">
+                                                <h3 className="text-sm font-bold text-slate-900">
+                                                    {msg.title}
+                                                </h3>
+                                                <div className="flex items-center gap-2 shrink-0">
+                                                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 tabular-nums">
+                                                        Read by {readCount}/{stats.totalParents} (
+                                                        {readPct}%)
+                                                    </span>
+                                                    <span className="text-xs text-slate-400">
+                                                        {new Date(
+                                                            msg.createdAt
+                                                        ).toLocaleDateString(undefined, {
                                                             month: "short",
                                                             day: "numeric",
-                                                            year: "numeric"
+                                                            year: "numeric",
                                                         })}
                                                     </span>
                                                 </div>
-                                                <p className="text-xs text-slate-600 whitespace-pre-line leading-relaxed font-semibold">
-                                                    {msg.content}
-                                                </p>
                                             </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="text-center py-20 text-slate-400 italic text-sm">
-                                        No broadcast announcements sent yet. Use the form to send your first message.
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
+                                            <p className="text-xs text-slate-600 whitespace-pre-line leading-relaxed">
+                                                {msg.content}
+                                            </p>
+                                        </div>
+                                    );
+                                })
+                            )}
+                        </div>
                     </div>
                 </div>
             )}

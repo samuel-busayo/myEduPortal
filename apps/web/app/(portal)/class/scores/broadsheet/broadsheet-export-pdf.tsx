@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { FileDown, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -181,15 +181,18 @@ export function BroadsheetExportPdf({
     };
 
     return (
-        <Button 
+        <Button
             onClick={exportToPdf}
             disabled={isGenerating || students.length === 0}
-            className="bg-primary hover:bg-primary/90 text-white rounded-xl h-10 px-6 font-bold shadow-sm transition-all group"
+            variant="outline"
+            className="border-slate-200 bg-white hover:bg-slate-50 text-slate-800 rounded-lg h-9 px-4 text-xs font-semibold transition-colors"
         >
             {isGenerating ? (
-                <> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Exporting PDF... </>
+                <>
+                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> Exporting PDF...
+                </>
             ) : (
-                <> <FileDown className="mr-2 h-4 w-4 group-hover:scale-110 transition-transform" /> Export to PDF </>
+                "Export Broadsheet PDF"
             )}
         </Button>
     );

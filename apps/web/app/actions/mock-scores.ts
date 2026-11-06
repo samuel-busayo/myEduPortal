@@ -134,3 +134,20 @@ export async function approveMockSubmission(submissionId: string) {
         return { success: false, error: "Failed to approve mock submission." };
     }
 }
+
+/**
+ * Administrative action: return/reopen a mock submission back to DRAFT for teacher editing.
+ */
+export async function reopenMockSubmission(submissionId: string) {
+    try {
+        await (prisma as any).mockSubmission.update({
+            where: { id: submissionId },
+            data: { status: "DRAFT" }
+        });
+        revalidatePath("/admin/submissions");
+        revalidatePath("/teacher/scores");
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: "Failed to return mock submission to draft." };
+    }
+}

@@ -2,11 +2,10 @@ import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Receipt, ArrowLeft, Calendar, BookOpen, GraduationCap, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { BillEditor } from "./bill-editor";
+import { cn } from "@/lib/utils";
 
 interface BillDetailPageProps {
     params: Promise<{ id: string }>;
@@ -25,12 +24,15 @@ export default async function BillDetailPage({ params }: BillDetailPageProps) {
     }
 
     if (!user.schoolId) {
-        return <div className="p-10 font-bold text-rose-500">Error: Admin not bound to a school.</div>;
+        return (
+            <div className="bg-rose-50 border border-rose-200 rounded-xl p-6 text-sm font-semibold text-rose-700">
+                Administrator account is not bound to an active school record.
+            </div>
+        );
     }
 
     const schoolId = user.schoolId;
 
-    // Fetch the bill details, suggestions, target classes, and class arms
     const [bill, previouslyUsedItems, classes, classArms] = await Promise.all([
         db.schoolBill.findFirst({
             where: { id, schoolId },
@@ -39,7 +41,10 @@ export default async function BillDetailPage({ params }: BillDetailPageProps) {
                 classArm: { select: { id: true, name: true } },
                 term: { select: { name: true } },
                 session: { select: { name: true } },
-                items: { select: { id: true, name: true, amount: true }, orderBy: { createdAt: "asc" } },
+                items: {
+                    select: { id: true, name: true, amount: true },
+                    orderBy: { createdAt: "asc" },
+                },
                 school: {
                     select: {
                         name: true,
@@ -51,108 +56,145 @@ export default async function BillDetailPage({ params }: BillDetailPageProps) {
                             select: {
                                 address: true,
                                 telephone: true,
-                                email: true
-                            }
-                        }
-                    }
-                }
-            }
+                                email: true,
+                            },
+                        },
+                    },
+                },
+            },
         }),
         db.billItem.findMany({
             where: { bill: { schoolId } },
             select: { name: true },
-            distinct: ["name"]
+            distinct: ["name"],
         }),
-        db.class.findMany({ where: { schoolId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
-        db.classArm.findMany({ where: { class: { schoolId } }, orderBy: { name: "asc" } })
+        db.class.findMany({
+            where: { schoolId, status: "ACTIVE" },
+            orderBy: { name: "asc" },
+        }),
+        db.classArm.findMany({
+            where: { class: { schoolId } },
+            orderBy: { name: "asc" },
+        }),
     ]);
 
     if (!bill) {
         return (
-            <div className="p-10 text-center space-y-4">
-                <p className="text-xl font-bold text-rose-500">Bill Template Not Found</p>
-                <Button asChild rounded-xl>
-                    <Link href="/admin/bills"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Bills</Link>
+            <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-4">
+                <div>
+                    <h2 className="text-base font-bold text-slate-900">
+                        Bill Schedule Not Found
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                        The requested fee schedule may have been deleted or belongs to another institution.
+                    </p>
+                </div>
+                <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="rounded-lg border-slate-200 text-xs font-semibold"
+                >
+                    <Link href="/admin/bills">← Return to School Bills</Link>
                 </Button>
             </div>
         );
     }
 
-    const previousItemSuggestions = previouslyUsedItems.map(item => item.name);
+    const previousItemSuggestions = previouslyUsedItems.map(
+        (item) => item.name
+    );
+    const initialTotal = bill.items.reduce((s, item) => s + item.amount, 0);
+    const isPublished = bill.status === "PUBLISHED";
 
     return (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-10">
-            {/* Header Section */}
-            <div className="flex items-center gap-4 pb-4 border-b border-slate-200">
-                <Button size="icon" variant="ghost" className="h-10 w-10 rounded-xl" asChild>
-                    <Link href="/admin/bills">
-                        <ArrowLeft className="h-5 w-5 text-slate-600" />
-                    </Link>
-                </Button>
-                <div>
-                    <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-3">
-                        <Receipt className="h-8 w-8 text-primary" /> Bill Details
-                    </h1>
-                    <p className="text-slate-500 mt-1 font-medium italic">Edit line items, publish billing lists, or print as PDF invoices.</p>
-                </div>
-            </div>
-
-            {/* Quick Summary Grid */}
-            <div className="grid gap-4 md:grid-cols-4">
-                <Card className="shadow-sm border-slate-100 p-5 flex items-center gap-4">
-                    <div className="p-3 bg-blue-50 rounded-2xl text-blue-600 shrink-0">
-                        <GraduationCap className="h-6 w-6" />
+        <div className="space-y-6 pb-12">
+            {/* Header Card */}
+            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                            href={`/admin/bills?status=${bill.status}`}
+                            className="inline-flex items-center h-8 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors"
+                        >
+                            ← Back to {isPublished ? "Published Invoices" : "Draft Templates"}
+                        </Link>
+                        <span className="text-slate-300 text-xs">/</span>
+                        <span className="text-xs font-semibold text-slate-500">
+                            Fee Schedule Itemization
+                        </span>
                     </div>
-                    <div>
-                        <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Class Target</p>
-                        <p className="text-sm font-bold text-slate-900 mt-1">
-                            {bill.class.name} {bill.classArm ? ` - ${bill.classArm.name}` : ""}
+
+                    <span
+                        className={cn(
+                            "inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider border",
+                            isPublished
+                                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                : "bg-amber-50 text-amber-800 border-amber-200"
+                        )}
+                    >
+                        {bill.status}
+                    </span>
+                </div>
+
+                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div className="space-y-1">
+                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                            {bill.title}
+                        </h1>
+                        <p className="text-sm text-slate-500">
+                            Configure itemized tuition and levy charges, duplicate this breakdown to other classes, or export the official PDF invoice.
                         </p>
                     </div>
-                </Card>
-
-                <Card className="shadow-sm border-slate-100 p-5 flex items-center gap-4">
-                    <div className="p-3 bg-purple-50 rounded-2xl text-purple-600 shrink-0">
-                        <Calendar className="h-6 w-6" />
-                    </div>
-                    <div>
-                        <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Session</p>
-                        <p className="text-sm font-bold text-slate-900 mt-1">{bill.session.name}</p>
-                    </div>
-                </Card>
-
-                <Card className="shadow-sm border-slate-100 p-5 flex items-center gap-4">
-                    <div className="p-3 bg-emerald-50 rounded-2xl text-emerald-600 shrink-0">
-                        <BookOpen className="h-6 w-6" />
-                    </div>
-                    <div>
-                        <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Term</p>
-                        <p className="text-sm font-bold text-slate-900 mt-1">{bill.term.name}</p>
-                    </div>
-                </Card>
-
-                <Card className="shadow-sm border-slate-100 p-5 flex items-center gap-4">
-                    <div className="p-3 bg-amber-50 rounded-2xl text-amber-600 shrink-0">
-                        <ShieldCheck className="h-6 w-6" />
-                    </div>
-                    <div>
-                        <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Status</p>
-                        <p className="text-sm font-bold text-slate-900 mt-1 uppercase tracking-wider">{bill.status}</p>
-                    </div>
-                </Card>
-            </div>
-
-            {/* Bill Editor / Detail Manager */}
-            <div className="grid gap-8 lg:grid-cols-3">
-                <div className="lg:col-span-3">
-                    <BillEditor 
-                        bill={bill} 
-                        previousItemSuggestions={previousItemSuggestions}
-                        classes={classes}
-                        classArms={classArms}
-                    />
                 </div>
             </div>
+
+            {/* 4-Card Context Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white border border-slate-200 rounded-xl p-5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Target Cohort
+                    </p>
+                    <p className="text-lg font-bold text-slate-900 mt-1.5">
+                        {bill.class.name}
+                        {bill.classArm ? ` — ${bill.classArm.name}` : " (All Arms)"}
+                    </p>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-xl p-5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Academic Session
+                    </p>
+                    <p className="text-lg font-bold text-slate-900 mt-1.5">
+                        {bill.session.name}
+                    </p>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-xl p-5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Academic Term
+                    </p>
+                    <p className="text-lg font-bold text-slate-900 mt-1.5">
+                        {bill.term.name}
+                    </p>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-xl p-5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Saved Schedule Total
+                    </p>
+                    <p className="text-lg font-bold text-slate-900 mt-1.5 tabular-nums">
+                        ₦{initialTotal.toLocaleString()} ({bill.items.length} items)
+                    </p>
+                </div>
+            </div>
+
+            <BillEditor
+                bill={bill}
+                previousItemSuggestions={previousItemSuggestions}
+                classes={classes}
+                classArms={classArms}
+            />
         </div>
     );
 }

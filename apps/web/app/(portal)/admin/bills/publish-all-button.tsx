@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Send, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { publishAllSchoolBills } from "@/app/actions/billing";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -29,8 +29,10 @@ export function PublishAllButton({ draftsCount }: PublishAllButtonProps) {
             const publishedCount = res.publishedCount ?? 0;
             const skippedCount = res.skippedCount ?? 0;
             toast.success(
-                `Successfully published ${publishedCount} bills! ${
-                    skippedCount > 0 ? `(Skipped ${skippedCount} empty templates)` : ""
+                `Published ${publishedCount} bill schedule(s).${
+                    skippedCount > 0
+                        ? ` (${skippedCount} empty draft template(s) skipped.)`
+                        : ""
                 }`
             );
             router.refresh();
@@ -43,19 +45,22 @@ export function PublishAllButton({ draftsCount }: PublishAllButtonProps) {
         <>
             <Button
                 onClick={() => setIsOpen(true)}
-                variant="secondary"
-                className="h-10 rounded-xl font-bold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shrink-0"
+                disabled={isLoading}
+                className="h-9 px-4 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white shrink-0"
             >
-                <Send className="h-4 w-4" /> Publish All Drafts
+                {isLoading && (
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                )}
+                Publish Ready Drafts ({draftsCount})
             </Button>
 
             <ConfirmModal
                 isOpen={isOpen}
                 onOpenChange={setIsOpen}
                 onConfirm={handlePublishAll}
-                title="Publish All Draft Templates?"
-                description="Are you sure you want to publish all configured draft bills? This will instantly make them active and visible to all target parents in their portals."
-                confirmText="Yes, Publish All"
+                title="Publish All Configured Draft Bills?"
+                description="All draft fee schedules containing at least one line item will become active and immediately visible to parents in their portals. Empty draft templates without fee items will remain in Drafts."
+                confirmText="Publish Ready Drafts"
                 variant="success"
                 isLoading={isLoading}
             />

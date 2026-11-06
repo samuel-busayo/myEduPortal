@@ -123,6 +123,7 @@ export default async function TeacherCBTPage({
                         score: true,
                         percentage: true,
                         status: true,
+                        submissionMethod: true,
                         studentId: true,
                         submittedAt: true,
                     }

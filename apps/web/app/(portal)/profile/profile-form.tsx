@@ -5,56 +5,78 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { CheckCircle, XCircle, Loader2, ShieldCheck, ShieldAlert, Eye, EyeOff } from "lucide-react";
-import { ShieldOff } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { updateUserProfile } from "@/app/actions/user";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 
-export function ProfileForm({ initialData, isDemo = false }: { initialData: { name: string; email: string, role: string, roleTitle?: string }; isDemo?: boolean }) {
+const ADMIN_ROLE_PRESETS = [
+    "Principal",
+    "Vice Principal",
+    "Registrar",
+    "Bursar",
+    "Exam Officer",
+    "Proprietor",
+];
+
+export function ProfileForm({
+    initialData,
+    isDemo = false,
+    themePrimary = "#1d4ed8",
+}: {
+    initialData: { name: string; email: string; role: string; roleTitle?: string };
+    isDemo?: boolean;
+    themePrimary?: string;
+}) {
     const [loading, setLoading] = useState(false);
-    const [status, setStatus] = useState<{ type: "success" | "error" | null, message: string }>({ type: null, message: "" });
-    
+    const [status, setStatus] = useState<{ type: "success" | "error" | null; message: string }>({
+        type: null,
+        message: "",
+    });
+
     const [formData, setFormData] = useState({
         name: initialData.name,
         email: initialData.email,
         roleTitle: initialData.roleTitle || "",
         password: "",
-        confirmPassword: ""
+        confirmPassword: "",
     });
 
     const isStaff = initialData.role === "ADMIN" || initialData.role === "TEACHER";
 
-    const passwordStrength = useMemo(() => {
-        if (!formData.password) return 0;
-        let score = 0;
-        if (formData.password.length >= 8) score++;
-        if (/[A-Z]/.test(formData.password)) score++;
-        if (/[a-z]/.test(formData.password)) score++;
-        if (/[0-9]/.test(formData.password)) score++;
-        if (/[@$!%*?&]/.test(formData.password)) score++;
-        return score;
+    const passwordChecks = useMemo(() => {
+        const pwd = formData.password;
+        return [
+            { label: "8+ characters", met: pwd.length >= 8 },
+            { label: "Uppercase letter (A–Z)", met: /[A-Z]/.test(pwd) },
+            { label: "Lowercase letter (a–z)", met: /[a-z]/.test(pwd) },
+            { label: "Number (0–9)", met: /[0-9]/.test(pwd) },
+            { label: "Special symbol (@$!%*?&)", met: /[@$!%*?&]/.test(pwd) },
+        ];
     }, [formData.password]);
 
-    const strengthLabel = ["Weak", "Fair", "Good", "Strong", "Very Strong", "Excellent"][passwordStrength];
-    const strengthColor = [
-        "bg-slate-200",
-        "bg-rose-500",
-        "bg-orange-500",
-        "bg-amber-500",
-        "bg-emerald-500",
-        "bg-blue-500"
-    ][passwordStrength];
+    const passwordStrength = useMemo(
+        () => passwordChecks.filter((c) => c.met).length,
+        [passwordChecks]
+    );
+
+    const strengthLabel = ["Weak", "Fair", "Moderate", "Good", "Strong", "Strong"][passwordStrength];
+    const strengthBarColor =
+        passwordStrength >= 5
+            ? "bg-emerald-600"
+            : passwordStrength >= 3
+                ? "bg-amber-500"
+                : "bg-rose-500";
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+        setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        
+
         if (!formData.name.trim() || !formData.email.trim()) {
-            setStatus({ type: "error", message: "Name and Email are required." });
+            setStatus({ type: "error", message: "Full Name and Email Address are required." });
             return;
         }
 
@@ -64,15 +86,22 @@ export function ProfileForm({ initialData, isDemo = false }: { initialData: { na
                 return;
             }
             if (isStaff && passwordStrength < 5) {
-                setStatus({ type: "error", message: "Admins and Teachers must use a strong password (at least 8 characters with upper, lower, number, and special character)." });
+                setStatus({
+                    type: "error",
+                    message:
+                        "Staff accounts require a strong password (8+ characters with uppercase, lowercase, number, and a symbol from @$!%*?&).",
+                });
                 return;
             }
             if (!isStaff && formData.password.length < 6) {
-                setStatus({ type: "error", message: "Password must be at least 6 characters long." });
+                setStatus({
+                    type: "error",
+                    message: "Password must be at least 6 characters long.",
+                });
                 return;
             }
             if (formData.password !== formData.confirmPassword) {
-                setStatus({ type: "error", message: "Passwords do not match." });
+                setStatus({ type: "error", message: "New password and confirmation do not match." });
                 return;
             }
         }
@@ -84,190 +113,284 @@ export function ProfileForm({ initialData, isDemo = false }: { initialData: { na
             name: formData.name,
             email: formData.email,
             roleTitle: formData.roleTitle,
-            password: formData.password
+            password: formData.password,
         });
 
         if (res.error) {
             setStatus({ type: "error", message: res.error });
         } else {
-            setStatus({ type: "success", message: "Profile successfully updated! Your security flag has been cleared." });
-            setFormData(prev => ({ ...prev, password: "", confirmPassword: "" }));
-            // Slight delay then refresh to clear banners
-            setTimeout(() => window.location.reload(), 1500);
+            setStatus({
+                type: "success",
+                message: "Profile changes saved successfully.",
+            });
+            setFormData((prev) => ({ ...prev, password: "", confirmPassword: "" }));
+            setTimeout(() => window.location.reload(), 1200);
         }
-        
+
         setLoading(false);
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-8 max-w-xl">
+        <form onSubmit={handleSubmit} className="space-y-6">
             {status.message && (
-                <div className={cn(
-                    "p-4 rounded-2xl flex items-center gap-3 text-sm font-bold transition-all shadow-sm animate-in zoom-in-95",
-                    status.type === "success" 
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200" 
-                        : "bg-rose-50 text-rose-700 border border-rose-200"
-                )}>
-                    {status.type === "success" ? <CheckCircle className="h-5 w-5 shrink-0" /> : <XCircle className="h-5 w-5 shrink-0" />}
+                <div
+                    className={cn(
+                        "p-4 rounded-xl border text-sm font-semibold",
+                        status.type === "success"
+                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                            : "bg-rose-50 text-rose-800 border-rose-200"
+                    )}
+                >
                     {status.message}
                 </div>
             )}
 
-            <div className="space-y-6">
-                <div className="grid gap-6 sm:grid-cols-2">
-                    <div className="space-y-2">
-                        <Label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">Full Name</Label>
-                        <Input 
-                            name="name"
-                            value={formData.name}
-                            onChange={handleChange}
-                            className="h-12 rounded-2xl bg-white border-slate-200 focus:ring-primary shadow-sm"
-                            placeholder="e.g. Samuel Adeyemi"
-                        />
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">Email Address</Label>
-                        <Input 
-                            name="email"
-                            type="email"
-                            value={formData.email}
-                            onChange={handleChange}
-                            className="h-12 rounded-2xl bg-white border-slate-200 focus:ring-primary shadow-sm"
-                            placeholder="you@school.edu"
-                        />
-                    </div>
+            {/* Section 1: Account Identity */}
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-200">
+                    <h2 className="text-base font-bold text-slate-900">Personal Details</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                        Keep your display name and login email address accurate.
+                    </p>
                 </div>
 
-                {initialData.role === "ADMIN" && (
-                    <div className="space-y-2">
-                        <Label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">Role Designation</Label>
-                        <Input 
-                            name="roleTitle"
-                            value={formData.roleTitle}
-                            onChange={handleChange}
-                            className="h-12 rounded-2xl bg-white border-slate-200 focus:ring-primary shadow-sm"
-                            placeholder="e.g. Principal, Vice Principal, Proprietor"
-                        />
-                        <p className="text-xs text-slate-400 font-medium ml-1">This designation will be displayed on your admin dashboard.</p>
-                    </div>
-                )}
-
-                {/* Password section — hidden in demo mode */}
-                {isDemo ? (
-                    <div className="pt-6">
-                        <div className="flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700">
-                            <ShieldOff className="h-4 w-4 shrink-0" />
-                            <div>
-                                <p className="text-xs font-black uppercase tracking-widest">Demo Mode — Password Locked</p>
-                                <p className="text-xs font-medium mt-0.5 opacity-80">Password changes are disabled in demo mode to protect the demonstration account.</p>
-                            </div>
-                        </div>
-                    </div>
-                ) : (
-                    <>
-                        <div className="pt-6 relative">
-                            <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                                <div className="w-full border-t border-slate-100"></div>
-                            </div>
-                            <div className="relative flex justify-center">
-                                <span className="bg-slate-50/30 px-3 text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                                    {isStaff ? <ShieldCheck className="h-3 w-3" /> : null}
-                                    Security Update
-                                </span>
-                            </div>
+                <div className="p-6 space-y-5">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-semibold text-slate-700">
+                                Full Name <span className="text-rose-600">*</span>
+                            </Label>
+                            <Input
+                                name="name"
+                                value={formData.name}
+                                onChange={handleChange}
+                                required
+                                className="h-10 rounded-lg bg-white border-slate-200 text-sm font-medium text-slate-900"
+                                placeholder="e.g. Samuel Adeyemi"
+                            />
                         </div>
 
-                        <div className="space-y-6">
-                            <div className="space-y-2">
-                                <div className="flex justify-between items-center mb-1">
-                                    <Label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">New Password</Label>
-                                    {isStaff && formData.password && (
-                                        <span className={cn("text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md", 
-                                            passwordStrength >= 5 ? "bg-emerald-100 text-emerald-700 font-black" : "bg-slate-100 text-slate-500 font-bold"
-                                        )}>
-                                            Policy: Strong Required
-                                        </span>
-                                    )}
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-semibold text-slate-700">
+                                Email Address <span className="text-rose-600">*</span>
+                            </Label>
+                            <Input
+                                name="email"
+                                type="email"
+                                value={formData.email}
+                                onChange={handleChange}
+                                required
+                                className="h-10 rounded-lg bg-white border-slate-200 text-sm font-medium text-slate-900"
+                                placeholder="you@school.edu"
+                            />
+                        </div>
+                    </div>
+
+                    {initialData.role === "ADMIN" && (
+                        <div className="space-y-2 pt-1">
+                            <Label className="text-xs font-semibold text-slate-700">
+                                Administrative Designation
+                            </Label>
+                            <Input
+                                name="roleTitle"
+                                value={formData.roleTitle}
+                                onChange={handleChange}
+                                className="h-10 rounded-lg bg-white border-slate-200 text-sm font-medium text-slate-900"
+                                placeholder="e.g. Principal, Vice Principal, Registrar"
+                            />
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                <span className="text-[11px] text-slate-400 mr-1">Quick select:</span>
+                                {ADMIN_ROLE_PRESETS.map((preset) => (
+                                    <button
+                                        key={preset}
+                                        type="button"
+                                        onClick={() =>
+                                            setFormData((prev) => ({ ...prev, roleTitle: preset }))
+                                        }
+                                        className={cn(
+                                            "px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors",
+                                            formData.roleTitle === preset
+                                                ? "bg-slate-900 text-white border-slate-900"
+                                                : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                                        )}
+                                    >
+                                        {preset}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Section 2: Security & Password */}
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <div>
+                        <h2 className="text-base font-bold text-slate-900">Password &amp; Security</h2>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Leave password fields blank if you do not wish to change your current password.
+                        </p>
+                    </div>
+                    {isStaff && !isDemo && (
+                        <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-md shrink-0">
+                            Strong Policy Active
+                        </span>
+                    )}
+                </div>
+
+                <div className="p-6">
+                    {isDemo ? (
+                        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+                            <p className="text-xs font-bold uppercase tracking-wider">
+                                Demo Account — Password Locked
+                            </p>
+                            <p className="text-xs text-amber-800 mt-1">
+                                Password changes are disabled on demonstration accounts so shared demo credentials remain accessible.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="space-y-5">
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="space-y-1.5">
+                                    <Label className="text-xs font-semibold text-slate-700">
+                                        New Password
+                                    </Label>
+                                    <PasswordInput
+                                        name="password"
+                                        value={formData.password}
+                                        onChange={handleChange}
+                                        className="h-10 rounded-lg bg-white border-slate-200 text-sm"
+                                        placeholder="Enter new password"
+                                    />
                                 </div>
-                                <PasswordInput 
-                                    name="password"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                    className="h-12 rounded-2xl bg-white border-slate-200 focus:ring-primary shadow-sm"
-                                    placeholder="••••••••"
-                                />
-                                
-                                {/* Strength Indicator for Staff */}
-                                {isStaff && formData.password.length > 0 && (
-                                    <div className="pt-2 animate-in fade-in slide-in-from-top-1 duration-300">
-                                        <div className="flex justify-between items-center mb-1.5 px-1">
-                                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Strength: {strengthLabel}</span>
-                                            <span className="text-[10px] font-black text-slate-400">{passwordStrength}/5 Checks</span>
-                                        </div>
-                                        <div className="flex gap-1 h-1.5">
+
+                                <div className="space-y-1.5">
+                                    <Label className="text-xs font-semibold text-slate-700">
+                                        Confirm New Password
+                                    </Label>
+                                    <PasswordInput
+                                        name="confirmPassword"
+                                        value={formData.confirmPassword}
+                                        onChange={handleChange}
+                                        disabled={!formData.password}
+                                        className={cn(
+                                            "h-10 rounded-lg bg-white border-slate-200 text-sm",
+                                            formData.confirmPassword &&
+                                            formData.password !== formData.confirmPassword &&
+                                            "border-rose-300"
+                                        )}
+                                        placeholder="Re-enter new password"
+                                    />
+                                    {formData.confirmPassword &&
+                                        formData.password !== formData.confirmPassword && (
+                                            <p className="text-[11px] text-rose-600 font-semibold">
+                                                Passwords do not match.
+                                            </p>
+                                        )}
+                                </div>
+                            </div>
+
+                            {isStaff ? (
+                                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                                    <div className="flex items-center justify-between text-xs">
+                                        <span className="font-semibold text-slate-700">
+                                            Password Requirements
+                                        </span>
+                                        {formData.password.length > 0 && (
+                                            <span className="font-semibold text-slate-600">
+                                                {strengthLabel} ({passwordStrength}/5)
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {formData.password.length > 0 && (
+                                        <div className="flex gap-1.5 h-1.5">
                                             {[1, 2, 3, 4, 5].map((idx) => (
-                                                <div 
+                                                <div
                                                     key={idx}
                                                     className={cn(
-                                                        "flex-1 rounded-full transition-all duration-500",
-                                                        idx <= passwordStrength ? strengthColor : "bg-slate-100"
+                                                        "flex-1 rounded-full transition-colors",
+                                                        idx <= passwordStrength
+                                                            ? strengthBarColor
+                                                            : "bg-slate-200"
                                                     )}
                                                 />
                                             ))}
                                         </div>
-                                        <p className="text-[10px] text-slate-400 mt-2 italic font-medium">Use 8+ chars, upper &amp; lower letters, a number, and a symbol.</p>
-                                    </div>
-                                )}
-                            </div>
-
-                            {formData.password.length > 0 && (
-                                <div className="space-y-2 animate-in fade-in slide-in-from-top-4 duration-300">
-                                    <Label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">Confirm New Password</Label>
-                                    <PasswordInput 
-                                        name="confirmPassword"
-                                        value={formData.confirmPassword}
-                                        onChange={handleChange}
-                                        className={cn(
-                                            "h-12 rounded-2xl bg-white border-slate-200 focus:ring-primary shadow-sm",
-                                            formData.confirmPassword && formData.password !== formData.confirmPassword && "border-rose-300 focus:ring-rose-200"
-                                        )}
-                                        placeholder="••••••••"
-                                    />
-                                    {formData.confirmPassword && formData.password !== formData.confirmPassword && (
-                                        <p className="text-[10px] text-rose-500 font-bold uppercase tracking-tight ml-1 animate-pulse">Passwords do not match</p>
                                     )}
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
+                                        {passwordChecks.map((rule) => (
+                                            <div
+                                                key={rule.label}
+                                                className={cn(
+                                                    "text-xs flex items-center gap-2",
+                                                    formData.password.length === 0
+                                                        ? "text-slate-500"
+                                                        : rule.met
+                                                            ? "text-emerald-700 font-semibold"
+                                                            : "text-slate-500"
+                                                )}
+                                            >
+                                                <span
+                                                    className={cn(
+                                                        "h-2 w-2 rounded-full shrink-0",
+                                                        formData.password.length === 0
+                                                            ? "bg-slate-300"
+                                                            : rule.met
+                                                                ? "bg-emerald-600"
+                                                                : "bg-slate-300"
+                                                    )}
+                                                />
+                                                <span>{rule.label}</span>
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
+                            ) : (
+                                <p className="text-xs text-slate-500">
+                                    Minimum length: at least 6 characters.
+                                </p>
                             )}
                         </div>
-                    </>
-                )}
-            </div>
+                    )}
+                </div>
 
-            <div className="pt-8 border-t border-slate-100 flex flex-col sm:flex-row gap-4 items-center">
-                <Button 
-                    type="submit" 
-                    disabled={loading || !formData.name.trim() || !formData.email.trim() || (isStaff && formData.password.length > 0 && passwordStrength < 5)} 
-                    className="w-full sm:flex-1 h-12 rounded-2xl font-black uppercase tracking-widest text-xs bg-slate-900 hover:bg-slate-800 text-white transition-all shadow-xl shadow-slate-200 active:scale-95 disabled:opacity-50"
-                >
-                    {loading ? (
-                        <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Updating Profile...
-                        </>
-                    ) : "Save Identity & Security"}
-                </Button>
+                {/* Action Footer */}
+                <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={async () => {
+                            await signOut({ redirect: false });
+                            window.location.href = "/login";
+                        }}
+                        className="w-full sm:w-auto h-10 px-4 rounded-lg border-rose-200 bg-white text-rose-600 hover:bg-rose-50 hover:text-rose-700 text-sm font-semibold"
+                    >
+                        Sign Out
+                    </Button>
 
-                <Button 
-                    type="button"
-                    variant="ghost"
-                    onClick={async () => {
-                        await signOut({ redirect: false });
-                        window.location.href = '/login';
-                    }}
-                    className="w-full sm:w-auto h-12 px-6 rounded-2xl font-bold text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-all text-xs uppercase tracking-widest"
-                >
-                    Sign Out Account
-                </Button>
+                    <Button
+                        type="submit"
+                        disabled={
+                            loading ||
+                            !formData.name.trim() ||
+                            !formData.email.trim() ||
+                            (isStaff && formData.password.length > 0 && passwordStrength < 5)
+                        }
+                        className="w-full sm:w-auto h-10 px-6 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
+                        style={{ backgroundColor: themePrimary }}
+                    >
+                        {loading ? (
+                            <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving Changes...
+                            </>
+                        ) : (
+                            "Save Profile Changes"
+                        )}
+                    </Button>
+                </div>
             </div>
         </form>
     );

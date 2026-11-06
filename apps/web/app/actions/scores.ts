@@ -159,11 +159,31 @@ export async function approveSubmission(submissionId: string) {
             data: { status: "APPROVED" }
         });
         revalidatePath("/admin/submissions");
+        revalidatePath("/admin/broadsheet");
         revalidatePath("/teacher/scores");
         return { success: true };
     } catch (error) {
         console.error("Approve Submission Error:", error);
         return { error: "Failed to approve submission." };
+    }
+}
+
+/**
+ * Administrative action to return/reopen a score submission back to DRAFT for teacher editing.
+ */
+export async function reopenSubmission(submissionId: string) {
+    try {
+        await (prisma as any).scoreSubmission.update({
+            where: { id: submissionId },
+            data: { status: "DRAFT" }
+        });
+        revalidatePath("/admin/submissions");
+        revalidatePath("/admin/broadsheet");
+        revalidatePath("/teacher/scores");
+        return { success: true };
+    } catch (error) {
+        console.error("Reopen Submission Error:", error);
+        return { success: false, error: "Failed to return submission to draft." };
     }
 }
 

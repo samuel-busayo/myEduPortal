@@ -2,21 +2,26 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Trash2, Loader2, Eye } from "lucide-react";
 import { deleteStudent } from "@/app/actions/admin";
 import Link from "next/link";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+    DialogClose,
 } from "@/components/ui/dialog";
 
-export function StudentRowActions({ studentProfileId }: { studentProfileId: string }) {
+export function StudentRowActions({
+    studentProfileId,
+    studentName,
+}: {
+    studentProfileId: string;
+    studentName?: string;
+}) {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [open, setOpen] = useState(false);
@@ -35,17 +40,18 @@ export function StudentRowActions({ studentProfileId }: { studentProfileId: stri
 
     return (
         <div className="flex items-center justify-end gap-2">
-            {error && <span className="text-[10px] text-rose-500 font-bold uppercase tracking-tighter mr-2">{error}</span>}
-            
+            {error && (
+                <span className="text-[11px] text-rose-600 font-medium mr-1">{error}</span>
+            )}
+
             <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 asChild
-                className="h-8 w-8 p-0 text-slate-400 hover:text-primary hover:bg-primary/10 rounded-lg transition-all"
-                title="View Student Profile"
+                className="h-8 px-3 text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900 rounded-lg"
             >
                 <Link href={`/admin/students/profile/${studentProfileId}`}>
-                    <Eye className="h-4 w-4" />
+                    View Record
                 </Link>
             </Button>
 
@@ -55,31 +61,39 @@ export function StudentRowActions({ studentProfileId }: { studentProfileId: stri
                         variant="ghost"
                         size="sm"
                         disabled={loading}
-                        className="h-8 w-8 p-0 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                        title="Remove student"
+                        className="h-8 px-2.5 text-xs font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
                     >
-                        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                        {loading ? "Removing..." : "Remove"}
                     </Button>
                 </DialogTrigger>
-                <DialogContent className="rounded-2xl border-2 border-slate-100 shadow-2xl">
+                <DialogContent className="sm:max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
                     <DialogHeader>
-                        <DialogTitle className="text-xl font-black text-slate-900">Confirm Expulsion</DialogTitle>
-                        <DialogDescription className="text-slate-500 font-medium pt-2">
-                            This will permanently remove the student profile and revoke all portal login credentials. <span className="text-rose-600 font-bold">This action cannot be undone.</span>
+                        <DialogTitle className="text-lg font-bold text-slate-900">
+                            Remove Student Record
+                        </DialogTitle>
+                        <DialogDescription className="text-sm text-slate-500 pt-1.5 leading-relaxed">
+                            Are you sure you want to permanently remove{" "}
+                            <span className="font-semibold text-slate-900">
+                                {studentName || "this student"}
+                            </span>
+                            ? Their profile, scores, and portal login access will be revoked. This action cannot be undone.
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className="pt-4 flex !flex-row gap-3">
+                    <DialogFooter className="pt-4 flex flex-row justify-end gap-2.5">
                         <DialogClose asChild>
-                            <Button variant="outline" className="flex-1 rounded-xl font-bold border-slate-200 h-11">
+                            <Button
+                                variant="outline"
+                                className="rounded-lg font-semibold border-slate-200 h-9 px-4 text-xs"
+                            >
                                 Cancel
                             </Button>
                         </DialogClose>
-                        <Button 
+                        <Button
                             onClick={handleDelete}
                             disabled={loading}
-                            className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl h-11"
+                            className="bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-lg h-9 px-4 text-xs"
                         >
-                            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirm Delete"}
+                            {loading ? "Removing..." : "Remove Student"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

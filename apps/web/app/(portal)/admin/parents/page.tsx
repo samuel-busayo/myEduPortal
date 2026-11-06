@@ -9,43 +9,62 @@ export default async function AdminParentsPage() {
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
-    if (!user.schoolId) return <div className="p-10 font-bold text-rose-500">Error: Admin not bound to a school database.</div>;
+    if (!user.schoolId) {
+        return (
+            <div className="p-8 rounded-xl border border-rose-200 bg-rose-50 text-sm font-semibold text-rose-700">
+                Admin account is not bound to an active school.
+            </div>
+        );
+    }
 
     const [school, parents, broadcasts] = await Promise.all([
         db.school.findUnique({
             where: { id: user.schoolId },
-            select: { name: true, subdomain: true }
+            select: {
+                name: true,
+                subdomain: true,
+                themePrimary: true,
+                group: { select: { subdomain: true } },
+            },
         }),
         db.parentProfile.findMany({
             where: { schoolId: user.schoolId },
             include: {
                 user: { select: { id: true, name: true, email: true, createdAt: true } },
-                students: { select: { id: true, firstName: true, lastName: true, admissionNumber: true } }
+                students: {
+                    select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        admissionNumber: true,
+                        class: { select: { name: true } },
+                        classArm: { select: { name: true } },
+                    },
+                },
             },
-            orderBy: { id: 'desc' }
+            orderBy: { createdAt: "desc" },
         }),
         db.parentMessage.findMany({
             where: { schoolId: user.schoolId },
-            orderBy: { createdAt: "desc" }
-        })
+            include: {
+                _count: { select: { reads: true } },
+            },
+            orderBy: { createdAt: "desc" },
+        }),
     ]);
 
+    const effectiveSubdomain = school?.group?.subdomain || school?.subdomain || "portal";
     const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
-    const parentRegUrl = process.env.NODE_ENV === "development"
-        ? `http://${school?.subdomain}.localhost:3000/parent`
-        : `https://${school?.subdomain}.${rootDomain}/parent`;
+    const parentRegUrl =
+        process.env.NODE_ENV === "development"
+            ? `http://${effectiveSubdomain}.localhost:3000/parent`
+            : `https://${effectiveSubdomain}.${rootDomain}/parent`;
 
     return (
-        <div className="space-y-8 animate-in fade-in duration-500 pb-10">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-                <div>
-                    <h1 className="text-3xl font-black tracking-tight text-slate-900">Parent Management</h1>
-                    <p className="text-slate-500 mt-1 font-medium">Manage parent profiles, broadcast school announcements, and copy parent registration portals.</p>
-                </div>
-            </div>
-
+        <div className="space-y-6 pb-12">
             <ParentsDashboard
+                schoolName={school?.name || "School Portal"}
+                themePrimary={school?.themePrimary || "#1d4ed8"}
                 parents={parents}
                 parentRegUrl={parentRegUrl}
                 broadcasts={broadcasts}

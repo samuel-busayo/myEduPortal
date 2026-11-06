@@ -111,6 +111,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
             icon: Settings,
             children: [
                 { name: "School Bills", href: "/admin/bills" },
+                { name: "Notifications", href: "/admin/notifications" },
                 { name: "Portal Settings", href: "/admin/settings" },
             ]
         },

@@ -2,17 +2,29 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { TableProperties, Info, Layers } from "lucide-react";
+import Link from "next/link";
 import { BroadsheetSelector } from "./broadsheet-selector";
-import { BroadsheetExportPdf } from "../../class/scores/broadsheet/broadsheet-export-pdf";
 import { BroadsheetExportAll, BroadsheetPayload } from "./broadsheet-export-all";
+import { BroadsheetArmMatrix } from "./broadsheet-arm-matrix";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminBroadsheetPage({
-    searchParams
+    searchParams,
 }: {
-    searchParams: Promise<{ classId?: string; armId?: string }> | { classId?: string; armId?: string }
+    searchParams:
+        | Promise<{
+              classId?: string;
+              armId?: string;
+              sessionId?: string;
+              termId?: string;
+          }>
+        | {
+              classId?: string;
+              armId?: string;
+              sessionId?: string;
+              termId?: string;
+          };
 }) {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) redirect("/login");
@@ -20,121 +32,165 @@ export default async function AdminBroadsheetPage({
 
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
 
-    const classes = await prisma.class.findMany({
-        where: { schoolId: user.schoolId, status: "ACTIVE" },
-        include: { arms: { orderBy: { name: 'asc' } } },
-        orderBy: { name: 'asc' }
-    });
-
     const resolvedParams = await searchParams;
     const classId = resolvedParams?.classId;
-    const armId = resolvedParams?.armId === "all" ? undefined : resolvedParams?.armId;
+    const armId =
+        resolvedParams?.armId === "all" ? undefined : resolvedParams?.armId;
 
-    let selectedClassData = null;
-    let armsToRender: any[] = [];
-    let termTitle = "N/A";
-    
-    const [activeSession, activeTerm, dbUser] = await Promise.all([
-        (prisma as any).academicSession.findFirst({
-            where: { schoolId: user.schoolId, isActive: true }
+    const [classes, sessions, dbUser] = await Promise.all([
+        prisma.class.findMany({
+            where: { schoolId: user.schoolId, status: "ACTIVE" },
+            include: { arms: { orderBy: { name: "asc" } } },
+            orderBy: { name: "asc" },
         }),
-        (prisma as any).academicTerm.findFirst({
-            where: { schoolId: user.schoolId, isActive: true }
+        (prisma as any).academicSession.findMany({
+            where: { schoolId: user.schoolId },
+            include: { terms: { orderBy: { startDate: "asc" } } },
+            orderBy: { startDate: "desc" },
         }),
         (prisma as any).user.findUnique({
             where: { id: user.id },
-            select: { school: { select: { name: true, themePrimary: true } } }
-        })
+            select: { school: { select: { name: true, themePrimary: true } } },
+        }),
     ]);
+
+    const defaultSession =
+        sessions.find((s: any) => s.isActive) ?? sessions[0] ?? null;
+    const targetSession = resolvedParams?.sessionId
+        ? sessions.find((s: any) => s.id === resolvedParams.sessionId) ??
+          defaultSession
+        : defaultSession;
+
+    const defaultTerm =
+        defaultSession?.terms?.find((t: any) => t.isActive) ??
+        defaultSession?.terms?.[0] ??
+        null;
+    const targetTerm = resolvedParams?.termId
+        ? targetSession?.terms?.find((t: any) => t.id === resolvedParams.termId) ??
+          targetSession?.terms?.find((t: any) => t.isActive) ??
+          targetSession?.terms?.[0] ??
+          null
+        : targetSession?.terms?.find((t: any) => t.isActive) ??
+          targetSession?.terms?.[0] ??
+          null;
 
     const schoolName = dbUser?.school?.name || "School System";
     const themePrimary = dbUser?.school?.themePrimary || undefined;
 
+    let selectedClassData: any = null;
+    let armsToRender: any[] = [];
+    const termTitle = `${targetTerm?.name || "Unknown Term"} · ${
+        targetSession?.name || "Unknown Session"
+    }`;
+
     if (classId) {
-        selectedClassData = classes.find(c => c.id === classId);
-        termTitle = `${activeTerm?.name || 'Unknown Term'} • ${activeSession?.name || 'Unknown Session'}`;
-        
+        selectedClassData = classes.find((c) => c.id === classId);
         if (armId) {
-            const specificArm = (selectedClassData as any)?.arms.find((a: any) => a.id === armId);
+            const specificArm = selectedClassData?.arms.find(
+                (a: any) => a.id === armId
+            );
             if (specificArm) armsToRender = [specificArm];
-        } else if (selectedClassData && (selectedClassData as any).arms.length > 0) {
-            armsToRender = (selectedClassData as any).arms;
-        } else {
-            armsToRender = [{ id: 'none', name: 'General' }];
+        } else if (selectedClassData && selectedClassData.arms.length > 0) {
+            armsToRender = selectedClassData.arms;
+        } else if (selectedClassData) {
+            armsToRender = [{ id: "none", name: "General" }];
         }
     }
 
-    // Raw Fetch Data (Unfiltered by arm)
     let rawStudents: any[] = [];
     let rawSubjects: any[] = [];
     let rawSubmissions: any[] = [];
+    let rawPendingCount = 0;
     let rawScores: any[] = [];
 
-    if (classId && activeSession && activeTerm) {
-        const [fetchedStudents, fetchedSubjects, fetchedSubmissions, fetchedScores] = await Promise.all([
-            (prisma as any).studentProfile.findMany({
-                where: { classId: classId, status: "ACTIVE" },
-                include: { subjectExclusions: true },
-                orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }]
-            }).catch(() => []),
-            (prisma as any).subject.findMany({
-                where: { classId: classId, status: "ACTIVE" },
-                orderBy: { name: 'asc' }
-            }).catch(() => []),
-            (prisma as any).scoreSubmission.findMany({
-                where: {
-                    classId: classId,
-                    sessionId: activeSession.id,
-                    termId: activeTerm.id,
-                    status: "APPROVED",
-                    schoolId: user.schoolId
-                }
-            }).catch(() => []),
-            (prisma as any).score.findMany({
-                where: {
-                    student: { classId: classId, status: "ACTIVE" },
-                    sessionId: activeSession.id,
-                    termId: activeTerm.id
-                }
-            }).catch(() => [])
+    if (classId && targetSession && targetTerm) {
+        const [
+            fetchedStudents,
+            fetchedSubjects,
+            fetchedSubmissions,
+            pendingSubmissionsCount,
+            fetchedScores,
+        ] = await Promise.all([
+            (prisma as any).studentProfile
+                .findMany({
+                    where: { classId, status: "ACTIVE" },
+                    include: { subjectExclusions: true },
+                    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+                })
+                .catch(() => []),
+            (prisma as any).subject
+                .findMany({
+                    where: { classId, status: "ACTIVE" },
+                    orderBy: { name: "asc" },
+                })
+                .catch(() => []),
+            (prisma as any).scoreSubmission
+                .findMany({
+                    where: {
+                        classId,
+                        sessionId: targetSession.id,
+                        termId: targetTerm.id,
+                        status: "APPROVED",
+                        schoolId: user.schoolId,
+                    },
+                })
+                .catch(() => []),
+            (prisma as any).scoreSubmission
+                .count({
+                    where: {
+                        classId,
+                        sessionId: targetSession.id,
+                        termId: targetTerm.id,
+                        status: "PENDING",
+                        schoolId: user.schoolId,
+                    },
+                })
+                .catch(() => 0),
+            (prisma as any).score
+                .findMany({
+                    where: {
+                        student: { classId, status: "ACTIVE" },
+                        sessionId: targetSession.id,
+                        termId: targetTerm.id,
+                    },
+                })
+                .catch(() => []),
         ]);
 
         rawStudents = fetchedStudents;
         rawSubjects = fetchedSubjects;
         rawSubmissions = fetchedSubmissions;
+        rawPendingCount = pendingSubmissionsCount;
         rawScores = fetchedScores;
     }
 
-    // Prepare Master Payload Array
     const allArmsPayloads: BroadsheetPayload[] = [];
-    
-    // Compute data for each arm
-    armsToRender.forEach(arm => {
-        const isGeneral = arm.id === 'none';
-        
-        const armStudents = isGeneral 
-            ? rawStudents 
-            : rawStudents.filter(s => s.classArmId === arm.id);
+    const excludedLookupByArm: Record<string, string[]>[] = [];
+
+    armsToRender.forEach((arm) => {
+        const isGeneral = arm.id === "none";
+
+        const armStudents = isGeneral
+            ? rawStudents
+            : rawStudents.filter((s) => s.classArmId === arm.id);
 
         const armFetchedSubjects = isGeneral
-            ? rawSubjects 
-            : rawSubjects.filter(su => !su.classArmId || su.classArmId === arm.id);
-        
-        // Deduplicate subjects — build alias map so score lookups work for BOTH subject IDs
+            ? rawSubjects
+            : rawSubjects.filter(
+                  (su) => !su.classArmId || su.classArmId === arm.id
+              );
+
         const uniqueSubjectsMap = new Map();
-        // aliasMap: { discardedSubjectId -> canonicalSubjectId }
         const subjectAliasMap = new Map<string, string>();
         armFetchedSubjects.forEach((sub: any) => {
             const normalizedName = sub.name.trim().toLowerCase();
             if (uniqueSubjectsMap.has(normalizedName)) {
                 const existing = uniqueSubjectsMap.get(normalizedName);
                 if (sub.classArmId && !existing.classArmId) {
-                    // prefer arm-specific over global — old becomes alias
                     subjectAliasMap.set(existing.id, sub.id);
                     subjectAliasMap.set(sub.id, sub.id);
                     uniqueSubjectsMap.set(normalizedName, sub);
                 } else {
-                    // new one is discarded; alias it to existing canonical
                     subjectAliasMap.set(sub.id, existing.id);
                 }
             } else {
@@ -142,44 +198,61 @@ export default async function AdminBroadsheetPage({
                 subjectAliasMap.set(sub.id, sub.id);
             }
         });
-        const armSubjects = Array.from(uniqueSubjectsMap.values()).sort((a: any, b: any) => a.name.localeCompare(b.name));
+        const armSubjects = Array.from(uniqueSubjectsMap.values()).sort(
+            (a: any, b: any) => a.name.localeCompare(b.name)
+        );
 
         const armSubmissions = isGeneral
             ? rawSubmissions
-            : rawSubmissions.filter(sub => !sub.classArmId || sub.classArmId === arm.id);
-        
-        // Resolve approval IDs through the alias map so both CCA ids count as approved
-        const approvedSubjectIds = armSubmissions.map((sub: any) => subjectAliasMap.get(sub.subjectId) ?? sub.subjectId);
+            : rawSubmissions.filter(
+                  (sub) => !sub.classArmId || sub.classArmId === arm.id
+              );
+
+        const approvedSubjectIds = Array.from(
+            new Set(
+                armSubmissions.map(
+                    (sub: any) =>
+                        subjectAliasMap.get(sub.subjectId) ?? sub.subjectId
+                )
+            )
+        );
 
         const scoreMap: Record<string, Record<string, number | null>> = {};
+        const excludedLookup: Record<string, string[]> = {};
+
         armStudents.forEach((s: any) => {
             scoreMap[s.id] = {};
+            excludedLookup[s.id] = [];
+
             armSubjects.forEach((sub: any) => {
-                // Check exclusion against canonical id AND all aliases
-                const isExcluded = s.subjectExclusions.some((e: any) => 
-                    (subjectAliasMap.get(e.subjectId) ?? e.subjectId) === sub.id
+                const isExcluded = (s.subjectExclusions || []).some(
+                    (e: any) =>
+                        (subjectAliasMap.get(e.subjectId) ?? e.subjectId) ===
+                        sub.id
                 );
                 if (isExcluded) {
-                    if (scoreMap[s.id]) scoreMap[s.id]![sub.id] = null;
+                    excludedLookup[s.id]!.push(sub.id);
+                    scoreMap[s.id]![sub.id] = null;
+                } else if (approvedSubjectIds.includes(sub.id)) {
+                    const aliasIds = [...subjectAliasMap.entries()]
+                        .filter(([, canonical]) => canonical === sub.id)
+                        .map(([aliasId]) => aliasId);
+                    const record = rawScores.find(
+                        (sc: any) =>
+                            sc.studentId === s.id &&
+                            (sc.subjectId === sub.id ||
+                                aliasIds.includes(sc.subjectId))
+                    );
+                    scoreMap[s.id]![sub.id] = record?.totalScore ?? null;
                 } else {
-                    if (approvedSubjectIds.includes(sub.id)) {
-                        // Find score using BOTH the canonical id AND any aliased ids
-                        const aliasIds = [...subjectAliasMap.entries()]
-                            .filter(([, canonical]) => canonical === sub.id)
-                            .map(([aliasId]) => aliasId);
-                        const record = rawScores.find((sc: any) => 
-                            sc.studentId === s.id && 
-                            (sc.subjectId === sub.id || aliasIds.includes(sc.subjectId))
-                        );
-                        if (scoreMap[s.id]) scoreMap[s.id]![sub.id] = record?.totalScore ?? null;
-                    } else {
-                        if (scoreMap[s.id]) scoreMap[s.id]![sub.id] = null;
-                    }
+                    scoreMap[s.id]![sub.id] = null;
                 }
             });
         });
 
-        const classTitle = `${selectedClassData?.name || ''} ${!isGeneral ? `- ${arm.name}` : ""}`;
+        const classTitle = `${selectedClassData?.name || ""}${
+            !isGeneral ? ` — ${arm.name}` : ""
+        }`;
 
         allArmsPayloads.push({
             students: armStudents,
@@ -189,177 +262,232 @@ export default async function AdminBroadsheetPage({
             classTitle,
             termTitle,
             schoolName,
-            themePrimary
+            themePrimary,
+        });
+        excludedLookupByArm.push(excludedLookup);
+    });
+
+    // Aggregate Class-Level Summary KPIs when a class is selected
+    let totalRenderedStudents = 0;
+    const studentAverages: number[] = [];
+    let totalApprovedSlotCount = 0;
+    let totalSubjectSlotCount = 0;
+
+    allArmsPayloads.forEach((p, idx) => {
+        totalRenderedStudents += p.students.length;
+        totalSubjectSlotCount += p.subjects.length;
+        totalApprovedSlotCount += p.subjects.filter((s: any) =>
+            p.approvedSubjectIds.includes(s.id)
+        ).length;
+
+        const exLookup = excludedLookupByArm[idx] || {};
+        p.students.forEach((st: any) => {
+            const exSet = new Set(exLookup[st.id] || []);
+            let sum = 0;
+            let cnt = 0;
+            p.subjects.forEach((sub: any) => {
+                if (exSet.has(sub.id)) return;
+                if (!p.approvedSubjectIds.includes(sub.id)) return;
+                const val = p.scoreMap[st.id]?.[sub.id];
+                if (val != null) {
+                    sum += val;
+                    cnt += 1;
+                }
+            });
+            if (cnt > 0) studentAverages.push(sum / cnt);
         });
     });
 
-    const isShowingMultipleArms = !armId && selectedClassData && (selectedClassData as any).arms.length > 0;
+    const overallMean =
+        studentAverages.length > 0
+            ? studentAverages.reduce((a, b) => a + b, 0) / studentAverages.length
+            : null;
+    const highestAvg =
+        studentAverages.length > 0 ? Math.max(...studentAverages) : null;
+    const lowestAvg =
+        studentAverages.length > 0 ? Math.min(...studentAverages) : null;
+    const passCount = studentAverages.filter((a) => a >= 50).length;
+    const passRate =
+        studentAverages.length > 0
+            ? Math.round((passCount / studentAverages.length) * 100)
+            : null;
+
+    const isShowingMultipleArms =
+        !armId && selectedClassData && selectedClassData.arms.length > 1;
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-10">
-            <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
-                    <TableProperties className="h-3.5 w-3.5" /> Institutional Results
+        <div className="space-y-6 pb-12">
+            {/* Header Card */}
+            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hide-print">
+                <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-slate-900 text-white">
+                            Institutional Results
+                        </span>
+                        {targetSession && (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                {targetSession.name}
+                            </span>
+                        )}
+                        {targetTerm && (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                {targetTerm.name}
+                            </span>
+                        )}
+                    </div>
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                        Master Broadsheet
+                    </h1>
+                    <p className="text-sm text-slate-500 max-w-2xl">
+                        Inspect approved subject score matrices, student rankings, subject averages, and export landscape PDF broadsheets for any class or arm.
+                    </p>
                 </div>
-                <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Master Broadsheet</h1>
-                <p className="text-slate-400 font-medium italic text-xs">
-                    View and export finalized academic broadsheets for any class in real-time.
-                </p>
+
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <Link
+                        href="/admin/submissions"
+                        className="inline-flex items-center justify-center h-9 px-4 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors"
+                    >
+                        Score Approvals
+                        {rawPendingCount > 0 && (
+                            <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                {rawPendingCount}
+                            </span>
+                        )}
+                    </Link>
+                    {isShowingMultipleArms && (
+                        <BroadsheetExportAll payloads={allArmsPayloads} />
+                    )}
+                </div>
             </div>
 
-            <BroadsheetSelector classes={classes} />
+            <BroadsheetSelector
+                classes={classes}
+                sessions={sessions}
+                defaultSessionId={defaultSession?.id || ""}
+                defaultTermId={defaultTerm?.id || ""}
+            />
 
             {!classId ? (
-                <div className="p-16 text-center flex flex-col items-center gap-4 bg-white rounded-3xl border-2 border-dashed border-slate-100">
-                    <div className="h-16 w-16 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center">
-                        <TableProperties className="h-8 w-8" />
-                    </div>
-                    <div>
-                        <h3 className="text-xl font-black text-slate-900 uppercase">Select a Class</h3>
-                        <p className="text-slate-500 font-medium">Please select a class from the dropdown above to view its broadsheet.</p>
-                    </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-14 text-center space-y-2">
+                    <h3 className="text-base font-bold text-slate-900">
+                        Select a Class to Load Master Broadsheet
+                    </h3>
+                    <p className="text-xs text-slate-500 max-w-md mx-auto">
+                        Choose a class level above (or click any quick-switch pill) to compile finalized subject scores, student positions, and class averages.
+                    </p>
                 </div>
             ) : (
-                <div className="space-y-10 animate-in slide-in-from-bottom-2 duration-300">
-                    
-                    {/* Top Action Bar for Multiple Arms */}
+                <div className="space-y-6">
+                    {/* 4-Card Analytical KPI Strip */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 hide-print">
+                        <div className="bg-white border border-slate-200 rounded-xl p-5">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                Enrolled Students
+                            </p>
+                            <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                                {totalRenderedStudents}
+                            </p>
+                            <p className="text-xs text-slate-500 mt-1">
+                                Across {allArmsPayloads.length}{" "}
+                                {allArmsPayloads.length === 1 ? "cohort" : "arms"} in{" "}
+                                {selectedClassData?.name}
+                            </p>
+                        </div>
+
+                        <div className="bg-white border border-slate-200 rounded-xl p-5">
+                            <div className="flex items-center justify-between">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                    Approved Subjects
+                                </p>
+                                {rawPendingCount > 0 && (
+                                    <Link
+                                        href="/admin/submissions"
+                                        className="text-[11px] font-semibold text-amber-700 hover:underline"
+                                    >
+                                        {rawPendingCount} awaiting review →
+                                    </Link>
+                                )}
+                            </div>
+                            <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                                {totalApprovedSlotCount}
+                                <span className="text-sm font-medium text-slate-400">
+                                    {" "}
+                                    / {totalSubjectSlotCount}
+                                </span>
+                            </p>
+                            <p className="text-xs text-slate-500 mt-1">
+                                {totalSubjectSlotCount > 0
+                                    ? `${Math.round(
+                                          (totalApprovedSlotCount /
+                                              totalSubjectSlotCount) *
+                                              100
+                                      )}% broadsheet completion`
+                                    : "No active subjects configured"}
+                            </p>
+                        </div>
+
+                        <div className="bg-white border border-slate-200 rounded-xl p-5">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                Cohort Mean Average
+                            </p>
+                            <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                                {overallMean !== null
+                                    ? `${overallMean.toFixed(1)}%`
+                                    : "—"}
+                            </p>
+                            <p className="text-xs text-slate-500 mt-1">
+                                {highestAvg !== null && lowestAvg !== null
+                                    ? `Range: ${lowestAvg.toFixed(1)}% – ${highestAvg.toFixed(1)}%`
+                                    : "Awaiting approved subject scores"}
+                            </p>
+                        </div>
+
+                        <div className="bg-white border border-slate-200 rounded-xl p-5">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                Pass Rate (≥ 50% Avg)
+                            </p>
+                            <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                                {passRate !== null ? `${passRate}%` : "—"}
+                            </p>
+                            <p className="text-xs text-slate-500 mt-1">
+                                {studentAverages.length > 0
+                                    ? `${passCount} of ${studentAverages.length} evaluated students`
+                                    : "No evaluated scores yet"}
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Multi-Arm Batch Export Notice */}
                     {isShowingMultipleArms && (
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-primary/5 p-4 rounded-xl border border-primary/10 shadow-sm">
-                            <div className="flex items-center gap-3">
-                                <div className="h-10 w-10 bg-primary/10 text-primary rounded-lg flex items-center justify-center">
-                                    <Layers className="h-5 w-5" />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-slate-900 uppercase text-sm tracking-tight">Multiple Arms Detected</h3>
-                                    <p className="text-primary/70 text-[10px] font-bold italic">You are viewing multiple arms. Export them all sequentially below.</p>
-                                </div>
+                        <div className="bg-slate-50 border border-slate-200 rounded-xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hide-print">
+                            <div>
+                                <p className="text-xs font-bold text-slate-900">
+                                    Viewing All {allArmsPayloads.length} Class Arms for{" "}
+                                    {selectedClassData?.name}
+                                </p>
+                                <p className="text-xs text-slate-500">
+                                    Export each arm individually from its card header or download all {allArmsPayloads.length} arm broadsheets in one batch.
+                                </p>
                             </div>
                             <BroadsheetExportAll payloads={allArmsPayloads} />
                         </div>
                     )}
 
-                    {/* Render each Arm's Table */}
-                    {allArmsPayloads.map((payload, index) => (
-                        <div key={index} className="space-y-4">
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-10 w-10 bg-primary/10 text-primary rounded-lg flex items-center justify-center">
-                                        <Info className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <h3 className="font-bold text-slate-900 uppercase text-sm tracking-tight">{payload.classTitle} Finalized Scores</h3>
-                                        <p className="text-slate-500 text-[10px] font-bold italic">Only approved subjects format into the matrix. Pending scores show as "—".</p>
-                                    </div>
-                                </div>
-                                <BroadsheetExportPdf 
-                                    students={payload.students}
-                                    subjects={payload.subjects}
-                                    scoreMap={payload.scoreMap}
-                                    approvedSubjectIds={payload.approvedSubjectIds}
-                                    classTitle={payload.classTitle}
-                                    termTitle={termTitle}
-                                    schoolName={schoolName}
-                                    themePrimary={themePrimary}
-                                />
-                            </div>
+                    {/* Render Each Arm Broadsheet Matrix */}
+                    <div className="space-y-8">
+                        {allArmsPayloads.map((payload, index) => (
+                            <BroadsheetArmMatrix
+                                key={`${payload.classTitle}-${index}`}
+                                payload={payload}
+                                excludedLookup={excludedLookupByArm[index]}
+                            />
+                        ))}
+                    </div>
 
-                            <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-x-auto print:shadow-none print:border-none print:w-full print:m-0 break-inside-avoid relative">
-                                <div className="w-max min-w-full">
-                                    <div className="p-4 bg-primary text-primary-foreground flex justify-between items-center print:bg-slate-100 print:text-black">
-                                        <div>
-                                            <h2 className="font-black text-lg tracking-tight uppercase">
-                                                {payload.classTitle}
-                                            </h2>
-                                            <p className="text-[10px] font-bold text-white/70 tracking-widest uppercase mt-0.5 max-w-lg print:text-slate-600">
-                                                {payload.termTitle}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <table className="w-full text-xs text-left whitespace-nowrap">
-                                        <thead className="text-[10px] uppercase tracking-widest text-slate-500 bg-slate-50 font-black border-y border-slate-200">
-                                            <tr>
-                                                <th className="px-4 py-3 border-r border-slate-200 sticky left-0 bg-slate-50 z-10 w-10 text-center">
-                                                    #
-                                                </th>
-                                                <th className="px-4 py-3 border-r border-slate-200 sticky left-10 bg-slate-50 z-10 min-w-[200px]">
-                                                    Student Name
-                                                </th>
-                                                {payload.subjects.map((sub: any) => (
-                                                    <th key={sub.id} className="px-4 py-3 border-r border-slate-200 text-center align-bottom h-32">
-                                                        <div className="writing-mode-vertical whitespace-nowrap -rotate-180 text-slate-800 tracking-tighter" style={{ writingMode: 'vertical-rl' }}>
-                                                            {sub.name}
-                                                        </div>
-                                                        {!payload.approvedSubjectIds.includes(sub.id) && (
-                                                            <div className="text-[8px] text-amber-500 mt-2 block w-full text-center tracking-tighter shadow-sm border border-amber-100 rounded bg-amber-50 mx-auto px-1 py-0.5">PENDING</div>
-                                                        )}
-                                                    </th>
-                                                ))}
-                                                <th className="px-4 py-3 text-center bg-slate-100 sticky right-0 z-10">Total</th>
-                                                <th className="px-4 py-3 text-center bg-slate-100 sticky right-0 z-10">Avg</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-slate-100 font-medium">
-                                            {payload.students.map((student: any, idx: number) => {
-                                                let studentTotal = 0;
-                                                let applicableCount = 0;
-
-                                                return (
-                                                    <tr key={student.id} className="hover:bg-primary/5 transition-colors group">
-                                                        <td className="px-4 py-2 border-r border-slate-100 text-center sticky left-0 bg-white group-hover:bg-primary/5 text-slate-400 font-bold">
-                                                            {idx + 1}
-                                                        </td>
-                                                        <td className="px-4 py-2 border-r border-slate-100 sticky left-10 bg-white group-hover:bg-primary/5 font-bold text-slate-900 text-[11px] uppercase truncate max-w-[200px]">
-                                                            {student.lastName}, {student.firstName} {student.middleName?.charAt(0) || ''}
-                                                        </td>
-                                                        
-                                                        {payload.subjects.map((sub: any) => {
-                                                            const isExcluded = student.subjectExclusions.some((e: any) => e.subjectId === sub.id);
-                                                            const val = payload.scoreMap[student.id]?.[sub.id];
-                                                            
-                                                            if (isExcluded) {
-                                                                return <td key={sub.id} className="px-4 py-2 border-r border-slate-100 bg-slate-50/50 text-slate-300 text-center text-[10px] font-black italic">N/A</td>;
-                                                            }
-                                                            
-                                                            if (!payload.approvedSubjectIds.includes(sub.id)) {
-                                                                return <td key={sub.id} className="px-4 py-2 border-r border-slate-100 text-slate-300 text-center font-bold">—</td>;
-                                                            }
-
-                                                            if (val != null) {
-                                                                studentTotal += val;
-                                                                applicableCount++;
-                                                            }
-
-                                                            return (
-                                                                <td key={sub.id} className="px-4 py-2 border-r border-slate-100 text-center font-black text-slate-700">
-                                                                    {val != null ? val : "-"}
-                                                                </td>
-                                                            );
-                                                        })}
-                                                        
-                                                        <td className="px-4 py-2 text-center font-black text-primary bg-primary/5 sticky right-0">
-                                                            {studentTotal > 0 ? studentTotal : "-"}
-                                                        </td>
-                                                        <td className="px-4 py-2 text-center font-black text-slate-700 bg-slate-50 sticky right-0 border-l border-slate-200">
-                                                            {applicableCount > 0 ? (studentTotal / applicableCount).toFixed(1) : "-"}
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })}
-                                            
-                                            {payload.students.length === 0 && (
-                                                <tr>
-                                                    <td colSpan={payload.subjects.length + 4} className="p-8 text-center text-slate-400 italic font-bold">No registered students found for this arm.</td>
-                                                </tr>
-                                            )}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-
-                    <style dangerouslySetInnerHTML={{__html: `
+                    <style
+                        dangerouslySetInnerHTML={{
+                            __html: `
                         @media print {
                             nav, header, .hide-print { display: none !important; }
                             body { background: white !important; padding: 0 !important; }
@@ -370,7 +498,9 @@ export default async function AdminBroadsheetPage({
                             .bg-white { background-color: transparent !important; }
                             * { border-color: #e2e8f0 !important; }
                         }
-                    `}} />
+                    `,
+                        }}
+                    />
                 </div>
             )}
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { FileDown, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -271,12 +271,14 @@ export function ExportBillPdf({ bill }: ExportBillPdfProps) {
             onClick={exportToPdf}
             disabled={isGenerating}
             variant="outline"
-            className="border-slate-200 text-slate-700 hover:bg-slate-50 transition-all font-bold gap-1.5 h-11 px-6 rounded-2xl shrink-0"
+            className="border-slate-200 bg-white text-slate-800 hover:bg-slate-50 transition-colors font-semibold text-xs h-9 px-4 rounded-lg shrink-0"
         >
             {isGenerating ? (
-                <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Exporting...</>
+                <>
+                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> Exporting PDF...
+                </>
             ) : (
-                <><FileDown className="mr-2 h-4 w-4" /> Download PDF</>
+                "Download Invoice PDF"
             )}
         </Button>
     );

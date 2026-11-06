@@ -2,59 +2,83 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { BookOpen } from "lucide-react";
 import { ENoteUploader } from "./enote-uploader";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminENotesPage() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) redirect("/login");
-  const user = session.user as any;
-  if (!["ADMIN", "SUPERADMIN"].includes(user.role)) redirect("/login");
+    const session = await getServerSession(authOptions);
+    if (!session?.user) redirect("/login");
+    const user = session.user as any;
+    if (!["ADMIN", "SUPERADMIN"].includes(user.role)) redirect("/login");
 
-  // All classes with their subjects for this school
-  const classes = await (prisma as any).class.findMany({
-    where: { schoolId: user.schoolId, status: "ACTIVE" },
-    include: {
-      subjects: {
-        where: { status: "ACTIVE" },
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-      },
-    },
-    orderBy: { name: "asc" },
-  });
+    const [school, classes, notes] = await Promise.all([
+        user.schoolId
+            ? prisma.school.findUnique({
+                  where: { id: user.schoolId },
+                  select: { name: true, campusName: true, themePrimary: true },
+              })
+            : Promise.resolve(null),
+        (prisma as any).class.findMany({
+            where: { schoolId: user.schoolId, status: "ACTIVE" },
+            include: {
+                subjects: {
+                    where: { status: "ACTIVE" },
+                    select: { id: true, name: true },
+                    orderBy: { name: "asc" },
+                },
+            },
+            orderBy: { name: "asc" },
+        }),
+        (prisma as any).eNote.findMany({
+            where: { schoolId: user.schoolId },
+            include: {
+                subject: {
+                    select: {
+                        id: true,
+                        name: true,
+                        class: { select: { id: true, name: true } },
+                    },
+                },
+                uploader: { select: { name: true } },
+            },
+            orderBy: { createdAt: "desc" },
+        }),
+    ]);
 
-  // All existing notes for this school
-  const notes = await (prisma as any).eNote.findMany({
-    where: { schoolId: user.schoolId },
-    include: {
-      subject: { select: { id: true, name: true, class: { select: { id: true, name: true } } } },
-      uploader: { select: { name: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+    const notesWithUploaderId = notes.map((n: any) => ({
+        ...n,
+        createdAt:
+            n.createdAt instanceof Date ? n.createdAt.toISOString() : String(n.createdAt),
+        uploaderId: n.uploaderId,
+    }));
 
-  const notesWithUploaderId = notes.map((n: any) => ({ ...n, uploaderId: n.uploaderId }));
+    return (
+        <div className="space-y-6 pb-12">
+            {/* Clean Page Header */}
+            <div className="bg-white border border-slate-200 rounded-xl p-6">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Academics
+                </p>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+                    E-Notes &amp; Study Materials
+                </h1>
+                <p className="text-sm text-slate-500 mt-1">
+                    Publish digital lesson notes, handouts, and study resources by class and subject for{" "}
+                    <span className="font-semibold text-slate-700">
+                        {school?.name || "your school"}
+                        {school?.campusName ? ` (${school.campusName})` : ""}
+                    </span>
+                    .
+                </p>
+            </div>
 
-  return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-10">
-      {/* Page Header */}
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-1.5 text-primary font-bold text-[11px] uppercase tracking-widest mb-0.5">
-          <BookOpen className="h-3.5 w-3.5" /> E-Notes Management
+            <ENoteUploader
+                classes={classes}
+                initialNotes={notesWithUploaderId}
+                currentUserId={user.id}
+                userRole={user.role}
+            />
         </div>
-        <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">E-Notes</h1>
-        <p className="text-slate-400 font-medium italic text-xs">
-          Upload study materials and resources for students to download by subject.
-        </p>
-      </div>
-
-      <ENoteUploader
-        classes={classes}
-        initialNotes={notesWithUploaderId}
-        currentUserId={user.id}
-        userRole={user.role}
-      />
-    </div>
-  );
+    );
 }

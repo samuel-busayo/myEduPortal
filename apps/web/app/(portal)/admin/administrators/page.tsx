@@ -1,11 +1,11 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ShieldCheck, Plus } from "lucide-react";
 import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { CreateAdminForm } from "./create-admin-form";
+import { AdministratorsTable } from "./administrators-table";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdministratorsPage() {
     const session = await getServerSession(authOptions);
@@ -13,100 +13,148 @@ export default async function AdministratorsPage() {
         redirect("/login");
     }
     const user = session.user as any;
-    
+
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") {
         redirect("/login");
     }
-    
+
     if (!user.schoolId) {
-        return <div className="p-10 font-bold text-rose-500">Error: Admin not bound to a school database.</div>;
+        return (
+            <div className="p-8 rounded-xl border border-rose-200 bg-rose-50 text-sm font-semibold text-rose-700">
+                Admin account is not bound to an active school database.
+            </div>
+        );
     }
 
     const schoolId = user.schoolId;
 
-    const admins = await db.user.findMany({
-        where: {
-            schoolId,
-            role: "ADMIN"
-        },
-        include: {
-            adminProfile: true
-        },
-        orderBy: {
-            createdAt: 'asc'
-        }
-    });
+    const [school, admins] = await Promise.all([
+        db.school.findUnique({
+            where: { id: schoolId },
+            select: {
+                name: true,
+                campusName: true,
+                groupId: true,
+                themePrimary: true,
+            },
+        }),
+        db.user.findMany({
+            where: {
+                schoolId,
+                role: "ADMIN",
+            },
+            include: {
+                adminProfile: true,
+            },
+            orderBy: {
+                createdAt: "asc",
+            },
+        }),
+    ]);
+
+    const isMultiCampus = Boolean(school?.groupId);
+    const themePrimary = school?.themePrimary || "#1d4ed8";
+
+    const totalAdmins = admins.length;
+    const approvedAdmins = admins.filter((a) => a.adminProfile?.isApproved !== false).length;
+    const pendingAdmins = admins.filter((a) => a.adminProfile?.isApproved === false).length;
+    const passwordResetPending = admins.filter((a) => a.mustChangePassword).length;
+
+    const serializedAdmins = admins.map((a) => ({
+        id: a.id,
+        name: a.name,
+        email: a.email,
+        roleTitle: a.adminProfile?.roleTitle || "Administrator",
+        isApproved: a.adminProfile?.isApproved !== false,
+        mustChangePassword: Boolean(a.mustChangePassword),
+        createdAt: a.createdAt.toISOString(),
+    }));
 
     return (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-10">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-4 border-b border-slate-200">
+        <div className="space-y-6 pb-12">
+            {/* Clean Page Header */}
+            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-3">
-                        <ShieldCheck className="h-8 w-8 text-primary" /> Administrators
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        School Personnel
+                    </p>
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+                        Administrators
                     </h1>
-                    <p className="text-slate-500 mt-2 font-medium italic">Manage school administrative personnel and roles.</p>
+                    <p className="text-sm text-slate-500 mt-1">
+                        Manage administrative accounts, leadership designations, and portal access for{" "}
+                        <span className="font-semibold text-slate-700">
+                            {school?.name || "your school"}
+                            {school?.campusName ? ` (${school.campusName})` : ""}
+                        </span>
+                        .
+                    </p>
+                </div>
+
+                {isMultiCampus && (
+                    <div className="bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-xs text-slate-600 self-start lg:self-center">
+                        <span className="font-semibold text-slate-800">Multi-Campus Governance:</span>{" "}
+                        New co-administrators require School Director approval before signing in.
+                    </div>
+                )}
+            </div>
+
+            {/* 4-Card Summary Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Total Administrators</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                        {totalAdmins}
+                    </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Approved &amp; Active</p>
+                    <p className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">
+                        {approvedAdmins}
+                    </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">Pending Director Approval</p>
+                    <p className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">
+                        {pendingAdmins}
+                    </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-slate-500">First-Login Reset Pending</p>
+                    <p className="text-2xl font-bold text-slate-700 mt-1 tabular-nums">
+                        {passwordResetPending}
+                    </p>
                 </div>
             </div>
 
-            <div className="grid gap-8 lg:grid-cols-3">
-                {/* Add Admin Form */}
-                <div className="lg:col-span-1">
-                    <Card className="shadow-sm border-slate-200 sticky top-6">
-                        <CardHeader className="bg-slate-50 border-b px-6 py-4">
-                            <CardTitle className="flex items-center gap-2 text-lg">
-                                <Plus className="h-5 w-5 text-primary" /> Add Administrator
-                            </CardTitle>
-                            <CardDescription>Grant administrative access.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-6">
-                            <CreateAdminForm />
-                        </CardContent>
-                    </Card>
+            {/* Main Grid: Add Form + Administrators Directory */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="lg:col-span-4">
+                    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden lg:sticky lg:top-6">
+                        <div className="px-6 py-4 border-b border-slate-200">
+                            <h2 className="text-base font-bold text-slate-900">
+                                Add Administrator
+                            </h2>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                                Issue administrative credentials and assign an official title.
+                            </p>
+                        </div>
+                        <div className="p-6">
+                            <CreateAdminForm
+                                isMultiCampus={isMultiCampus}
+                                themePrimary={themePrimary}
+                            />
+                        </div>
+                    </div>
                 </div>
 
-                {/* Admins List */}
-                <div className="lg:col-span-2">
-                    <Card className="shadow-sm border-slate-200">
-                        <CardHeader className="bg-white border-b px-6 py-5">
-                            <CardTitle className="text-xl font-bold">Current Administrators</CardTitle>
-                            <CardDescription>All users with administrative access to this portal.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-slate-50 border-b border-slate-100">
-                                        <TableHead className="font-semibold text-slate-500 py-3 px-6 uppercase text-xs tracking-wider">Name</TableHead>
-                                        <TableHead className="font-semibold text-slate-500 py-3 px-6 uppercase text-xs tracking-wider">Email</TableHead>
-                                        <TableHead className="font-semibold text-slate-500 py-3 px-6 uppercase text-xs tracking-wider">Role Title</TableHead>
-                                        <TableHead className="font-semibold text-slate-500 py-3 px-6 uppercase text-xs tracking-wider text-right">Added</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {admins.length > 0 ? admins.map((admin) => (
-                                        <TableRow key={admin.id} className="hover:bg-slate-50 transition-colors border-b border-slate-100">
-                                            <TableCell className="font-bold text-slate-900 px-6 py-4">
-                                                {admin.name}
-                                                {admin.id === user.id && <span className="ml-2 text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full uppercase tracking-widest">You</span>}
-                                            </TableCell>
-                                            <TableCell className="text-slate-600 font-medium px-6 py-4">{admin.email}</TableCell>
-                                            <TableCell className="px-6 py-4">
-                                                <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider border border-slate-200">
-                                                    {admin.adminProfile?.roleTitle || "Admin"}
-                                                </span>
-                                            </TableCell>
-                                            <TableCell className="text-right px-6 py-4 text-sm text-slate-500">
-                                                {new Date(admin.createdAt).toLocaleDateString()}
-                                            </TableCell>
-                                        </TableRow>
-                                    )) : (
-                                        <TableRow>
-                                            <TableCell colSpan={4} className="text-center py-10 text-slate-500">No administrators found.</TableCell>
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </CardContent>
-                    </Card>
+                <div className="lg:col-span-8">
+                    <AdministratorsTable
+                        admins={serializedAdmins}
+                        currentUserId={user.id}
+                        isMultiCampus={isMultiCampus}
+                        themePrimary={themePrimary}
+                    />
                 </div>
             </div>
         </div>
