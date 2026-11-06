@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { BroadsheetExportPdf } from "@/app/(portal)/class/scores/broadsheet/broadsheet-export-pdf";
 import { BroadsheetExportAll } from "@/app/(portal)/admin/broadsheet/broadsheet-export-all";
-import { cn } from "@/lib/utils";
+import { cn, formatStudentListName, formatStudentFullName } from "@/lib/utils";
 
 interface CampusConfig {
     id: string;
@@ -738,10 +738,13 @@ export function DirectorBroadsheetClient({
                                                                         {idx + 1}
                                                                     </td>
                                                                     <td className="px-4 py-2.5 border-r border-slate-100 sticky left-10 bg-white group-hover:bg-indigo-50/40">
-                                                                        <p className="font-bold text-slate-900">
-                                                                            {student.lastName}, {student.firstName}
+                                                                        <p
+                                                                            className="font-bold text-slate-900 text-sm"
+                                                                            title={formatStudentFullName(student.lastName, student.firstName, student.middleName)}
+                                                                        >
+                                                                            {formatStudentListName(student.lastName, student.firstName, student.middleName)}
                                                                         </p>
-                                                                        <p className="text-[10px] font-mono text-slate-400">
+                                                                        <p className="text-xs font-mono text-slate-600">
                                                                             {student.admissionNumber}
                                                                         </p>
                                                                     </td>
@@ -762,10 +765,10 @@ export function DirectorBroadsheetClient({
                                                                                     !hasScore
                                                                                         ? "text-slate-300"
                                                                                         : score < (analytics?.promotionThreshold ?? 40)
-                                                                                        ? "text-rose-600 bg-rose-50/30"
-                                                                                        : score >= 70
-                                                                                        ? "text-emerald-700"
-                                                                                        : "text-slate-800"
+                                                                                            ? "text-rose-600 bg-rose-50/30"
+                                                                                            : score >= 70
+                                                                                                ? "text-emerald-700"
+                                                                                                : "text-slate-800"
                                                                                 )}
                                                                             >
                                                                                 {hasScore ? score : "—"}

@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { formatStudentListName, formatStudentFullName } from "@/lib/utils";
 import {
     linkStudentToParent,
     unlinkStudentFromParent,
@@ -126,17 +127,17 @@ export function ParentsTable({
                 <div className="overflow-x-auto">
                     <Table>
                         <TableHeader>
-                            <TableRow className="bg-slate-50 hover:bg-slate-50 border-b border-slate-200">
-                                <TableHead className="py-3 px-6 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            <TableRow className="bg-primary/[0.05] hover:bg-primary/[0.05] border-b border-primary/15">
+                                <TableHead className="py-3.5 px-6 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-slate-900">
                                     Parent / Guardian
                                 </TableHead>
-                                <TableHead className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <TableHead className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-slate-900">
                                     Linked Children (Wards)
                                 </TableHead>
-                                <TableHead className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <TableHead className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-slate-900">
                                     Joined
                                 </TableHead>
-                                <TableHead className="py-3 px-6 text-[11px] font-semibold uppercase tracking-wider text-slate-500 text-right">
+                                <TableHead className="py-3.5 px-6 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-slate-900 text-right">
                                     Actions
                                 </TableHead>
                             </TableRow>
@@ -157,14 +158,14 @@ export function ParentsTable({
                                     >
                                         <TableCell className="px-6 py-4">
                                             <div className="flex items-center gap-3">
-                                                <div className="h-9 w-9 rounded-full bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center font-semibold text-xs shrink-0">
+                                                <div className="h-10 w-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center font-bold text-sm shrink-0">
                                                     {initials}
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <span className="text-sm font-semibold text-slate-900 block truncate">
+                                                    <span className="text-sm sm:text-[15px] font-bold text-slate-900 block truncate">
                                                         {parent.user?.name || "Unnamed Guardian"}
                                                     </span>
-                                                    <span className="text-xs text-slate-500 block truncate">
+                                                    <span className="text-xs sm:text-sm font-semibold text-slate-600 block truncate">
                                                         {parent.user?.email}
                                                     </span>
                                                 </div>
@@ -173,7 +174,7 @@ export function ParentsTable({
 
                                         <TableCell className="px-4 py-4">
                                             {parent.students.length === 0 ? (
-                                                <span className="inline-block text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-0.5">
+                                                <span className="inline-block text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1">
                                                     No children linked
                                                 </span>
                                             ) : (
@@ -186,20 +187,32 @@ export function ParentsTable({
                                                                       : ""
                                                               }`
                                                             : "";
+                                                        const wardDisplayName = formatStudentListName(
+                                                            student.lastName,
+                                                            student.firstName,
+                                                            student.middleName
+                                                        );
+                                                        const wardFullName = formatStudentFullName(
+                                                            student.lastName,
+                                                            student.firstName,
+                                                            student.middleName
+                                                        );
                                                         return (
                                                             <div
                                                                 key={student.id}
-                                                                className="inline-flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs"
+                                                                className="inline-flex items-center gap-2 bg-indigo-50/80 border border-indigo-200 rounded-lg px-3 py-1.5 text-xs"
                                                             >
-                                                                <span className="font-semibold text-slate-800">
-                                                                    {student.firstName}{" "}
-                                                                    {student.lastName}
+                                                                <span
+                                                                    className="font-bold text-slate-900"
+                                                                    title={wardFullName}
+                                                                >
+                                                                    {wardDisplayName}
                                                                 </span>
-                                                                <span className="font-mono text-[11px] text-slate-500">
+                                                                <span className="font-mono text-xs font-bold text-violet-800 bg-violet-100/70 px-1.5 py-0.5 rounded border border-violet-200">
                                                                     {student.admissionNumber}
                                                                 </span>
                                                                 {clsLabel && (
-                                                                    <span className="text-[11px] text-slate-500">
+                                                                    <span className="text-xs font-semibold text-slate-600">
                                                                         · {clsLabel}
                                                                     </span>
                                                                 )}
@@ -209,10 +222,10 @@ export function ParentsTable({
                                                                     onClick={() =>
                                                                         setUnlinkTarget({
                                                                             studentId: student.id,
-                                                                            studentName: `${student.firstName} ${student.lastName}`,
+                                                                            studentName: wardFullName,
                                                                         })
                                                                     }
-                                                                    className="text-[11px] font-semibold text-slate-400 hover:text-rose-600 ml-1 transition-colors"
+                                                                    className="text-xs font-bold text-slate-400 hover:text-rose-600 ml-1 transition-colors"
                                                                     title="Unlink child"
                                                                 >
                                                                     Unlink
@@ -224,7 +237,7 @@ export function ParentsTable({
                                             )}
                                         </TableCell>
 
-                                        <TableCell className="px-4 py-4 text-xs font-medium text-slate-500 whitespace-nowrap">
+                                        <TableCell className="px-4 py-4 text-xs sm:text-sm font-semibold text-slate-700 whitespace-nowrap">
                                             {parent.user?.createdAt
                                                 ? format(
                                                       new Date(parent.user.createdAt),

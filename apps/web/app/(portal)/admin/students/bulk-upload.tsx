@@ -280,38 +280,38 @@ export function BulkUploadButton() {
             <DialogTrigger asChild>
                 <Button
                     variant="outline"
-                    className="h-10 px-4 rounded-lg border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-sm font-semibold"
+                    className="bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 font-bold text-sm px-4 h-10 sm:h-11 rounded-xl"
                 >
                     Bulk Enroll
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[520px] max-h-[85vh] overflow-y-auto rounded-2xl p-6 bg-white border border-slate-200 shadow-lg">
+            <DialogContent className="sm:max-w-[540px] max-h-[85vh] overflow-y-auto rounded-2xl p-6 bg-white border-2 border-primary/20 shadow-xl">
                 <DialogHeader>
-                    <DialogTitle className="text-lg font-bold text-slate-900">
+                    <DialogTitle className="text-lg md:text-xl font-black tracking-tight text-slate-900">
                         Bulk Student Enrollment
                     </DialogTitle>
-                    <DialogDescription className="text-slate-500 text-xs sm:text-sm pt-1">
+                    <DialogDescription className="text-slate-700 text-sm font-medium pt-1">
                         Upload an Excel (.xlsx, .xls) or CSV (.csv) spreadsheet to enroll multiple students simultaneously.
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-5 mt-4">
                     {/* Template Downloads */}
-                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                    <div className="p-4 bg-primary/[0.04] rounded-xl border border-primary/15 space-y-3">
                         <div>
-                            <p className="text-xs font-semibold text-slate-800">Download Roster Template</p>
-                            <p className="text-[11px] text-slate-500 mt-0.5">
+                            <p className="text-sm font-bold text-slate-900">Download Roster Template</p>
+                            <p className="text-xs sm:text-sm font-medium text-slate-600 mt-0.5">
                                 Use a pre-formatted workbook with standardized column headers.
                             </p>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-2.5">
                             <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
                                 onClick={downloadSampleXlsx}
-                                className="h-9 font-semibold text-xs rounded-lg bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
+                                className="h-10 font-bold text-xs sm:text-sm rounded-xl bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50"
                             >
                                 Excel Template (.xlsx)
                             </Button>
@@ -320,7 +320,7 @@ export function BulkUploadButton() {
                                 variant="outline"
                                 size="sm"
                                 onClick={downloadSampleCsv}
-                                className="h-9 font-semibold text-xs rounded-lg bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
+                                className="h-10 font-bold text-xs sm:text-sm rounded-xl bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50"
                             >
                                 CSV Template (.csv)
                             </Button>
@@ -334,14 +334,14 @@ export function BulkUploadButton() {
                                 className={cn(
                                     "flex flex-col items-center justify-center w-full h-36 border-2 border-dashed rounded-xl cursor-pointer transition-colors px-4 text-center",
                                     file
-                                        ? "border-emerald-300 bg-emerald-50/50"
-                                        : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                                        ? "border-emerald-400 bg-emerald-50/60"
+                                        : "border-primary/30 bg-primary/[0.02] hover:border-primary hover:bg-primary/[0.05]"
                                 )}
                             >
-                                <p className="text-sm font-semibold text-slate-800 line-clamp-1 max-w-[340px]">
+                                <p className="text-sm font-bold text-slate-900 line-clamp-1 max-w-[360px]">
                                     {file ? file.name : "Click to select an Excel (.xlsx) or CSV file"}
                                 </p>
-                                <p className="text-xs text-slate-500 mt-1">
+                                <p className="text-xs sm:text-sm font-medium text-slate-600 mt-1">
                                     {file
                                         ? `${(file.size / 1024).toFixed(1)} KB — Click to replace`
                                         : "Supports .xlsx, .xls, and .csv formats"}
@@ -358,7 +358,7 @@ export function BulkUploadButton() {
                             <Button
                                 onClick={processUpload}
                                 disabled={!file || loading}
-                                className="w-full h-10 bg-primary hover:bg-primary/90 text-white font-semibold text-sm rounded-lg disabled:opacity-50"
+                                className="w-full h-11 bg-primary hover:bg-primary/90 text-white font-bold text-sm rounded-xl shadow-sm disabled:opacity-50"
                             >
                                 {loading ? (
                                     <>
@@ -379,21 +379,21 @@ export function BulkUploadButton() {
                                         : "bg-amber-50 border-amber-200"
                                 )}
                             >
-                                <h4 className="text-sm font-bold text-slate-900">Upload Processed</h4>
+                                <h4 className="text-base font-black text-slate-900">Upload Processed</h4>
                                 <div className="grid grid-cols-2 gap-3 w-full mt-3">
-                                    <div className="bg-white p-3 rounded-lg border border-slate-200">
-                                        <p className="text-[11px] font-semibold uppercase text-emerald-700">
+                                    <div className="bg-white p-3.5 rounded-xl border border-emerald-200">
+                                        <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
                                             Enrolled
                                         </p>
-                                        <p className="text-xl font-bold text-slate-900 mt-0.5 tabular-nums">
+                                        <p className="text-2xl font-black text-emerald-800 mt-1 tabular-nums">
                                             {result.countSucceeded}
                                         </p>
                                     </div>
-                                    <div className="bg-white p-3 rounded-lg border border-slate-200">
-                                        <p className="text-[11px] font-semibold uppercase text-rose-600">
+                                    <div className="bg-white p-3.5 rounded-xl border border-rose-200">
+                                        <p className="text-xs font-bold uppercase tracking-wider text-rose-700">
                                             Failed
                                         </p>
-                                        <p className="text-xl font-bold text-slate-900 mt-0.5 tabular-nums">
+                                        <p className="text-2xl font-black text-rose-800 mt-1 tabular-nums">
                                             {result.countFailed}
                                         </p>
                                     </div>
@@ -405,12 +405,12 @@ export function BulkUploadButton() {
                                     {result.errors.map((err, idx) => (
                                         <div
                                             key={idx}
-                                            className="p-3 bg-rose-50 text-rose-800 rounded-lg border border-rose-200 text-xs"
+                                            className="p-3 bg-rose-50 text-rose-900 rounded-xl border border-rose-200 text-xs sm:text-sm"
                                         >
-                                            <p className="font-semibold">
+                                            <p className="font-bold">
                                                 Row {err.row}: {err.name}
                                             </p>
-                                            <p className="text-[11px] text-rose-700 mt-0.5">{err.error}</p>
+                                            <p className="text-xs font-medium text-rose-800 mt-0.5">{err.error}</p>
                                         </div>
                                     ))}
                                 </div>
@@ -422,7 +422,7 @@ export function BulkUploadButton() {
                                     setResult(null);
                                     setFile(null);
                                 }}
-                                className="w-full h-10 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-lg"
+                                className="w-full h-11 bg-primary hover:bg-primary/90 text-white font-bold text-sm rounded-xl shadow-sm"
                             >
                                 Close &amp; Refresh Roster
                             </Button>

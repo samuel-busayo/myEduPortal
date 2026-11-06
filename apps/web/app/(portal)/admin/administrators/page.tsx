@@ -72,18 +72,18 @@ export default async function AdministratorsPage() {
 
     return (
         <div className="space-y-6 pb-12">
-            {/* Clean Page Header */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            {/* Hero Banner */}
+            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="space-y-2">
+                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
                         School Personnel
-                    </p>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+                    </span>
+                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
                         Administrators
                     </h1>
-                    <p className="text-sm text-slate-500 mt-1">
+                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed">
                         Manage administrative accounts, leadership designations, and portal access for{" "}
-                        <span className="font-semibold text-slate-700">
+                        <span className="font-bold text-primary">
                             {school?.name || "your school"}
                             {school?.campusName ? ` (${school.campusName})` : ""}
                         </span>
@@ -92,37 +92,57 @@ export default async function AdministratorsPage() {
                 </div>
 
                 {isMultiCampus && (
-                    <div className="bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-xs text-slate-600 self-start lg:self-center">
-                        <span className="font-semibold text-slate-800">Multi-Campus Governance:</span>{" "}
+                    <div className="bg-primary/[0.05] border border-primary/20 rounded-2xl px-4 py-3 text-xs sm:text-sm text-slate-700 font-medium self-start lg:self-center max-w-md">
+                        <span className="font-bold text-primary">Multi-Campus Governance:</span>{" "}
                         New co-administrators require School Director approval before signing in.
                     </div>
                 )}
             </div>
 
-            {/* 4-Card Summary Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Total Administrators</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+            {/* 4-Card KPI Summary Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Total Administrators
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-primary mt-2 tabular-nums">
                         {totalAdmins}
                     </p>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                        Leadership &amp; admin accounts
+                    </p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Approved &amp; Active</p>
-                    <p className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Approved &amp; Active
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-700 mt-2 tabular-nums">
                         {approvedAdmins}
                     </p>
-                </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Pending Director Approval</p>
-                    <p className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">
-                        {pendingAdmins}
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                        Authorized portal access
                     </p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">First-Login Reset Pending</p>
-                    <p className="text-2xl font-bold text-slate-700 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Pending Approval
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-amber-700 mt-2 tabular-nums">
+                        {pendingAdmins}
+                    </p>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                        Awaiting director sign-off
+                    </p>
+                </div>
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Reset Pending
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-violet-700 mt-2 tabular-nums">
                         {passwordResetPending}
+                    </p>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                        First-login temp passwords
                     </p>
                 </div>
             </div>
@@ -130,12 +150,12 @@ export default async function AdministratorsPage() {
             {/* Main Grid: Add Form + Administrators Directory */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 <div className="lg:col-span-4">
-                    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden lg:sticky lg:top-6">
-                        <div className="px-6 py-4 border-b border-slate-200">
-                            <h2 className="text-base font-bold text-slate-900">
+                    <div className="bg-white border border-slate-200 border-t-4 border-t-primary rounded-2xl shadow-sm overflow-hidden lg:sticky lg:top-6">
+                        <div className="px-6 py-5 bg-primary/[0.04] border-b border-primary/15">
+                            <h2 className="text-lg md:text-xl font-black tracking-tight text-slate-900">
                                 Add Administrator
                             </h2>
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-sm text-slate-700 font-medium mt-1">
                                 Issue administrative credentials and assign an official title.
                             </p>
                         </div>

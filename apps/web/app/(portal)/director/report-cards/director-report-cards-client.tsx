@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn, formatStudentListName, formatStudentFullName } from "@/lib/utils";
 import { ReportSheetTemplate } from "@/app/(portal)/admin/report-sheets/report-sheet-template";
 
 interface CampusOverview {
@@ -221,13 +221,13 @@ export function DirectorReportCardsClient({
         );
         const avgAttendanceRate = withAttendance.length
             ? parseFloat(
-                  (
-                      withAttendance.reduce(
-                          (acc, s) => acc + (s.attendance.daysPresent / s.attendance.daysOpened) * 100,
-                          0
-                      ) / withAttendance.length
-                  ).toFixed(1)
-              )
+                (
+                    withAttendance.reduce(
+                        (acc, s) => acc + (s.attendance.daysPresent / s.attendance.daysOpened) * 100,
+                        0
+                    ) / withAttendance.length
+                ).toFixed(1)
+            )
             : null;
 
         // Grade distribution
@@ -263,8 +263,8 @@ export function DirectorReportCardsClient({
             .map(([id, entry]) => {
                 const avg = entry.scores.length
                     ? parseFloat(
-                          (entry.scores.reduce((a, b) => a + b, 0) / entry.scores.length).toFixed(1)
-                      )
+                        (entry.scores.reduce((a, b) => a + b, 0) / entry.scores.length).toFixed(1)
+                    )
                     : 0;
                 const passed = entry.scores.filter((v) => v >= threshold).length;
                 return {
@@ -428,8 +428,8 @@ export function DirectorReportCardsClient({
                                             co.publishRate >= 80
                                                 ? "bg-emerald-50 text-emerald-700"
                                                 : co.publishRate > 0
-                                                ? "bg-amber-50 text-amber-700"
-                                                : "bg-slate-100 text-slate-600"
+                                                    ? "bg-amber-50 text-amber-700"
+                                                    : "bg-slate-100 text-slate-600"
                                         )}
                                     >
                                         {co.publishRate}% Published
@@ -772,10 +772,13 @@ export function DirectorReportCardsClient({
                                                         {ordinalSuffix(sr.summary.classPosition)}
                                                     </td>
                                                     <td className="py-3.5 px-4">
-                                                        <p className="font-black text-slate-900">
-                                                            {sr.student.lastName}, {sr.student.firstName}
+                                                        <p
+                                                            className="font-black text-slate-900 text-sm"
+                                                            title={formatStudentFullName(sr.student.lastName, sr.student.firstName, sr.student.middleName)}
+                                                        >
+                                                            {formatStudentListName(sr.student.lastName, sr.student.firstName, sr.student.middleName)}
                                                         </p>
-                                                        <p className="text-[11px] font-mono text-slate-400">
+                                                        <p className="text-xs font-mono text-slate-600">
                                                             {sr.student.admissionNumber} • {sr.student.gender}
                                                         </p>
                                                     </td>
@@ -802,7 +805,7 @@ export function DirectorReportCardsClient({
                                                     </td>
                                                     <td className="py-3.5 px-4 text-center font-semibold text-slate-600">
                                                         {sr.attendance?.daysPresent !== null &&
-                                                        sr.attendance?.daysOpened > 0
+                                                            sr.attendance?.daysOpened > 0
                                                             ? `${sr.attendance.daysPresent}/${sr.attendance.daysOpened}`
                                                             : "—"}
                                                     </td>

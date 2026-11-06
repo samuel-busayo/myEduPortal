@@ -287,8 +287,8 @@ function computeDatasetStats(items: AssessmentRecord[]) {
         totalEligible > 0
             ? Math.min(100, Math.round((totalSubmissions / totalEligible) * 100))
             : totalSubmissions > 0
-            ? 100
-            : 0;
+                ? 100
+                : 0;
 
     const classBreakdown = Array.from(byClassMap.values())
         .map((c) => {
@@ -541,8 +541,8 @@ export function AssessmentHubClient({
                 const mean =
                     validPcts.length > 0
                         ? Math.round(
-                              validPcts.reduce((a, b) => a + b, 0) / validPcts.length
-                          )
+                            validPcts.reduce((a, b) => a + b, 0) / validPcts.length
+                        )
                         : 0;
                 const median = calcMedian(validPcts);
                 const high = validPcts.length > 0 ? Math.round(Math.max(...validPcts)) : 0;
@@ -551,14 +551,14 @@ export function AssessmentHubClient({
                 const passRate =
                     validPcts.length > 0
                         ? Math.round(
-                              (validPcts.filter((p) => p >= passMark).length /
-                                  validPcts.length) *
-                                  100
-                          )
+                            (validPcts.filter((p) => p >= passMark).length /
+                                validPcts.length) *
+                            100
+                        )
                         : 0;
                 const pendingReview = manualNeeded
                     ? (item.submissions || []).filter((s) => s.status === "SUBMITTED")
-                          .length
+                        .length
                     : 0;
 
                 return {
@@ -638,20 +638,20 @@ export function AssessmentHubClient({
     const getFormatBadge = (cat: "CBT" | "CBP" | "CBE") => {
         if (cat === "CBP") {
             return (
-                <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold bg-purple-50 text-purple-700 border-purple-200">
+                <span className="inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-bold bg-purple-50 text-purple-800 border-purple-200">
                     CBP Practical
                 </span>
             );
         }
         if (cat === "CBE") {
             return (
-                <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold bg-indigo-50 text-indigo-700 border-indigo-200">
+                <span className="inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-bold bg-indigo-50 text-indigo-800 border-indigo-200">
                     CBE Combined
                 </span>
             );
         }
         return (
-            <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold bg-blue-50 text-blue-700 border-blue-200">
+            <span className="inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-bold bg-blue-50 text-blue-800 border-blue-200">
                 CBT Objective
             </span>
         );
@@ -714,25 +714,24 @@ export function AssessmentHubClient({
 
     return (
         <div className="space-y-6 pb-16">
-            {/* Clean Page Header */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        Academics &amp; Evaluation
-                    </p>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+            {/* Hero Page Header */}
+            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="space-y-2">
+                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                        Academics &amp; Assessment Command
+                    </span>
+                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
                         Assessment Hub &amp; Statistical Analytics
                     </h1>
-                    <p className="text-sm text-slate-500 mt-1">
+                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
                         Administer computer-based tests, practical coursework, and analyze cohort performance across assignments and examinations.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <Button
                         asChild
-                        variant="outline"
-                        className="h-10 px-4 rounded-lg border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold"
+                        className="h-11 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold shadow-sm"
                     >
                         <Link href={`${baseUrl}/create?hub=ASSIGNMENT`}>
                             New Assignment
@@ -740,7 +739,7 @@ export function AssessmentHubClient({
                     </Button>
                     <Button
                         asChild
-                        className="h-10 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold"
+                        className="h-11 px-5 rounded-xl bg-primary hover:bg-primary/90 text-white text-sm font-bold shadow-sm"
                     >
                         <Link href={`${baseUrl}/create?hub=TEST_EXAM`}>
                             New Test / Exam
@@ -750,45 +749,45 @@ export function AssessmentHubClient({
             </div>
 
             {/* Institution-Wide Executive Pulse Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Total Assessments</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">Total Assessments</p>
+                    <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2 tabular-nums">
                         {portalTotalAssessments}
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-xs font-semibold text-slate-600 mt-1">
                         {assignments.length} assignments • {testExams.length} exams
                     </p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Live Windows Now</p>
-                    <p className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700">Live Windows Now</p>
+                    <p className="text-3xl sm:text-4xl font-black text-emerald-900 mt-2 tabular-nums">
                         {portalLiveNow}
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-xs font-semibold text-slate-600 mt-1">
                         Open for student submissions
                     </p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Total Scripts Recorded</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-700">Total Scripts Recorded</p>
+                    <p className="text-3xl sm:text-4xl font-black text-indigo-900 mt-2 tabular-nums">
                         {portalTotalScripts.toLocaleString()}
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-xs font-semibold text-slate-600 mt-1">
                         Across CBT, CBP, and CBE engines
                     </p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Pending Manual Review</p>
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-700">Pending Manual Review</p>
                     <p
                         className={cn(
-                            "text-2xl font-bold mt-1 tabular-nums",
-                            portalPendingGrading > 0 ? "text-amber-700" : "text-slate-900"
+                            "text-3xl sm:text-4xl font-black mt-2 tabular-nums",
+                            portalPendingGrading > 0 ? "text-amber-800" : "text-slate-900"
                         )}
                     >
                         {portalPendingGrading}
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-xs font-semibold text-slate-600 mt-1">
                         {portalPendingGrading > 0
                             ? "Practical / CBE scripts awaiting teacher score"
                             : "All submitted scripts graded"}
@@ -1050,9 +1049,8 @@ export function AssessmentHubClient({
                             Keyword Search
                         </label>
                         <Input
-                            placeholder={`Search ${
-                                activeHub === "ASSIGNMENT" ? "assignments" : "exams"
-                            } by title, subject, or class...`}
+                            placeholder={`Search ${activeHub === "ASSIGNMENT" ? "assignments" : "exams"
+                                } by title, subject, or class...`}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="h-9 rounded-lg border-slate-200 bg-slate-50 focus:bg-white text-xs font-medium"
@@ -1218,11 +1216,10 @@ export function AssessmentHubClient({
                             <p className="text-xs text-slate-500 max-w-md mx-auto">
                                 {hasActiveFilters
                                     ? "No assessments match your current filter selection. Try resetting filters above."
-                                    : `Create your first ${
-                                          activeHub === "ASSIGNMENT"
-                                              ? "assignment or coursework project"
-                                              : "computer-based test or examination"
-                                      } to get started.`}
+                                    : `Create your first ${activeHub === "ASSIGNMENT"
+                                        ? "assignment or coursework project"
+                                        : "computer-based test or examination"
+                                    } to get started.`}
                             </p>
                             {!hasActiveFilters && (
                                 <Button
@@ -1277,20 +1274,20 @@ export function AssessmentHubClient({
                                         const manualNeeded = isManualGradingRequired(item);
                                         const pendingReview = manualNeeded
                                             ? (item.submissions || []).filter(
-                                                  (s) => s.status === "SUBMITTED"
-                                              ).length
+                                                (s) => s.status === "SUBMITTED"
+                                            ).length
                                             : 0;
 
                                         const activeArmNames =
                                             item.targetArmIds &&
-                                            item.targetArmIds.length > 0 &&
-                                            item.class.arms
+                                                item.targetArmIds.length > 0 &&
+                                                item.class.arms
                                                 ? item.class.arms
-                                                      .filter((a) =>
-                                                          item.targetArmIds!.includes(a.id)
-                                                      )
-                                                      .map((a) => a.name)
-                                                      .join(", ")
+                                                    .filter((a) =>
+                                                        item.targetArmIds!.includes(a.id)
+                                                    )
+                                                    .map((a) => a.name)
+                                                    .join(", ")
                                                 : item.classArm?.name || "All Arms";
 
                                         const closeDateStr = new Date(
@@ -1478,8 +1475,8 @@ export function AssessmentHubClient({
                                     filteredStats.passRate >= 60
                                         ? "text-emerald-700"
                                         : filteredStats.passRate >= 45
-                                        ? "text-amber-700"
-                                        : "text-rose-700"
+                                            ? "text-amber-700"
+                                            : "text-rose-700"
                                 )}
                             >
                                 {filteredStats.scoredCount > 0
@@ -1532,8 +1529,8 @@ export function AssessmentHubClient({
                                     const pct =
                                         filteredStats.scoredCount > 0
                                             ? Math.round(
-                                                  (band.count / filteredStats.scoredCount) * 100
-                                              )
+                                                (band.count / filteredStats.scoredCount) * 100
+                                            )
                                             : 0;
                                     return (
                                         <div key={band.label} className="space-y-1.5">
@@ -1635,10 +1632,10 @@ export function AssessmentHubClient({
                                         <span className="text-[10px] text-slate-400 tabular-nums">
                                             {completedScriptsTotal > 0
                                                 ? `${Math.round(
-                                                      (filteredStats.normalSubmitCount /
-                                                          completedScriptsTotal) *
-                                                          100
-                                                  )}%`
+                                                    (filteredStats.normalSubmitCount /
+                                                        completedScriptsTotal) *
+                                                    100
+                                                )}%`
                                                 : "0%"}
                                         </span>
                                     </div>
@@ -1652,10 +1649,10 @@ export function AssessmentHubClient({
                                         <span className="text-[10px] text-slate-400 tabular-nums">
                                             {completedScriptsTotal > 0
                                                 ? `${Math.round(
-                                                      (filteredStats.timeoutSubmitCount /
-                                                          completedScriptsTotal) *
-                                                          100
-                                                  )}%`
+                                                    (filteredStats.timeoutSubmitCount /
+                                                        completedScriptsTotal) *
+                                                    100
+                                                )}%`
                                                 : "0%"}
                                         </span>
                                     </div>
@@ -1669,10 +1666,10 @@ export function AssessmentHubClient({
                                         <span className="text-[10px] text-slate-400 tabular-nums">
                                             {completedScriptsTotal > 0
                                                 ? `${Math.round(
-                                                      (filteredStats.appExitSubmitCount /
-                                                          completedScriptsTotal) *
-                                                          100
-                                                  )}%`
+                                                    (filteredStats.appExitSubmitCount /
+                                                        completedScriptsTotal) *
+                                                    100
+                                                )}%`
                                                 : "0%"}
                                         </span>
                                     </div>
@@ -1684,135 +1681,135 @@ export function AssessmentHubClient({
                     {/* Analytical Panels Row 2: Class Breakdown & Subject Breakdown */}
                     {(filteredStats.classBreakdown.length > 0 ||
                         filteredStats.subjectBreakdown.length > 0) && (
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            {/* Class Performance Leaderboard */}
-                            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-                                <div className="px-6 py-4 border-b border-slate-200">
-                                    <h3 className="text-sm font-bold text-slate-900">
-                                        Performance by Class
-                                    </h3>
-                                    <p className="text-xs text-slate-500 mt-0.5">
-                                        Turnout, mean score, and pass rate across participating classes.
-                                    </p>
-                                </div>
-                                <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto">
-                                    {filteredStats.classBreakdown.map((cls) => (
-                                        <div
-                                            key={cls.classId}
-                                            className="px-6 py-3 flex items-center justify-between gap-4 text-xs"
-                                        >
-                                            <div className="min-w-0">
-                                                <span className="font-bold text-slate-900 block">
-                                                    {cls.className}
-                                                </span>
-                                                <span className="text-[11px] text-slate-500">
-                                                    {cls.assessments} assessment
-                                                    {cls.assessments === 1 ? "" : "s"} •{" "}
-                                                    {cls.submissions} scripts ({cls.turnout}% turnout)
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center gap-4 shrink-0 tabular-nums">
-                                                <div className="text-right">
-                                                    <span className="text-[10px] uppercase text-slate-400 block">
-                                                        Mean
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                {/* Class Performance Leaderboard */}
+                                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                                    <div className="px-6 py-4 border-b border-slate-200">
+                                        <h3 className="text-sm font-bold text-slate-900">
+                                            Performance by Class
+                                        </h3>
+                                        <p className="text-xs text-slate-500 mt-0.5">
+                                            Turnout, mean score, and pass rate across participating classes.
+                                        </p>
+                                    </div>
+                                    <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto">
+                                        {filteredStats.classBreakdown.map((cls) => (
+                                            <div
+                                                key={cls.classId}
+                                                className="px-6 py-3 flex items-center justify-between gap-4 text-xs"
+                                            >
+                                                <div className="min-w-0">
+                                                    <span className="font-bold text-slate-900 block">
+                                                        {cls.className}
                                                     </span>
-                                                    <span className="font-bold text-slate-900">
-                                                        {cls.scoredCount > 0 ? `${cls.mean}%` : "—"}
+                                                    <span className="text-[11px] text-slate-500">
+                                                        {cls.assessments} assessment
+                                                        {cls.assessments === 1 ? "" : "s"} •{" "}
+                                                        {cls.submissions} scripts ({cls.turnout}% turnout)
                                                     </span>
                                                 </div>
-                                                <div className="text-right">
-                                                    <span className="text-[10px] uppercase text-slate-400 block">
-                                                        Pass
-                                                    </span>
-                                                    <span
-                                                        className={cn(
-                                                            "font-bold",
-                                                            cls.pass >= 60
-                                                                ? "text-emerald-700"
-                                                                : cls.pass >= 45
-                                                                ? "text-amber-700"
-                                                                : "text-rose-700"
-                                                        )}
-                                                    >
-                                                        {cls.scoredCount > 0 ? `${cls.pass}%` : "—"}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Subject Performance Leaderboard */}
-                            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-                                <div className="px-6 py-4 border-b border-slate-200">
-                                    <h3 className="text-sm font-bold text-slate-900">
-                                        Performance by Subject
-                                    </h3>
-                                    <p className="text-xs text-slate-500 mt-0.5">
-                                        Ranked by mean score to highlight strong and at-risk subjects.
-                                    </p>
-                                </div>
-                                <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto">
-                                    {filteredStats.subjectBreakdown.map((subj) => (
-                                        <div
-                                            key={subj.subjectName}
-                                            className="px-6 py-3 flex items-center justify-between gap-4 text-xs"
-                                        >
-                                            <div className="min-w-0">
-                                                <div className="flex items-center gap-2">
-                                                    <span className="font-bold text-slate-900 truncate">
-                                                        {subj.subjectName}
-                                                    </span>
-                                                    {subj.scoredCount > 0 && subj.mean < 50 && (
-                                                        <span className="px-1.5 py-0.2 rounded bg-rose-50 border border-rose-200 text-[10px] font-semibold text-rose-700 shrink-0">
-                                                            Needs Attention
+                                                <div className="flex items-center gap-4 shrink-0 tabular-nums">
+                                                    <div className="text-right">
+                                                        <span className="text-[10px] uppercase text-slate-400 block">
+                                                            Mean
                                                         </span>
-                                                    )}
+                                                        <span className="font-bold text-slate-900">
+                                                            {cls.scoredCount > 0 ? `${cls.mean}%` : "—"}
+                                                        </span>
+                                                    </div>
+                                                    <div className="text-right">
+                                                        <span className="text-[10px] uppercase text-slate-400 block">
+                                                            Pass
+                                                        </span>
+                                                        <span
+                                                            className={cn(
+                                                                "font-bold",
+                                                                cls.pass >= 60
+                                                                    ? "text-emerald-700"
+                                                                    : cls.pass >= 45
+                                                                        ? "text-amber-700"
+                                                                        : "text-rose-700"
+                                                            )}
+                                                        >
+                                                            {cls.scoredCount > 0 ? `${cls.pass}%` : "—"}
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                                <span className="text-[11px] text-slate-500">
-                                                    {subj.assessments} assessment
-                                                    {subj.assessments === 1 ? "" : "s"} •{" "}
-                                                    {subj.submissions} scripts
-                                                </span>
                                             </div>
-                                            <div className="flex items-center gap-4 shrink-0 tabular-nums">
-                                                <div className="text-right">
-                                                    <span className="text-[10px] uppercase text-slate-400 block">
-                                                        Mean
-                                                    </span>
-                                                    <span className="font-bold text-slate-900">
-                                                        {subj.scoredCount > 0
-                                                            ? `${subj.mean}%`
-                                                            : "—"}
-                                                    </span>
-                                                </div>
-                                                <div className="text-right">
-                                                    <span className="text-[10px] uppercase text-slate-400 block">
-                                                        Pass
-                                                    </span>
-                                                    <span
-                                                        className={cn(
-                                                            "font-bold",
-                                                            subj.pass >= 60
-                                                                ? "text-emerald-700"
-                                                                : subj.pass >= 45
-                                                                ? "text-amber-700"
-                                                                : "text-rose-700"
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Subject Performance Leaderboard */}
+                                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                                    <div className="px-6 py-4 border-b border-slate-200">
+                                        <h3 className="text-sm font-bold text-slate-900">
+                                            Performance by Subject
+                                        </h3>
+                                        <p className="text-xs text-slate-500 mt-0.5">
+                                            Ranked by mean score to highlight strong and at-risk subjects.
+                                        </p>
+                                    </div>
+                                    <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto">
+                                        {filteredStats.subjectBreakdown.map((subj) => (
+                                            <div
+                                                key={subj.subjectName}
+                                                className="px-6 py-3 flex items-center justify-between gap-4 text-xs"
+                                            >
+                                                <div className="min-w-0">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="font-bold text-slate-900 truncate">
+                                                            {subj.subjectName}
+                                                        </span>
+                                                        {subj.scoredCount > 0 && subj.mean < 50 && (
+                                                            <span className="px-1.5 py-0.2 rounded bg-rose-50 border border-rose-200 text-[10px] font-semibold text-rose-700 shrink-0">
+                                                                Needs Attention
+                                                            </span>
                                                         )}
-                                                    >
-                                                        {subj.scoredCount > 0
-                                                            ? `${subj.pass}%`
-                                                            : "—"}
+                                                    </div>
+                                                    <span className="text-[11px] text-slate-500">
+                                                        {subj.assessments} assessment
+                                                        {subj.assessments === 1 ? "" : "s"} •{" "}
+                                                        {subj.submissions} scripts
                                                     </span>
                                                 </div>
+                                                <div className="flex items-center gap-4 shrink-0 tabular-nums">
+                                                    <div className="text-right">
+                                                        <span className="text-[10px] uppercase text-slate-400 block">
+                                                            Mean
+                                                        </span>
+                                                        <span className="font-bold text-slate-900">
+                                                            {subj.scoredCount > 0
+                                                                ? `${subj.mean}%`
+                                                                : "—"}
+                                                        </span>
+                                                    </div>
+                                                    <div className="text-right">
+                                                        <span className="text-[10px] uppercase text-slate-400 block">
+                                                            Pass
+                                                        </span>
+                                                        <span
+                                                            className={cn(
+                                                                "font-bold",
+                                                                subj.pass >= 60
+                                                                    ? "text-emerald-700"
+                                                                    : subj.pass >= 45
+                                                                        ? "text-amber-700"
+                                                                        : "text-rose-700"
+                                                            )}
+                                                        >
+                                                            {subj.scoredCount > 0
+                                                                ? `${subj.pass}%`
+                                                                : "—"}
+                                                        </span>
+                                                    </div>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        ))}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    )}
+                        )}
 
                     {/* Detailed Per-Assessment Statistical Register */}
                     <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
@@ -1946,10 +1943,10 @@ export function AssessmentHubClient({
                                                                     scoredCount === 0
                                                                         ? "bg-slate-100 text-slate-500 border-slate-200"
                                                                         : passRate >= 60
-                                                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                                                        : passRate >= 45
-                                                                        ? "bg-amber-50 text-amber-700 border-amber-200"
-                                                                        : "bg-rose-50 text-rose-700 border-rose-200"
+                                                                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                                            : passRate >= 45
+                                                                                ? "bg-amber-50 text-amber-700 border-amber-200"
+                                                                                : "bg-rose-50 text-rose-700 border-rose-200"
                                                                 )}
                                                             >
                                                                 {scoredCount > 0

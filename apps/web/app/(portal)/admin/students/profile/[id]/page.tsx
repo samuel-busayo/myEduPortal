@@ -90,38 +90,41 @@ export default async function StudentProfilePage({
             <div className="flex items-center justify-between">
                 <Link
                     href="/admin/students"
-                    className="text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
+                    className="text-sm font-bold text-primary hover:underline transition-colors flex items-center gap-1.5"
                 >
                     &larr; Back to Student Directory
                 </Link>
-                <span className="text-xs font-medium text-slate-400">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
                     {school?.name || "School Portal"}
                 </span>
             </div>
 
-            {/* Clean Record Header */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            {/* Hero Record Header */}
+            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="space-y-2">
+                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                        Student Bio-Data Record
+                    </span>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
                             {student.firstName} {student.middleName ? `${student.middleName} ` : ""}
                             {student.lastName}
                         </h1>
                         <span
-                            className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-semibold border ${statusBadgeClass(
+                            className={`inline-flex items-center rounded-lg px-3 py-1 text-xs font-bold border ${statusBadgeClass(
                                 student.status
                             )}`}
                         >
                             {student.status}
                         </span>
                     </div>
-                    <p className="text-sm text-slate-500 mt-1">
+                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed">
                         Admission ID:{" "}
-                        <span className="font-mono font-semibold text-slate-800">
+                        <span className="font-mono font-bold text-violet-900 bg-violet-50 px-2.5 py-0.5 rounded border border-violet-200">
                             {student.admissionNumber}
                         </span>{" "}
-                        &bull; Placement:{" "}
-                        <span className="font-semibold text-slate-800">
+                        &bull; Academic Placement:{" "}
+                        <span className="font-bold text-primary bg-primary/10 px-2.5 py-0.5 rounded border border-primary/20">
                             {student.class?.name || "Unassigned"}
                             {student.classArm ? ` (${student.classArm.name})` : ""}
                         </span>
@@ -129,23 +132,23 @@ export default async function StudentProfilePage({
                 </div>
 
                 {/* Record Quick Stats */}
-                <div className="grid grid-cols-3 gap-3 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
-                    <div className="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200/80 text-center">
-                        <p className="text-[11px] font-medium text-slate-500">Term Scores</p>
-                        <p className="text-base font-bold text-slate-900 tabular-nums">
+                <div className="grid grid-cols-3 gap-3 shrink-0 border-t md:border-t-0 pt-4 md:pt-0 border-primary/15">
+                    <div className="px-4 py-3 rounded-2xl bg-white border border-slate-200 border-t-4 border-t-primary shadow-xs text-center">
+                        <p className="text-xs font-bold uppercase tracking-wider text-slate-600">Term Scores</p>
+                        <p className="text-2xl font-black text-slate-900 tabular-nums mt-0.5">
                             {student._count.scores}
                         </p>
                     </div>
-                    <div className="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200/80 text-center">
-                        <p className="text-[11px] font-medium text-slate-500">CBT Scripts</p>
-                        <p className="text-base font-bold text-slate-900 tabular-nums">
+                    <div className="px-4 py-3 rounded-2xl bg-white border border-slate-200 border-t-4 border-t-indigo-600 shadow-xs text-center">
+                        <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">CBT Scripts</p>
+                        <p className="text-2xl font-black text-slate-900 tabular-nums mt-0.5">
                             {student._count.examSubmissions}
                         </p>
                     </div>
-                    <div className="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200/80 text-center">
-                        <p className="text-[11px] font-medium text-slate-500">Parent Link</p>
-                        <p className="text-xs font-bold text-slate-900 mt-0.5">
-                            {student.parent ? "Connected" : "Not Linked"}
+                    <div className="px-4 py-3 rounded-2xl bg-white border border-slate-200 border-t-4 border-t-emerald-600 shadow-xs text-center">
+                        <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Parent Link</p>
+                        <p className="text-base font-black text-slate-900 mt-0.5">
+                            {student.parent ? "Connected" : "Unlinked"}
                         </p>
                     </div>
                 </div>

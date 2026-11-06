@@ -34,6 +34,15 @@ export interface SubmissionRecord {
     teacherEmail: string | null;
 }
 
+function getInitials(name: string): string {
+    return name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() || "")
+        .join("");
+}
+
 export function SubmissionList({
     submissions,
     isApproved = false,
@@ -264,17 +273,17 @@ export function SubmissionList({
     };
 
     const selectClassName =
-        "h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-colors";
+        "h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors";
 
     if (submissions.length === 0) {
         return (
-            <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
-                <p className="text-sm font-bold text-slate-900">
+            <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center shadow-sm">
+                <h3 className="text-lg md:text-xl font-black tracking-tight text-slate-900">
                     {isApproved
                         ? "No Approved Score Sheets Yet"
                         : "No Pending Score Submissions"}
-                </p>
-                <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                </h3>
+                <p className="text-sm font-medium text-slate-600 mt-1.5 max-w-md mx-auto">
                     {isApproved
                         ? "Approved termly and mock result sheets will appear in this register once verified."
                         : "All submitted score sheets have been reviewed. New teacher submissions will appear here automatically."}
@@ -286,17 +295,17 @@ export function SubmissionList({
     return (
         <div className="space-y-4">
             {/* Filter & Bulk Action Toolbar */}
-            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
                         <Input
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search subject, teacher, or class..."
-                            className="h-9 sm:max-w-xs rounded-lg border-slate-200 text-xs font-medium"
+                            className="h-10 sm:max-w-xs rounded-xl border-slate-200 text-sm font-semibold text-slate-900 placeholder:text-slate-600 focus-visible:ring-primary/20 focus-visible:border-primary"
                         />
 
-                        <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 self-start">
+                        <div className="inline-flex items-center bg-primary/[0.06] border border-primary/15 p-1 rounded-xl self-start flex-wrap">
                             {(
                                 [
                                     { id: "ALL", label: "All Sheets" },
@@ -309,10 +318,10 @@ export function SubmissionList({
                                     type="button"
                                     onClick={() => setCategoryFilter(opt.id)}
                                     className={cn(
-                                        "px-3 py-1 rounded-md text-xs font-semibold transition-colors",
+                                        "px-3.5 h-9 rounded-lg text-sm transition-all",
                                         categoryFilter === opt.id
-                                            ? "bg-white text-slate-900 shadow-xs"
-                                            : "text-slate-600 hover:text-slate-900"
+                                            ? "bg-primary text-white font-bold shadow-sm"
+                                            : "text-slate-700 hover:text-primary hover:bg-white/80 font-semibold"
                                     )}
                                 >
                                     {opt.label}
@@ -322,36 +331,34 @@ export function SubmissionList({
                     </div>
 
                     {!isApproved && filteredSubmissions.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                             {visibleSelectedIds.length > 0 && (
                                 <Button
                                     type="button"
-                                    size="sm"
                                     disabled={isPending || isBulkProcessing}
                                     onClick={() => setConfirmBulkApprove("SELECTED")}
-                                    className="h-9 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
+                                    className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm"
                                 >
                                     {isBulkProcessing && (
-                                        <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                                        <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
                                     )}
                                     Approve Selected ({visibleSelectedIds.length})
                                 </Button>
                             )}
                             <Button
                                 type="button"
-                                size="sm"
                                 variant={visibleSelectedIds.length > 0 ? "outline" : "default"}
                                 disabled={isPending || isBulkProcessing}
                                 onClick={() => setConfirmBulkApprove("ALL_FILTERED")}
                                 className={cn(
-                                    "h-9 px-4 rounded-lg text-xs font-semibold",
+                                    "h-10 rounded-xl text-sm font-bold",
                                     visibleSelectedIds.length === 0
-                                        ? "bg-slate-900 hover:bg-slate-800 text-white"
-                                        : "border-slate-200 text-slate-700"
+                                        ? "bg-primary hover:bg-primary/90 text-white px-5 shadow-sm"
+                                        : "bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 px-4"
                                 )}
                             >
                                 {isBulkProcessing && (
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                                    <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
                                 )}
                                 Approve All Shown ({filteredSubmissions.length})
                             </Button>
@@ -359,7 +366,7 @@ export function SubmissionList({
                     )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-2 border-t border-slate-100">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-3 border-t border-slate-100">
                     <select
                         value={periodFilter}
                         onChange={(e) => setPeriodFilter(e.target.value)}
@@ -393,7 +400,7 @@ export function SubmissionList({
                         value={armFilter}
                         onChange={(e) => setArmFilter(e.target.value)}
                         disabled={arms.length === 0}
-                        className={cn(selectClassName, "disabled:bg-slate-50 disabled:text-slate-400")}
+                        className={cn(selectClassName, "disabled:bg-slate-50 disabled:text-slate-500")}
                     >
                         <option value="all">All Class Arms</option>
                         {arms.map((a) => (
@@ -416,15 +423,15 @@ export function SubmissionList({
                         ))}
                     </select>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-2 px-1">
-                        <span className="text-xs font-medium text-slate-500">
-                            Showing <strong className="text-slate-900">{filteredSubmissions.length}</strong> of {submissions.length}
+                    <div className="flex items-center justify-between sm:justify-end gap-3 px-1">
+                        <span className="text-sm font-semibold text-slate-700">
+                            Showing <strong className="font-black text-slate-900">{filteredSubmissions.length}</strong> of {submissions.length}
                         </span>
                         {hasActiveFilters && (
                             <button
                                 type="button"
                                 onClick={resetFilters}
-                                className="text-xs font-semibold text-slate-700 hover:text-slate-900 underline underline-offset-2"
+                                className="text-sm font-bold text-primary hover:underline underline-offset-2"
                             >
                                 Reset
                             </button>
@@ -434,31 +441,31 @@ export function SubmissionList({
             </div>
 
             {/* Structured Submissions Table */}
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
-                            <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <tr className="bg-primary/[0.05] border-b border-primary/15 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary">
                                 {!isApproved && (
-                                    <th className="py-3 pl-5 pr-2 w-10">
+                                    <th className="py-3.5 pl-5 pr-2 w-10">
                                         <Checkbox
                                             checked={allVisibleSelected}
                                             onChange={(e) =>
                                                 toggleSelectAllVisible(e.target.checked)
                                             }
                                             aria-label="Select all visible submissions"
-                                            className="accent-slate-900"
+                                            className="accent-primary"
                                         />
                                     </th>
                                 )}
-                                <th className="py-3 px-5">Subject &amp; Class Cohort</th>
-                                <th className="py-3 px-4">Category</th>
-                                <th className="py-3 px-4">Academic Period</th>
-                                <th className="py-3 px-4">Submitted By</th>
-                                <th className="py-3 px-4">
+                                <th className="py-3.5 px-5">Subject &amp; Class Cohort</th>
+                                <th className="py-3.5 px-4">Category</th>
+                                <th className="py-3.5 px-4">Academic Period</th>
+                                <th className="py-3.5 px-4">Submitted By</th>
+                                <th className="py-3.5 px-4">
                                     {isApproved ? "Approved" : "Submitted"}
                                 </th>
-                                <th className="py-3 px-5 text-right">Actions</th>
+                                <th className="py-3.5 px-5 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-sm">
@@ -473,12 +480,12 @@ export function SubmissionList({
                                         <tr
                                             key={sub.id}
                                             className={cn(
-                                                "hover:bg-slate-50/70 transition-colors",
-                                                isChecked && "bg-slate-50/90"
+                                                "hover:bg-primary/[0.03] transition-colors",
+                                                isChecked && "bg-primary/[0.05]"
                                             )}
                                         >
                                             {!isApproved && (
-                                                <td className="py-3.5 pl-5 pr-2 align-middle">
+                                                <td className="py-4 pl-5 pr-2 align-middle">
                                                     <Checkbox
                                                         checked={isChecked}
                                                         onChange={(e) =>
@@ -488,67 +495,76 @@ export function SubmissionList({
                                                             )
                                                         }
                                                         aria-label={`Select ${sub.subject.name}`}
-                                                        className="accent-slate-900"
+                                                        className="accent-primary"
                                                     />
                                                 </td>
                                             )}
 
-                                            <td className="py-3.5 px-5 align-middle">
-                                                <div className="flex flex-col">
-                                                    <span className="font-bold text-slate-900">
+                                            <td className="py-4 px-5 align-middle">
+                                                <div className="flex flex-col gap-1.5">
+                                                    <span className="text-sm sm:text-[15px] font-bold text-slate-900">
                                                         {sub.subject.name}
                                                     </span>
-                                                    <span className="text-xs font-medium text-slate-500 mt-0.5">
-                                                        {sub.class.name}
-                                                        {sub.classArm
-                                                            ? ` — Arm ${sub.classArm.name}`
-                                                            : " — All Arms"}
-                                                    </span>
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                                            {sub.class.name}
+                                                        </span>
+                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200">
+                                                            {sub.classArm
+                                                                ? `Arm ${sub.classArm.name}`
+                                                                : "All Arms"}
+                                                        </span>
+                                                    </div>
                                                 </div>
                                             </td>
 
-                                            <td className="py-3.5 px-4 align-middle">
+                                            <td className="py-4 px-4 align-middle">
                                                 <span
                                                     className={cn(
-                                                        "inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold border",
+                                                        "inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border",
                                                         sub.isMock
-                                                            ? "bg-slate-100 text-slate-800 border-slate-300"
-                                                            : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                                            ? "bg-indigo-50 text-indigo-800 border-indigo-200"
+                                                            : "bg-primary/10 text-primary border border-primary/20"
                                                     )}
                                                 >
                                                     {sub.typeLabel}
                                                 </span>
                                             </td>
 
-                                            <td className="py-3.5 px-4 align-middle text-xs text-slate-600">
+                                            <td className="py-4 px-4 align-middle">
                                                 {sub.session && sub.term ? (
-                                                    <div>
-                                                        <p className="font-semibold text-slate-800">
+                                                    <div className="space-y-0.5">
+                                                        <p className="text-sm font-bold text-slate-900">
                                                             {sub.term.name}
                                                         </p>
-                                                        <p className="text-slate-400">
+                                                        <p className="text-xs sm:text-sm font-semibold text-slate-700">
                                                             {sub.session.name}
                                                         </p>
                                                     </div>
                                                 ) : (
-                                                    <span className="text-slate-400">—</span>
+                                                    <span className="text-sm font-semibold text-slate-600">—</span>
                                                 )}
                                             </td>
 
-                                            <td className="py-3.5 px-4 align-middle">
-                                                <div className="flex flex-col">
-                                                    <span className="text-xs font-bold text-slate-800">
-                                                        {sub.teacherName}
-                                                    </span>
-                                                    {sub.teacherEmail && (
-                                                        <span className="text-[11px] text-slate-400 truncate max-w-[180px]">
-                                                            {sub.teacherEmail}
+                                            <td className="py-4 px-4 align-middle">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="h-9 w-9 rounded-xl bg-primary/10 border border-primary/20 text-primary font-bold text-sm flex items-center justify-center shrink-0">
+                                                        {getInitials(sub.teacherName)}
+                                                    </div>
+                                                    <div className="flex flex-col min-w-0">
+                                                        <span className="text-sm sm:text-[15px] font-bold text-slate-900 truncate">
+                                                            {sub.teacherName}
                                                         </span>
-                                                    )}
+                                                        {sub.teacherEmail && (
+                                                            <span className="text-xs sm:text-sm font-medium text-slate-600 truncate max-w-[200px]">
+                                                                {sub.teacherEmail}
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             </td>
 
-                                            <td className="py-3.5 px-4 align-middle text-xs text-slate-500 whitespace-nowrap">
+                                            <td className="py-4 px-4 align-middle text-xs sm:text-sm font-semibold text-slate-700 whitespace-nowrap">
                                                 {formatDistanceToNow(
                                                     new Date(
                                                         isApproved
@@ -559,30 +575,28 @@ export function SubmissionList({
                                                 )}
                                             </td>
 
-                                            <td className="py-3.5 px-5 align-middle text-right">
+                                            <td className="py-4 px-5 align-middle text-right">
                                                 <div className="inline-flex items-center justify-end gap-2">
                                                     {!isApproved ? (
                                                         <>
                                                             <Button
                                                                 type="button"
                                                                 variant="outline"
-                                                                size="sm"
                                                                 disabled={isRowBusy}
                                                                 onClick={() =>
                                                                     setReopenTarget(sub)
                                                                 }
-                                                                className="h-8 px-3 rounded-lg border-slate-200 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                                                                className="h-9 px-3.5 rounded-xl bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 text-xs sm:text-sm font-bold"
                                                             >
                                                                 Return to Draft
                                                             </Button>
                                                             <Button
                                                                 type="button"
-                                                                size="sm"
                                                                 disabled={isRowBusy}
                                                                 onClick={() =>
                                                                     handleApproveSingle(sub)
                                                                 }
-                                                                className="h-8 px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
+                                                                className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm"
                                                             >
                                                                 {isRowBusy && (
                                                                     <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -592,18 +606,17 @@ export function SubmissionList({
                                                         </>
                                                     ) : (
                                                         <>
-                                                            <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                                            <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                                                 Approved
                                                             </span>
                                                             <Button
                                                                 type="button"
                                                                 variant="outline"
-                                                                size="sm"
                                                                 disabled={isRowBusy}
                                                                 onClick={() =>
                                                                     setReopenTarget(sub)
                                                                 }
-                                                                className="h-8 px-3 rounded-lg border-slate-200 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                                                                className="h-9 px-3.5 rounded-xl bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 text-xs sm:text-sm font-bold"
                                                             >
                                                                 {isRowBusy ? (
                                                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -622,7 +635,7 @@ export function SubmissionList({
                                 <tr>
                                     <td
                                         colSpan={isApproved ? 6 : 7}
-                                        className="py-12 px-6 text-center text-xs text-slate-500"
+                                        className="py-12 px-6 text-center text-sm font-medium text-slate-600"
                                     >
                                         No score submissions match your active filters.
                                     </td>
@@ -638,14 +651,14 @@ export function SubmissionList({
                 open={confirmBulkApprove !== null}
                 onOpenChange={(open) => !open && setConfirmBulkApprove(null)}
             >
-                <DialogContent className="sm:max-w-md rounded-xl border border-slate-200 bg-white p-6">
+                <DialogContent className="sm:max-w-md rounded-2xl border border-slate-200 bg-white p-6">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-slate-900">
+                        <DialogTitle className="text-lg md:text-xl font-black tracking-tight text-slate-900">
                             Confirm Bulk Score Approval
                         </DialogTitle>
-                        <DialogDescription className="text-xs text-slate-500 pt-1 leading-relaxed">
+                        <DialogDescription className="text-sm font-medium text-slate-700 pt-1.5 leading-relaxed">
                             You are about to approve{" "}
-                            <strong className="text-slate-900">
+                            <strong className="font-bold text-slate-900">
                                 {confirmBulkApprove === "SELECTED"
                                     ? visibleSelectedIds.length
                                     : filteredSubmissions.length}{" "}
@@ -658,17 +671,15 @@ export function SubmissionList({
                         <Button
                             type="button"
                             variant="outline"
-                            size="sm"
                             onClick={() => setConfirmBulkApprove(null)}
-                            className="rounded-lg border-slate-200 text-xs font-semibold"
+                            className="h-10 px-4 rounded-xl bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 text-sm font-bold"
                         >
                             Cancel
                         </Button>
                         <Button
                             type="button"
-                            size="sm"
                             onClick={executeBulkApprove}
-                            className="rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
+                            className="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm"
                         >
                             Confirm &amp; Approve
                         </Button>
@@ -681,19 +692,19 @@ export function SubmissionList({
                 open={reopenTarget !== null}
                 onOpenChange={(open) => !open && setReopenTarget(null)}
             >
-                <DialogContent className="sm:max-w-md rounded-xl border border-slate-200 bg-white p-6">
+                <DialogContent className="sm:max-w-md rounded-2xl border border-slate-200 bg-white p-6">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-slate-900">
+                        <DialogTitle className="text-lg md:text-xl font-black tracking-tight text-slate-900">
                             Return Score Sheet to Draft?
                         </DialogTitle>
-                        <DialogDescription className="text-xs text-slate-500 pt-1 leading-relaxed">
+                        <DialogDescription className="text-sm font-medium text-slate-700 pt-1.5 leading-relaxed">
                             Returning{" "}
-                            <strong className="text-slate-900">
+                            <strong className="font-bold text-slate-900">
                                 {reopenTarget?.subject.name} ({reopenTarget?.class.name}
                                 {reopenTarget?.classArm ? ` ${reopenTarget.classArm.name}` : ""})
                             </strong>{" "}
                             to Draft unlocks the score sheet for{" "}
-                            <strong className="text-slate-900">
+                            <strong className="font-bold text-slate-900">
                                 {reopenTarget?.teacherName}
                             </strong>{" "}
                             to edit and resubmit. Until re-approved, it will appear as pending on broadsheets.
@@ -703,17 +714,15 @@ export function SubmissionList({
                         <Button
                             type="button"
                             variant="outline"
-                            size="sm"
                             onClick={() => setReopenTarget(null)}
-                            className="rounded-lg border-slate-200 text-xs font-semibold"
+                            className="h-10 px-4 rounded-xl bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 text-sm font-bold"
                         >
                             Cancel
                         </Button>
                         <Button
                             type="button"
-                            size="sm"
                             onClick={executeReopen}
-                            className="rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
+                            className="h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 text-white text-sm font-bold shadow-sm"
                         >
                             Return to Draft
                         </Button>

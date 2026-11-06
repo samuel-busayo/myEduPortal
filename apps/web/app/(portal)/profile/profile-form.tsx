@@ -135,7 +135,7 @@ export function ProfileForm({
             {status.message && (
                 <div
                     className={cn(
-                        "p-4 rounded-xl border text-sm font-semibold",
+                        "p-4 rounded-2xl border text-sm font-bold",
                         status.type === "success"
                             ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                             : "bg-rose-50 text-rose-800 border-rose-200"
@@ -146,18 +146,20 @@ export function ProfileForm({
             )}
 
             {/* Section 1: Account Identity */}
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-200">
-                    <h2 className="text-base font-bold text-slate-900">Personal Details</h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
+            <div className="bg-white border border-slate-200 border-t-4 border-t-primary rounded-2xl shadow-sm overflow-hidden">
+                <div className="px-6 py-5 bg-primary/[0.04] border-b border-primary/15">
+                    <h2 className="text-lg md:text-xl font-black tracking-tight text-slate-900">
+                        Personal Details
+                    </h2>
+                    <p className="text-sm text-slate-700 font-medium mt-1">
                         Keep your display name and login email address accurate.
                     </p>
                 </div>
 
                 <div className="p-6 space-y-5">
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="space-y-1.5">
-                            <Label className="text-xs font-semibold text-slate-700">
+                    <div className="grid gap-5 sm:grid-cols-2">
+                        <div className="space-y-2">
+                            <Label className="text-sm font-bold text-slate-800">
                                 Full Name <span className="text-rose-600">*</span>
                             </Label>
                             <Input
@@ -165,13 +167,13 @@ export function ProfileForm({
                                 value={formData.name}
                                 onChange={handleChange}
                                 required
-                                className="h-10 rounded-lg bg-white border-slate-200 text-sm font-medium text-slate-900"
+                                className="h-11 rounded-xl bg-white border-slate-300 text-sm font-bold text-slate-900 focus:border-primary"
                                 placeholder="e.g. Samuel Adeyemi"
                             />
                         </div>
 
-                        <div className="space-y-1.5">
-                            <Label className="text-xs font-semibold text-slate-700">
+                        <div className="space-y-2">
+                            <Label className="text-sm font-bold text-slate-800">
                                 Email Address <span className="text-rose-600">*</span>
                             </Label>
                             <Input
@@ -180,26 +182,28 @@ export function ProfileForm({
                                 value={formData.email}
                                 onChange={handleChange}
                                 required
-                                className="h-10 rounded-lg bg-white border-slate-200 text-sm font-medium text-slate-900"
+                                className="h-11 rounded-xl bg-white border-slate-300 text-sm font-bold text-slate-900 focus:border-primary"
                                 placeholder="you@school.edu"
                             />
                         </div>
                     </div>
 
                     {initialData.role === "ADMIN" && (
-                        <div className="space-y-2 pt-1">
-                            <Label className="text-xs font-semibold text-slate-700">
+                        <div className="space-y-2.5 pt-1">
+                            <Label className="text-sm font-bold text-slate-800">
                                 Administrative Designation
                             </Label>
                             <Input
                                 name="roleTitle"
                                 value={formData.roleTitle}
                                 onChange={handleChange}
-                                className="h-10 rounded-lg bg-white border-slate-200 text-sm font-medium text-slate-900"
+                                className="h-11 rounded-xl bg-white border-slate-300 text-sm font-bold text-slate-900 focus:border-primary"
                                 placeholder="e.g. Principal, Vice Principal, Registrar"
                             />
-                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                <span className="text-[11px] text-slate-400 mr-1">Quick select:</span>
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                                <span className="text-xs font-bold text-slate-700 mr-1">
+                                    Quick select:
+                                </span>
                                 {ADMIN_ROLE_PRESETS.map((preset) => (
                                     <button
                                         key={preset}
@@ -208,10 +212,10 @@ export function ProfileForm({
                                             setFormData((prev) => ({ ...prev, roleTitle: preset }))
                                         }
                                         className={cn(
-                                            "px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors",
+                                            "text-xs font-bold px-2.5 py-1 rounded-lg border transition-colors",
                                             formData.roleTitle === preset
-                                                ? "bg-slate-900 text-white border-slate-900"
-                                                : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                                                ? "bg-primary text-white border-primary shadow-sm"
+                                                : "bg-primary/[0.05] text-primary border-primary/20 hover:bg-primary/10"
                                         )}
                                     >
                                         {preset}
@@ -224,16 +228,18 @@ export function ProfileForm({
             </div>
 
             {/* Section 2: Security & Password */}
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div className="bg-white border border-slate-200 border-t-4 border-t-emerald-600 rounded-2xl shadow-sm overflow-hidden">
+                <div className="px-6 py-5 bg-emerald-50/40 border-b border-emerald-200/70 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 className="text-base font-bold text-slate-900">Password &amp; Security</h2>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <h2 className="text-lg md:text-xl font-black tracking-tight text-slate-900">
+                            Password &amp; Security
+                        </h2>
+                        <p className="text-sm text-slate-700 font-medium mt-1">
                             Leave password fields blank if you do not wish to change your current password.
                         </p>
                     </div>
                     {isStaff && !isDemo && (
-                        <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-md shrink-0">
+                        <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">
                             Strong Policy Active
                         </span>
                     )}
@@ -242,31 +248,31 @@ export function ProfileForm({
                 <div className="p-6">
                     {isDemo ? (
                         <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
-                            <p className="text-xs font-bold uppercase tracking-wider">
+                            <p className="text-xs sm:text-sm font-bold uppercase tracking-wider">
                                 Demo Account — Password Locked
                             </p>
-                            <p className="text-xs text-amber-800 mt-1">
+                            <p className="text-sm text-amber-800 font-medium mt-1">
                                 Password changes are disabled on demonstration accounts so shared demo credentials remain accessible.
                             </p>
                         </div>
                     ) : (
                         <div className="space-y-5">
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="space-y-1.5">
-                                    <Label className="text-xs font-semibold text-slate-700">
+                            <div className="grid gap-5 sm:grid-cols-2">
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-bold text-slate-800">
                                         New Password
                                     </Label>
                                     <PasswordInput
                                         name="password"
                                         value={formData.password}
                                         onChange={handleChange}
-                                        className="h-10 rounded-lg bg-white border-slate-200 text-sm"
+                                        className="h-11 rounded-xl bg-white border-slate-300 text-sm font-bold text-slate-900"
                                         placeholder="Enter new password"
                                     />
                                 </div>
 
-                                <div className="space-y-1.5">
-                                    <Label className="text-xs font-semibold text-slate-700">
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-bold text-slate-800">
                                         Confirm New Password
                                     </Label>
                                     <PasswordInput
@@ -275,16 +281,16 @@ export function ProfileForm({
                                         onChange={handleChange}
                                         disabled={!formData.password}
                                         className={cn(
-                                            "h-10 rounded-lg bg-white border-slate-200 text-sm",
+                                            "h-11 rounded-xl bg-white border-slate-300 text-sm font-bold text-slate-900",
                                             formData.confirmPassword &&
                                             formData.password !== formData.confirmPassword &&
-                                            "border-rose-300"
+                                            "border-rose-400"
                                         )}
                                         placeholder="Re-enter new password"
                                     />
                                     {formData.confirmPassword &&
                                         formData.password !== formData.confirmPassword && (
-                                            <p className="text-[11px] text-rose-600 font-semibold">
+                                            <p className="text-xs text-rose-600 font-bold">
                                                 Passwords do not match.
                                             </p>
                                         )}
@@ -292,20 +298,20 @@ export function ProfileForm({
                             </div>
 
                             {isStaff ? (
-                                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="font-semibold text-slate-700">
+                                <div className="p-4 rounded-xl bg-primary/[0.04] border border-primary/15 space-y-3">
+                                    <div className="flex items-center justify-between text-xs sm:text-sm">
+                                        <span className="font-bold text-slate-800">
                                             Password Requirements
                                         </span>
                                         {formData.password.length > 0 && (
-                                            <span className="font-semibold text-slate-600">
+                                            <span className="font-bold text-primary">
                                                 {strengthLabel} ({passwordStrength}/5)
                                             </span>
                                         )}
                                     </div>
 
                                     {formData.password.length > 0 && (
-                                        <div className="flex gap-1.5 h-1.5">
+                                        <div className="flex gap-1.5 h-2">
                                             {[1, 2, 3, 4, 5].map((idx) => (
                                                 <div
                                                     key={idx}
@@ -320,27 +326,27 @@ export function ProfileForm({
                                         </div>
                                     )}
 
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
                                         {passwordChecks.map((rule) => (
                                             <div
                                                 key={rule.label}
                                                 className={cn(
-                                                    "text-xs flex items-center gap-2",
+                                                    "text-xs sm:text-sm flex items-center gap-2",
                                                     formData.password.length === 0
-                                                        ? "text-slate-500"
+                                                        ? "text-slate-700 font-medium"
                                                         : rule.met
-                                                            ? "text-emerald-700 font-semibold"
-                                                            : "text-slate-500"
+                                                            ? "text-emerald-800 font-bold"
+                                                            : "text-slate-700 font-medium"
                                                 )}
                                             >
                                                 <span
                                                     className={cn(
                                                         "h-2 w-2 rounded-full shrink-0",
                                                         formData.password.length === 0
-                                                            ? "bg-slate-300"
+                                                            ? "bg-primary/40"
                                                             : rule.met
                                                                 ? "bg-emerald-600"
-                                                                : "bg-slate-300"
+                                                                : "bg-amber-500"
                                                     )}
                                                 />
                                                 <span>{rule.label}</span>
@@ -349,7 +355,7 @@ export function ProfileForm({
                                     </div>
                                 </div>
                             ) : (
-                                <p className="text-xs text-slate-500">
+                                <p className="text-sm font-medium text-slate-700">
                                     Minimum length: at least 6 characters.
                                 </p>
                             )}
@@ -358,7 +364,7 @@ export function ProfileForm({
                 </div>
 
                 {/* Action Footer */}
-                <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="px-6 py-4 bg-primary/[0.04] border-t border-primary/15 flex flex-col sm:flex-row items-center justify-between gap-3">
                     <Button
                         type="button"
                         variant="outline"
@@ -366,7 +372,7 @@ export function ProfileForm({
                             await signOut({ redirect: false });
                             window.location.href = "/login";
                         }}
-                        className="w-full sm:w-auto h-10 px-4 rounded-lg border-rose-200 bg-white text-rose-600 hover:bg-rose-50 hover:text-rose-700 text-sm font-semibold"
+                        className="w-full sm:w-auto h-11 px-5 rounded-xl border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 hover:text-rose-800 text-sm font-bold"
                     >
                         Sign Out
                     </Button>
@@ -379,8 +385,7 @@ export function ProfileForm({
                             !formData.email.trim() ||
                             (isStaff && formData.password.length > 0 && passwordStrength < 5)
                         }
-                        className="w-full sm:w-auto h-10 px-6 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
-                        style={{ backgroundColor: themePrimary }}
+                        className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white font-bold text-sm px-6 h-11 rounded-xl shadow-sm disabled:opacity-50"
                     >
                         {loading ? (
                             <>

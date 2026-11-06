@@ -14,11 +14,11 @@ export default async function AddTeacherPage() {
         redirect("/login");
     }
     const user = session.user as any;
-    
+
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") {
         redirect("/login");
     }
-    
+
     if (!user.schoolId) {
         return <div className="p-10 font-bold text-rose-500">Error: Admin not bound to a school database.</div>;
     }
@@ -37,8 +37,7 @@ export default async function AddTeacherPage() {
                 </div>
             </div>
 
-            <Card className="shadow-lg border-slate-200 overflow-hidden rounded-2xl">
-                <div className="h-2 bg-gradient-to-r from-primary via-emerald-500 to-secondary" />
+            <Card className="shadow-lg border-slate-200 border-t-4 border-t-primary overflow-hidden rounded-2xl">
                 <CardHeader className="bg-white border-b px-8 py-6">
                     <div className="flex items-center gap-3">
                         <div className="p-3 bg-secondary/10 text-secondary rounded-xl">

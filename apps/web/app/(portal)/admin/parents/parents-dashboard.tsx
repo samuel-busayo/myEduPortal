@@ -133,30 +133,30 @@ export function ParentsDashboard({
 
     return (
         <div className="space-y-6">
-            {/* Clean Page Header */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        School Personnel &amp; Communications
-                    </p>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+            {/* Hero Banner */}
+            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="space-y-2">
+                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                        School Communications &amp; Guardians
+                    </span>
+                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
                         Parent Portal &amp; Announcements
                     </h1>
-                    <p className="text-sm text-slate-500 mt-1">
+                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
                         Manage registered parent accounts, student-guardian links, and school-wide announcements for{" "}
-                        <span className="font-semibold text-slate-700">{schoolName}</span>.
+                        <span className="font-bold text-primary">{schoolName}</span>.
                     </p>
                 </div>
 
                 {/* Sub-Tab Segmented Switcher */}
-                <div className="inline-flex items-center rounded-lg bg-slate-100 p-1 self-start lg:self-auto shrink-0">
+                <div className="inline-flex items-center p-1 rounded-xl bg-primary/[0.06] border border-primary/15 self-start lg:self-auto shrink-0">
                     <button
                         type="button"
                         onClick={() => setActiveTab("directory")}
-                        className={`px-4 py-2 rounded-md text-xs font-semibold transition-colors ${
+                        className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
                             activeTab === "directory"
-                                ? "bg-white text-slate-900 shadow-xs"
-                                : "text-slate-600 hover:text-slate-900"
+                                ? "bg-primary text-white shadow-sm"
+                                : "text-slate-700 hover:text-primary hover:bg-white/80"
                         }`}
                     >
                         Parent Directory ({stats.totalParents})
@@ -164,10 +164,10 @@ export function ParentsDashboard({
                     <button
                         type="button"
                         onClick={() => setActiveTab("broadcast")}
-                        className={`px-4 py-2 rounded-md text-xs font-semibold transition-colors ${
+                        className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
                             activeTab === "broadcast"
-                                ? "bg-white text-slate-900 shadow-xs"
-                                : "text-slate-600 hover:text-slate-900"
+                                ? "bg-primary text-white shadow-sm"
+                                : "text-slate-700 hover:text-primary hover:bg-white/80"
                         }`}
                     >
                         Announcements ({stats.totalBroadcasts})
@@ -176,30 +176,34 @@ export function ParentsDashboard({
             </div>
 
             {/* Summary KPI Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Registered Parents</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">Registered Parents</p>
+                    <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2 tabular-nums">
                         {stats.totalParents}
                     </p>
+                    <p className="text-xs font-semibold text-primary mt-1">Verified guardians</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Linked Wards</p>
-                    <p className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700">Linked Wards</p>
+                    <p className="text-3xl sm:text-4xl font-black text-emerald-900 mt-2 tabular-nums">
                         {stats.totalLinkedChildren}
                     </p>
+                    <p className="text-xs font-semibold text-slate-600 mt-1">Students linked to parents</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Unlinked Accounts</p>
-                    <p className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-700">Unlinked Accounts</p>
+                    <p className="text-3xl sm:text-4xl font-black text-amber-800 mt-2 tabular-nums">
                         {stats.unlinkedParents}
                     </p>
+                    <p className="text-xs font-semibold text-slate-600 mt-1">Require ward connection</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Published Notices</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-violet-700">Published Notices</p>
+                    <p className="text-3xl sm:text-4xl font-black text-violet-900 mt-2 tabular-nums">
                         {stats.totalBroadcasts}
                     </p>
+                    <p className="text-xs font-semibold text-slate-600 mt-1">School broadcasts</p>
                 </div>
             </div>
 

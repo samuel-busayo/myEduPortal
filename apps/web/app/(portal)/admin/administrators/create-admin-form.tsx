@@ -89,26 +89,26 @@ export function CreateAdminForm({
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
             {status.message && (
                 <div
                     className={cn(
-                        "p-3.5 rounded-xl border text-xs font-medium space-y-2.5",
+                        "p-4 rounded-xl border text-sm font-bold space-y-3",
                         status.type === "success"
                             ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                             : "bg-rose-50 text-rose-800 border-rose-200"
                     )}
                 >
-                    <p className="font-semibold">{status.message}</p>
+                    <p className="font-bold">{status.message}</p>
 
                     {tempPassword && (
-                        <div className="bg-white p-3 rounded-lg border border-emerald-200 space-y-2">
+                        <div className="bg-white p-4 rounded-xl border border-emerald-200 space-y-2.5">
                             <div className="flex items-center justify-between gap-2">
                                 <div>
-                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">
+                                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
                                         Temporary Password
                                     </span>
-                                    <code className="text-sm font-mono font-bold text-slate-900">
+                                    <code className="text-base font-mono font-black text-primary">
                                         {tempPassword}
                                     </code>
                                 </div>
@@ -117,12 +117,12 @@ export function CreateAdminForm({
                                     variant="outline"
                                     size="sm"
                                     onClick={handleCopyCredentials}
-                                    className="h-8 px-3 rounded-lg border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                                    className="h-9 px-3.5 rounded-xl bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 text-xs sm:text-sm font-bold"
                                 >
                                     {copied ? "Copied" : "Copy"}
                                 </Button>
                             </div>
-                            <p className="text-[11px] text-slate-500 leading-relaxed">
+                            <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
                                 Share this securely with the administrator. A welcome email has also been dispatched, and they will be prompted to set a personal password on first sign-in.
                             </p>
                         </div>
@@ -130,22 +130,22 @@ export function CreateAdminForm({
                 </div>
             )}
 
-            <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
+            <div className="space-y-2">
+                <Label className="text-sm font-bold text-slate-800">
                     Full Name <span className="text-rose-600">*</span>
                 </Label>
                 <Input
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
-                    className="h-10 rounded-lg bg-white border-slate-200 text-sm font-medium"
+                    className="h-11 rounded-xl bg-white border-slate-300 focus:border-primary text-sm font-bold text-slate-900"
                     placeholder="e.g. Samuel Adeyemi"
                     required
                 />
             </div>
 
-            <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
+            <div className="space-y-2">
+                <Label className="text-sm font-bold text-slate-800">
                     Email Address <span className="text-rose-600">*</span>
                 </Label>
                 <Input
@@ -153,21 +153,21 @@ export function CreateAdminForm({
                     type="email"
                     value={formData.email}
                     onChange={handleChange}
-                    className="h-10 rounded-lg bg-white border-slate-200 text-sm font-medium"
+                    className="h-11 rounded-xl bg-white border-slate-300 focus:border-primary text-sm font-bold text-slate-900"
                     placeholder="admin@school.edu"
                     required
                 />
             </div>
 
-            <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
+            <div className="space-y-2">
+                <Label className="text-sm font-bold text-slate-800">
                     Role Designation <span className="text-rose-600">*</span>
                 </Label>
                 <Input
                     name="roleTitle"
                     value={formData.roleTitle}
                     onChange={handleChange}
-                    className="h-10 rounded-lg bg-white border-slate-200 text-sm font-medium"
+                    className="h-11 rounded-xl bg-white border-slate-300 focus:border-primary text-sm font-bold text-slate-900"
                     placeholder="e.g. Vice Principal (Academics)"
                     required
                 />
@@ -178,10 +178,10 @@ export function CreateAdminForm({
                             type="button"
                             onClick={() => setFormData((prev) => ({ ...prev, roleTitle: preset }))}
                             className={cn(
-                                "px-2 py-0.5 rounded text-[11px] font-medium border transition-colors",
+                                "text-xs font-bold px-2.5 py-1 rounded-lg border transition-colors",
                                 formData.roleTitle === preset
-                                    ? "bg-slate-900 text-white border-slate-900"
-                                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                                    ? "bg-primary text-white border-primary shadow-sm"
+                                    : "bg-primary/[0.05] text-primary border-primary/20 hover:bg-primary/10"
                             )}
                         >
                             {preset}
@@ -198,8 +198,7 @@ export function CreateAdminForm({
                     !formData.email.trim() ||
                     !formData.roleTitle.trim()
                 }
-                className="w-full h-10 rounded-lg font-semibold text-sm text-white disabled:opacity-50 mt-2"
-                style={{ backgroundColor: themePrimary }}
+                className="w-full bg-primary hover:bg-primary/90 text-white font-bold text-sm px-5 h-11 rounded-xl shadow-sm disabled:opacity-50 mt-2"
             >
                 {loading ? (
                     <>

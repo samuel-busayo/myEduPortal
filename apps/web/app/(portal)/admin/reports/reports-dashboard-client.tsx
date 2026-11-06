@@ -467,9 +467,8 @@ function GradingSystemCard({
                         >
                             {expanded
                                 ? "Collapse Bands"
-                                : `View All ${sys.rules.length} Bands (+${
-                                      sys.rules.length - 5
-                                  } more)`}
+                                : `View All ${sys.rules.length} Bands (+${sys.rules.length - 5
+                                } more)`}
                         </button>
                     )}
                 </div>
@@ -579,8 +578,8 @@ function MockGradingCard({
                     {saving
                         ? "Saving change..."
                         : selectedSystem
-                          ? `${selectedSystem.rules.length} bands configured`
-                          : "Inherits active default scale"}
+                            ? `${selectedSystem.rules.length} bands configured`
+                            : "Inherits active default scale"}
                 </p>
             </div>
         </div>
@@ -733,36 +732,36 @@ export function ReportsDashboardClient({
             </Dialog>
 
             <div className="space-y-6 pb-12">
-                {/* Header Card */}
-                <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-slate-900 text-white">
-                                Grading &amp; Report Standards
+                {/* Hero Banner Header */}
+                <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                                Academic Grading &amp; Publishing
                             </span>
                             {activeSession && (
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
                                     Session: {activeSession.name}
                                 </span>
                             )}
                             {activeTerm && (
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                    Term: {activeTerm.name}
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                    Active Term: {activeTerm.name}
                                 </span>
                             )}
                         </div>
-                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                        <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
                             Grading Logic &amp; Report Configuration
                         </h1>
-                        <p className="text-sm text-slate-500 max-w-2xl">
+                        <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
                             Manage score-to-grade scales, configure printed report card masthead metadata and display rules, and maintain management remarks and digital signatures.
                         </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
                         <Link
                             href="/admin/report-sheets"
-                            className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white transition-colors"
+                            className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold text-sm px-5 h-11 rounded-xl shadow-sm transition-colors"
                         >
                             Open Student Report Sheets →
                         </Link>
@@ -771,54 +770,54 @@ export function ReportsDashboardClient({
 
                 {/* 4-Card Summary Strip */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-white border border-slate-200 rounded-xl p-5">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
+                        <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">
                             Grading Scales
                         </p>
-                        <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                        <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2 tabular-nums">
                             {systems.length}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1 truncate">
+                        <p className="text-xs font-semibold text-primary mt-1 truncate">
                             {defaultSystem
                                 ? `Default: ${defaultSystem.name}`
                                 : "No scale defined yet"}
                         </p>
                     </div>
 
-                    <div className="bg-white border border-slate-200 rounded-xl p-5">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
+                        <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700">
                             Active Grade Bands
                         </p>
-                        <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                        <p className="text-3xl sm:text-4xl font-black text-emerald-900 mt-2 tabular-nums">
                             {defaultSystem?.rules?.length ?? 0}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-xs font-semibold text-slate-600 mt-1">
                             Score intervals in active default scale
                         </p>
                     </div>
 
-                    <div className="bg-white border border-slate-200 rounded-xl p-5">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm p-5">
+                        <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-700">
                             Term Mock Windows
                         </p>
-                        <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                        <p className="text-3xl sm:text-4xl font-black text-indigo-900 mt-2 tabular-nums">
                             {mocks.length}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-xs font-semibold text-slate-600 mt-1">
                             {mocks.length > 0
                                 ? "Configurable per-mock scale overrides"
                                 : "No mock exams in active term"}
                         </p>
                     </div>
 
-                    <div className="bg-white border border-slate-200 rounded-xl p-5">
+                    <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-5">
                         <div className="flex items-center justify-between">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-violet-700">
                                 Print Masthead Info
                             </p>
                             <span
                                 className={cn(
-                                    "px-2 py-0.5 rounded text-[10px] font-bold border",
+                                    "px-2.5 py-0.5 rounded-md text-xs font-bold border",
                                     metadataFieldsFilled >= 4
                                         ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                                         : "bg-amber-50 text-amber-800 border-amber-200"
@@ -827,12 +826,12 @@ export function ReportsDashboardClient({
                                 {metadataFieldsFilled}/5 Set
                             </span>
                         </div>
-                        <p className="text-2xl font-bold text-slate-900 mt-2">
+                        <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2">
                             {settings?.showRanking !== false
                                 ? "Ranked"
                                 : "Unranked"}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-xs font-semibold text-slate-600 mt-1">
                             {settings?.principalComments !== false
                                 ? "Management remarks enabled"
                                 : "Management remarks hidden"}
@@ -846,22 +845,22 @@ export function ReportsDashboardClient({
                     onValueChange={setActiveTab}
                     className="space-y-5"
                 >
-                    <TabsList className="bg-slate-100 p-1 rounded-lg border border-slate-200 inline-flex h-auto flex-wrap">
+                    <TabsList className="bg-primary/[0.06] border border-primary/15 p-1 rounded-xl inline-flex h-auto flex-wrap gap-1">
                         <TabsTrigger
                             value="grading"
-                            className="rounded-md px-4 py-2 text-xs font-semibold text-slate-600 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs transition-all"
+                            className="rounded-lg px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm transition-all"
                         >
                             1. Grading Logic ({systems.length})
                         </TabsTrigger>
                         <TabsTrigger
                             value="report_info"
-                            className="rounded-md px-4 py-2 text-xs font-semibold text-slate-600 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs transition-all"
+                            className="rounded-lg px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm transition-all"
                         >
                             2. Report Sheet Info
                         </TabsTrigger>
                         <TabsTrigger
                             value="management_comments"
-                            className="rounded-md px-4 py-2 text-xs font-semibold text-slate-600 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs transition-all"
+                            className="rounded-lg px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm transition-all"
                         >
                             3. Management Comments
                         </TabsTrigger>

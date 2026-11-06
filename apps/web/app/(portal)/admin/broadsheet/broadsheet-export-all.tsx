@@ -182,11 +182,11 @@ export function BroadsheetExportAll({ payloads }: { payloads: BroadsheetPayload[
         <Button
             onClick={exportAllToPdf}
             disabled={isGenerating || payloads.length === 0}
-            className="bg-slate-900 hover:bg-slate-800 text-white rounded-lg h-9 px-4 text-xs font-semibold transition-colors w-full md:w-auto"
+            className="bg-primary hover:bg-primary/90 text-white font-bold text-sm px-5 h-11 rounded-xl shadow-sm transition-colors w-full md:w-auto"
         >
             {isGenerating ? (
                 <>
-                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> Exporting Batch...
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Exporting Batch...
                 </>
             ) : (
                 `Export All Arms PDF (${payloads.length})`

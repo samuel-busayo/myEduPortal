@@ -87,10 +87,10 @@ export function StudentDirectoryFilters({
     };
 
     return (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <div className="bg-white rounded-2xl border border-primary/15 shadow-sm p-5 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
                 <div className="lg:col-span-4 space-y-1.5">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <label className="block text-sm font-bold text-slate-800">
                         Search Student
                     </label>
                     <form
@@ -105,7 +105,7 @@ export function StudentDirectoryFilters({
                             value={searchValue}
                             onChange={(e) => setSearchValue(e.target.value)}
                             placeholder="Name, admission number, or guardian..."
-                            className="h-10 bg-white border-slate-200 rounded-lg text-sm pr-14"
+                            className="h-11 bg-white border-slate-300 rounded-xl text-sm font-semibold text-slate-900 pr-16"
                         />
                         {searchValue && (
                             <button
@@ -114,7 +114,7 @@ export function StudentDirectoryFilters({
                                     setSearchValue("");
                                     pushParams({ q: "" });
                                 }}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 hover:text-slate-700 px-1.5 py-0.5 rounded"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-primary hover:bg-primary/10 px-2 py-1 rounded-lg transition-colors"
                             >
                                 Clear
                             </button>
@@ -123,13 +123,13 @@ export function StudentDirectoryFilters({
                 </div>
 
                 <div className="lg:col-span-2 space-y-1.5">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <label className="block text-sm font-bold text-slate-800">
                         Class
                     </label>
                     <select
                         value={initialClassId || "ALL"}
                         onChange={(e) => pushParams({ classId: e.target.value })}
-                        className="w-full h-10 bg-white border border-slate-200 rounded-lg px-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                        className="w-full h-11 bg-white border border-slate-300 rounded-xl px-3.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                     >
                         <option value="ALL">All Classes</option>
                         {classes.map((c) => (
@@ -141,14 +141,14 @@ export function StudentDirectoryFilters({
                 </div>
 
                 <div className="lg:col-span-2 space-y-1.5">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <label className="block text-sm font-bold text-slate-800">
                         Arm
                     </label>
                     <select
                         value={initialClassArmId || "ALL"}
                         disabled={!initialClassId || initialClassId === "ALL" || filteredArms.length === 0}
                         onChange={(e) => pushParams({ classArmId: e.target.value })}
-                        className="w-full h-10 bg-white border border-slate-200 rounded-lg px-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:bg-slate-50 disabled:text-slate-400"
+                        className="w-full h-11 bg-white border border-slate-300 rounded-xl px-3.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:bg-slate-100/80 disabled:text-slate-600 disabled:cursor-not-allowed"
                     >
                         <option value="ALL">All Arms</option>
                         {filteredArms.map((a) => (
@@ -160,13 +160,13 @@ export function StudentDirectoryFilters({
                 </div>
 
                 <div className="lg:col-span-2 space-y-1.5">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <label className="block text-sm font-bold text-slate-800">
                         Gender
                     </label>
                     <select
                         value={initialGender || "ALL"}
                         onChange={(e) => pushParams({ gender: e.target.value })}
-                        className="w-full h-10 bg-white border border-slate-200 rounded-lg px-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                        className="w-full h-11 bg-white border border-slate-300 rounded-xl px-3.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                     >
                         <option value="ALL">All Genders</option>
                         <option value="Male">Male</option>
@@ -175,13 +175,13 @@ export function StudentDirectoryFilters({
                 </div>
 
                 <div className="lg:col-span-2 space-y-1.5">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <label className="block text-sm font-bold text-slate-800">
                         Status
                     </label>
                     <select
                         value={initialStatus || "ALL"}
                         onChange={(e) => pushParams({ status: e.target.value })}
-                        className="w-full h-10 bg-white border border-slate-200 rounded-lg px-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                        className="w-full h-11 bg-white border border-slate-300 rounded-xl px-3.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                     >
                         <option value="ALL">All Statuses</option>
                         <option value="ACTIVE">Active</option>
@@ -193,17 +193,17 @@ export function StudentDirectoryFilters({
             </div>
 
             {(hasActiveFilters || isPending) && (
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                    <span className="text-slate-500 font-medium">
+                <div className="flex items-center justify-between pt-3 border-t border-primary/10 text-sm">
+                    <span className="text-slate-700 font-semibold">
                         {isPending ? "Updating student list..." : "Filtered view active"}
                     </span>
                     {hasActiveFilters && (
                         <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
                             onClick={clearAll}
-                            className="h-7 px-2.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                            className="h-9 px-3.5 text-xs sm:text-sm font-bold bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 rounded-xl"
                         >
                             Reset all filters
                         </Button>

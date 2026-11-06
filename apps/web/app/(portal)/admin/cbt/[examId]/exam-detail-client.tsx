@@ -564,15 +564,15 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
                             {exam.assessmentType === "CBE" ? (
                                 <>
                                     {/* CBE Combined Mode Overview & Sample Download */}
-                                    <div className="bg-gradient-to-r from-blue-50/60 to-purple-50/60 border border-slate-200/80 rounded-2xl p-3.5 space-y-2">
+                                    <div className="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-4 space-y-2">
                                         <div className="flex items-center justify-between flex-wrap gap-2">
                                             <div>
-                                                <p className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                                                <p className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
                                                     <BookOpen className="h-4 w-4 text-indigo-600" />
                                                     CBE Combined Mode Format Guide
                                                 </p>
-                                                <p className="text-[11px] text-slate-500 mt-0.5">
-                                                    You can upload <span className="font-bold text-blue-700">Multiple Choice</span>, <span className="font-bold text-purple-700">Practical Tasks</span>, or <span className="font-bold text-slate-800">both in one document</span>! Sequential numbering or section headers (<code className="text-[10px] font-mono bg-white px-1 py-0.5 rounded border border-slate-200">SECTION A: MCQ</code>, <code className="text-[10px] font-mono bg-white px-1 py-0.5 rounded border border-slate-200">SECTION B: PRACTICAL</code>) are fully supported.
+                                                <p className="text-xs text-slate-600 mt-1">
+                                                    You can upload <span className="font-bold text-blue-700">Multiple Choice</span>, <span className="font-bold text-purple-700">Practical Tasks</span>, or <span className="font-bold text-slate-800">both in one document</span>! Sequential numbering or section headers (<code className="text-xs font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">SECTION A: MCQ</code>, <code className="text-xs font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">SECTION B: PRACTICAL</code>) are fully supported.
                                                 </p>
                                             </div>
                                             <div className="flex items-center gap-1.5 flex-wrap">
@@ -580,9 +580,9 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
                                                     size="sm"
                                                     variant="outline"
                                                     onClick={() => downloadSample("txt", "cbe")}
-                                                    className="h-7 px-3 text-[10px] font-bold uppercase tracking-wider rounded-xl border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+                                                    className="h-8 px-3 text-xs font-bold uppercase tracking-wider rounded-xl border-indigo-200 text-indigo-700 hover:bg-indigo-50"
                                                 >
-                                                    <Download className="h-3 w-3 mr-1" /> Combined Sample .txt
+                                                    <Download className="h-3.5 w-3.5 mr-1" /> Combined Sample .txt
                                                 </Button>
                                                 <Button
                                                     size="sm"

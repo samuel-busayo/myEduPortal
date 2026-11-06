@@ -185,11 +185,11 @@ export function BroadsheetExportPdf({
             onClick={exportToPdf}
             disabled={isGenerating || students.length === 0}
             variant="outline"
-            className="border-slate-200 bg-white hover:bg-slate-50 text-slate-800 rounded-lg h-9 px-4 text-xs font-semibold transition-colors"
+            className="bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 font-bold text-sm px-4 h-10 sm:h-11 rounded-xl transition-colors"
         >
             {isGenerating ? (
                 <>
-                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> Exporting PDF...
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Exporting PDF...
                 </>
             ) : (
                 "Export Broadsheet PDF"

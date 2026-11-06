@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
+import { formatStudentListName, formatStudentFullName } from "@/lib/utils";
 import { StudentRowActions } from "./student-actions";
 import { BulkUploadButton } from "./bulk-upload";
 import { BulkRemoveButton } from "./bulk-remove";
@@ -32,7 +33,7 @@ export default async function StudentsDirectoryPage({
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
     if (!user.schoolId) {
         return (
-            <div className="p-8 rounded-xl border border-rose-200 bg-rose-50 text-sm font-semibold text-rose-700">
+            <div className="p-8 rounded-2xl border border-rose-200 bg-rose-50 text-sm font-bold text-rose-800">
                 Admin account is not bound to an active school.
             </div>
         );
@@ -154,13 +155,13 @@ export default async function StudentsDirectoryPage({
     const statusBadgeClass = (st: string) => {
         switch (st) {
             case "ACTIVE":
-                return "bg-emerald-50 text-emerald-700 border-emerald-200";
+                return "bg-emerald-50 text-emerald-800 border-emerald-200";
             case "GRADUATED":
-                return "bg-blue-50 text-blue-700 border-blue-200";
+                return "bg-sky-50 text-sky-800 border-sky-200";
             case "EXPELLED":
-                return "bg-rose-50 text-rose-700 border-rose-200";
+                return "bg-rose-50 text-rose-800 border-rose-200";
             default:
-                return "bg-slate-100 text-slate-600 border-slate-200";
+                return "bg-amber-50 text-amber-800 border-amber-200";
         }
     };
 
@@ -168,22 +169,22 @@ export default async function StudentsDirectoryPage({
 
     return (
         <div className="space-y-6 pb-12">
-            {/* Clean Page Header */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            {/* Hero Banner */}
+            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="space-y-2">
+                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
                         School Personnel
-                    </p>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+                    </span>
+                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
                         Student Directory
                     </h1>
-                    <p className="text-sm text-slate-500 mt-1">
+                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
                         Manage enrolled student records, academic placements, and guardian links for{" "}
-                        <span className="font-semibold text-slate-700">{school?.name || "your school"}</span>.
+                        <span className="font-bold text-primary">{school?.name || "your school"}</span>.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <StudentExportPdf
                         schoolName={school?.name || "School Portal"}
                         themePrimary={schoolThemeColor}
@@ -194,38 +195,60 @@ export default async function StudentsDirectoryPage({
                     <BulkUploadButton />
                     <Button
                         asChild
-                        className="h-10 px-4 rounded-lg text-sm font-semibold text-white shadow-xs"
-                        style={{ backgroundColor: schoolThemeColor }}
+                        className="bg-primary hover:bg-primary/90 text-white font-bold text-sm px-5 h-11 rounded-xl shadow-sm"
                     >
                         <Link href="/admin/students/new">Enroll Student</Link>
                     </Button>
                 </div>
             </div>
 
-            {/* Enrollment Summary Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Total Registered</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+            {/* Enrollment KPI Stat Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Total Registered
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-primary mt-2 tabular-nums">
                         {totalSchoolStudents.toLocaleString()}
                     </p>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                        Cumulative student roster
+                    </p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Active Enrollment</p>
-                    <p className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">
+
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Active Enrollment
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-700 mt-2 tabular-nums">
                         {activeSchoolStudents.toLocaleString()}
                     </p>
-                </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Inactive / Deferred</p>
-                    <p className="text-2xl font-bold text-slate-700 mt-1 tabular-nums">
-                        {inactiveSchoolStudents.toLocaleString()}
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                        Currently attending classes
                     </p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Graduated Alumni</p>
-                    <p className="text-2xl font-bold text-slate-700 mt-1 tabular-nums">
+
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Inactive / Deferred
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-amber-700 mt-2 tabular-nums">
+                        {inactiveSchoolStudents.toLocaleString()}
+                    </p>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                        Paused or deferred status
+                    </p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Graduated Alumni
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-violet-700 mt-2 tabular-nums">
                         {graduatedSchoolStudents.toLocaleString()}
+                    </p>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
+                        Completed final class level
                     </p>
                 </div>
             </div>
@@ -242,19 +265,21 @@ export default async function StudentsDirectoryPage({
             />
 
             {/* Enrolled Students Section */}
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="bg-white border border-primary/15 rounded-2xl shadow-sm overflow-hidden">
                 {/* Section Header + Quick Status Segmented Tabs */}
-                <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="px-6 py-5 border-b border-primary/15 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h2 className="text-base font-bold text-slate-900">Enrolled Students</h2>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <h2 className="text-lg md:text-xl font-black tracking-tight text-slate-900">
+                            Enrolled Students
+                        </h2>
+                        <p className="text-sm font-semibold text-slate-600 mt-0.5">
                             {totalCount === 0
                                 ? "0 matching records"
                                 : `Showing ${startItem}–${endItem} of ${totalCount.toLocaleString()} student${totalCount === 1 ? "" : "s"}`}
                         </p>
                     </div>
 
-                    <div className="inline-flex items-center rounded-lg bg-slate-100 p-1 self-start sm:self-auto">
+                    <div className="inline-flex flex-wrap items-center bg-primary/[0.06] border border-primary/15 p-1 rounded-xl gap-1 self-start md:self-auto">
                         {[
                             { key: "ALL", label: "All" },
                             { key: "ACTIVE", label: "Active" },
@@ -266,10 +291,10 @@ export default async function StudentsDirectoryPage({
                                 <Link
                                     key={tab.key}
                                     href={createUrl({ status: tab.key, page: "1" })}
-                                    className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                                    className={`h-9 px-3.5 inline-flex items-center rounded-lg text-sm transition-colors ${
                                         isCurrent
-                                            ? "bg-white text-slate-900 shadow-xs"
-                                            : "text-slate-600 hover:text-slate-900"
+                                            ? "bg-primary text-white font-bold shadow-sm"
+                                            : "text-slate-700 hover:text-primary hover:bg-white/80 font-semibold"
                                     }`}
                                 >
                                     {tab.label}
@@ -283,38 +308,38 @@ export default async function StudentsDirectoryPage({
                 <div className="overflow-x-auto">
                     <Table>
                         <TableHeader>
-                            <TableRow className="bg-slate-50 hover:bg-slate-50 border-b border-slate-200">
-                                <TableHead className="py-3 px-6 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            <TableRow className="bg-primary/[0.05] hover:bg-primary/[0.05] border-b border-primary/15">
+                                <TableHead className="py-3.5 px-6 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary">
                                     Student Name
                                 </TableHead>
-                                <TableHead className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <TableHead className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary">
                                     Admission No.
                                 </TableHead>
-                                <TableHead className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <TableHead className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary">
                                     Class &amp; Arm
                                 </TableHead>
-                                <TableHead className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <TableHead className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary">
                                     Gender
                                 </TableHead>
-                                <TableHead className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <TableHead className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary">
                                     Guardian Contact
                                 </TableHead>
-                                <TableHead className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <TableHead className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary">
                                     Status
                                 </TableHead>
-                                <TableHead className="py-3 px-6 text-[11px] font-semibold uppercase tracking-wider text-slate-500 text-right">
+                                <TableHead className="py-3.5 px-6 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary text-right">
                                     Actions
                                 </TableHead>
                             </TableRow>
                         </TableHeader>
-                        <TableBody className="divide-y divide-slate-100 bg-white">
+                        <TableBody className="divide-y divide-slate-200/70 bg-white">
                             {students.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={7} className="py-16 text-center">
-                                        <p className="text-sm font-semibold text-slate-700">
+                                        <p className="text-base font-bold text-slate-900">
                                             No student records found
                                         </p>
-                                        <p className="text-xs text-slate-500 mt-1">
+                                        <p className="text-sm font-medium text-slate-600 mt-1">
                                             {q || classId || status || classArmId || gender
                                                 ? "Try adjusting or resetting your search filters above."
                                                 : "Get started by enrolling an individual student or uploading an Excel/CSV roster."}
@@ -323,9 +348,16 @@ export default async function StudentsDirectoryPage({
                                 </TableRow>
                             ) : (
                                 students.map((student: any) => {
-                                    const fullName = `${student.lastName}, ${student.firstName}${
-                                        student.middleName ? ` ${student.middleName}` : ""
-                                    }`;
+                                    const listName = formatStudentListName(
+                                        student.lastName,
+                                        student.firstName,
+                                        student.middleName
+                                    );
+                                    const fullName = formatStudentFullName(
+                                        student.lastName,
+                                        student.firstName,
+                                        student.middleName
+                                    );
                                     const initials = `${student.firstName?.[0] || ""}${
                                         student.lastName?.[0] || ""
                                     }`.toUpperCase();
@@ -333,12 +365,12 @@ export default async function StudentsDirectoryPage({
                                     return (
                                         <TableRow
                                             key={student.id}
-                                            className="hover:bg-slate-50/70 transition-colors"
+                                            className="hover:bg-primary/[0.03] transition-colors"
                                         >
-                                            <TableCell className="px-6 py-3.5">
+                                            <TableCell className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
                                                     {student.passportPhoto ? (
-                                                        <div className="relative h-9 w-9 overflow-hidden rounded-full border border-slate-200 shrink-0 bg-slate-100">
+                                                        <div className="relative h-10 w-10 overflow-hidden rounded-full border border-primary/20 shrink-0 bg-primary/5">
                                                             {student.passportPhoto.startsWith("data:") ? (
                                                                 <img
                                                                     src={student.passportPhoto}
@@ -350,74 +382,75 @@ export default async function StudentsDirectoryPage({
                                                                     src={student.passportPhoto}
                                                                     alt={fullName}
                                                                     fill
-                                                                    sizes="36px"
+                                                                    sizes="40px"
                                                                     unoptimized
                                                                     className="object-cover"
                                                                 />
                                                             )}
                                                         </div>
                                                     ) : (
-                                                        <div className="h-9 w-9 rounded-full bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center font-semibold text-xs shrink-0">
+                                                        <div className="h-10 w-10 rounded-full bg-primary/10 border border-primary/20 text-primary flex items-center justify-center font-bold text-sm shrink-0">
                                                             {initials}
                                                         </div>
                                                     )}
                                                     <div className="min-w-0">
                                                         <Link
                                                             href={`/admin/students/profile/${student.id}`}
-                                                            className="text-sm font-semibold text-slate-900 hover:text-primary transition-colors block truncate"
+                                                            title={fullName}
+                                                            className="text-sm sm:text-[15px] font-bold text-slate-900 hover:text-primary transition-colors block truncate"
                                                         >
-                                                            {fullName}
+                                                            {listName}
                                                         </Link>
                                                     </div>
                                                 </div>
                                             </TableCell>
 
-                                            <TableCell className="px-4 py-3.5">
-                                                <span className="inline-block font-mono text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded px-2 py-0.5">
+                                            <TableCell className="px-4 py-4">
+                                                <span className="inline-block bg-violet-50/80 text-violet-900 border border-violet-200 font-mono text-xs font-bold px-2.5 py-1 rounded-lg">
                                                     {student.admissionNumber}
                                                 </span>
                                             </TableCell>
 
-                                            <TableCell className="px-4 py-3.5">
-                                                <div className="flex items-center gap-1.5">
-                                                    <span className="text-sm font-medium text-slate-800">
+                                            <TableCell className="px-4 py-4">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <span className="inline-flex items-center bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold px-2.5 py-1 rounded-lg">
                                                         {student.class?.name || "Unassigned"}
                                                     </span>
                                                     {student.classArm?.name && (
-                                                        <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                                                        <span className="inline-flex items-center bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold px-2.5 py-1 rounded-lg">
                                                             {student.classArm.name}
                                                         </span>
                                                     )}
                                                 </div>
                                             </TableCell>
 
-                                            <TableCell className="px-4 py-3.5 text-xs font-medium text-slate-600">
+                                            <TableCell className="px-4 py-4 text-sm font-medium text-slate-700">
                                                 {student.gender || "—"}
                                             </TableCell>
 
-                                            <TableCell className="px-4 py-3.5">
+                                            <TableCell className="px-4 py-4">
                                                 <div className="min-w-0">
-                                                    <div className="flex items-center gap-1.5">
-                                                        <span className="text-xs font-medium text-slate-800 truncate max-w-[160px]">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-sm font-semibold text-slate-800 truncate max-w-[170px]">
                                                             {student.parentName || "—"}
                                                         </span>
                                                         {student.parentId && (
-                                                            <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
+                                                            <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
                                                                 Linked
                                                             </span>
                                                         )}
                                                     </div>
                                                     {student.parentPhone && (
-                                                        <span className="text-[11px] text-slate-500 block">
+                                                        <span className="text-xs sm:text-sm font-semibold text-slate-600 block mt-0.5">
                                                             {student.parentPhone}
                                                         </span>
                                                     )}
                                                 </div>
                                             </TableCell>
 
-                                            <TableCell className="px-4 py-3.5">
+                                            <TableCell className="px-4 py-4">
                                                 <span
-                                                    className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold border ${statusBadgeClass(
+                                                    className={`inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-lg border ${statusBadgeClass(
                                                         student.status
                                                     )}`}
                                                 >
@@ -425,7 +458,7 @@ export default async function StudentsDirectoryPage({
                                                 </span>
                                             </TableCell>
 
-                                            <TableCell className="px-6 py-3.5 text-right">
+                                            <TableCell className="px-6 py-4 text-right">
                                                 <StudentRowActions
                                                     studentProfileId={student.id}
                                                     studentName={`${student.firstName} ${student.lastName}`}
@@ -441,19 +474,20 @@ export default async function StudentsDirectoryPage({
 
                 {/* Pagination Footer */}
                 {totalPages > 1 && (
-                    <div className="border-t border-slate-200 bg-slate-50/60 px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
-                        <p className="text-xs text-slate-600">
-                            Page <span className="font-semibold text-slate-900">{currentPage}</span> of{" "}
-                            <span className="font-semibold text-slate-900">{totalPages}</span> ({totalCount.toLocaleString()} total records)
+                    <div className="border-t border-primary/15 bg-primary/[0.03] px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <p className="text-sm font-semibold text-slate-700">
+                            Page <span className="font-black text-slate-900">{currentPage}</span> of{" "}
+                            <span className="font-black text-slate-900">{totalPages}</span> (
+                            {totalCount.toLocaleString()} total records)
                         </p>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                             {currentPage > 1 ? (
                                 <Button
                                     variant="outline"
                                     size="sm"
                                     asChild
-                                    className="h-8 px-3 text-xs font-semibold border-slate-200 bg-white rounded-lg"
+                                    className="h-9 px-3.5 text-xs sm:text-sm font-bold bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 rounded-xl"
                                 >
                                     <Link href={createUrl({ page: String(currentPage - 1) })}>
                                         Previous
@@ -464,7 +498,7 @@ export default async function StudentsDirectoryPage({
                                     variant="outline"
                                     size="sm"
                                     disabled
-                                    className="h-8 px-3 text-xs font-semibold border-slate-200 bg-white rounded-lg opacity-40"
+                                    className="h-9 px-3.5 text-xs sm:text-sm font-bold border-slate-200 bg-white text-slate-600 rounded-xl opacity-50"
                                 >
                                     Previous
                                 </Button>
@@ -476,16 +510,11 @@ export default async function StudentsDirectoryPage({
                                     variant={p === currentPage ? "default" : "outline"}
                                     size="sm"
                                     asChild={p !== currentPage}
-                                    className={`h-8 w-8 p-0 text-xs font-semibold rounded-lg ${
+                                    className={`h-9 min-w-[36px] px-3 text-xs sm:text-sm font-bold rounded-xl ${
                                         p === currentPage
-                                            ? "text-white"
-                                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                                            ? "bg-primary hover:bg-primary/90 text-white shadow-sm"
+                                            : "bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50"
                                     }`}
-                                    style={
-                                        p === currentPage
-                                            ? { backgroundColor: schoolThemeColor }
-                                            : undefined
-                                    }
                                 >
                                     {p === currentPage ? (
                                         <span>{p}</span>
@@ -500,7 +529,7 @@ export default async function StudentsDirectoryPage({
                                     variant="outline"
                                     size="sm"
                                     asChild
-                                    className="h-8 px-3 text-xs font-semibold border-slate-200 bg-white rounded-lg"
+                                    className="h-9 px-3.5 text-xs sm:text-sm font-bold bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 rounded-xl"
                                 >
                                     <Link href={createUrl({ page: String(currentPage + 1) })}>
                                         Next
@@ -511,7 +540,7 @@ export default async function StudentsDirectoryPage({
                                     variant="outline"
                                     size="sm"
                                     disabled
-                                    className="h-8 px-3 text-xs font-semibold border-slate-200 bg-white rounded-lg opacity-40"
+                                    className="h-9 px-3.5 text-xs sm:text-sm font-bold border-slate-200 bg-white text-slate-600 rounded-xl opacity-50"
                                 >
                                     Next
                                 </Button>

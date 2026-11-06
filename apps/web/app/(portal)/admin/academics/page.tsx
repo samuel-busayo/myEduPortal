@@ -87,18 +87,18 @@ export default async function AcademicsPage() {
 
     return (
         <div className="space-y-6 pb-12">
-            {/* Clean Page Header */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            {/* Hero Banner */}
+            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="space-y-2">
+                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
                         Academics
-                    </p>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+                    </span>
+                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
                         Academic Setup &amp; Curriculum
                     </h1>
-                    <p className="text-sm text-slate-500 mt-1">
+                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed">
                         Configure academic sessions, term calendars, class structures, and subject allocations for{" "}
-                        <span className="font-semibold text-slate-700">
+                        <span className="font-bold text-primary">
                             {school?.name || "your school"}
                             {school?.campusName ? ` (${school.campusName})` : ""}
                         </span>
@@ -106,9 +106,9 @@ export default async function AcademicsPage() {
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
+                <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
                     <span
-                        className={`inline-flex items-center rounded-md border px-3 py-1 text-xs font-semibold ${
+                        className={`inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-lg border ${
                             activeSession
                                 ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                                 : "bg-amber-50 border-amber-200 text-amber-800"
@@ -117,10 +117,10 @@ export default async function AcademicsPage() {
                         Session: {activeSession ? activeSession.name : "None Active"}
                     </span>
                     <span
-                        className={`inline-flex items-center rounded-md border px-3 py-1 text-xs font-semibold ${
+                        className={`inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-lg border ${
                             activeTerm
-                                ? "bg-blue-50 border-blue-200 text-blue-800"
-                                : "bg-slate-100 border-slate-200 text-slate-600"
+                                ? "bg-sky-50 border-sky-200 text-sky-800"
+                                : "bg-amber-50 border-amber-200 text-amber-800"
                         }`}
                     >
                         Term: {activeTerm ? activeTerm.name : "None Active"}
@@ -128,44 +128,52 @@ export default async function AcademicsPage() {
                 </div>
             </div>
 
-            {/* 4-Card Structural Summary Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Academic Sessions</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+            {/* 4-Card KPI Structural Summary Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Academic Sessions
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-primary mt-2 tabular-nums">
                         {sessions.length}
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
                         {activeSession ? `Active: ${activeSession.name}` : "No active session"}
                     </p>
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Classes &amp; Arms</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Classes &amp; Arms
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-700 mt-2 tabular-nums">
                         {classes.length}
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
                         {activeClassesCount} active • {totalArmsCount} arm{totalArmsCount === 1 ? "" : "s"}
                     </p>
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Curriculum Subjects</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Curriculum Subjects
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-violet-700 mt-2 tabular-nums">
                         {uniqueSubjectGroupsCount}
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
                         {subjects.length} class/arm allocation{subjects.length === 1 ? "" : "s"}
                     </p>
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Mock Exam Windows</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Mock Exam Windows
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-amber-700 mt-2 tabular-nums">
                         {totalMocksCount}
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1">
                         Across configured academic terms
                     </p>
                 </div>

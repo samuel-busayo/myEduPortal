@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { cn, formatStudentListName, formatStudentFullName } from "@/lib/utils";
 import { ReportSheetTemplate } from "./report-sheet-template";
 
 interface Props {
@@ -361,35 +361,35 @@ export function ReportSheetsDashboard({
 
     return (
         <div className="space-y-6 pb-12">
-            {/* Header Card */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-slate-900 text-white">
-                            Report Card Publishing
+            {/* Hero Banner Header */}
+            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                            Terminal Assessment Cards
                         </span>
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                        <span className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
                             Promotion Benchmark: {promotionThreshold}%
                         </span>
                     </div>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
                         Student Report Sheets
                     </h1>
-                    <p className="text-sm text-slate-500 max-w-2xl">
+                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
                         Preview A4 terminal report cards, manage student and parent portal visibility, and export individual or batch PDF report booklets.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <Link
                         href="/admin/reports"
-                        className="inline-flex items-center justify-center h-9 px-4 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors"
+                        className="inline-flex items-center justify-center h-11 px-4 rounded-xl border border-primary/25 hover:border-primary/50 bg-white hover:bg-primary/5 text-xs sm:text-sm font-bold text-primary transition-colors"
                     >
                         Grading Logic &amp; Sheet Info →
                     </Link>
                     <Link
                         href="/admin/broadsheet"
-                        className="inline-flex items-center justify-center h-9 px-4 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors"
+                        className="inline-flex items-center justify-center h-11 px-4 rounded-xl border border-primary/25 hover:border-primary/50 bg-white hover:bg-primary/5 text-xs sm:text-sm font-bold text-primary transition-colors"
                     >
                         Master Broadsheet →
                     </Link>
@@ -878,18 +878,21 @@ export function ReportSheetsDashboard({
                                                             )}
                                                         </div>
                                                         <div className="min-w-0">
-                                                            <p className="font-bold text-slate-900 text-sm truncate">
-                                                                {
-                                                                    sr.student
-                                                                        .lastName
-                                                                }
-                                                                ,{" "}
-                                                                {
-                                                                    sr.student
-                                                                        .firstName
-                                                                }
+                                                            <p
+                                                                className="font-bold text-slate-900 text-sm truncate"
+                                                                title={formatStudentFullName(
+                                                                    sr.student.lastName,
+                                                                    sr.student.firstName,
+                                                                    sr.student.middleName
+                                                                )}
+                                                            >
+                                                                {formatStudentListName(
+                                                                    sr.student.lastName,
+                                                                    sr.student.firstName,
+                                                                    sr.student.middleName
+                                                                )}
                                                             </p>
-                                                            <p className="text-xs text-slate-500 font-mono">
+                                                            <p className="text-xs text-slate-600 font-mono font-semibold">
                                                                 {
                                                                     sr.student
                                                                         .admissionNumber

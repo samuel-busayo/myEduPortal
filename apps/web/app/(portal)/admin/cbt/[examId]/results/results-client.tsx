@@ -935,23 +935,23 @@ function ReviewAndGradeModal({
                             </p>
                         </div>
                     ) : isCbe ? (
-                        <div className="bg-gradient-to-r from-indigo-50/90 via-purple-50/80 to-blue-50/90 border border-indigo-200/90 rounded-2xl p-4 space-y-3">
+                        <div className="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-5 space-y-3">
                             <div className="flex items-center justify-between gap-2 flex-wrap">
-                                <span className="font-black uppercase tracking-wider text-[11px] text-indigo-900 flex items-center gap-1.5">
+                                <span className="font-black uppercase tracking-wider text-xs text-indigo-950 flex items-center gap-2">
                                     <Layers className="h-4 w-4 text-indigo-600" /> Combined Examination (CBE Dual-Engine Scoring)
                                 </span>
-                                <span className="text-[10px] font-bold text-indigo-700 bg-white/80 px-2 py-0.5 rounded-md border border-indigo-200">
+                                <span className="text-xs font-bold text-indigo-700 bg-white px-2.5 py-1 rounded-md border border-indigo-200">
                                     Part 1 MCQ + Part 2 Practical
                                 </span>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div className="bg-white/95 rounded-xl border border-indigo-100 p-3 shadow-2xs">
+                                <div className="bg-white rounded-xl border border-indigo-100 p-3.5 shadow-xs">
                                     <div className="flex items-center justify-between mb-1">
-                                        <span className="text-[10px] font-black uppercase text-slate-400">Part 1: Objective CBT</span>
-                                        <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Auto-Graded</span>
+                                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Part 1: Objective CBT</span>
+                                        <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Auto-Graded</span>
                                     </div>
-                                    <div className="text-base font-black text-slate-900">
-                                        {autoObjScore.toFixed(1)} <span className="text-xs text-slate-400 font-bold">/ {autoObjTotal.toFixed(1)} pts</span>
+                                    <div className="text-lg font-black text-slate-900">
+                                        {autoObjScore.toFixed(1)} <span className="text-xs text-slate-500 font-bold">/ {autoObjTotal.toFixed(1)} pts</span>
                                     </div>
                                     <p className="text-[10px] text-slate-500 mt-0.5 font-medium">Scored from {objectiveAnswers.length} objective questions</p>
                                 </div>

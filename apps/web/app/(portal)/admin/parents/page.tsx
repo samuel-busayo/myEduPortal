@@ -36,6 +36,7 @@ export default async function AdminParentsPage() {
                         id: true,
                         firstName: true,
                         lastName: true,
+                        middleName: true,
                         admissionNumber: true,
                         class: { select: { name: true } },
                         classArm: { select: { name: true } },

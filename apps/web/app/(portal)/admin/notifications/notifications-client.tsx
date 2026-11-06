@@ -142,37 +142,36 @@ export function AdminNotificationsClient({
 
     return (
         <div className="space-y-6 pb-14 max-w-5xl mx-auto">
-            {/* Page Header */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        School Administration
-                    </p>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+            {/* Hero Page Header */}
+            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="space-y-2">
+                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                        Operational Feed &amp; Approvals
+                    </span>
+                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
                         Notifications Center
                     </h1>
-                    <p className="text-sm text-slate-500 mt-1">
+                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
                         Operational alerts, score &amp; report approvals, parent onboarding notices, and academic calendar reminders for{" "}
-                        <span className="font-semibold text-slate-700">{schoolName}</span>.
+                        <span className="font-bold text-primary">{schoolName}</span>.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <Button
                         type="button"
                         variant="outline"
                         onClick={handleRefresh}
                         disabled={isRefreshing}
-                        className="h-9 px-3.5 rounded-lg text-xs font-semibold border-slate-200 text-slate-700 bg-white"
+                        className="h-11 px-4 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50"
                     >
-                        {isRefreshing ? "Refreshing..." : "Refresh"}
+                        {isRefreshing ? "Refreshing..." : "Refresh Feed"}
                     </Button>
                     <Button
                         type="button"
                         onClick={handleMarkAllRead}
                         disabled={summary.unreadCount === 0}
-                        className="h-9 px-4 rounded-lg text-xs font-semibold text-white disabled:opacity-50"
-                        style={{ backgroundColor: themePrimary }}
+                        className="h-11 px-5 rounded-xl text-xs sm:text-sm font-bold text-white bg-primary hover:bg-primary/90 shadow-sm disabled:opacity-50"
                     >
                         Mark All as Read
                     </Button>
@@ -180,38 +179,42 @@ export function AdminNotificationsClient({
             </div>
 
             {/* Summary KPI Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Unread Notices</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">Unread Notices</p>
+                    <p className="text-3xl sm:text-4xl font-black text-slate-900 mt-2 tabular-nums">
                         {summary.unreadCount}
                     </p>
+                    <p className="text-xs font-semibold text-primary mt-1">Awaiting review</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Action Required</p>
-                    <p className="text-2xl font-bold text-rose-600 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-rose-600 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-rose-700">Action Required</p>
+                    <p className="text-3xl sm:text-4xl font-black text-rose-900 mt-2 tabular-nums">
                         {summary.urgentCount}
                     </p>
+                    <p className="text-xs font-semibold text-rose-700 mt-1">High priority tasks</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Pending Approvals</p>
-                    <p className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-700">Pending Approvals</p>
+                    <p className="text-3xl sm:text-4xl font-black text-amber-800 mt-2 tabular-nums">
                         {summary.approvalsCount}
                     </p>
+                    <p className="text-xs font-semibold text-slate-600 mt-1">Teacher score submissions</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-slate-500">Total Feed Items</p>
-                    <p className="text-2xl font-bold text-slate-700 mt-1 tabular-nums">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm p-5">
+                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-700">Total Feed Items</p>
+                    <p className="text-3xl sm:text-4xl font-black text-indigo-900 mt-2 tabular-nums">
                         {summary.total}
                     </p>
+                    <p className="text-xs font-semibold text-slate-600 mt-1">Recent 7-day activity</p>
                 </div>
             </div>
 
             {/* Filter & Search Bar */}
-            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     {/* Category Tabs */}
-                    <div className="inline-flex flex-wrap items-center rounded-lg bg-slate-100 p-1 gap-0.5">
+                    <div className="inline-flex flex-wrap items-center rounded-xl bg-primary/[0.06] border border-primary/15 p-1 gap-1">
                         {(
                             [
                                 { key: "ALL", label: "All" },
@@ -229,10 +232,10 @@ export function AdminNotificationsClient({
                                     type="button"
                                     onClick={() => setActiveFilter(tab.key)}
                                     className={cn(
-                                        "px-3 py-1.5 rounded-md text-xs font-semibold transition-colors",
+                                        "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors",
                                         active
-                                            ? "bg-white text-slate-900 shadow-xs"
-                                            : "text-slate-600 hover:text-slate-900"
+                                            ? "bg-primary text-white shadow-sm"
+                                            : "text-slate-700 hover:text-primary hover:bg-white/80 font-semibold"
                                     )}
                                 >
                                     {tab.label}
@@ -246,7 +249,7 @@ export function AdminNotificationsClient({
                         <select
                             value={priorityFilter}
                             onChange={(e) => setPriorityFilter(e.target.value as any)}
-                            className="h-9 bg-white border border-slate-200 rounded-lg px-3 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            className="h-11 bg-white border border-slate-200 rounded-xl px-3.5 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                         >
                             <option value="ALL">All Priorities</option>
                             <option value="urgent">Action Required</option>
@@ -259,13 +262,13 @@ export function AdminNotificationsClient({
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Filter notifications..."
-                                className="h-9 bg-white border-slate-200 rounded-lg text-xs pr-12"
+                                className="h-11 bg-white border-slate-200 focus:border-primary rounded-xl text-sm font-medium pr-12"
                             />
                             {searchQuery && (
                                 <button
                                     type="button"
                                     onClick={() => setSearchQuery("")}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-400 hover:text-slate-700"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 hover:text-slate-800"
                                 >
                                     Clear
                                 </button>
@@ -276,15 +279,15 @@ export function AdminNotificationsClient({
             </div>
 
             {/* Notifications List */}
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-100 shadow-xs">
                 {filteredNotifications.length === 0 ? (
                     <div className="py-16 px-6 text-center">
-                        <p className="text-sm font-semibold text-slate-800">
+                        <p className="text-base font-bold text-slate-800">
                             {initialNotifications.length === 0
                                 ? "You are all caught up"
                                 : "No notifications match your current filter"}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-sm text-slate-600 mt-1">
                             {initialNotifications.length === 0
                                 ? "There are no pending score approvals, ungraded scripts, or calendar alerts right now."
                                 : "Try switching back to All notifications or clearing your search query."}
@@ -300,63 +303,58 @@ export function AdminNotificationsClient({
                                 key={notif.id}
                                 className={cn(
                                     "p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors",
-                                    isRead ? "bg-white hover:bg-slate-50/60" : "bg-slate-50/50 hover:bg-slate-50"
+                                    isRead ? "bg-white hover:bg-slate-50/60" : "bg-primary/[0.03] hover:bg-primary/[0.06]"
                                 )}
                             >
                                 <div className="flex items-start gap-3.5 min-w-0">
                                     {/* Unread indicator dot */}
                                     <span
                                         className={cn(
-                                            "mt-1.5 h-2 w-2 rounded-full shrink-0",
-                                            isRead ? "bg-slate-200" : "bg-primary"
+                                            "mt-1.5 h-2.5 w-2.5 rounded-full shrink-0",
+                                            isRead ? "bg-slate-300" : "bg-primary"
                                         )}
-                                        style={
-                                            !isRead
-                                                ? { backgroundColor: themePrimary }
-                                                : undefined
-                                        }
                                     />
 
                                     <div className="min-w-0 space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span
                                                 className={cn(
-                                                    "inline-block px-2 py-0.5 rounded text-[11px] font-semibold border",
+                                                    "inline-block px-2.5 py-0.5 rounded-md text-xs font-bold border",
                                                     pBadge.className
                                                 )}
                                             >
                                                 {pBadge.label}
                                             </span>
-                                            <span className="text-[11px] font-semibold text-slate-500">
+                                            <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
                                                 {notif.category}
                                             </span>
-                                            <span className="text-[11px] text-slate-400">
+                                            <span className="text-xs font-semibold text-slate-500">
                                                 &bull; {formatRelativeDate(notif.createdAt)}
                                             </span>
                                         </div>
 
                                         <h3
                                             className={cn(
-                                                "text-sm leading-snug",
+                                                "text-sm sm:text-base leading-snug",
                                                 isRead
                                                     ? "font-semibold text-slate-700"
-                                                    : "font-bold text-slate-900"
+                                                    : "font-black text-slate-900"
                                             )}
                                         >
                                             {notif.title}
                                         </h3>
 
-                                        <p className="text-xs text-slate-600 leading-relaxed">
+                                        <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
                                             {notif.description}
                                         </p>
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-2 shrink-0 pl-5 sm:pl-0">
+                                <div className="flex items-center gap-2.5 shrink-0 pl-6 sm:pl-0">
                                     <button
                                         type="button"
                                         onClick={() => handleToggleRead(notif.id)}
-                                        className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                                        className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
                                     >
                                         {isRead ? "Mark unread" : "Mark read"}
                                     </button>
@@ -365,7 +363,7 @@ export function AdminNotificationsClient({
                                         variant="outline"
                                         size="sm"
                                         onClick={() => markAdminNotificationRead(notif.id)}
-                                        className="h-8 px-3.5 rounded-lg text-xs font-semibold border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
+                                        className="h-9 px-4 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 shadow-xs"
                                     >
                                         <Link href={notif.href}>{notif.actionLabel}</Link>
                                     </Button>

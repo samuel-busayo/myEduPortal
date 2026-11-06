@@ -317,40 +317,40 @@ export default async function AdminBroadsheetPage({
 
     return (
         <div className="space-y-6 pb-12">
-            {/* Header Card */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hide-print">
-                <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-slate-900 text-white">
+            {/* Hero Banner */}
+            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6 hide-print">
+                <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
                             Institutional Results
                         </span>
                         {targetSession && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
                                 {targetSession.name}
                             </span>
                         )}
                         {targetTerm && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200">
                                 {targetTerm.name}
                             </span>
                         )}
                     </div>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
                         Master Broadsheet
                     </h1>
-                    <p className="text-sm text-slate-500 max-w-2xl">
+                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
                         Inspect approved subject score matrices, student rankings, subject averages, and export landscape PDF broadsheets for any class or arm.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <Link
                         href="/admin/submissions"
-                        className="inline-flex items-center justify-center h-9 px-4 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors"
+                        className="inline-flex items-center justify-center bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 font-bold text-sm px-4 h-11 rounded-xl transition-colors"
                     >
                         Score Approvals
                         {rawPendingCount > 0 && (
-                            <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                            <span className="ml-2 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
                                 {rawPendingCount}
                             </span>
                         )}
@@ -369,11 +369,11 @@ export default async function AdminBroadsheetPage({
             />
 
             {!classId ? (
-                <div className="bg-white border border-slate-200 rounded-xl p-14 text-center space-y-2">
-                    <h3 className="text-base font-bold text-slate-900">
+                <div className="bg-white border border-slate-200 rounded-2xl p-14 text-center space-y-2 shadow-sm">
+                    <h3 className="text-lg md:text-xl font-black tracking-tight text-slate-900">
                         Select a Class to Load Master Broadsheet
                     </h3>
-                    <p className="text-xs text-slate-500 max-w-md mx-auto">
+                    <p className="text-sm font-medium text-slate-600 max-w-md mx-auto">
                         Choose a class level above (or click any quick-switch pill) to compile finalized subject scores, student positions, and class averages.
                     </p>
                 </div>
@@ -381,42 +381,42 @@ export default async function AdminBroadsheetPage({
                 <div className="space-y-6">
                     {/* 4-Card Analytical KPI Strip */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 hide-print">
-                        <div className="bg-white border border-slate-200 rounded-xl p-5">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
+                            <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-primary">
                                 Enrolled Students
                             </p>
-                            <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                            <p className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mt-2 tabular-nums">
                                 {totalRenderedStudents}
                             </p>
-                            <p className="text-xs text-slate-500 mt-1">
+                            <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1.5">
                                 Across {allArmsPayloads.length}{" "}
                                 {allArmsPayloads.length === 1 ? "cohort" : "arms"} in{" "}
                                 {selectedClassData?.name}
                             </p>
                         </div>
 
-                        <div className="bg-white border border-slate-200 rounded-xl p-5">
-                            <div className="flex items-center justify-between">
-                                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
+                            <div className="flex items-center justify-between gap-2">
+                                <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700">
                                     Approved Subjects
                                 </p>
                                 {rawPendingCount > 0 && (
                                     <Link
                                         href="/admin/submissions"
-                                        className="text-[11px] font-semibold text-amber-700 hover:underline"
+                                        className="text-xs font-bold text-amber-700 hover:underline"
                                     >
-                                        {rawPendingCount} awaiting review →
+                                        {rawPendingCount} pending →
                                     </Link>
                                 )}
                             </div>
-                            <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                            <p className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mt-2 tabular-nums">
                                 {totalApprovedSlotCount}
-                                <span className="text-sm font-medium text-slate-400">
+                                <span className="text-base sm:text-lg font-bold text-slate-600">
                                     {" "}
                                     / {totalSubjectSlotCount}
                                 </span>
                             </p>
-                            <p className="text-xs text-slate-500 mt-1">
+                            <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1.5">
                                 {totalSubjectSlotCount > 0
                                     ? `${Math.round(
                                           (totalApprovedSlotCount /
@@ -427,30 +427,30 @@ export default async function AdminBroadsheetPage({
                             </p>
                         </div>
 
-                        <div className="bg-white border border-slate-200 rounded-xl p-5">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-sky-600 shadow-sm p-5">
+                            <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-sky-700">
                                 Cohort Mean Average
                             </p>
-                            <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                            <p className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mt-2 tabular-nums">
                                 {overallMean !== null
                                     ? `${overallMean.toFixed(1)}%`
                                     : "—"}
                             </p>
-                            <p className="text-xs text-slate-500 mt-1">
+                            <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1.5">
                                 {highestAvg !== null && lowestAvg !== null
                                     ? `Range: ${lowestAvg.toFixed(1)}% – ${highestAvg.toFixed(1)}%`
                                     : "Awaiting approved subject scores"}
                             </p>
                         </div>
 
-                        <div className="bg-white border border-slate-200 rounded-xl p-5">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-violet-600 shadow-sm p-5">
+                            <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-violet-700">
                                 Pass Rate (≥ 50% Avg)
                             </p>
-                            <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+                            <p className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mt-2 tabular-nums">
                                 {passRate !== null ? `${passRate}%` : "—"}
                             </p>
-                            <p className="text-xs text-slate-500 mt-1">
+                            <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1.5">
                                 {studentAverages.length > 0
                                     ? `${passCount} of ${studentAverages.length} evaluated students`
                                     : "No evaluated scores yet"}
@@ -460,13 +460,13 @@ export default async function AdminBroadsheetPage({
 
                     {/* Multi-Arm Batch Export Notice */}
                     {isShowingMultipleArms && (
-                        <div className="bg-slate-50 border border-slate-200 rounded-xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hide-print">
+                        <div className="bg-primary/[0.05] border border-primary/20 rounded-2xl px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hide-print">
                             <div>
-                                <p className="text-xs font-bold text-slate-900">
+                                <p className="text-sm sm:text-base font-bold text-slate-900">
                                     Viewing All {allArmsPayloads.length} Class Arms for{" "}
                                     {selectedClassData?.name}
                                 </p>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-sm font-medium text-slate-700 mt-0.5">
                                     Export each arm individually from its card header or download all {allArmsPayloads.length} arm broadsheets in one batch.
                                 </p>
                             </div>

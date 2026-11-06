@@ -53,22 +53,22 @@ export function AdministratorsTable({
     };
 
     return (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="bg-white border border-slate-200 border-t-4 border-t-primary rounded-2xl shadow-sm overflow-hidden">
             {/* Section Header + Filters */}
-            <div className="px-6 py-4 border-b border-slate-200 space-y-3">
+            <div className="px-6 py-5 bg-primary/[0.03] border-b border-primary/15 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h2 className="text-base font-bold text-slate-900">
+                        <h2 className="text-lg md:text-xl font-black tracking-tight text-slate-900">
                             Administrative Directory
                         </h2>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-sm font-medium text-slate-700 mt-1">
                             Showing {filteredAdmins.length} of {admins.length} administrator
                             {admins.length === 1 ? "" : "s"}
                         </p>
                     </div>
 
                     {isMultiCampus && (
-                        <div className="inline-flex items-center rounded-lg bg-slate-100 p-1 self-start sm:self-auto">
+                        <div className="inline-flex items-center bg-primary/[0.06] border border-primary/15 p-1 rounded-xl self-start sm:self-auto gap-1">
                             {[
                                 { key: "ALL" as const, label: "All" },
                                 { key: "APPROVED" as const, label: "Approved" },
@@ -79,10 +79,10 @@ export function AdministratorsTable({
                                     type="button"
                                     onClick={() => setStatusFilter(tab.key)}
                                     className={cn(
-                                        "px-3 py-1 rounded-md text-xs font-semibold transition-colors",
+                                        "h-9 px-3.5 rounded-lg text-xs sm:text-sm transition-colors",
                                         statusFilter === tab.key
-                                            ? "bg-white text-slate-900 shadow-xs"
-                                            : "text-slate-600 hover:text-slate-900"
+                                            ? "bg-primary text-white font-bold shadow-sm"
+                                            : "text-slate-700 hover:text-primary hover:bg-white/80 font-semibold"
                                     )}
                                 >
                                     {tab.label}
@@ -92,12 +92,12 @@ export function AdministratorsTable({
                     )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                     <Input
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search by administrator name, email, or designation..."
-                        className="h-9 rounded-lg border-slate-200 bg-slate-50 focus:bg-white text-xs font-medium"
+                        className="h-10 rounded-xl border-slate-300 bg-white focus:border-primary text-sm font-bold text-slate-900"
                     />
                     {(searchQuery || statusFilter !== "ALL") && (
                         <button
@@ -106,7 +106,7 @@ export function AdministratorsTable({
                                 setSearchQuery("");
                                 setStatusFilter("ALL");
                             }}
-                            className="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2.5 py-1.5 shrink-0"
+                            className="h-10 px-3.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs sm:text-sm font-bold text-rose-700 shrink-0"
                         >
                             Reset
                         </button>
@@ -118,17 +118,17 @@ export function AdministratorsTable({
             <div className="overflow-x-auto">
                 <Table>
                     <TableHeader>
-                        <TableRow className="bg-slate-50 hover:bg-slate-50 border-b border-slate-200">
-                            <TableHead className="py-3 px-6 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <TableRow className="bg-primary/[0.05] hover:bg-primary/[0.05] border-b border-primary/15">
+                            <TableHead className="py-3.5 px-6 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary">
                                 Administrator
                             </TableHead>
-                            <TableHead className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            <TableHead className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary">
                                 Designation
                             </TableHead>
-                            <TableHead className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            <TableHead className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary">
                                 Access &amp; Security
                             </TableHead>
-                            <TableHead className="py-3 px-6 text-[11px] font-semibold uppercase tracking-wider text-slate-500 text-right">
+                            <TableHead className="py-3.5 px-6 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary text-right">
                                 Date Added
                             </TableHead>
                         </TableRow>
@@ -136,11 +136,11 @@ export function AdministratorsTable({
                     <TableBody className="divide-y divide-slate-100 bg-white">
                         {filteredAdmins.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={4} className="py-14 text-center">
-                                    <p className="text-sm font-semibold text-slate-700">
+                                <TableCell colSpan={4} className="py-16 text-center">
+                                    <p className="text-base font-bold text-slate-900">
                                         No matching administrators found
                                     </p>
-                                    <p className="text-xs text-slate-500 mt-1">
+                                    <p className="text-sm font-medium text-slate-600 mt-1">
                                         Try clearing your search filter or add a new administrator on the left.
                                     </p>
                                 </TableCell>
@@ -158,43 +158,39 @@ export function AdministratorsTable({
                                 return (
                                     <TableRow
                                         key={admin.id}
-                                        className="hover:bg-slate-50/70 transition-colors"
+                                        className="hover:bg-primary/[0.02] transition-colors"
                                     >
-                                        <TableCell className="px-6 py-3.5">
-                                            <div className="flex items-center gap-3">
+                                        <TableCell className="px-6 py-4">
+                                            <div className="flex items-center gap-3.5">
                                                 <div
-                                                    className="h-9 w-9 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 border border-slate-200 bg-slate-100 text-slate-700"
-                                                    style={
+                                                    className={cn(
+                                                        "h-10 w-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border",
                                                         isSelf
-                                                            ? {
-                                                                  backgroundColor: themePrimary,
-                                                                  color: "#ffffff",
-                                                                  borderColor: themePrimary,
-                                                              }
-                                                            : undefined
-                                                    }
+                                                            ? "bg-primary text-white border-primary"
+                                                            : "bg-primary/10 border-primary/20 text-primary"
+                                                    )}
                                                 >
                                                     {initials}
                                                 </div>
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-2">
-                                                        <span className="text-sm font-semibold text-slate-900 truncate">
+                                                        <span className="text-sm sm:text-[15px] font-bold text-slate-900 truncate">
                                                             {admin.name}
                                                         </span>
                                                         {isSelf && (
-                                                            <span className="text-[10px] font-semibold bg-slate-900 text-white px-1.5 py-0.5 rounded">
+                                                            <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-primary text-white">
                                                                 You
                                                             </span>
                                                         )}
                                                     </div>
                                                     <div className="flex items-center gap-2 mt-0.5">
-                                                        <span className="text-xs text-slate-500 truncate">
+                                                        <span className="text-xs sm:text-sm font-semibold text-slate-700 truncate">
                                                             {admin.email}
                                                         </span>
                                                         <button
                                                             type="button"
                                                             onClick={() => copyEmail(admin.email)}
-                                                            className="text-[11px] font-semibold text-slate-400 hover:text-slate-700"
+                                                            className="text-xs font-bold text-primary hover:underline"
                                                         >
                                                             Copy
                                                         </button>
@@ -203,33 +199,33 @@ export function AdministratorsTable({
                                             </div>
                                         </TableCell>
 
-                                        <TableCell className="px-4 py-3.5">
-                                            <span className="inline-flex items-center rounded-md bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                                        <TableCell className="px-4 py-4">
+                                            <span className="inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200">
                                                 {admin.roleTitle}
                                             </span>
                                         </TableCell>
 
-                                        <TableCell className="px-4 py-3.5">
-                                            <div className="flex flex-wrap items-center gap-1.5">
+                                        <TableCell className="px-4 py-4">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 {admin.isApproved ? (
-                                                    <span className="inline-flex items-center rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                                                    <span className="inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
                                                         Approved
                                                     </span>
                                                 ) : (
-                                                    <span className="inline-flex items-center rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                                                    <span className="inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
                                                         Pending Approval
                                                     </span>
                                                 )}
 
                                                 {admin.mustChangePassword && (
-                                                    <span className="inline-flex items-center rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                                    <span className="inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 border border-violet-200">
                                                         Temp Password
                                                     </span>
                                                 )}
                                             </div>
                                         </TableCell>
 
-                                        <TableCell className="px-6 py-3.5 text-right text-xs font-medium text-slate-500 tabular-nums">
+                                        <TableCell className="px-6 py-4 text-right text-xs sm:text-sm font-semibold text-slate-700 tabular-nums">
                                             {new Date(admin.createdAt).toLocaleDateString("en-GB", {
                                                 day: "2-digit",
                                                 month: "short",

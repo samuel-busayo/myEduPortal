@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { prisma as db } from "@/lib/db";
+import { formatStudentListName } from "@/lib/utils";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -82,6 +83,7 @@ export default async function AdminDashboardPage() {
                 id: true,
                 firstName: true,
                 lastName: true,
+                middleName: true,
                 admissionNumber: true,
                 passportPhoto: true,
                 createdAt: true,
@@ -625,8 +627,8 @@ export default async function AdminDashboardPage() {
                         {latestStudents.length > 0 ? (
                             <div className="divide-y divide-slate-100">
                                 {latestStudents.map((st: any) => {
-                                    const studentName = st.user?.name || `${st.firstName || ""} ${st.lastName || ""}`.trim() || "Student";
-                                    const initials = getInitials(studentName);
+                                    const studentName = formatStudentListName(st.lastName, st.firstName, st.middleName);
+                                    const initials = getInitials(`${st.firstName || ""} ${st.lastName || ""}`);
                                     return (
                                         <div key={st.id} className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors">
                                             <div className="flex items-center gap-3 min-w-0">

@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { getStudentsForExport } from "@/app/actions/admin";
+import { formatStudentListName } from "@/lib/utils";
 
 interface StudentExportProps {
     students?: any[];
@@ -104,7 +105,7 @@ export function StudentExportPdf({
                 return [
                     i + 1,
                     s.admissionNumber,
-                    `${s.firstName} ${s.lastName}`,
+                    formatStudentListName(s.lastName, s.firstName, s.middleName),
                     s.gender?.[0] || "M",
                     `${s.class.name}${s.classArm ? ` - ${s.classArm.name}` : ""}`,
                     s.dateOfBirth ? new Date(s.dateOfBirth).toLocaleDateString() : "N/A",
@@ -184,11 +185,11 @@ export function StudentExportPdf({
             onClick={exportToPdf}
             variant="outline"
             disabled={isGenerating || (totalCount !== undefined && totalCount === 0)}
-            className="h-10 px-4 rounded-lg border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-sm font-semibold"
+            className="bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 font-bold text-sm px-4 h-10 sm:h-11 rounded-xl"
         >
             {isGenerating ? (
                 <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-slate-500" /> Exporting...
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-primary" /> Exporting...
                 </>
             ) : (
                 "Export PDF"

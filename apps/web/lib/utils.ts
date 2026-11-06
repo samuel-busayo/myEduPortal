@@ -31,3 +31,47 @@ export function hexToHsl(hex: string): string {
     }
     return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
 }
+
+/**
+ * Formats a student's name for directory/list tables using middle-name initial(s)
+ * (e.g. "Okafor, Chinedu E.") to minimize horizontal width in table columns.
+ */
+export function formatStudentListName(
+    lastName?: string | null,
+    firstName?: string | null,
+    middleName?: string | null
+): string {
+    const ln = (lastName || "").trim();
+    const fnParts = (firstName || "").trim().split(/\s+/).filter(Boolean);
+    const mnParts = (middleName || "").trim().split(/\s+/).filter(Boolean);
+
+    const primaryFirst = fnParts[0] || "";
+    const extraMiddle = [...fnParts.slice(1), ...mnParts];
+    const middleInitials = extraMiddle
+        .map((part) => {
+            const clean = part.replace(/\./g, "");
+            return clean ? `${clean.charAt(0).toUpperCase()}.` : "";
+        })
+        .filter(Boolean)
+        .join(" ");
+
+    const givenWithInitial = [primaryFirst, middleInitials].filter(Boolean).join(" ");
+    if (ln && givenWithInitial) return `${ln}, ${givenWithInitial}`;
+    return ln || givenWithInitial || "Student";
+}
+
+/**
+ * Formats a student's unabbreviated full name for tooltips or profile headers.
+ */
+export function formatStudentFullName(
+    lastName?: string | null,
+    firstName?: string | null,
+    middleName?: string | null
+): string {
+    const ln = (lastName || "").trim();
+    const fn = (firstName || "").trim();
+    const mn = (middleName || "").trim();
+    const given = [fn, mn].filter(Boolean).join(" ");
+    if (ln && given) return `${ln}, ${given}`;
+    return ln || given || "Student";
+}

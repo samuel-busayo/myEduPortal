@@ -55,22 +55,24 @@ export default async function AdminENotesPage() {
 
     return (
         <div className="space-y-6 pb-12">
-            {/* Clean Page Header */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Academics
-                </p>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
-                    E-Notes &amp; Study Materials
-                </h1>
-                <p className="text-sm text-slate-500 mt-1">
-                    Publish digital lesson notes, handouts, and study resources by class and subject for{" "}
-                    <span className="font-semibold text-slate-700">
-                        {school?.name || "your school"}
-                        {school?.campusName ? ` (${school.campusName})` : ""}
+            {/* Hero Page Header */}
+            <div className="rounded-3xl bg-white shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <div className="space-y-2">
+                    <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                        Curriculum Resources
                     </span>
-                    .
-                </p>
+                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
+                        E-Notes &amp; Study Materials
+                    </h1>
+                    <p className="text-sm md:text-base text-slate-700 font-medium leading-relaxed max-w-2xl">
+                        Publish digital lesson notes, handouts, and study resources by class and subject for{" "}
+                        <span className="font-bold text-primary">
+                            {school?.name || "your school"}
+                            {school?.campusName ? ` (${school.campusName})` : ""}
+                        </span>
+                        .
+                    </p>
+                </div>
             </div>
 
             <ENoteUploader

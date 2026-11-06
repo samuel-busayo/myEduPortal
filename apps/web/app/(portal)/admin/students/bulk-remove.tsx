@@ -61,18 +61,18 @@ export function BulkRemoveButton({ classes, arms }: BulkRemoveButtonProps) {
             <DialogTrigger asChild>
                 <Button
                     variant="outline"
-                    className="h-10 px-4 rounded-lg border-rose-200 bg-white text-rose-600 hover:bg-rose-50 hover:text-rose-700 text-sm font-semibold"
+                    className="h-10 sm:h-11 px-4 rounded-xl border border-rose-300 bg-rose-50/70 text-rose-700 hover:bg-rose-100 hover:border-rose-400 text-sm font-bold"
                 >
                     Bulk Remove
                 </Button>
             </DialogTrigger>
 
-            <DialogContent className="sm:max-w-[460px] rounded-2xl p-6 border border-slate-200 shadow-lg bg-white">
+            <DialogContent className="sm:max-w-[480px] rounded-2xl p-6 border-2 border-primary/20 shadow-xl bg-white">
                 <DialogHeader>
-                    <DialogTitle className="text-lg font-bold text-slate-900">
+                    <DialogTitle className="text-lg md:text-xl font-black tracking-tight text-slate-900">
                         Bulk Remove Students
                     </DialogTitle>
-                    <DialogDescription className="text-slate-500 text-xs sm:text-sm pt-1">
+                    <DialogDescription className="text-slate-700 text-sm font-medium pt-1">
                         Permanently remove all student profiles and login accounts in a selected class or arm.
                     </DialogDescription>
                 </DialogHeader>
@@ -90,24 +90,24 @@ export function BulkRemoveButton({ classes, arms }: BulkRemoveButtonProps) {
                             >
                                 {result.success ? (
                                     <>
-                                        <h4 className="text-sm font-bold text-slate-900">
+                                        <h4 className="text-base font-black text-slate-900">
                                             {result.count === 0 ? "No Students Found" : "Removal Complete"}
                                         </h4>
                                         {(result.count ?? 0) > 0 ? (
-                                            <p className="text-slate-600 text-xs mt-1">
-                                                <span className="font-bold text-rose-600">{result.count}</span>{" "}
+                                            <p className="text-slate-700 text-sm font-medium mt-1">
+                                                <span className="font-black text-rose-700">{result.count}</span>{" "}
                                                 student{result.count !== 1 ? "s" : ""} removed permanently.
                                             </p>
                                         ) : (
-                                            <p className="text-slate-500 text-xs mt-1">
+                                            <p className="text-slate-700 text-sm font-medium mt-1">
                                                 No students matched the selected class filter.
                                             </p>
                                         )}
                                     </>
                                 ) : (
                                     <>
-                                        <h4 className="text-sm font-bold text-slate-900">Removal Failed</h4>
-                                        <p className="text-rose-700 text-xs mt-1 font-medium">{result.error}</p>
+                                        <h4 className="text-base font-black text-slate-900">Removal Failed</h4>
+                                        <p className="text-rose-800 text-sm mt-1 font-semibold">{result.error}</p>
                                     </>
                                 )}
                             </div>
@@ -116,7 +116,7 @@ export function BulkRemoveButton({ classes, arms }: BulkRemoveButtonProps) {
                                     setIsOpen(false);
                                     handleReset();
                                 }}
-                                className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold h-10 rounded-lg text-sm"
+                                className="w-full bg-primary hover:bg-primary/90 text-white font-bold h-11 rounded-xl text-sm shadow-sm"
                             >
                                 Close
                             </Button>
@@ -124,7 +124,7 @@ export function BulkRemoveButton({ classes, arms }: BulkRemoveButtonProps) {
                     ) : !confirmed ? (
                         <div className="space-y-4">
                             <div className="space-y-1.5">
-                                <label className="text-xs font-semibold text-slate-700 block">
+                                <label className="text-sm font-bold text-slate-800 block">
                                     Select Class <span className="text-rose-600">*</span>
                                 </label>
                                 <select
@@ -133,7 +133,7 @@ export function BulkRemoveButton({ classes, arms }: BulkRemoveButtonProps) {
                                         setSelectedClassId(e.target.value);
                                         setSelectedArmId("");
                                     }}
-                                    className="w-full h-10 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-800 px-3 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                                    className="w-full h-11 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900 px-3.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                                 >
                                     <option value="">Choose a class...</option>
                                     {classes.map((c) => (
@@ -146,13 +146,13 @@ export function BulkRemoveButton({ classes, arms }: BulkRemoveButtonProps) {
 
                             {filteredArms.length > 0 && (
                                 <div className="space-y-1.5">
-                                    <label className="text-xs font-semibold text-slate-700 block">
-                                        Class Arm <span className="text-slate-400 font-normal">(optional)</span>
+                                    <label className="text-sm font-bold text-slate-800 block">
+                                        Class Arm <span className="text-slate-600 font-semibold">(optional)</span>
                                     </label>
                                     <select
                                         value={selectedArmId}
                                         onChange={(e) => setSelectedArmId(e.target.value)}
-                                        className="w-full h-10 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-800 px-3 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                                        className="w-full h-11 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900 px-3.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                                     >
                                         <option value="">All Arms in {selectedClassName}</option>
                                         {filteredArms.map((a) => (
@@ -164,16 +164,16 @@ export function BulkRemoveButton({ classes, arms }: BulkRemoveButtonProps) {
                                 </div>
                             )}
 
-                            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg">
-                                <p className="text-xs text-amber-800 leading-relaxed">
-                                    <strong>Warning:</strong> This permanently deletes all student records and login credentials in the selected class or arm. This action cannot be undone.
+                            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                                <p className="text-xs sm:text-sm font-medium text-amber-900 leading-relaxed">
+                                    <strong className="font-bold">Warning:</strong> This permanently deletes all student records and login credentials in the selected class or arm. This action cannot be undone.
                                 </p>
                             </div>
 
                             <Button
                                 onClick={() => setConfirmed(true)}
                                 disabled={!selectedClassId}
-                                className="w-full h-10 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-lg disabled:opacity-50"
+                                className="w-full h-11 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl shadow-sm disabled:opacity-50"
                             >
                                 Continue to Confirm
                             </Button>
@@ -181,19 +181,19 @@ export function BulkRemoveButton({ classes, arms }: BulkRemoveButtonProps) {
                     ) : (
                         <div className="space-y-4">
                             <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-center space-y-1.5">
-                                <p className="text-xs font-medium text-slate-700">
+                                <p className="text-sm font-semibold text-slate-800">
                                     Confirm permanent removal of all students in:
                                 </p>
-                                <p className="text-base font-bold text-rose-700">{targetLabel}</p>
-                                <p className="text-[11px] text-slate-500">
+                                <p className="text-lg font-black text-rose-700">{targetLabel}</p>
+                                <p className="text-xs sm:text-sm font-medium text-slate-700">
                                     All associated portal accounts and academic records will be deleted.
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2.5">
+                            <div className="grid grid-cols-2 gap-3">
                                 <Button
                                     variant="outline"
-                                    className="rounded-lg h-10 font-semibold text-sm border-slate-200"
+                                    className="rounded-xl h-11 font-bold text-sm bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50"
                                     onClick={() => setConfirmed(false)}
                                     disabled={isPending}
                                 >
@@ -202,7 +202,7 @@ export function BulkRemoveButton({ classes, arms }: BulkRemoveButtonProps) {
                                 <Button
                                     onClick={handleRemove}
                                     disabled={isPending}
-                                    className="rounded-lg h-10 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm"
+                                    className="rounded-xl h-11 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm"
                                 >
                                     {isPending ? (
                                         <>

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { BroadsheetExportPdf } from "../../class/scores/broadsheet/broadsheet-export-pdf";
 import { BroadsheetPayload } from "./broadsheet-export-all";
-import { cn } from "@/lib/utils";
+import { cn, formatStudentListName, formatStudentFullName } from "@/lib/utils";
 
 function formatOrdinal(n: number): string {
     const s = ["th", "st", "nd", "rd"];
@@ -127,33 +127,33 @@ export function BroadsheetArmMatrix({
     const pendingCount = payload.subjects.length - approvedCount;
 
     return (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden break-inside-avoid">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden break-inside-avoid">
             {/* Arm Header & Controls */}
-            <div className="p-5 border-b border-slate-200 space-y-4">
+            <div className="p-5 md:p-6 border-b border-slate-200 space-y-4">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="text-base font-bold text-slate-900">
+                            <h2 className="text-lg md:text-xl font-black tracking-tight text-slate-900">
                                 {payload.classTitle}
                             </h2>
-                            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                            <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
                                 {payload.students.length} Students
                             </span>
-                            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                 {approvedCount}/{payload.subjects.length} Subjects Approved
                             </span>
                             {pendingCount > 0 && (
-                                <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
                                     {pendingCount} Pending
                                 </span>
                             )}
                             {armMean !== null && (
-                                <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 text-white">
+                                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-primary/10 text-primary border border-primary/20">
                                     Arm Mean: {armMean.toFixed(1)}%
                                 </span>
                             )}
                         </div>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-sm font-medium text-slate-700">
                             {payload.termTitle} · Only approved subject sheets populate numeric cells; unapproved subjects show &ldquo;—&rdquo; and excluded subjects show &ldquo;N/A&rdquo;.
                         </p>
                     </div>
@@ -174,35 +174,35 @@ export function BroadsheetArmMatrix({
 
                 {/* Search & Sort Toolbar */}
                 {payload.students.length > 0 && (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100 hide-print">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-100 hide-print">
                         <Input
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Filter students by name or admission no..."
-                            className="h-9 sm:max-w-xs rounded-lg border-slate-200 text-xs font-medium"
+                            className="h-10 sm:max-w-xs rounded-xl border-slate-200 text-sm font-semibold text-slate-900 placeholder:text-slate-600 focus-visible:ring-primary/20 focus-visible:border-primary"
                         />
 
-                        <div className="flex items-center gap-3">
-                            <div className="hidden md:flex items-center gap-3 text-[11px] text-slate-500">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <div className="hidden md:flex items-center gap-3.5 text-xs sm:text-sm font-semibold text-slate-700">
                                 <span className="inline-flex items-center gap-1.5">
-                                    <span className="w-2 h-2 rounded-full bg-rose-500 inline-block" />
+                                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
                                     Score &lt; 40
                                 </span>
                                 <span className="inline-flex items-center gap-1.5">
-                                    <span className="w-2 h-2 rounded-full bg-emerald-600 inline-block" />
+                                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block" />
                                     Score ≥ 75
                                 </span>
                             </div>
 
-                            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+                            <div className="inline-flex items-center bg-primary/[0.06] border border-primary/15 p-1 rounded-xl">
                                 <button
                                     type="button"
                                     onClick={() => setSortMode("ALPHA")}
                                     className={cn(
-                                        "px-3 py-1 rounded-md text-xs font-semibold transition-colors",
+                                        "px-3.5 h-9 rounded-lg text-sm transition-all",
                                         sortMode === "ALPHA"
-                                            ? "bg-white text-slate-900 shadow-xs"
-                                            : "text-slate-600 hover:text-slate-900"
+                                            ? "bg-primary text-white font-bold shadow-sm"
+                                            : "text-slate-700 hover:text-primary hover:bg-white/80 font-semibold"
                                     )}
                                 >
                                     Alphabetical
@@ -211,10 +211,10 @@ export function BroadsheetArmMatrix({
                                     type="button"
                                     onClick={() => setSortMode("RANK")}
                                     className={cn(
-                                        "px-3 py-1 rounded-md text-xs font-semibold transition-colors",
+                                        "px-3.5 h-9 rounded-lg text-sm transition-all",
                                         sortMode === "RANK"
-                                            ? "bg-white text-slate-900 shadow-xs"
-                                            : "text-slate-600 hover:text-slate-900"
+                                            ? "bg-primary text-white font-bold shadow-sm"
+                                            : "text-slate-700 hover:text-primary hover:bg-white/80 font-semibold"
                                     )}
                                 >
                                     Rank by Average
@@ -227,13 +227,13 @@ export function BroadsheetArmMatrix({
 
             {/* Matrix Table */}
             <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left whitespace-nowrap border-collapse">
-                    <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600 border-b border-slate-200">
+                <table className="w-full text-sm text-left whitespace-nowrap border-collapse">
+                    <thead className="bg-primary/[0.05] text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary border-b border-primary/15">
                         <tr>
-                            <th className="px-3 py-3 border-r border-slate-200 sticky left-0 bg-slate-50 z-10 w-10 text-center">
+                            <th className="px-3 py-3.5 border-r border-primary/15 sticky left-0 bg-white z-10 w-12 text-center">
                                 #
                             </th>
-                            <th className="px-4 py-3 border-r border-slate-200 sticky left-10 bg-slate-50 z-10 min-w-[210px]">
+                            <th className="px-4 py-3.5 border-r border-primary/15 sticky left-12 bg-white z-10 min-w-[220px]">
                                 Student Name &amp; ID
                             </th>
                             {payload.subjects.map((sub: any) => {
@@ -241,29 +241,29 @@ export function BroadsheetArmMatrix({
                                 return (
                                     <th
                                         key={sub.id}
-                                        className="px-3 py-3 border-r border-slate-200 text-center align-bottom h-32 min-w-[52px]"
+                                        className="px-3 py-3.5 border-r border-primary/15 text-center align-bottom h-36 min-w-[58px]"
                                     >
                                         <div
-                                            className="whitespace-nowrap -rotate-180 text-slate-800 font-bold tracking-tight mx-auto"
+                                            className="whitespace-nowrap -rotate-180 text-slate-900 font-bold tracking-tight mx-auto"
                                             style={{ writingMode: "vertical-rl" }}
                                         >
                                             {sub.name}
                                         </div>
                                         {!isApproved && (
-                                            <span className="mt-2 inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                            <span className="mt-2 inline-block px-1.5 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
                                                 PEND
                                             </span>
                                         )}
                                     </th>
                                 );
                             })}
-                            <th className="px-3.5 py-3 border-l border-r border-slate-200 text-center bg-slate-100 text-slate-800">
+                            <th className="px-4 py-3.5 border-l border-r border-primary/15 text-center bg-primary/10 text-primary">
                                 Total
                             </th>
-                            <th className="px-3.5 py-3 border-r border-slate-200 text-center bg-slate-100 text-slate-800">
+                            <th className="px-4 py-3.5 border-r border-primary/15 text-center bg-primary/10 text-primary">
                                 Avg %
                             </th>
-                            <th className="px-3.5 py-3 text-center bg-slate-100 text-slate-800">
+                            <th className="px-4 py-3.5 text-center bg-primary/10 text-primary">
                                 Pos
                             </th>
                         </tr>
@@ -272,23 +272,34 @@ export function BroadsheetArmMatrix({
                     <tbody className="divide-y divide-slate-100">
                         {displayedRows.map((row, idx) => {
                             const { student, excludedIds, total, count, avg, position } = row;
+                            const compactName = formatStudentListName(
+                                student.lastName,
+                                student.firstName,
+                                student.middleName
+                            );
+                            const fullName = formatStudentFullName(
+                                student.lastName,
+                                student.firstName,
+                                student.middleName
+                            );
+
                             return (
                                 <tr
                                     key={student.id}
-                                    className="hover:bg-slate-50/80 transition-colors group"
+                                    className="hover:bg-primary/[0.03] transition-colors group"
                                 >
-                                    <td className="px-3 py-2.5 border-r border-slate-100 text-center sticky left-0 bg-white group-hover:bg-slate-50 text-slate-400 font-semibold tabular-nums">
+                                    <td className="px-3 py-3 border-r border-slate-100 text-center sticky left-0 bg-white group-hover:bg-slate-50 z-10 text-xs sm:text-sm text-slate-700 font-bold tabular-nums">
                                         {idx + 1}
                                     </td>
-                                    <td className="px-4 py-2.5 border-r border-slate-100 sticky left-10 bg-white group-hover:bg-slate-50 max-w-[230px]">
-                                        <p className="font-bold text-slate-900 text-xs truncate">
-                                            {student.lastName}, {student.firstName}{" "}
-                                            {student.middleName
-                                                ? `${student.middleName.charAt(0)}.`
-                                                : ""}
+                                    <td className="px-4 py-3 border-r border-slate-100 sticky left-12 bg-white group-hover:bg-slate-50 z-10 max-w-[240px]">
+                                        <p
+                                            className="font-bold text-slate-900 text-sm truncate"
+                                            title={fullName}
+                                        >
+                                            {compactName}
                                         </p>
                                         {student.admissionNumber && (
-                                            <p className="text-[10px] font-medium text-slate-400">
+                                            <p className="text-xs font-semibold text-slate-600 mt-0.5 font-mono">
                                                 {student.admissionNumber}
                                             </p>
                                         )}
@@ -299,7 +310,7 @@ export function BroadsheetArmMatrix({
                                             return (
                                                 <td
                                                     key={sub.id}
-                                                    className="px-3 py-2.5 border-r border-slate-100 bg-slate-50/60 text-slate-400 text-center text-[10px] font-semibold"
+                                                    className="px-3 py-3 border-r border-slate-100 bg-slate-50/70 text-slate-600 text-center text-xs font-bold"
                                                 >
                                                     N/A
                                                 </td>
@@ -310,7 +321,7 @@ export function BroadsheetArmMatrix({
                                             return (
                                                 <td
                                                     key={sub.id}
-                                                    className="px-3 py-2.5 border-r border-slate-100 text-slate-300 text-center font-medium"
+                                                    className="px-3 py-3 border-r border-slate-100 text-slate-500 text-center text-sm font-semibold"
                                                 >
                                                     —
                                                 </td>
@@ -322,7 +333,7 @@ export function BroadsheetArmMatrix({
                                             return (
                                                 <td
                                                     key={sub.id}
-                                                    className="px-3 py-2.5 border-r border-slate-100 text-slate-300 text-center"
+                                                    className="px-3 py-3 border-r border-slate-100 text-slate-500 text-center text-sm font-semibold"
                                                 >
                                                     -
                                                 </td>
@@ -333,12 +344,12 @@ export function BroadsheetArmMatrix({
                                             <td
                                                 key={sub.id}
                                                 className={cn(
-                                                    "px-3 py-2.5 border-r border-slate-100 text-center font-bold tabular-nums",
+                                                    "px-3 py-3 border-r border-slate-100 text-center text-sm font-bold tabular-nums",
                                                     val < 40
-                                                        ? "text-rose-600 bg-rose-50/30"
+                                                        ? "text-rose-600 bg-rose-50/40"
                                                         : val >= 75
                                                           ? "text-emerald-700"
-                                                          : "text-slate-800"
+                                                          : "text-slate-900"
                                                 )}
                                             >
                                                 {val}
@@ -346,14 +357,14 @@ export function BroadsheetArmMatrix({
                                         );
                                     })}
 
-                                    <td className="px-3.5 py-2.5 border-l border-r border-slate-200 text-center font-bold text-slate-900 bg-slate-50/70 tabular-nums">
+                                    <td className="px-4 py-3 border-l border-r border-primary/15 text-center text-sm font-bold text-slate-900 bg-primary/[0.04] tabular-nums">
                                         {count > 0 ? total : "-"}
                                     </td>
                                     <td
                                         className={cn(
-                                            "px-3.5 py-2.5 border-r border-slate-200 text-center font-bold bg-slate-50/70 tabular-nums",
+                                            "px-4 py-3 border-r border-primary/15 text-center text-sm font-bold bg-primary/[0.04] tabular-nums",
                                             avg === null
-                                                ? "text-slate-400"
+                                                ? "text-slate-600"
                                                 : avg < 40
                                                   ? "text-rose-600"
                                                   : avg >= 75
@@ -363,7 +374,7 @@ export function BroadsheetArmMatrix({
                                     >
                                         {avg !== null ? avg.toFixed(1) : "-"}
                                     </td>
-                                    <td className="px-3.5 py-2.5 text-center font-bold text-slate-700 bg-slate-50/70 tabular-nums">
+                                    <td className="px-4 py-3 text-center text-sm font-bold text-primary bg-primary/[0.04] tabular-nums">
                                         {position !== null ? formatOrdinal(position) : "-"}
                                     </td>
                                 </tr>
@@ -374,7 +385,7 @@ export function BroadsheetArmMatrix({
                             <tr>
                                 <td
                                     colSpan={payload.subjects.length + 5}
-                                    className="p-10 text-center text-xs text-slate-500"
+                                    className="p-10 text-center text-sm font-medium text-slate-600"
                                 >
                                     {payload.students.length === 0
                                         ? "No active students enrolled in this class arm."
@@ -385,29 +396,29 @@ export function BroadsheetArmMatrix({
                     </tbody>
 
                     {payload.students.length > 0 && (
-                        <tfoot className="bg-slate-50 border-t-2 border-slate-200 text-xs font-bold text-slate-800">
+                        <tfoot className="bg-primary/[0.05] border-t-2 border-primary/20 text-sm font-bold text-slate-900">
                             <tr>
-                                <td className="px-3 py-3 border-r border-slate-200 sticky left-0 bg-slate-50 text-center text-slate-400">
+                                <td className="px-3 py-3.5 border-r border-primary/15 sticky left-0 bg-white z-10 text-center text-primary font-bold">
                                     Ø
                                 </td>
-                                <td className="px-4 py-3 border-r border-slate-200 sticky left-10 bg-slate-50 uppercase tracking-wider text-[11px] text-slate-600">
+                                <td className="px-4 py-3.5 border-r border-primary/15 sticky left-12 bg-white z-10 uppercase tracking-wider text-xs sm:text-[13px] font-bold text-primary">
                                     Subject Mean Average
                                 </td>
                                 {payload.subjects.map((sub: any) => (
                                     <td
                                         key={sub.id}
-                                        className="px-3 py-3 border-r border-slate-200 text-center tabular-nums text-slate-700"
+                                        className="px-3 py-3.5 border-r border-primary/15 text-center tabular-nums text-sm font-bold text-slate-900"
                                     >
                                         {subjectAverages[sub.id]}
                                     </td>
                                 ))}
-                                <td className="px-3.5 py-3 border-l border-r border-slate-200 text-center text-slate-400">
+                                <td className="px-4 py-3.5 border-l border-r border-primary/15 text-center bg-primary/10 text-primary">
                                     —
                                 </td>
-                                <td className="px-3.5 py-3 border-r border-slate-200 text-center tabular-nums text-slate-900">
+                                <td className="px-4 py-3.5 border-r border-primary/15 text-center tabular-nums bg-primary/10 text-primary font-black">
                                     {armMean !== null ? armMean.toFixed(1) : "—"}
                                 </td>
-                                <td className="px-3.5 py-3 text-center text-slate-400">—</td>
+                                <td className="px-4 py-3.5 text-center bg-primary/10 text-primary">—</td>
                             </tr>
                         </tfoot>
                     )}
@@ -416,4 +427,3 @@ export function BroadsheetArmMatrix({
         </div>
     );
 }
-
