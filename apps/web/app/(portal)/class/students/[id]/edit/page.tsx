@@ -2,11 +2,11 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { ArrowLeft, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { StudentEditForm } from "./edit-form";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
+import { formatStudentFullName } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -16,17 +16,9 @@ export default async function StudentEditPage({ params }: { params: Promise<{ id
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
 
-    // Verify class teacher assignment & fetch school theme in parallel
-    const [{ active: classTeacherRole }, school] = await Promise.all([
-        resolveActiveClassTeacher(user.id),
-        user.schoolId ? prisma.school.findUnique({
-            where: { id: user.schoolId },
-            select: { themePrimary: true, name: true }
-        }) : Promise.resolve(null)
-    ]);
+    // Verify class teacher assignment
+    const { active: classTeacherRole } = await resolveActiveClassTeacher(user.id);
     if (!classTeacherRole) redirect("/class");
-
-    const schoolThemeColor = school?.themePrimary || "#0284c7";
 
     // Fetch the student — must belong to teacher's class/arm
     const student = await (prisma as any).studentProfile.findFirst({
@@ -43,32 +35,50 @@ export default async function StudentEditPage({ params }: { params: Promise<{ id
 
     if (!student) redirect("/class/students");
 
+    const fullName = formatStudentFullName(
+        student.lastName,
+        student.firstName,
+        student.middleName
+    );
+
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-10 max-w-4xl mx-auto">
-            {/* Page Header */}
-            <div 
-                className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm space-y-3"
-                style={{
-                    border: `2px solid ${schoolThemeColor}`,
-                    outline: `2px solid ${schoolThemeColor}33`,
-                    outlineOffset: '2px',
-                }}
-            >
-                <Button variant="ghost" size="sm" asChild className="h-8 px-2 rounded-lg text-slate-500 hover:text-slate-900 -ml-2">
-                    <Link href="/class/students">
-                        <ArrowLeft className="h-4 w-4 mr-1" /> Back to Class
-                    </Link>
-                </Button>
-                <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest leading-none">
-                    <GraduationCap className="h-3.5 w-3.5" /> Edit Student Record
+        <div className="space-y-6 pb-12 max-w-4xl mx-auto">
+            {/* Breadcrumb */}
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600">
+                <Link href="/class/students" className="text-primary hover:underline">
+                    Class Roster
+                </Link>
+                <span className="text-slate-400">/</span>
+                <span className="text-slate-900 truncate max-w-[240px]">{fullName}</span>
+            </div>
+
+            {/* Executive Hero Banner */}
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                            Edit Student Profile
+                        </span>
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-slate-100 text-slate-800 border border-slate-200 font-mono">
+                            {student.admissionNumber}
+                        </span>
+                    </div>
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 uppercase break-words">
+                        {fullName}
+                    </h1>
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                        {classTeacherRole.class.name}{" "}
+                        {student.classArm?.name || classTeacherRole.classArm?.name || "All Arms"} &bull; Update student biodata, guardian contact details, and passport photograph.
+                    </p>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 uppercase">
-                    {student.lastName}, {student.firstName}
-                    {student.middleName ? ` ${student.middleName}` : ""}
-                </h1>
-                <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">
-                    Admission No: <span className="font-mono text-slate-800">{student.admissionNumber}</span> &bull; {classTeacherRole.class.name} {classTeacherRole.classArm?.name ?? "All Arms"}
-                </p>
+
+                <Button
+                    variant="outline"
+                    asChild
+                    className="h-10 px-4 rounded-xl border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50 self-start sm:self-center shrink-0"
+                >
+                    <Link href="/class/students">← Back to Roster</Link>
+                </Button>
             </div>
 
             <StudentEditForm student={student} />

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { formatStudentListName } from "@/lib/utils";
 
 interface BroadsheetExportPdfProps {
     students: any[];
@@ -16,15 +17,15 @@ interface BroadsheetExportPdfProps {
     themePrimary?: string;
 }
 
-export function BroadsheetExportPdf({ 
-    students, 
-    subjects, 
-    scoreMap, 
-    approvedSubjectIds, 
-    classTitle, 
-    termTitle, 
-    schoolName, 
-    themePrimary = "#3f51b5" 
+export function BroadsheetExportPdf({
+    students,
+    subjects,
+    scoreMap,
+    approvedSubjectIds,
+    classTitle,
+    termTitle,
+    schoolName,
+    themePrimary = "#3f51b5"
 }: BroadsheetExportPdfProps) {
     const [isGenerating, setIsGenerating] = useState(false);
 
@@ -72,12 +73,12 @@ export function BroadsheetExportPdf({
             // Header Section
             doc.setFillColor(...primaryRGB);
             doc.rect(0, 0, 297, 35, "F");
-            
+
             doc.setTextColor(255, 255, 255);
             doc.setFontSize(20);
             doc.setFont("helvetica", "bold");
             doc.text(`${schoolName.toUpperCase()} - BROADSHEET`, 15, 18);
-            
+
             doc.setFontSize(10);
             doc.setFont("helvetica", "normal");
             doc.text(`${classTitle} | ${termTitle}`, 15, 26);
@@ -91,10 +92,10 @@ export function BroadsheetExportPdf({
             const tableRows = students.map((student, i) => {
                 let studentTotal = 0;
                 let applicableCount = 0;
-                
+
                 const row: any[] = [
                     i + 1,
-                    `${student.lastName}, ${student.firstName} ${student.middleName?.charAt(0) || ''}`.toUpperCase(),
+                    formatStudentListName(student.lastName, student.firstName, student.middleName).toUpperCase(),
                 ];
 
                 subjects.forEach((sub: any) => {
@@ -125,12 +126,12 @@ export function BroadsheetExportPdf({
                 0: { cellWidth: 8, halign: 'center' },
                 1: { cellWidth: 40, fontStyle: 'bold' } // Name column
             };
-            
+
             // Subjects columns
             subjects.forEach((_, idx) => {
                 columnStyles[idx + 2] = { halign: 'center' };
             });
-            
+
             // Total/Avg columns
             columnStyles[subjects.length + 2] = { halign: 'center', fontStyle: 'bold', textColor: primaryRGB };
             columnStyles[subjects.length + 3] = { halign: 'center', fontStyle: 'bold' };
@@ -169,7 +170,7 @@ export function BroadsheetExportPdf({
             // Trigger Download
             const fileName = `Broadsheet_${classTitle.replace(/\s+/g, "_")}_${date.replace(/\//g, "-")}.pdf`;
             doc.save(fileName);
-            
+
             toast.success("Broadsheet Exported to PDF successfully!");
         } catch (error) {
             console.error("Advanced Export Error:", error);
@@ -184,8 +185,7 @@ export function BroadsheetExportPdf({
         <Button
             onClick={exportToPdf}
             disabled={isGenerating || students.length === 0}
-            variant="outline"
-            className="bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 font-bold text-sm px-4 h-10 sm:h-11 rounded-xl transition-colors"
+            className="bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm transition-colors self-start lg:self-center shrink-0"
         >
             {isGenerating ? (
                 <>

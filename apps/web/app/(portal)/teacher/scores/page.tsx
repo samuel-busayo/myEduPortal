@@ -2,21 +2,20 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { Card } from "@/components/ui/card";
-import { BookOpen, Users, ArrowRight, ShieldAlert, UploadCloud, Loader2, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
 
 export default async function TeacherScoresSelectionPage() {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
-    
-    if (user.role !== "TEACHER") {
-        if (user.role === "ADMIN" || user.role === "SUPERADMIN") redirect("/admin");
-    }
 
-    const [teacherProfile, school, activeSession, activeTerm] = await Promise.all([
+    if (user.role === "ADMIN" || user.role === "SUPERADMIN") redirect("/admin");
+
+    const [teacherProfile, activeSession, activeTerm] = await Promise.all([
         prisma.teacherProfile.findUnique({
             where: { userId: user.id },
             include: {
@@ -24,151 +23,234 @@ export default async function TeacherScoresSelectionPage() {
                     include: {
                         subject: true,
                         class: true,
-                        classArm: true
-                    }
-                }
-            }
+                        classArm: true,
+                    },
+                    orderBy: [{ class: { name: "asc" } }, { subject: { name: "asc" } }],
+                },
+            },
         }),
-        user.schoolId ? prisma.school.findUnique({
-            where: { id: user.schoolId },
-            select: { themePrimary: true, name: true }
-        }) : Promise.resolve(null),
         prisma.academicSession.findFirst({
-            where: { schoolId: user.schoolId, isActive: true }
+            where: { schoolId: user.schoolId, isActive: true },
         }),
         prisma.academicTerm.findFirst({
-            where: { schoolId: user.schoolId, isActive: true }
-        })
+            where: { schoolId: user.schoolId, isActive: true },
+        }),
     ]);
-
-    const schoolThemeColor = school?.themePrimary || "#0284c7";
 
     if (!teacherProfile) {
         return (
-            <div className="p-10 text-center flex flex-col items-center gap-4 bg-white rounded-3xl shadow-xl mt-10">
-                <div className="h-16 w-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center">
-                    <ShieldAlert className="h-8 w-8" />
-                </div>
-                <div>
-                    <h2 className="text-2xl font-black text-slate-800 uppercase tracking-tight">No Teacher Profile Found</h2>
-                    <p className="text-slate-500 font-medium mt-1">Please contact your administrator to set up your profile.</p>
-                </div>
-                <Button asChild variant="outline" className="mt-4 rounded-xl font-bold">
-                    <Link href="/teacher">Back to Dashboard</Link>
+            <div className="p-8 sm:p-10 text-center bg-white border border-slate-200 rounded-3xl shadow-sm mt-6 space-y-3">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900">No Teacher Profile Found</h2>
+                <p className="text-sm text-slate-600 font-medium max-w-md mx-auto">
+                    Please contact your school administrator to configure your teacher profile.
+                </p>
+                <Button asChild variant="outline" className="rounded-xl font-bold text-xs h-10 px-5">
+                    <Link href="/teacher">← Back to Dashboard</Link>
                 </Button>
             </div>
         );
     }
 
-    // Fetch submission status for these assignments
-    const submissions = await prisma.scoreSubmission.findMany({
-        where: {
-            teacherId: teacherProfile.id,
-            sessionId: activeSession?.id,
-            termId: activeTerm?.id
+    const assignments = teacherProfile.subjectAssignments || [];
+    const uniqueClassArmPairs = assignments.reduce((acc: any[], curr: any) => {
+        const exists = acc.find((a) => a.classId === curr.classId && a.classArmId === curr.classArmId);
+        if (!exists) acc.push({ classId: curr.classId, classArmId: curr.classArmId ?? null });
+        return acc;
+    }, []);
+
+    const [submissions, studentGroups] = await Promise.all([
+        activeSession && activeTerm
+            ? prisma.scoreSubmission.findMany({
+                where: {
+                    teacherId: teacherProfile.id,
+                    sessionId: activeSession.id,
+                    termId: activeTerm.id,
+                },
+            })
+            : Promise.resolve([]),
+        uniqueClassArmPairs.length > 0
+            ? prisma.studentProfile.groupBy({
+                by: ["classId", "classArmId"],
+                where: {
+                    OR: uniqueClassArmPairs.map((p: any) => ({
+                        classId: p.classId,
+                        ...(p.classArmId ? { classArmId: p.classArmId } : {}),
+                    })),
+                    status: "ACTIVE",
+                },
+                _count: { _all: true },
+            })
+            : Promise.resolve([]),
+    ]);
+
+    const getStudentCount = (classId: string, classArmId: string | null) => {
+        if (classArmId) {
+            const match = studentGroups.find(
+                (g: any) => g.classId === classId && g.classArmId === classArmId
+            );
+            return match?._count?._all ?? 0;
         }
+        return studentGroups
+            .filter((g: any) => g.classId === classId)
+            .reduce((sum: number, g: any) => sum + (g._count?._all ?? 0), 0);
+    };
+
+    const assignmentItems = assignments.map((assignment: any) => {
+        const submission = submissions.find(
+            (s: any) =>
+                s.subjectId === assignment.subjectId &&
+                s.classId === assignment.classId &&
+                (s.classArmId ?? null) === (assignment.classArmId ?? null)
+        );
+        return {
+            assignment,
+            status: submission?.status || "DRAFT",
+            studentCount: getStudentCount(assignment.classId, assignment.classArmId),
+        };
     });
 
-    const assignments = teacherProfile.subjectAssignments;
+    const approvedCount = assignmentItems.filter((item) => item.status === "APPROVED").length;
+    const pendingCount = assignmentItems.filter((item) => item.status === "PENDING").length;
+    const draftOrRejectedCount = assignmentItems.filter(
+        (item) => item.status === "DRAFT" || item.status === "REJECTED"
+    ).length;
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-10">
-            <div 
-                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                style={{
-                    border: `2px solid ${schoolThemeColor}`,
-                    outline: `2px solid ${schoolThemeColor}33`,
-                    outlineOffset: '2px',
-                }}
-            >
-                <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest mb-0.5">
-                        <UploadCloud className="h-3.5 w-3.5" /> Score Management
-                    </div>
-                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">Upload Scores</h1>
-                    <p className="text-slate-500 font-medium text-xs">Record continuous assessments and exam marks for your assigned subjects.</p>
+        <div className="space-y-6 pb-12">
+            {/* Executive Hero Banner */}
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="space-y-1.5">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                        Academic Score Management
+                    </span>
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
+                        Upload Subject Scores
+                    </h1>
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-2xl">
+                        {activeSession?.name ?? "Active Session"} &bull; {activeTerm?.name ?? "Active Term"} &bull; Record continuous assessment (40) and examination (60) scores or upload via CSV template.
+                    </p>
                 </div>
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" asChild className="rounded-xl font-bold h-9 text-xs">
-                        <Link href="/teacher/classes">Manage Classes</Link>
-                    </Button>
+
+                <Button
+                    variant="outline"
+                    asChild
+                    className="h-10 px-4 rounded-xl border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50 self-start lg:self-center shrink-0"
+                >
+                    <Link href="/teacher/classes">My Classes Overview</Link>
+                </Button>
+            </div>
+
+            {/* Semantic KPI Stat Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-4">
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600">
+                        Total Score Sheets
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 mt-1 tabular-nums">
+                        {assignmentItems.length}
+                    </p>
+                    <p className="text-xs font-medium text-slate-600 mt-0.5">Assigned classes</p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-4">
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-emerald-700">
+                        Approved
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-800 mt-1 tabular-nums">
+                        {approvedCount}
+                    </p>
+                    <p className="text-xs font-medium text-slate-600 mt-0.5">Published by admin</p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-4">
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-700">
+                        Pending Review
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-amber-800 mt-1 tabular-nums">
+                        {pendingCount}
+                    </p>
+                    <p className="text-xs font-medium text-slate-600 mt-0.5">Awaiting approval</p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-slate-500 shadow-sm p-4">
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Draft / Needs Action
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 mt-1 tabular-nums">
+                        {draftOrRejectedCount}
+                    </p>
+                    <p className="text-xs font-medium text-slate-600 mt-0.5">Not yet submitted</p>
                 </div>
             </div>
 
-            <div className="space-y-4">
-                {assignments.map((assignment: any) => {
-                    const submission = submissions.find((s: any) => 
-                        s.subjectId === assignment.subjectId && 
-                        s.classId === assignment.classId && 
-                        s.classArmId === assignment.classArmId
-                    );
-                    const status = submission?.status || "DRAFT";
+            {/* Score Sheets Grid */}
+            {assignmentItems.length === 0 ? (
+                <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center shadow-sm">
+                    <p className="text-base font-bold text-slate-900">
+                        No subject allocations found for score entry
+                    </p>
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1">
+                        Ask your school administrator to assign subjects and class arms to your profile.
+                    </p>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {assignmentItems.map(({ assignment, status, studentCount }) => {
+                        const badge =
+                            status === "APPROVED"
+                                ? { label: "Approved", cls: "bg-emerald-50 text-emerald-800 border-emerald-200" }
+                                : status === "PENDING"
+                                    ? { label: "Pending Review", cls: "bg-amber-50 text-amber-800 border-amber-200" }
+                                    : status === "REJECTED"
+                                        ? { label: "Rejected — Revise", cls: "bg-rose-50 text-rose-800 border-rose-200" }
+                                        : { label: "Draft", cls: "bg-slate-100 text-slate-700 border-slate-200" };
 
-                    return (
-                        <Card key={assignment.id} className="overflow-hidden border-slate-100 border hover:border-primary transition-all group shadow-sm hover:shadow-md bg-white rounded-2xl">
-                            <div className="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                <div className="flex items-center gap-4">
-                                    <div className="h-12 w-12 bg-primary/10 text-primary rounded-xl flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-all">
-                                        <BookOpen className="h-6 w-6" />
+                        return (
+                            <div
+                                key={assignment.id}
+                                className="bg-white border border-slate-200 hover:border-primary/60 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4 transition-colors"
+                            >
+                                <div className="space-y-3">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase bg-primary/10 text-primary border border-primary/20">
+                                            {assignment.class.name}{" "}
+                                            {assignment.classArm?.name ? `· ${assignment.classArm.name}` : "· Global"}
+                                        </span>
+                                        <span
+                                            className={cn(
+                                                "px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase border shrink-0",
+                                                badge.cls
+                                            )}
+                                        >
+                                            {badge.label}
+                                        </span>
                                     </div>
+
                                     <div>
-                                        <div className="flex items-center gap-2 mb-0.5 mt-1">
-                                            <h3 className="text-base font-black text-slate-900 group-hover:text-primary transition-colors uppercase leading-tight">
-                                                {assignment.subject.name}
-                                            </h3>
-                                            <span className="text-[9px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded-md">
-                                                {assignment.class.name}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center gap-2.5">
-                                            <p className="text-slate-400 font-bold text-[10px] uppercase flex items-center gap-1 tracking-tight">
-                                                <Users className="h-3 w-3" /> 
-                                                Arm: <span className="text-slate-900 font-black">{assignment.classArm?.name || "Global"}</span>
-                                            </p>
-                                            <div className="h-1 w-1 rounded-full bg-slate-200" />
-                                            <div className="flex items-center gap-2">
-                                                {status === "PENDING" && (
-                                                    <span className="flex items-center gap-1 text-[9px] font-black uppercase text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-100">
-                                                        Pending
-                                                    </span>
-                                                )}
-                                                {status === "APPROVED" && (
-                                                    <span className="flex items-center gap-1 text-[9px] font-black uppercase text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
-                                                        <CheckCircle2 className="h-2.5 w-2.5" /> Approved
-                                                    </span>
-                                                )}
-                                                {status === "DRAFT" && (
-                                                    <span className="text-[9px] font-black uppercase text-slate-400 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100">
-                                                        Draft
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
+                                        <h3 className="text-base sm:text-lg font-black text-slate-900 uppercase leading-snug">
+                                            {assignment.subject.name}
+                                        </h3>
+                                        <p className="text-xs font-semibold text-slate-600 mt-1">
+                                            {studentCount} enrolled student{studentCount === 1 ? "" : "s"}
+                                        </p>
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-3">
-                                    <Button asChild className="bg-slate-900 hover:bg-primary text-white rounded-xl h-10 px-6 font-bold transition-all uppercase tracking-widest text-[10px] shadow-sm shadow-slate-200">
+                                <div className="pt-3 border-t border-slate-100">
+                                    <Button
+                                        asChild
+                                        className="w-full h-10 rounded-xl bg-slate-900 hover:bg-primary text-white font-bold text-xs transition-colors"
+                                    >
                                         <Link href={`/teacher/scores/${assignment.id}`}>
-                                            Manage Results <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                            Manage Results Sheet →
                                         </Link>
                                     </Button>
                                 </div>
                             </div>
-                        </Card>
-                    );
-                })}
-
-                {assignments.length === 0 && (
-                    <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-16 text-center">
-                        <div className="h-16 w-16 bg-slate-100 text-slate-300 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                            <BookOpen className="h-8 w-8" />
-                        </div>
-                        <p className="text-slate-400 font-bold italic text-lg">No assignments found for result entry.</p>
-                        <p className="text-slate-400 text-sm mt-1">Check back later or contact the administrator.</p>
-                    </div>
-                )}
-            </div>
+                        );
+                    })}
+                </div>
+            )}
         </div>
     );
 }

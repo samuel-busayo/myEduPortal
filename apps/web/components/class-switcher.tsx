@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition, useRef, useEffect } from "react";
+import { useState, useTransition, useRef } from "react";
 import { switchActiveClass } from "@/app/actions/switch-class";
-import { ChevronDown, GraduationCap, Check, Loader2 } from "lucide-react";
+import { ChevronDown, Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +22,7 @@ export function ClassSwitcher({ assignments, activeId }: ClassSwitcherProps) {
     const [open, setOpen] = useState(false);
     const [isPending, startTransition] = useTransition();
     const buttonRef = useRef<HTMLButtonElement>(null);
-    const [dropdownStyle, setDropdownStyle] = useState<{ top: number; right: number } | null>(null);
+    const [dropdownStyle, setDropdownStyle] = useState<{ top: number; left: number } | null>(null);
 
     if (assignments.length <= 1) return null; // Only render for 2+ classes
 
@@ -36,16 +36,22 @@ export function ClassSwitcher({ assignments, activeId }: ClassSwitcherProps) {
     function openDropdown() {
         if (!buttonRef.current) return;
         const rect = buttonRef.current.getBoundingClientRect();
-        // Position dropdown below the button, aligned to its right edge
+        const dropdownWidth = Math.min(260, window.innerWidth - 24);
+        // Clamp left coordinate so dropdown always remains safely inside viewport on any screen width
+        const preferredLeft = rect.right - dropdownWidth;
+        const clampedLeft = Math.max(12, Math.min(window.innerWidth - dropdownWidth - 12, preferredLeft));
         setDropdownStyle({
-            top: rect.bottom + window.scrollY + 8,
-            right: window.innerWidth - rect.right,
+            top: Math.min(window.innerHeight - 160, rect.bottom + 8),
+            left: clampedLeft,
         });
         setOpen(true);
     }
 
     function handleSwitch(id: string) {
-        if (id === activeId) { setOpen(false); return; }
+        if (id === activeId) {
+            setOpen(false);
+            return;
+        }
         startTransition(async () => {
             await switchActiveClass(id);
             setOpen(false);
@@ -57,18 +63,18 @@ export function ClassSwitcher({ assignments, activeId }: ClassSwitcherProps) {
         <>
             <button
                 ref={buttonRef}
-                onClick={() => open ? setOpen(false) : openDropdown()}
-                className="flex items-center gap-2 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-xl text-xs font-black uppercase tracking-wider transition-colors"
+                type="button"
+                onClick={() => (open ? setOpen(false) : openDropdown())}
+                className="inline-flex items-center gap-2 h-10 px-4 bg-primary/10 hover:bg-primary/15 border border-primary/25 text-primary rounded-xl text-xs font-bold tracking-wide transition-colors"
                 aria-haspopup="listbox"
                 aria-expanded={open}
             >
-                <GraduationCap className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden sm:inline">{activeLabel}</span>
-                <span className="sm:hidden">Switch Class</span>
-                {isPending
-                    ? <Loader2 className="h-3.5 w-3.5 animate-spin ml-0.5" />
-                    : <ChevronDown className={cn("h-3.5 w-3.5 ml-0.5 transition-transform", open && "rotate-180")} />
-                }
+                <span className="truncate max-w-[140px] sm:max-w-none">{activeLabel}</span>
+                {isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                ) : (
+                    <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 transition-transform", open && "rotate-180")} />
+                )}
             </button>
 
             {open && dropdownStyle && (
@@ -76,21 +82,22 @@ export function ClassSwitcher({ assignments, activeId }: ClassSwitcherProps) {
                     {/* Full-screen backdrop */}
                     <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
 
-                    {/* Dropdown rendered at fixed position --- escapes ALL overflow:hidden ancestors */}
+                    {/* Dropdown rendered at clamped fixed position --- escapes overflow:hidden ancestors safely */}
                     <div
                         style={{
                             position: "fixed",
                             top: dropdownStyle.top,
-                            right: dropdownStyle.right,
+                            left: dropdownStyle.left,
+                            width: "min(260px, calc(100vw - 24px))",
                         }}
-                        className="z-50 min-w-[240px] bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
+                        className="z-50 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
                     >
-                        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/50">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                Your Class Assignments
+                        <div className="px-4 py-3 border-b border-slate-200 bg-slate-50">
+                            <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                                Switch Active Class Arm
                             </p>
                         </div>
-                        <ul role="listbox" className="py-2">
+                        <ul role="listbox" className="py-1.5 max-h-[60vh] overflow-y-auto">
                             {assignments.map((a) => {
                                 const label = a.classArm
                                     ? `${a.class.name} ${a.classArm.name}`
@@ -99,20 +106,18 @@ export function ClassSwitcher({ assignments, activeId }: ClassSwitcherProps) {
                                 return (
                                     <li key={a.id} role="option" aria-selected={isActive}>
                                         <button
+                                            type="button"
                                             onClick={() => handleSwitch(a.id)}
                                             disabled={isPending}
                                             className={cn(
-                                                "w-full flex items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-left transition-colors",
+                                                "w-full flex items-center justify-between gap-3 px-4 py-2.5 text-xs sm:text-sm font-bold text-left transition-colors",
                                                 isActive
-                                                    ? "bg-indigo-50 text-indigo-700"
+                                                    ? "bg-primary/10 text-primary"
                                                     : "text-slate-700 hover:bg-slate-50"
                                             )}
                                         >
-                                            <span className="flex items-center gap-2">
-                                                <GraduationCap className={cn("h-4 w-4 shrink-0", isActive ? "text-indigo-500" : "text-slate-400")} />
-                                                {label}
-                                            </span>
-                                            {isActive && <Check className="h-4 w-4 text-indigo-500 shrink-0" />}
+                                            <span className="truncate">{label}</span>
+                                            {isActive && <Check className="h-4 w-4 text-primary shrink-0" />}
                                         </button>
                                     </li>
                                 );

@@ -22,34 +22,39 @@ export default async function TeacherReportsPage() {
     // Fetch active session, active term, and school in parallel
     const [activeSession, activeTerm, school] = await Promise.all([
         db.academicSession.findFirst({
-            where: { schoolId, isActive: true }
+            where: { schoolId, isActive: true },
         }),
         db.academicTerm.findFirst({
-            where: { schoolId, isActive: true }
+            where: { schoolId, isActive: true },
         }),
         db.school.findUnique({
             where: { id: schoolId },
-            select: { themePrimary: true, name: true }
-        })
+            select: { themePrimary: true, name: true },
+        }),
     ]);
 
     if (!activeSession || !activeTerm) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-                <h1 className="text-2xl font-black text-slate-900 uppercase italic">Configuration Required</h1>
-                <p className="text-slate-500">No active academic session or term found. Please contact an administrator.</p>
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-8 sm:p-12 text-center space-y-2 max-w-2xl mx-auto mt-8">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                    Configuration Required
+                </span>
+                <h1 className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight pt-1">
+                    No Active Academic Session or Term
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                    No active academic session or term was found for your school. Please contact a school administrator to activate the term.
+                </p>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-slate-50/50">
-            <TeacherReportsClient
-                schoolId={schoolId}
-                activeTermId={activeTerm.id}
-                activeSessionId={activeSession.id}
-                schoolThemeColor={school?.themePrimary || "#0284c7"}
-            />
-        </div>
+        <TeacherReportsClient
+            schoolId={schoolId}
+            activeTermId={activeTerm.id}
+            activeSessionId={activeSession.id}
+            schoolThemeColor={school?.themePrimary || "#0284c7"}
+        />
     );
 }

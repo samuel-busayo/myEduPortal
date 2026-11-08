@@ -278,8 +278,7 @@ export function ENoteUploader({
             setNotes(listData.notes || []);
             setPendingFiles([]);
             setSuccessMsg(
-                `${createData.notes.length} resource${
-                    createData.notes.length > 1 ? "s" : ""
+                `${createData.notes.length} resource${createData.notes.length > 1 ? "s" : ""
                 } published successfully.`
             );
             setTimeout(() => setSuccessMsg(null), 4000);
@@ -547,8 +546,7 @@ export function ENoteUploader({
                                     <Loader2 className="h-4 w-4 animate-spin mr-2" /> Uploading...
                                 </>
                             ) : pendingFiles.length > 0 ? (
-                                `Publish ${pendingFiles.length} Resource${
-                                    pendingFiles.length > 1 ? "s" : ""
+                                `Publish ${pendingFiles.length} Resource${pendingFiles.length > 1 ? "s" : ""
                                 }`
                             ) : (
                                 "Publish Resources"
@@ -573,54 +571,56 @@ export function ENoteUploader({
                         </div>
 
                         {/* Search + Class + Subject Filters */}
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
                             <Input
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search by title, filename, subject, or uploader..."
-                                className="h-9 flex-1 min-w-[200px] rounded-lg border-slate-200 bg-slate-50 focus:bg-white text-xs font-medium"
+                                className="h-9 w-full sm:flex-1 sm:min-w-[180px] rounded-lg border-slate-200 bg-slate-50 focus:bg-white text-xs font-medium"
                             />
-                            <select
-                                value={filterClassId}
-                                onChange={(e) => {
-                                    setFilterClassId(e.target.value);
-                                    setFilterSubjectId("");
-                                }}
-                                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
-                            >
-                                <option value="">All Classes</option>
-                                {classes.map((c) => (
-                                    <option key={c.id} value={c.id}>
-                                        {c.name}
-                                    </option>
-                                ))}
-                            </select>
-                            <select
-                                value={filterSubjectId}
-                                onChange={(e) => setFilterSubjectId(e.target.value)}
-                                disabled={!filterClassId}
-                                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 disabled:opacity-50"
-                            >
-                                <option value="">All Subjects</option>
-                                {filterSubjects.map((s) => (
-                                    <option key={s.id} value={s.id}>
-                                        {s.name}
-                                    </option>
-                                ))}
-                            </select>
-                            {(searchQuery || filterClassId || filterSubjectId) && (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setSearchQuery("");
-                                        setFilterClassId("");
+                            <div className="flex flex-wrap items-center gap-2">
+                                <select
+                                    value={filterClassId}
+                                    onChange={(e) => {
+                                        setFilterClassId(e.target.value);
                                         setFilterSubjectId("");
                                     }}
-                                    className="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2"
+                                    className="h-9 flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
                                 >
-                                    Reset
-                                </button>
-                            )}
+                                    <option value="">All Classes</option>
+                                    {classes.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={filterSubjectId}
+                                    onChange={(e) => setFilterSubjectId(e.target.value)}
+                                    disabled={!filterClassId}
+                                    className="h-9 flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 disabled:opacity-50"
+                                >
+                                    <option value="">All Subjects</option>
+                                    {filterSubjects.map((s) => (
+                                        <option key={s.id} value={s.id}>
+                                            {s.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                {(searchQuery || filterClassId || filterSubjectId) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSearchQuery("");
+                                            setFilterClassId("");
+                                            setFilterSubjectId("");
+                                        }}
+                                        className="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 shrink-0"
+                                    >
+                                        Reset
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     </div>
 

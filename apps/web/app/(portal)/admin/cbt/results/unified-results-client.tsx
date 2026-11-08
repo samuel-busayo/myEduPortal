@@ -160,7 +160,7 @@ export function UnifiedResultsClient({
             <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                 <div className="space-y-1.5">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        Institutional Assessment Register
+                        Assessment Performance Register
                     </span>
                     <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight">
                         Unified Assessment Result Analytics
@@ -228,10 +228,10 @@ export function UnifiedResultsClient({
 
             {/* Filter Toolbar */}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-wrap">
-                    <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
                         {/* Segmented Switcher for Hub Category */}
-                        <div className="inline-flex p-1 bg-primary/[0.06] border border-primary/15 rounded-xl">
+                        <div className="inline-flex p-1 bg-primary/[0.06] border border-primary/15 rounded-xl max-w-full overflow-x-auto">
                             {(
                                 [
                                     { id: "ALL", label: "All Assessments" },
@@ -244,7 +244,7 @@ export function UnifiedResultsClient({
                                     type="button"
                                     onClick={() => setHubFilter(tab.id)}
                                     className={cn(
-                                        "px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
+                                        "shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap",
                                         hubFilter === tab.id
                                             ? "bg-primary text-white shadow-sm"
                                             : "text-slate-700 hover:text-primary hover:bg-white/80"
@@ -256,7 +256,7 @@ export function UnifiedResultsClient({
                         </div>
 
                         {/* Format Filter */}
-                        <div className="inline-flex p-1 bg-slate-100 rounded-xl">
+                        <div className="inline-flex p-1 bg-slate-100 rounded-xl max-w-full overflow-x-auto">
                             {(
                                 [
                                     { id: "ALL", label: "All Formats" },
@@ -270,7 +270,7 @@ export function UnifiedResultsClient({
                                     type="button"
                                     onClick={() => setFormatFilter(fmt.id)}
                                     className={cn(
-                                        "px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all",
+                                        "shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap",
                                         formatFilter === fmt.id
                                             ? "bg-white text-slate-900 shadow-sm"
                                             : "text-slate-600 hover:text-slate-900"
@@ -282,20 +282,152 @@ export function UnifiedResultsClient({
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2 flex-1 sm:max-w-xs">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto lg:min-w-[340px]">
+                        {classes.length > 0 && (
+                            <select
+                                value={classFilter}
+                                onChange={(e) => setClassFilter(e.target.value)}
+                                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 shrink-0"
+                            >
+                                <option value="all">All Classes</option>
+                                {classes.map((cls) => (
+                                    <option key={cls.id} value={cls.name}>
+                                        {cls.name}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
                         <Input
                             placeholder="Search title, subject, or class..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="h-9 rounded-xl border-slate-200 text-xs font-semibold"
+                            className="h-9 flex-1 rounded-xl border-slate-200 text-xs font-semibold"
                         />
                     </div>
                 </div>
             </div>
 
-            {/* Assessment Register Table */}
+            {/* Assessment Register Cards (Mobile) & Table (Desktop) */}
             <Card className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="overflow-x-auto">
+                {/* Mobile Cards View */}
+                <div className="md:hidden divide-y divide-slate-100">
+                    {filteredAssessments.length === 0 ? (
+                        <div className="py-12 px-4 text-center text-slate-500 font-semibold text-sm">
+                            No assessments match the current filter criteria.
+                        </div>
+                    ) : (
+                        filteredAssessments.map((item) => {
+                            const cat = resolveAssessmentCategory(item);
+                            const isAssignment = (item.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT");
+                            const enrolled = item.class._count?.students || 0;
+                            const subs = item._count.submissions || 0;
+                            const subPct = enrolled > 0 ? Math.min(100, Math.round((subs / enrolled) * 100)) : 0;
+                            const passMark = item.passMark ?? 50;
+
+                            const scoredSubmissions = item.submissions.filter(
+                                (s) => typeof s.percentage === "number" && !isNaN(s.percentage)
+                            );
+                            const avgScore =
+                                scoredSubmissions.length > 0
+                                    ? Math.round(
+                                        scoredSubmissions.reduce((a, b) => a + (b.percentage || 0), 0) /
+                                        scoredSubmissions.length
+                                    )
+                                    : 0;
+                            const passCount = scoredSubmissions.filter(
+                                (s) => (s.percentage || 0) >= passMark
+                            ).length;
+                            const passRate =
+                                scoredSubmissions.length > 0
+                                    ? Math.round((passCount / scoredSubmissions.length) * 100)
+                                    : 0;
+
+                            const pendingManual = isManualGradingRequired(item)
+                                ? item.submissions.filter((s) => s.status === "SUBMITTED").length
+                                : 0;
+
+                            return (
+                                <div key={item.id} className="p-4 space-y-3">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <Link
+                                                href={`${baseUrl}/${item.id}/results`}
+                                                className="font-bold text-slate-900 text-sm hover:text-primary transition-colors block leading-snug"
+                                            >
+                                                {item.title}
+                                            </Link>
+                                            <p className="text-xs font-semibold text-slate-600 mt-0.5">
+                                                {item.subject.name} · {item.class.name}
+                                                {item.classArm ? ` (${item.classArm.name})` : ""}
+                                            </p>
+                                        </div>
+                                        <span
+                                            className={cn(
+                                                "shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border",
+                                                item.status === "ACTIVE"
+                                                    ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                                                    : item.status === "PUBLISHED"
+                                                        ? "text-blue-700 bg-blue-50 border-blue-200"
+                                                        : item.status === "CLOSED"
+                                                            ? "text-slate-600 bg-slate-100 border-slate-200"
+                                                            : "text-amber-700 bg-amber-50 border-amber-200"
+                                            )}
+                                        >
+                                            {item.status}
+                                        </span>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        {getFormatBadge(cat)}
+                                        <span className="text-[11px] font-semibold text-slate-500">
+                                            {isAssignment ? "Coursework" : "Examination"} · {item.totalScore} pts
+                                        </span>
+                                        {pendingManual > 0 && (
+                                            <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                                                {pendingManual} ungraded
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <div className="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                                        <div>
+                                            <p className="text-[10px] font-bold uppercase text-slate-500">Scripts</p>
+                                            <p className="text-xs font-black text-slate-900 tabular-nums mt-0.5">
+                                                {subs}/{enrolled || "—"}
+                                                {enrolled > 0 ? ` (${subPct}%)` : ""}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] font-bold uppercase text-slate-500">Mean</p>
+                                            <p className="text-xs font-black text-slate-900 tabular-nums mt-0.5">
+                                                {scoredSubmissions.length > 0 ? `${avgScore}%` : "—"}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] font-bold uppercase text-slate-500">Pass Rate</p>
+                                            <p className="text-xs font-black text-slate-900 tabular-nums mt-0.5">
+                                                {scoredSubmissions.length > 0 ? `${passRate}%` : "—"}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <Button
+                                        asChild
+                                        size="sm"
+                                        className="w-full h-9 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-sm"
+                                    >
+                                        <Link href={`${baseUrl}/${item.id}/results`}>
+                                            Results Register →
+                                        </Link>
+                                    </Button>
+                                </div>
+                            );
+                        })
+                    )}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden md:block overflow-x-auto">
                     <Table>
                         <TableHeader>
                             <tr className="bg-primary/[0.05] border-b border-primary/15 text-xs font-bold uppercase tracking-wider text-primary">

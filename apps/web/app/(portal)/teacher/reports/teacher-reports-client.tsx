@@ -1,38 +1,21 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { 
-    Card, 
-    CardContent, 
-    CardDescription, 
-    CardHeader, 
-    CardTitle 
-} from "@/components/ui/card";
+import Link from "next/link";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { 
-    Table, 
-    TableBody, 
-    TableCell, 
-    TableHead, 
-    TableHeader, 
-    TableRow 
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
 } from "@/components/ui/table";
-import { 
-    CheckCircle2, 
-    Clock, 
-    AlertCircle, 
-    LayoutDashboard, 
-    Send, 
-    Loader2, 
-    Eye,
-    ChevronRight,
-    GraduationCap,
-    BookOpen,
-    Users
-} from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 interface Props {
     schoolId: string;
@@ -41,7 +24,11 @@ interface Props {
     schoolThemeColor?: string;
 }
 
-export default function TeacherReportsClient({ schoolId, activeTermId, activeSessionId, schoolThemeColor = "#0284c7" }: Props) {
+export default function TeacherReportsClient({
+    schoolId,
+    activeTermId,
+    activeSessionId,
+}: Props) {
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [data, setData] = useState<any>(null);
@@ -56,7 +43,7 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
             const res = await fetch("/api/teacher/reports/summary");
             const d = await res.json();
             setData(d);
-        } catch (error) {
+        } catch {
             toast.error("Failed to load report summary");
         } finally {
             setLoading(false);
@@ -71,8 +58,8 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     classId: data.classId,
-                    classArmId: data.classArmId
-                })
+                    classArmId: data.classArmId,
+                }),
             });
 
             if (res.ok) {
@@ -82,7 +69,7 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
                 const err = await res.json();
                 toast.error(err?.error || "Failed to submit batch");
             }
-        } catch (error) {
+        } catch {
             toast.error("Something went wrong");
         } finally {
             setSubmitting(false);
@@ -91,190 +78,321 @@ export default function TeacherReportsClient({ schoolId, activeTermId, activeSes
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center min-h-[60vh]">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
+                <Loader2 className="h-7 w-7 animate-spin text-primary" />
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Loading Report Completion Matrix...
+                </p>
             </div>
         );
     }
 
     if (!data?.isClassTeacher) {
         return (
-            <div className="max-w-4xl mx-auto p-8 text-center space-y-4">
-                <div className="h-20 w-20 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto">
-                    <AlertCircle size={40} />
-                </div>
-                <h1 className="text-2xl font-black text-slate-900 uppercase italic">Access Restricted</h1>
-                <p className="text-slate-500 max-w-md mx-auto">{data?.message || "You must be assigned as a Class Teacher to manage class reports."}</p>
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-8 sm:p-12 text-center space-y-2 max-w-2xl mx-auto mt-6">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                    Access Restricted
+                </span>
+                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight pt-1">
+                    Class Teacher Assignment Required
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-md mx-auto">
+                    {data?.message ||
+                        "You must be assigned as a Class Teacher to manage and submit termly class reports."}
+                </p>
             </div>
         );
     }
 
     const { stats, matrix, termlyStatus } = data;
+    const isSubmittable = termlyStatus === "DRAFT" || termlyStatus === "REJECTED";
 
     return (
-        <div className="max-w-7xl mx-auto space-y-8 px-4 sm:px-6 lg:px-8 py-8">
-            {/* Header Section */}
-            <div 
-                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
-                style={{
-                    border: `2px solid ${schoolThemeColor}`,
-                    outline: `2px solid ${schoolThemeColor}33`,
-                    outlineOffset: '2px',
-                }}
-            >
-                <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-primary font-bold uppercase tracking-widest text-xs">
-                        <LayoutDashboard size={14} />
-                        Class Master Dashboard
+        <div className="space-y-6 animate-in fade-in duration-500 pb-12">
+            {/* Executive Hero Banner */}
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                            Class Master Terminal
+                        </span>
+                        <span className="text-xs font-semibold text-slate-500">
+                            {data.activeTermName} • {data.activeSessionName}
+                        </span>
                     </div>
-                    <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight uppercase leading-none">
-                        Termly <span className="text-primary underline decoration-slate-900 underline-offset-4">Reports</span>
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight">
+                        Termly Report Submission
                     </h1>
-                    <p className="text-slate-500 font-medium">
-                        Managing reports for <span className="text-slate-900 font-bold underline">{data.className}</span> • {data.activeTermName} {data.activeSessionName}
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-2xl">
+                        Subject score verification and approval batch dispatch for{" "}
+                        <span className="font-bold text-slate-900">{data.className}</span>.
                     </p>
                 </div>
 
-                <div className="flex items-center gap-3">
-                    <div className="bg-slate-50 p-2 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3 px-4">
-                        <div className="text-right">
-                            <p className="text-[10px] font-black uppercase text-slate-400 leading-none">Status</p>
-                            <p className="font-black text-slate-900 uppercase italic">{termlyStatus}</p>
-                        </div>
-                        <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${
-                            termlyStatus === 'PUBLISHED' ? 'bg-emerald-100 text-emerald-600' :
-                            termlyStatus === 'SUBMITTED' ? 'bg-primary/20 text-primary' :
-                            'bg-amber-100 text-amber-600'
-                        }`}>
-                            {termlyStatus === 'PUBLISHED' ? <CheckCircle2 size={24} /> : <Clock size={24} />}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Quick Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {[
-                    { label: "Total Subjects", value: stats.total, icon: BookOpen, color: "blue" },
-                    { label: "Submitted", value: stats.submitted, icon: CheckCircle2, color: "indigo" },
-                    { label: "Approved", value: stats.approved, icon: GraduationCap, color: "emerald" }
-                ].map((stat, i) => (
-                    <Card key={i} className="border-2 border-slate-100 shadow-sm hover:border-primary/30 transition-all group overflow-hidden relative">
-                        <div className={`absolute top-0 right-0 h-24 w-24 -mr-8 -mt-8 bg-${stat.color}-50 rounded-full group-hover:scale-110 transition-transform`} />
-                        <CardHeader className="relative flex flex-row items-center justify-between pb-2 space-y-0">
-                            <CardTitle className="text-sm font-black uppercase tracking-widest text-slate-500">{stat.label}</CardTitle>
-                            <stat.icon className={`h-4 w-4 text-${stat.color}-600`} />
-                        </CardHeader>
-                        <CardContent className="relative">
-                            <div className="text-3xl font-black italic text-slate-900">{stat.value}</div>
-                        </CardContent>
-                    </Card>
-                ))}
-            </div>
-
-            {/* Main Action Banner */}
-            {termlyStatus === 'DRAFT' || termlyStatus === 'REJECTED' ? (
-                <div className="bg-slate-900 rounded-3xl p-8 text-white flex flex-col md:flex-row items-center justify-between gap-8 border-4 border-primary shadow-2xl overflow-hidden relative">
-                    <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
-                        <div className="grid grid-cols-10 gap-1 h-full w-full rotate-12 scale-150">
-                            {Array.from({ length: 100 }).map((_, i) => (
-                                <div key={i} className="border border-white/20 aspect-square" />
-                            ))}
-                        </div>
-                    </div>
-                    
-                    <div className="relative space-y-2 text-center md:text-left">
-                        <h2 className="text-3xl font-black tracking-tight uppercase italic underline decoration-indigo-500 underline-offset-8">Ready to Submit?</h2>
-                        <p className="text-slate-400 font-medium max-w-lg">
-                            Submit the final batch for <span className="text-white font-bold">{data.className}</span>. 
-                            {stats.submitted < stats.total && (
-                                <span className="text-amber-400 block mt-2 text-sm">
-                                    <AlertCircle className="inline mr-1" size={14} />
-                                    Warning: {stats.total - stats.submitted} subject(s) have not submitted scores yet.
-                                </span>
+                <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+                    <div
+                        className={cn(
+                            "px-3.5 py-2 rounded-xl border text-left",
+                            termlyStatus === "PUBLISHED"
+                                ? "bg-emerald-50 border-emerald-200"
+                                : termlyStatus === "SUBMITTED"
+                                ? "bg-primary/10 border-primary/25"
+                                : termlyStatus === "REJECTED"
+                                ? "bg-rose-50 border-rose-200"
+                                : "bg-amber-50 border-amber-200"
+                        )}
+                    >
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 leading-none">
+                            Batch Status
+                        </p>
+                        <p
+                            className={cn(
+                                "text-xs font-black uppercase tracking-wider mt-1 leading-none",
+                                termlyStatus === "PUBLISHED"
+                                    ? "text-emerald-800"
+                                    : termlyStatus === "SUBMITTED"
+                                    ? "text-primary"
+                                    : termlyStatus === "REJECTED"
+                                    ? "text-rose-800"
+                                    : "text-amber-800"
                             )}
+                        >
+                            {termlyStatus}
                         </p>
                     </div>
-
-                    <Button 
-                        size="lg" 
-                        onClick={submitBatch}
-                        disabled={submitting}
-                        className="relative bg-primary hover:bg-white hover:text-primary text-white font-black px-12 h-16 rounded-2xl transition-all border-b-4 border-primary/70 active:translate-y-1 active:border-b-0 uppercase italic tracking-wider flex items-center gap-3 group"
+                    <Button
+                        asChild
+                        variant="outline"
+                        className="h-10 px-4 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
                     >
-                        {submitting ? <Loader2 className="animate-spin" /> : <Send className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />}
-                        Submit For Approval
+                        <Link href="/class/report-sheet">Report Sheet Builder</Link>
                     </Button>
                 </div>
-            ) : null}
+            </div>
 
-            {/* Completion Matrix */}
-            <Card className="border-2 border-slate-100 shadow-xl rounded-3xl overflow-hidden">
-                <CardHeader className="bg-slate-50/80 border-b border-slate-100 py-6">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <CardTitle className="text-xl font-black text-slate-900 uppercase italic">Completion Matrix</CardTitle>
-                            <CardDescription className="text-slate-500 font-medium">Tracking subject score submissions across the class arm</CardDescription>
-                        </div>
-                        <Users className="text-slate-300" size={32} />
+            {/* 3 KPI Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <Card className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        Total Subjects
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 tabular-nums">
+                        {stats.total}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">Curriculum allocations</p>
+                </Card>
+
+                <Card className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
+                        Submitted
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-black text-indigo-950 mt-1 tabular-nums">
+                        {stats.submitted}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                        {stats.notSubmitted > 0
+                            ? `${stats.notSubmitted} subject${stats.notSubmitted === 1 ? "" : "s"} pending`
+                            : "All subjects submitted"}
+                    </p>
+                </Card>
+
+                <Card className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                        Approved
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-black text-emerald-950 mt-1 tabular-nums">
+                        {stats.approved}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">Verified by school admin</p>
+                </Card>
+            </div>
+
+            {/* Submission Action Callout */}
+            {isSubmittable && (
+                <Card className="bg-white rounded-2xl border-2 border-primary/25 shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="space-y-1.5">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
+                            Action Ready
+                        </span>
+                        <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+                            Submit {data.className} Batch for Administrative Approval
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-2xl">
+                            Dispatch your compiled termly results to the school administration for final sign-off and publication.
+                        </p>
+                        {stats.submitted < stats.total && (
+                            <p className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 inline-block mt-1">
+                                Notice: {stats.total - stats.submitted} subject
+                                {stats.total - stats.submitted === 1 ? "" : "s"} have not submitted scores yet.
+                            </p>
+                        )}
                     </div>
-                </CardHeader>
-                <CardContent className="p-0">
+
+                    <Button
+                        onClick={submitBatch}
+                        disabled={submitting}
+                        className="h-10 px-6 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-xs shadow-sm shrink-0 w-full md:w-auto"
+                    >
+                        {submitting ? (
+                            <>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> Submitting Batch...
+                            </>
+                        ) : (
+                            "Submit For Approval"
+                        )}
+                    </Button>
+                </Card>
+            )}
+
+            {/* Subject Completion Matrix */}
+            <Card className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/70">
+                    <div>
+                        <h2 className="text-sm sm:text-base font-black text-slate-900 tracking-tight uppercase">
+                            Subject Completion Matrix
+                        </h2>
+                        <p className="text-xs text-slate-600 font-medium mt-0.5">
+                            Live score submission status across all subjects in {data.className}.
+                        </p>
+                    </div>
+                    <span className="text-xs font-bold text-slate-700 bg-white px-3 py-1 rounded-lg border border-slate-200 self-start sm:self-auto">
+                        {stats.submitted} / {stats.total} Submitted
+                    </span>
+                </div>
+
+                {/* Mobile Card List */}
+                <div className="md:hidden divide-y divide-slate-100">
+                    {matrix.length === 0 ? (
+                        <div className="p-8 text-center text-sm font-semibold text-slate-500">
+                            No subjects registered for this class arm yet.
+                        </div>
+                    ) : (
+                        matrix.map((row: any) => {
+                            const statusBadge =
+                                row.status === "APPROVED"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : row.status === "PENDING"
+                                    ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                    : "bg-slate-100 text-slate-700 border-slate-200";
+                            return (
+                                <div key={row.subjectId} className="p-4 space-y-2">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-bold text-slate-900 truncate">
+                                                {row.subjectName}
+                                            </p>
+                                            <p className="text-xs font-medium text-slate-600 mt-0.5">
+                                                Teacher: {row.teacherName}
+                                            </p>
+                                        </div>
+                                        <span
+                                            className={cn(
+                                                "shrink-0 px-2.5 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider",
+                                                statusBadge
+                                            )}
+                                        >
+                                            {row.status === "NOT_SUBMITTED" ? "Not Submitted" : row.status}
+                                        </span>
+                                    </div>
+                                    <p className="text-[11px] font-medium text-slate-500">
+                                        Last updated:{" "}
+                                        {row.lastUpdated
+                                            ? format(new Date(row.lastUpdated), "MMM dd, yyyy • HH:mm")
+                                            : "Not submitted yet"}
+                                    </p>
+                                </div>
+                            );
+                        })
+                    )}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
                     <Table>
                         <TableHeader>
-                            <TableRow className="bg-slate-50 hover:bg-slate-50 border-b border-slate-100">
-                                <TableHead className="w-[300px] font-black text-[10px] uppercase tracking-widest px-8">Subject</TableHead>
-                                <TableHead className="font-black text-[10px] uppercase tracking-widest text-center">Assigned Teacher</TableHead>
-                                <TableHead className="font-black text-[10px] uppercase tracking-widest text-center">Submission Status</TableHead>
-                                <TableHead className="font-black text-[10px] uppercase tracking-widest text-right px-8">Last Updated</TableHead>
+                            <TableRow className="bg-primary/[0.05] hover:bg-primary/[0.05] border-b border-primary/15">
+                                <TableHead className="font-bold text-xs uppercase tracking-wider text-primary px-6 py-3.5">
+                                    Subject
+                                </TableHead>
+                                <TableHead className="font-bold text-xs uppercase tracking-wider text-primary text-center py-3.5">
+                                    Assigned Teacher
+                                </TableHead>
+                                <TableHead className="font-bold text-xs uppercase tracking-wider text-primary text-center py-3.5">
+                                    Submission Status
+                                </TableHead>
+                                <TableHead className="font-bold text-xs uppercase tracking-wider text-primary text-right px-6 py-3.5">
+                                    Last Updated
+                                </TableHead>
                             </TableRow>
                         </TableHeader>
-                        <TableBody>
-                            {matrix.map((row: any) => (
-                                <TableRow key={row.subjectId} className="hover:bg-slate-50/50 transition-colors border-b border-slate-100 last:border-none group">
-                                    <TableCell className="font-black text-slate-900 py-6 px-8 italic text-lg">
-                                        {row.subjectName}
-                                    </TableCell>
-                                    <TableCell className="text-center">
-                                        <div className="inline-flex items-center gap-2 font-bold text-slate-600 group-hover:text-slate-900 transition-colors">
-                                            {row.teacherName}
-                                        </div>
-                                    </TableCell>
-                                    <TableCell className="text-center">
-                                        <Badge className={`rounded-lg px-3 py-1 font-black text-[10px] uppercase tracking-[0.1em] ${
-                                            row.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' :
-                                            row.status === 'PENDING' ? 'bg-primary/20 text-indigo-700' :
-                                            'bg-slate-100 text-slate-400 border border-slate-200'
-                                        }`}>
-                                            {row.status === 'NOT_SUBMITTED' ? 'Not Submitted' : row.status}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell className="text-right px-8">
-                                        <div className="flex flex-col items-end">
-                                            <span className="font-bold text-slate-400 text-xs">
-                                                {row.lastUpdated ? format(new Date(row.lastUpdated), "MMM dd, yyyy") : "-"}
-                                            </span>
-                                            <span className="text-[10px] font-black uppercase text-slate-300 tabular-nums">
-                                                {row.lastUpdated ? format(new Date(row.lastUpdated), "HH:mm") : ""}
-                                            </span>
-                                        </div>
+                        <TableBody className="divide-y divide-slate-100">
+                            {matrix.length === 0 ? (
+                                <TableRow>
+                                    <TableCell
+                                        colSpan={4}
+                                        className="py-12 text-center text-sm font-semibold text-slate-500"
+                                    >
+                                        No subjects registered for this class arm yet.
                                     </TableCell>
                                 </TableRow>
-                            ))}
+                            ) : (
+                                matrix.map((row: any) => (
+                                    <TableRow
+                                        key={row.subjectId}
+                                        className="hover:bg-primary/[0.02] transition-colors"
+                                    >
+                                        <TableCell className="font-bold text-slate-900 py-4 px-6 text-sm">
+                                            {row.subjectName}
+                                        </TableCell>
+                                        <TableCell className="text-center text-sm font-semibold text-slate-700">
+                                            {row.teacherName}
+                                        </TableCell>
+                                        <TableCell className="text-center">
+                                            <span
+                                                className={cn(
+                                                    "inline-flex items-center rounded-md px-2.5 py-0.5 font-bold text-[11px] uppercase tracking-wider border",
+                                                    row.status === "APPROVED"
+                                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                        : row.status === "PENDING"
+                                                        ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                                        : "bg-slate-100 text-slate-700 border-slate-200"
+                                                )}
+                                            >
+                                                {row.status === "NOT_SUBMITTED"
+                                                    ? "Not Submitted"
+                                                    : row.status}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell className="text-right px-6">
+                                            {row.lastUpdated ? (
+                                                <div className="flex flex-col items-end">
+                                                    <span className="font-semibold text-slate-700 text-xs">
+                                                        {format(new Date(row.lastUpdated), "MMM dd, yyyy")}
+                                                    </span>
+                                                    <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                                                        {format(new Date(row.lastUpdated), "HH:mm")}
+                                                    </span>
+                                                </div>
+                                            ) : (
+                                                <span className="text-xs font-medium text-slate-500">—</span>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
                         </TableBody>
                     </Table>
-                </CardContent>
+                </div>
             </Card>
 
-            {/* Bottom Footer Tip */}
-            <div className="bg-primary/10/50 rounded-2xl p-6 border border-primary/20 flex items-center gap-4 group">
-                <div className="bg-primary p-2 rounded-xl text-white group-hover:rotate-12 transition-transform shadow-lg shadow-primary/30">
-                    <CheckCircle2 size={20} />
-                </div>
-                <div>
-                    <h4 className="font-black text-slate-900 text-sm italic uppercase">Pro Tip</h4>
-                    <p className="text-slate-500 text-xs font-medium">Reports can be approved by administrators even if some subjects haven't submitted yet, but it's recommended to wait for 100% completion for accurate ranking.</p>
-                </div>
+            {/* Administrative Tip */}
+            <div className="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200">
+                <p className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                    Submission Guideline
+                </p>
+                <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1">
+                    Reports can be reviewed by school administrators even when some subjects are pending, but waiting for 100% subject submission guarantees accurate class totals, averages, and rankings.
+                </p>
             </div>
         </div>
     );

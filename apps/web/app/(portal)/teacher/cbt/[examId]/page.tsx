@@ -3,10 +3,14 @@ import { authOptions } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ExamDetailClient } from "@/app/(portal)/admin/cbt/[examId]/exam-detail-client";
-import { Monitor, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
-export default async function TeacherExamDetailPage({ params }: { params: Promise<{ examId: string }> }) {
+export default async function TeacherExamDetailPage({
+    params,
+}: {
+    params: Promise<{ examId: string }>;
+}) {
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
@@ -30,15 +34,15 @@ export default async function TeacherExamDetailPage({ params }: { params: Promis
                 _count: { select: { submissions: true } },
             },
         }),
-        (prisma as any).teacherProfile.findUnique({ 
+        (prisma as any).teacherProfile.findUnique({
             where: { userId: user.id },
-            include: { subjectAssignments: true }
+            include: { subjectAssignments: true },
         }),
         (prisma as any).class.findMany({
             where: { schoolId: user.schoolId, status: "ACTIVE" },
             include: { arms: true },
-            orderBy: { name: "asc" }
-        })
+            orderBy: { name: "asc" },
+        }),
     ]);
 
     if (!exam) notFound();
@@ -47,7 +51,7 @@ export default async function TeacherExamDetailPage({ params }: { params: Promis
     const isAssigned = teacherProfile.subjectAssignments.some((a: any) => {
         if (a.subjectId !== exam.subjectId || a.classId !== exam.classId) return false;
         if (!a.classArmId) return true; // Assigned to whole class
-        
+
         if (exam.targetArmIds && exam.targetArmIds.length > 0) {
             return exam.targetArmIds.includes(a.classArmId);
         }
@@ -60,12 +64,13 @@ export default async function TeacherExamDetailPage({ params }: { params: Promis
     if (!isAssigned) redirect("/teacher/cbt");
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-10">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-widest">
-                <Monitor className="h-3 w-3 text-primary" />
-                <Link href="/teacher/cbt" className="text-primary hover:underline">My CBT Exams</Link>
-                <ChevronRight className="h-3 w-3" />
-                <span className="text-slate-600 truncate max-w-[200px]">{exam.title}</span>
+        <div className="space-y-5 animate-in fade-in duration-500 pb-12">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <Link href="/teacher/cbt" className="text-primary hover:underline">
+                    Assessments Hub
+                </Link>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                <span className="text-slate-800 truncate max-w-[260px] sm:max-w-md">{exam.title}</span>
             </div>
             <ExamDetailClient exam={exam} role={user.role} classes={classes} />
         </div>

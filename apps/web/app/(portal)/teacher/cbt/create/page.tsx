@@ -34,7 +34,7 @@ export default async function TeacherCreateExamPage({
 
     if (!teacherProfile) redirect("/teacher");
 
-    // Build the same classes shape expected by CreateExamForm, scoped to teacher's assignments
+    // Build classes shape expected by CreateExamForm, scoped to teacher's assignments
     const classMap = new Map<string, any>();
     for (const assignment of teacherProfile.subjectAssignments) {
         if (!classMap.has(assignment.classId)) {
@@ -68,30 +68,31 @@ export default async function TeacherCreateExamPage({
     ).size;
 
     return (
-        <div className="space-y-6 pb-12 w-full">
-            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <div className="space-y-6 pb-12 w-full animate-in fade-in duration-500">
+            {/* Executive Hero Banner */}
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                     <div className="flex flex-wrap items-center gap-2">
                         <Link
                             href={`/teacher/cbt?hub=${isAssignment ? "ASSIGNMENT" : "TEST_EXAM"}`}
-                            className="inline-flex items-center h-8 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors"
+                            className="inline-flex items-center h-9 px-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 transition-colors"
                         >
                             ← Back to {isAssignment ? "Assignment Hub" : "Test & Exam Hub"}
                         </Link>
-                        <span className="text-slate-300 text-xs">/</span>
-                        <span className="text-xs font-semibold text-slate-500">
+                        <span className="text-slate-400 text-xs">/</span>
+                        <span className="text-xs font-semibold text-slate-600">
                             New {isAssignment ? "Assignment" : "Examination"} Configuration
                         </span>
                     </div>
 
-                    <div className="inline-flex items-center p-1 rounded-lg bg-slate-100 border border-slate-200 self-start sm:self-auto">
+                    <div className="inline-flex items-center p-1 rounded-xl bg-primary/[0.06] border border-primary/15 self-start sm:self-auto max-w-full overflow-x-auto">
                         <Link
                             href="/teacher/cbt/create?hub=ASSIGNMENT"
                             className={cn(
-                                "px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors",
+                                "shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors",
                                 isAssignment
-                                    ? "bg-white text-slate-900 shadow-xs border border-slate-200/80"
-                                    : "text-slate-600 hover:text-slate-900"
+                                    ? "bg-primary text-white shadow-sm"
+                                    : "text-slate-700 hover:text-primary"
                             )}
                         >
                             Assignment Form
@@ -99,13 +100,13 @@ export default async function TeacherCreateExamPage({
                         <Link
                             href="/teacher/cbt/create?hub=TEST_EXAM"
                             className={cn(
-                                "px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors",
+                                "shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors",
                                 !isAssignment
-                                    ? "bg-white text-slate-900 shadow-xs border border-slate-200/80"
-                                    : "text-slate-600 hover:text-slate-900"
+                                    ? "bg-primary text-white shadow-sm"
+                                    : "text-slate-700 hover:text-primary"
                             )}
                         >
-                            Test & Exam Form
+                            Test &amp; Exam Form
                         </Link>
                     </div>
                 </div>
@@ -115,24 +116,24 @@ export default async function TeacherCreateExamPage({
                         <div className="flex flex-wrap items-center gap-2">
                             <span
                                 className={cn(
-                                    "inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider border",
+                                    "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border",
                                     isAssignment
                                         ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                                        : "bg-slate-900 text-white border-slate-900"
+                                        : "bg-primary/10 text-primary border-primary/20"
                                 )}
                             >
                                 {isAssignment ? "Assignment Hub" : "Test & Exam Hub"}
                             </span>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-50 text-slate-600 border border-slate-200">
-                                Step 1 of 2: Configuration & Schedule
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                Step 1 of 2: Configuration &amp; Schedule
                             </span>
                         </div>
-                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
                             {isAssignment
                                 ? "Create Continuous Assessment / Assignment"
                                 : "Create Timed Test or Examination"}
                         </h1>
-                        <p className="text-sm text-slate-500 leading-relaxed">
+                        <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
                             {isAssignment
                                 ? "Configure an assignment for your allocated classes and subjects. Add prompts, coursework tasks, or questions right after saving."
                                 : "Set up a CBT, CBP, or CBE evaluation for your assigned subjects. Add questions and marking guides on the next step."}
@@ -140,12 +141,12 @@ export default async function TeacherCreateExamPage({
                     </div>
 
                     <div className="flex items-center gap-3 self-start lg:self-end">
-                        <div className="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200 text-right">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <div className="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-left sm:text-right">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                                 Assigned Scope
                             </p>
-                            <p className="text-xs font-bold text-slate-800 mt-0.5">
-                                {classes.length} Classes · {totalSubjects} Subjects
+                            <p className="text-xs font-black text-slate-900 mt-0.5">
+                                {classes.length} Class{classes.length === 1 ? "" : "es"} · {totalSubjects} Subject{totalSubjects === 1 ? "" : "s"}
                             </p>
                         </div>
                     </div>

@@ -452,18 +452,113 @@ export function ResultsClient({
                 ))}
             </div>
 
-            {/* Results Table */}
+            {/* Results Cards (Mobile) & Table (Desktop) */}
             {filteredSubmissions.length === 0 ? (
-                <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center">
-                    <div className="h-14 w-14 bg-slate-100 text-slate-300 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                        <Users className="h-7 w-7" />
-                    </div>
-                    <p className="text-slate-400 font-bold italic">No synced submissions yet.</p>
-                    <p className="text-slate-400 text-xs mt-1">Results appear here after students complete the exam on the CBT app and sync.</p>
+                <div className="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-10 text-center">
+                    <p className="text-sm font-bold text-slate-700">No synced submissions yet</p>
+                    <p className="text-xs text-slate-500 mt-1">Results appear here after students complete the assessment and sync.</p>
                 </div>
             ) : (
                 <Card className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div className="overflow-x-auto">
+                    {/* Mobile Cards View */}
+                    <div className="md:hidden divide-y divide-slate-100">
+                        {sorted.map((sub, idx) => {
+                            const isRejected = hasManualGrading && !!sub.rejectionReason && !sub.submittedAt;
+                            const isGraded = hasManualGrading
+                                ? (!isRejected && sub.status === "GRADED" && sub.score !== null && (isCbe ? sub.percentage !== null : true))
+                                : (sub.score !== null || !!sub.submittedAt || sub.syncStatus === "SYNCED");
+                            const subScore = getSubScore(sub);
+                            const subPercentage = getSubPercentage(sub, subScore);
+                            const passed = isGraded && subPercentage >= passMark;
+                            const subGrade = sub.grade || (subPercentage >= 75 ? "A" : subPercentage >= 65 ? "B" : subPercentage >= 55 ? "C" : subPercentage >= 45 ? "D" : subPercentage >= 40 ? "E" : "F");
+                            const objMetrics = isCbe ? getSubObjMetrics(sub) : null;
+                            const studentFullName = formatStudentFullName(sub.student.lastName, sub.student.firstName, sub.student.middleName);
+
+                            return (
+                                <div key={sub.id} className="p-4 space-y-3">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-xs font-bold text-slate-400">#{idx + 1}</span>
+                                                <p
+                                                    title={studentFullName}
+                                                    className="font-bold text-slate-900 text-sm leading-tight truncate"
+                                                >
+                                                    {formatStudentListName(sub.student.lastName, sub.student.firstName, sub.student.middleName)}
+                                                </p>
+                                            </div>
+                                            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">
+                                                {sub.student.admissionNumber || "—"} · Arm: {sub.student.classArm?.name || "—"}
+                                            </p>
+                                        </div>
+                                        {isRejected ? (
+                                            <span className="shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border text-rose-700 bg-rose-50 border-rose-200">
+                                                Rejected
+                                            </span>
+                                        ) : isGraded ? (
+                                            <span className={cn("shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border", passed ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-rose-700 bg-rose-50 border-rose-200")}>
+                                                {passed ? "Pass" : "Fail"} ({subGrade})
+                                            </span>
+                                        ) : (
+                                            <span className="shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border text-amber-700 bg-amber-50 border-amber-200">
+                                                Pending Review
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-2 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                                        <div>
+                                            <p className="text-[10px] font-bold uppercase text-slate-500">Score</p>
+                                            <p className="text-xs font-black text-slate-900 tabular-nums mt-0.5">
+                                                {isGraded
+                                                    ? `${subScore.toFixed(1)} / ${exam.totalScore}`
+                                                    : isCbe && objMetrics
+                                                    ? `${objMetrics.objScore.toFixed(1)}/${objMetrics.objTotal.toFixed(1)} Obj`
+                                                    : "Pending"}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] font-bold uppercase text-slate-500">Percentage</p>
+                                            <p className="text-xs font-black text-slate-900 tabular-nums mt-0.5">
+                                                {isGraded ? `${subPercentage.toFixed(1)}%` : "—"}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center justify-between gap-2 pt-1">
+                                        <Button
+                                            onClick={() => setGradingSubmission(sub)}
+                                            variant="outline"
+                                            size="sm"
+                                            className={`flex-1 h-9 text-xs font-bold rounded-xl ${
+                                                hasManualGrading && !isRejected && !isGraded
+                                                    ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-600"
+                                                    : "bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200"
+                                            }`}
+                                        >
+                                            <Eye className="h-3.5 w-3.5 mr-1.5" />
+                                            {hasManualGrading
+                                                ? (isRejected ? "Review Rejection" : !isGraded ? (isCbe ? "Grade Practical" : "Grade Now") : "Review")
+                                                : "Review Script"}
+                                        </Button>
+                                        <Button
+                                            onClick={() => handleReset(sub.id)}
+                                            disabled={isPending}
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-9 px-3 text-xs font-bold text-rose-600 border-rose-200 hover:bg-rose-50 rounded-xl shrink-0"
+                                            title="Reset Attempt"
+                                        >
+                                            <RotateCcw className="h-3.5 w-3.5" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* Desktop Table View */}
+                    <div className="hidden md:block overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="bg-primary/[0.05] border-b border-primary/15 text-xs font-bold uppercase tracking-wider text-primary">

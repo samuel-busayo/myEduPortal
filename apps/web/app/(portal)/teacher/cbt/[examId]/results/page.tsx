@@ -3,12 +3,15 @@ import { authOptions } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ResultsClient } from "@/app/(portal)/admin/cbt/[examId]/results/results-client";
-import { Monitor, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
 
-export default async function TeacherExamResultsPage({ params }: { params: Promise<{ examId: string }> }) {
+export default async function TeacherExamResultsPage({
+    params,
+}: {
+    params: Promise<{ examId: string }>;
+}) {
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
@@ -28,12 +31,12 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
                 questions: { select: { id: true, questionType: true, scoreValue: true } },
                 _count: { select: { questions: true } },
             },
-        })
+        }),
     ]);
 
     if (!teacherProfile) redirect("/teacher");
     if (!exam) notFound();
- 
+
     const examCategory = resolveAssessmentCategory({
         assessmentType: exam.assessmentType,
         allowFileUpload: exam.allowFileUpload,
@@ -44,8 +47,6 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
     const isCbt = examCategory === "CBT";
     const hasManualGrading = isCbp || isCbe;
 
-    // For pure CBT ONLY: Auto-heal any legacy submissions that were marked as SUBMITTED instead of GRADED
-    // NEVER touch CBP or CBE submissions — they require manual teacher rubric evaluation!
     if (isCbt) {
         try {
             await (prisma as any).examSubmission.updateMany({
@@ -60,16 +61,12 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
             console.warn("Auto-heal legacy CBT submissions skipped:", e);
         }
     } else if (isCbp) {
-        // Auto-heal CBP submissions falsely marked as GRADED by the auto-heal bug with score 0
         try {
             await (prisma as any).examSubmission.updateMany({
                 where: {
                     examId,
                     status: "GRADED",
-                    OR: [
-                        { score: null },
-                        { score: 0, percentage: 0 },
-                    ],
+                    OR: [{ score: null }, { score: 0, percentage: 0 }],
                 },
                 data: {
                     status: "SUBMITTED",
@@ -82,7 +79,6 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
             console.warn("CBP auto-reset error:", e);
         }
     } else if (isCbe) {
-        // Auto-heal CBE submissions falsely marked as GRADED when practical portion is still ungraded (percentage is null)
         try {
             await (prisma as any).examSubmission.updateMany({
                 where: {
@@ -106,14 +102,14 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
     if (assignments.length === 0) redirect("/teacher/cbt");
 
     const isAssigned = assignments.some((a: any) => {
-        if (!a.classArmId) return true; // Assigned to whole class
+        if (!a.classArmId) return true;
         if (exam.targetArmIds && exam.targetArmIds.length > 0) {
             return exam.targetArmIds.includes(a.classArmId);
         }
         if (exam.classArmId) {
             return exam.classArmId === a.classArmId;
         }
-        return true; 
+        return true;
     });
     if (!isAssigned) redirect("/teacher/cbt");
 
@@ -122,14 +118,11 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
 
     const submissionWhere: any = {
         examId,
-        OR: [
-            { syncStatus: "SYNCED" },
-            { rejectionReason: { not: null } }
-        ]
+        OR: [{ syncStatus: "SYNCED" }, { rejectionReason: { not: null } }],
     };
     if (!hasFullClassAccess && assignedArmIds.length > 0) {
         submissionWhere.student = {
-            classArmId: { in: assignedArmIds }
+            classArmId: { in: assignedArmIds },
         };
     }
 
@@ -138,8 +131,11 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
         include: {
             student: {
                 select: {
-                    id: true, admissionNumber: true,
-                    firstName: true, lastName: true,
+                    id: true,
+                    admissionNumber: true,
+                    firstName: true,
+                    lastName: true,
+                    middleName: true,
                     classArm: { select: { id: true, name: true } },
                 },
             },
@@ -171,26 +167,31 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
             : [{ score: "desc" }],
     });
 
-    // Auto-calculate any pure CBT submission missing score/percentage from objective answers
-    // STRICT GUARD: Practical (CBP) and Combined (CBE) coursework MUST NEVER be auto-graded here
     if (isCbt) {
         for (const sub of submissions) {
-            const subHasPractical = sub.answers?.some((a: any) => (a.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl);
+            const subHasPractical = sub.answers?.some(
+                (a: any) =>
+                    (a.question?.questionType || "").toUpperCase() === "PRACTICAL" ||
+                    !!a.openAnswer ||
+                    !!a.fileUploadUrl
+            );
             if (subHasPractical) continue;
 
             if (sub.score === null && sub.answers && sub.answers.length > 0) {
                 let computed = 0;
                 for (const ans of sub.answers) {
-                    if (ans.isCorrect) computed += (ans.question?.scoreValue ?? 0);
+                    if (ans.isCorrect) computed += ans.question?.scoreValue ?? 0;
                 }
                 const pct = exam.totalScore > 0 ? (computed / exam.totalScore) * 100 : 0;
                 sub.score = computed;
                 sub.percentage = parseFloat(pct.toFixed(2));
                 sub.status = "GRADED";
-                (prisma as any).examSubmission.update({
-                    where: { id: sub.id },
-                    data: { score: computed, percentage: parseFloat(pct.toFixed(2)), status: "GRADED" },
-                }).catch(() => {});
+                (prisma as any).examSubmission
+                    .update({
+                        where: { id: sub.id },
+                        data: { score: computed, percentage: parseFloat(pct.toFixed(2)), status: "GRADED" },
+                    })
+                    .catch(() => {});
             } else if (sub.status !== "GRADED" && sub.score !== null) {
                 sub.status = "GRADED";
             }
@@ -200,8 +201,16 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
     const passMark = exam.passMark ?? 50;
     let stats;
     if (hasManualGrading) {
-        const gradedSubmissions = submissions.filter((s: any) => s.status === "GRADED" && s.score !== null && (isCbe ? s.percentage !== null : true));
-        const ungradedCount = submissions.filter((s: any) => s.status !== "GRADED" || s.score === null || (isCbe && s.percentage === null)).length;
+        const gradedSubmissions = submissions.filter(
+            (s: any) =>
+                s.status === "GRADED" &&
+                s.score !== null &&
+                (isCbe ? s.percentage !== null : true)
+        );
+        const ungradedCount = submissions.filter(
+            (s: any) =>
+                s.status !== "GRADED" || s.score === null || (isCbe && s.percentage === null)
+        ).length;
         const scores = gradedSubmissions.map((s: any) => s.score ?? 0);
         stats = {
             total: submissions.length,
@@ -232,14 +241,20 @@ export default async function TeacherExamResultsPage({ params }: { params: Promi
     }
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-10">
-            <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                <Monitor className="h-3 w-3 text-primary" />
-                <Link href="/teacher/cbt" className="text-primary hover:underline">My CBT Exams</Link>
-                <ChevronRight className="h-3 w-3" />
-                <Link href={`/teacher/cbt/${examId}`} className="text-primary hover:underline truncate max-w-[140px]">{exam.title}</Link>
-                <ChevronRight className="h-3 w-3" />
-                <span className="text-slate-600">Results</span>
+        <div className="space-y-5 animate-in fade-in duration-500 pb-12">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <Link href="/teacher/cbt" className="text-primary hover:underline">
+                    Assessments Hub
+                </Link>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                <Link
+                    href={`/teacher/cbt/${examId}`}
+                    className="text-primary hover:underline truncate max-w-[180px] sm:max-w-xs"
+                >
+                    {exam.title}
+                </Link>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                <span className="text-slate-800">Results</span>
             </div>
             <ResultsClient exam={exam} submissions={submissions} stats={stats} role={user.role} />
         </div>

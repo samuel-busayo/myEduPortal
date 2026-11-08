@@ -6,43 +6,40 @@ import { classTeacherUpdateStudent } from "@/app/actions/class-teacher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-    CheckCircle2,
-    AlertCircle,
-    Loader2,
-    Save,
-    UserCircle2,
-    Users,
-    Info,
-    Camera,
-    X,
-} from "lucide-react";
+import { Loader2 } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
 
+function SectionHeading({ title, subtitle }: { title: string; subtitle: string }) {
+    return (
+        <div className="pb-4 mb-5 border-b border-slate-200">
+            <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">{title}</h2>
+            <p className="text-xs sm:text-sm font-medium text-slate-600 mt-0.5">{subtitle}</p>
+        </div>
+    );
+}
+
 export function StudentEditForm({ student }: { student: any }) {
     const router = useRouter();
 
-    // Biodata form state
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-    // Photo state
     const [photoPreview, setPhotoPreview] = useState<string | null>(student.passportPhoto || null);
     const [photoMessage, setPhotoMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // ── Biodata Submit ────────────────────────────────────────────────────────
+    const hasNewPhoto = photoPreview && photoPreview !== student.passportPhoto;
+
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         setLoading(true);
         setMessage(null);
 
         const formData = new FormData(e.currentTarget);
-        
-        // Add photo to formData if it has changed
+
         if (hasNewPhoto && photoPreview) {
             formData.append("passportPhoto", photoPreview);
         }
@@ -52,16 +49,15 @@ export function StudentEditForm({ student }: { student: any }) {
         if (res?.error) {
             setMessage({ type: "error", text: res.error });
         } else {
-            setMessage({ type: "success", text: "Student record updated successfully. Redirecting..." });
+            setMessage({ type: "success", text: "Student record updated successfully. Redirecting to roster..." });
             setTimeout(() => {
                 router.push("/class/students");
                 router.refresh();
-            }, 1000);
+            }, 900);
         }
         setLoading(false);
     }
 
-    // ── Photo Upload ──────────────────────────────────────────────────────────
     function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -71,19 +67,23 @@ export function StudentEditForm({ student }: { student: any }) {
             return;
         }
         if (file.size > MAX_PHOTO_BYTES) {
-            setPhotoMessage({ type: "error", text: "Image exceeds 2 MB limit. Please compress or choose a smaller file." });
+            setPhotoMessage({ type: "error", text: "Image exceeds 2 MB limit. Choose a smaller file." });
             return;
         }
 
-        // Compress via canvas: max 800×800, JPEG 75% quality → keeps base64 well under 300KB
         const img = new window.Image();
         const objectUrl = URL.createObjectURL(file);
         img.onload = () => {
             const MAX = 800;
             let { width, height } = img;
             if (width > MAX || height > MAX) {
-                if (width > height) { height = Math.round((height * MAX) / width); width = MAX; }
-                else { width = Math.round((width * MAX) / height); height = MAX; }
+                if (width > height) {
+                    height = Math.round((height * MAX) / width);
+                    width = MAX;
+                } else {
+                    width = Math.round((width * MAX) / height);
+                    height = MAX;
+                }
             }
             const canvas = document.createElement("canvas");
             canvas.width = width;
@@ -96,11 +96,10 @@ export function StudentEditForm({ student }: { student: any }) {
         };
         img.onerror = () => {
             URL.revokeObjectURL(objectUrl);
-            setPhotoMessage({ type: "error", text: "Failed to load image. Please try a different file." });
+            setPhotoMessage({ type: "error", text: "Failed to load image. Please try another file." });
         };
         img.src = objectUrl;
     }
-
 
     function handleClearPhoto() {
         setPhotoPreview(student.passportPhoto || null);
@@ -108,53 +107,35 @@ export function StudentEditForm({ student }: { student: any }) {
         if (fileInputRef.current) fileInputRef.current.value = "";
     }
 
-    const SectionHeader = ({ icon: Icon, title, desc }: { icon: any; title: string; desc?: string }) => (
-        <div className="mb-6 flex items-center gap-3">
-            <div className="p-2 bg-primary/10 text-primary rounded-xl">
-                <Icon className="h-4 w-4" />
-            </div>
-            <div>
-                <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">{title}</h3>
-                {desc && <p className="text-[10px] text-slate-400 font-bold uppercase tracking-tight italic">{desc}</p>}
-            </div>
-        </div>
-    );
-
-    const hasNewPhoto = photoPreview && photoPreview !== student.passportPhoto;
-
     return (
         <div className="space-y-6">
-            {/* ── Passport Photo Card ─────────────────────────────────────── */}
-            <div className="bg-white border border-slate-100 shadow-sm rounded-3xl p-6">
-                <SectionHeader icon={Camera} title="Passport Photograph" desc="Max 2MB · JPG, PNG, WEBP accepted" />
+            {/* Passport Photograph Card */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6">
+                <SectionHeading
+                    title="Passport Photograph"
+                    subtitle="Upload a clear square or portrait photo (JPG, PNG, or WEBP up to 2 MB)."
+                />
 
-                <div className="flex flex-col sm:flex-row items-center gap-6">
-                    {/* Photo Preview */}
-                    <div className="relative shrink-0">
-                        <div className="relative h-28 w-28 rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-100 shadow-inner flex items-center justify-center">
-                            {photoPreview ? (
-                                <Image
-                                    src={photoPreview}
-                                    alt="Passport preview"
-                                    fill
-                                    className="object-cover"
-                                    sizes="112px"
-                                    unoptimized={photoPreview.startsWith("data:")}
-                                />
-                            ) : (
-                                <UserCircle2 className="h-16 w-16 text-slate-300" />
-                            )}
-                        </div>
-                        {photoPreview && (
-                            <div className={cn(
-                                "absolute -top-1 -right-1 h-4 w-4 rounded-full border-2 border-white",
-                                hasNewPhoto ? "bg-amber-400" : "bg-emerald-400"
-                            )} />
+                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                    <div className="relative h-28 w-28 rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-50 flex items-center justify-center shrink-0">
+                        {photoPreview ? (
+                            <Image
+                                src={photoPreview}
+                                alt="Student passport preview"
+                                fill
+                                className="object-cover"
+                                sizes="112px"
+                                unoptimized={photoPreview.startsWith("data:")}
+                            />
+                        ) : (
+                            <span className="text-2xl font-black text-slate-500 uppercase">
+                                {student.firstName?.[0]}
+                                {student.lastName?.[0]}
+                            </span>
                         )}
                     </div>
 
-                    {/* Upload Controls */}
-                    <div className="flex-1 w-full space-y-3">
+                    <div className="flex-1 w-full space-y-3 text-center sm:text-left">
                         <input
                             ref={fileInputRef}
                             type="file"
@@ -164,47 +145,46 @@ export function StudentEditForm({ student }: { student: any }) {
                             id="photo-upload-input"
                         />
 
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
                             <label
                                 htmlFor="photo-upload-input"
-                                className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-primary transition-colors"
+                                className="cursor-pointer inline-flex items-center justify-center h-10 px-4 bg-primary text-white text-xs font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-sm"
                             >
-                                <Camera className="h-3.5 w-3.5" /> Choose Photo
+                                Choose New Photo
                             </label>
 
                             {hasNewPhoto && (
-                                <>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={handleClearPhoto}
-                                        className="h-9 px-3 rounded-xl text-slate-400 hover:text-rose-500"
-                                    >
-                                        <X className="h-4 w-4" />
-                                    </Button>
-                                </>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleClearPhoto}
+                                    className="h-10 px-4 rounded-xl border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                                >
+                                    Revert Photo
+                                </Button>
                             )}
                         </div>
 
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">
-                            {hasNewPhoto
-                                ? "Photo selected. It will be saved when you click Save Changes below."
-                                : "Select a new image to replace the current photo."
-                            }
+                        <p className="text-xs font-semibold text-slate-600">
+                            {hasNewPhoto ? (
+                                <span className="text-amber-700">
+                                    New photograph staged. Click Save Changes below to apply it.
+                                </span>
+                            ) : (
+                                "Current passport photo will remain unchanged unless replaced."
+                            )}
                         </p>
 
                         {photoMessage && (
-                            <div className={cn(
-                                "flex items-center gap-2 text-xs font-bold rounded-xl px-3 py-2",
-                                photoMessage.type === "success"
-                                    ? "bg-emerald-50 text-emerald-700"
-                                    : "bg-rose-50 text-rose-600"
-                            )}>
-                                {photoMessage.type === "success"
-                                    ? <CheckCircle2 className="h-4 w-4 shrink-0" />
-                                    : <AlertCircle className="h-4 w-4 shrink-0" />
-                                }
+                            <div
+                                className={cn(
+                                    "text-xs font-bold rounded-xl px-3.5 py-2.5 border",
+                                    photoMessage.type === "success"
+                                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                                        : "bg-rose-50 border-rose-200 text-rose-700"
+                                )}
+                            >
                                 {photoMessage.text}
                             </div>
                         )}
@@ -212,124 +192,186 @@ export function StudentEditForm({ student }: { student: any }) {
                 </div>
             </div>
 
-            {/* ── Biodata Form ────────────────────────────────────────────── */}
-            <form onSubmit={handleSubmit} className="space-y-4">
-                {/* Success / Error Banner */}
+            {/* Biodata & Guardian Form */}
+            <form onSubmit={handleSubmit} className="space-y-6">
                 {message && (
-                    <div className={cn(
-                        "flex items-center gap-3 p-4 rounded-2xl border-2 text-sm font-bold animate-in slide-in-from-top-2",
-                        message.type === "success"
-                            ? "bg-emerald-50 border-emerald-100 text-emerald-700"
-                            : "bg-rose-50 border-rose-100 text-rose-600"
-                    )}>
-                        {message.type === "success"
-                            ? <CheckCircle2 className="h-5 w-5 shrink-0" />
-                            : <AlertCircle className="h-5 w-5 shrink-0" />
-                        }
+                    <div
+                        className={cn(
+                            "p-4 rounded-2xl border text-sm font-bold",
+                            message.type === "success"
+                                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                                : "bg-rose-50 border-rose-200 text-rose-700"
+                        )}
+                    >
                         {message.text}
                     </div>
                 )}
 
                 {/* Personal Information */}
-                <div className="bg-white border border-slate-100 shadow-sm rounded-3xl p-6">
-                    <SectionHeader icon={Users} title="Personal Information" desc="Core identity details" />
+                <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6">
+                    <SectionHeading
+                        title="Personal Information"
+                        subtitle="Legal student identity, gender, date of birth, and home address."
+                    />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">First Name *</Label>
-                            <Input name="firstName" defaultValue={student.firstName} required className="h-12 bg-slate-50 rounded-xl border-slate-200 focus:bg-white" />
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-bold text-slate-700">
+                                First Name <span className="text-rose-600">*</span>
+                            </Label>
+                            <Input
+                                name="firstName"
+                                defaultValue={student.firstName}
+                                required
+                                className="h-11 bg-white rounded-xl border-slate-300 text-sm font-semibold text-slate-900"
+                            />
                         </div>
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Last Name *</Label>
-                            <Input name="lastName" defaultValue={student.lastName} required className="h-12 bg-slate-50 rounded-xl border-slate-200 focus:bg-white" />
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-bold text-slate-700">
+                                Last Name <span className="text-rose-600">*</span>
+                            </Label>
+                            <Input
+                                name="lastName"
+                                defaultValue={student.lastName}
+                                required
+                                className="h-11 bg-white rounded-xl border-slate-300 text-sm font-semibold text-slate-900"
+                            />
                         </div>
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Middle Name</Label>
-                            <Input name="middleName" defaultValue={student.middleName || ""} className="h-12 bg-slate-50 rounded-xl border-slate-200 focus:bg-white" />
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-bold text-slate-700">Middle Name</Label>
+                            <Input
+                                name="middleName"
+                                defaultValue={student.middleName || ""}
+                                className="h-11 bg-white rounded-xl border-slate-300 text-sm font-semibold text-slate-900"
+                            />
                         </div>
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Date of Birth</Label>
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-bold text-slate-700">Date of Birth</Label>
                             <Input
                                 name="dateOfBirth"
                                 type="date"
-                                defaultValue={student.dateOfBirth ? new Date(student.dateOfBirth).toISOString().split("T")[0] : ""}
-                                className="h-12 bg-slate-50 rounded-xl border-slate-200 focus:bg-white"
+                                defaultValue={
+                                    student.dateOfBirth
+                                        ? new Date(student.dateOfBirth).toISOString().split("T")[0]
+                                        : ""
+                                }
+                                className="h-11 bg-white rounded-xl border-slate-300 text-sm font-semibold text-slate-900"
                             />
                         </div>
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Gender *</Label>
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-bold text-slate-700">
+                                Gender <span className="text-rose-600">*</span>
+                            </Label>
                             <select
                                 name="gender"
                                 defaultValue={student.gender}
-                                className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary/30 focus:bg-white"
+                                className="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
                             >
                                 <option value="Male">Male</option>
                                 <option value="Female">Female</option>
                             </select>
                         </div>
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Home Address</Label>
-                            <Input name="address" defaultValue={student.address || ""} className="h-12 bg-slate-50 rounded-xl border-slate-200 focus:bg-white" />
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-bold text-slate-700">Home Address</Label>
+                            <Input
+                                name="address"
+                                defaultValue={student.address || ""}
+                                className="h-11 bg-white rounded-xl border-slate-300 text-sm font-semibold text-slate-900"
+                            />
                         </div>
                     </div>
                 </div>
 
                 {/* Parent / Guardian */}
-                <div className="bg-white border border-slate-100 shadow-sm rounded-3xl p-6">
-                    <SectionHeader icon={Info} title="Parent / Guardian" desc="Contact & support details" />
+                <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6">
+                    <SectionHeading
+                        title="Parent & Guardian Contact"
+                        subtitle="Primary emergency and communication details for this student's guardian."
+                    />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="sm:col-span-2 space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Guardian Name *</Label>
-                            <Input name="parentName" defaultValue={student.parentName} required className="h-12 bg-slate-50 rounded-xl border-slate-200 focus:bg-white" />
+                        <div className="sm:col-span-2 space-y-1.5">
+                            <Label className="text-xs font-bold text-slate-700">
+                                Guardian Full Name <span className="text-rose-600">*</span>
+                            </Label>
+                            <Input
+                                name="parentName"
+                                defaultValue={student.parentName}
+                                required
+                                className="h-11 bg-white rounded-xl border-slate-300 text-sm font-semibold text-slate-900"
+                            />
                         </div>
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Guardian Phone *</Label>
-                            <Input name="parentPhone" defaultValue={student.parentPhone} required className="h-12 bg-slate-50 rounded-xl border-slate-200 focus:bg-white" />
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-bold text-slate-700">
+                                Guardian Phone <span className="text-rose-600">*</span>
+                            </Label>
+                            <Input
+                                name="parentPhone"
+                                defaultValue={student.parentPhone}
+                                required
+                                className="h-11 bg-white rounded-xl border-slate-300 text-sm font-semibold text-slate-900"
+                            />
                         </div>
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Guardian Email</Label>
-                            <Input name="parentEmail" type="email" defaultValue={student.parentEmail || ""} className="h-12 bg-slate-50 rounded-xl border-slate-200 focus:bg-white" />
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-bold text-slate-700">Guardian Email</Label>
+                            <Input
+                                name="parentEmail"
+                                type="email"
+                                defaultValue={student.parentEmail || ""}
+                                className="h-11 bg-white rounded-xl border-slate-300 text-sm font-semibold text-slate-900"
+                            />
                         </div>
-                        <div className="sm:col-span-2 space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Guardian Home Address</Label>
-                            <Input name="parentAddress" defaultValue={student.parentAddress || ""} className="h-12 bg-slate-50 rounded-xl border-slate-200 focus:bg-white" />
+                        <div className="sm:col-span-2 space-y-1.5">
+                            <Label className="text-xs font-bold text-slate-700">Guardian Address</Label>
+                            <Input
+                                name="parentAddress"
+                                defaultValue={student.parentAddress || ""}
+                                className="h-11 bg-white rounded-xl border-slate-300 text-sm font-semibold text-slate-900"
+                            />
                         </div>
                     </div>
                 </div>
 
-                {/* Locked Fields */}
-                <div className="bg-slate-50/50 border border-slate-100 rounded-3xl p-5">
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-1.5">
-                        <span className="h-2 w-2 bg-slate-300 rounded-full" /> Read-Only Fields (admin managed)
+                {/* Admin-Managed Fields */}
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">
+                        System-Managed Identifiers (Read Only)
                     </p>
-                    <div className="grid grid-cols-2 gap-3">
-                        <div>
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Admission No.</p>
-                            <p className="font-mono font-black text-slate-700 text-sm">{student.admissionNumber}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="bg-white border border-slate-200 rounded-xl p-3">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                Admission Number
+                            </p>
+                            <p className="font-mono font-black text-slate-900 text-sm mt-0.5">
+                                {student.admissionNumber}
+                            </p>
                         </div>
-                        <div>
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Portal Email</p>
-                            <p className="font-medium text-slate-600 text-xs truncate">{student.user?.email || "—"}</p>
+                        <div className="bg-white border border-slate-200 rounded-xl p-3">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                Student Portal Email
+                            </p>
+                            <p className="font-semibold text-slate-800 text-sm mt-0.5 truncate">
+                                {student.user?.email || "Not assigned"}
+                            </p>
                         </div>
                     </div>
                 </div>
 
-                {/* Sticky Footer */}
-                <div className="sticky bottom-6 flex flex-col-reverse sm:flex-row justify-end gap-3 p-4 bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl shadow-2xl z-20">
+                {/* Sticky Footer Actions */}
+                <div className="sticky bottom-3 sm:bottom-5 flex flex-col-reverse sm:flex-row justify-end gap-2.5 p-4 bg-white border border-slate-200 rounded-2xl shadow-lg z-20">
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         onClick={() => router.back()}
-                        className="font-bold text-slate-500 hover:bg-slate-100 h-12 rounded-2xl px-6 w-full sm:w-auto"
+                        className="h-10 px-5 rounded-xl border-slate-300 font-bold text-xs text-slate-700 hover:bg-slate-50 w-full sm:w-auto"
                     >
                         Cancel
                     </Button>
                     <Button
                         type="submit"
                         disabled={loading}
-                        className="bg-primary hover:bg-primary/90 text-white font-black h-12 rounded-2xl px-10 shadow-lg shadow-primary/20 flex items-center justify-center gap-2 w-full sm:w-auto"
+                        className="bg-primary hover:bg-primary/90 text-white font-bold h-10 px-8 rounded-xl shadow-sm text-xs flex items-center justify-center gap-2 w-full sm:w-auto"
                     >
-                        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                        Save Changes
+                        {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                        {loading ? "Saving Changes..." : "Save Changes"}
                     </Button>
                 </div>
             </form>

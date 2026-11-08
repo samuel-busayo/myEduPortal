@@ -2,12 +2,10 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { BookMarked, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import Image from "next/image";
-import { cn } from "@/lib/utils";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
+import { ReportSheetListClient, ReportSheetStudentRow } from "./report-sheet-list-client";
 
 export const dynamic = "force-dynamic";
 
@@ -19,13 +17,7 @@ export default async function ReportSheetPage() {
     const { active: classTeacherRole } = await resolveActiveClassTeacher(user.id);
     if (!classTeacherRole) redirect("/class");
 
-
-    // Parallelize School identity, Session, Term, and Students
-    const [school, activeSession, activeTerm, students] = await Promise.all([
-        (prisma as any).school.findUnique({
-            where: { id: user.schoolId },
-            select: { themePrimary: true, name: true }
-        }).catch(() => null),
+    const [activeSession, activeTerm, students] = await Promise.all([
         (prisma as any).academicSession.findFirst({ where: { schoolId: user.schoolId, isActive: true } }),
         (prisma as any).academicTerm.findFirst({ where: { schoolId: user.schoolId, isActive: true } }),
         (prisma as any).studentProfile.findMany({
@@ -34,163 +26,158 @@ export default async function ReportSheetPage() {
                 ...(classTeacherRole.classArmId ? { classArmId: classTeacherRole.classArmId } : {}),
                 status: "ACTIVE",
             },
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                middleName: true,
+                admissionNumber: true,
+                passportPhoto: true,
+            },
             orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-        })
+        }),
     ]);
 
-    const schoolThemeColor = school?.themePrimary || "#1d4ed8";
-
-    // Fetch all report data for these students for active term/session
     const studentIds = students.map((s: any) => s.id);
-    const reportDataList = activeSession && activeTerm
-        ? await (prisma as any).studentReportData.findMany({
-            where: { studentId: { in: studentIds }, termId: activeTerm.id, sessionId: activeSession.id },
-        })
-        : [];
+    const reportDataList =
+        activeSession && activeTerm && studentIds.length > 0
+            ? await (prisma as any).studentReportData.findMany({
+                  where: {
+                      studentId: { in: studentIds },
+                      termId: activeTerm.id,
+                      sessionId: activeSession.id,
+                  },
+              })
+            : [];
 
     const reportDataMap = new Map(reportDataList.map((r: any) => [r.studentId, r]));
 
-    // Compute stage completion (6 stages total)
-    function getStagesComplete(data: any): number {
-        if (!data) return 0;
-        let count = 0;
-        // Stage 1: Attendance
-        if (data.daysPresent !== null && data.daysPresent !== undefined) count++;
-        // Stage 2: Psychomotor
-        if ([data.psyNeatness, data.psyPoliteness, data.psyPunctuality, data.psyCreativity, data.psySports, data.psyHandwriting, data.psyVerbalFluency].some((v) => v !== null && v !== undefined)) count++;
-        // Stage 3: Affective
-        if ([data.affAttentiveness, data.affHonesty, data.affCooperation, data.affPerseverance].some((v) => v !== null && v !== undefined)) count++;
-        // Stage 4: Clubs
-        if (data.clubs && data.clubs.length > 0) count++;
-        // Stage 5: Prefect / Class Position
-        if ((data.prefectRoles && data.prefectRoles.length > 0) || data.classPosition) count++;
-        // Stage 6: Teacher Comment
-        if (data.teacherComment && data.teacherComment.trim().length > 0) count++;
-        return count;
+    function getStageFlags(data: any): boolean[] {
+        if (!data) return [false, false, false, false, false, false];
+        const s1 = data.daysPresent !== null && data.daysPresent !== undefined;
+        const s2 = [
+            data.psyNeatness,
+            data.psyPoliteness,
+            data.psyPunctuality,
+            data.psyCreativity,
+            data.psySports,
+            data.psyHandwriting,
+            data.psyVerbalFluency,
+        ].some((v) => v !== null && v !== undefined);
+        const s3 = [
+            data.affAttentiveness,
+            data.affHonesty,
+            data.affCooperation,
+            data.affPerseverance,
+        ].some((v) => v !== null && v !== undefined);
+        const s4 = Boolean(data.clubs && data.clubs.length > 0);
+        const s5 = Boolean((data.prefectRoles && data.prefectRoles.length > 0) || data.classPosition);
+        const s6 = Boolean(data.teacherComment && data.teacherComment.trim().length > 0);
+        return [s1, s2, s3, s4, s5, s6];
     }
 
-    const TOTAL_STAGES = 6;
+    const rows: ReportSheetStudentRow[] = students.map((student: any) => {
+        const data = reportDataMap.get(student.id);
+        const stageFlags = getStageFlags(data);
+        const stagesComplete = stageFlags.filter(Boolean).length;
+
+        return {
+            id: student.id,
+            firstName: student.firstName,
+            lastName: student.lastName,
+            middleName: student.middleName ?? null,
+            admissionNumber: student.admissionNumber,
+            passportPhoto: student.passportPhoto ?? null,
+            stageFlags,
+            stagesComplete,
+        };
+    });
+
+    const totalStudents = rows.length;
+    const completedCount = rows.filter((r) => r.stagesComplete === 6).length;
+    const inProgressCount = rows.filter((r) => r.stagesComplete > 0 && r.stagesComplete < 6).length;
+    const notStartedCount = rows.filter((r) => r.stagesComplete === 0).length;
+    const avgPct =
+        totalStudents > 0
+            ? Math.round(
+                  rows.reduce((sum, r) => sum + (r.stagesComplete / 6) * 100, 0) / totalStudents
+              )
+            : 0;
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-10">
-            {/* Header */}
-            <div 
-                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                style={{
-                    border: `2px solid ${schoolThemeColor}`,
-                    outline: `2px solid ${schoolThemeColor}33`,
-                    outlineOffset: "2px"
-                }}
-            >
-                <div className="space-y-1">
-                    <div className="flex items-center gap-1.5 text-primary font-bold text-[9px] uppercase tracking-widest">
-                        <BookMarked className="h-3.5 w-3.5" /> Report Sheet Management
-                    </div>
-                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">
+        <div className="space-y-6 pb-12">
+            {/* Executive Hero Banner */}
+            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="space-y-1.5">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
+                        Report Sheet Management
+                    </span>
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
                         {classTeacherRole.class.name}{" "}
-                        <span className="text-slate-900 font-black">{classTeacherRole.classArm?.name ?? "All Arms"}</span>
+                        {classTeacherRole.classArm?.name
+                            ? `· ${classTeacherRole.classArm.name}`
+                            : "· All Arms"}
                     </h1>
-                    <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">
-                        {activeSession?.name ?? "No Active Session"} &bull; {activeTerm?.name ?? "No Active Term"}
-                        &bull; {students.length} students
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-2xl">
+                        {activeSession?.name ?? "No Active Session"} &bull; {activeTerm?.name ?? "No Active Term"} &bull; Complete attendance, psychomotor, affective traits, clubs, leadership roles, and teacher remarks for every student.
                     </p>
                 </div>
 
-                <Button asChild variant="outline" size="sm" className="rounded-xl font-bold uppercase tracking-wider text-[11px] h-9 gap-2 border-slate-200 self-start sm:self-center shadow-sm shrink-0">
-                    <Link href="/class">Back to Hub</Link>
+                <Button
+                    asChild
+                    variant="outline"
+                    className="h-10 px-4 rounded-xl border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50 self-start lg:self-center shrink-0"
+                >
+                    <Link href="/class">← Back to Hub</Link>
                 </Button>
             </div>
 
-            <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-                <div className="p-5 border-b border-slate-100 bg-slate-50/50">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
-                        Student Report Sheet Progress
+            {/* Semantic KPI Stat Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary shadow-sm p-4">
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600">
+                        Class Progress
                     </p>
-                    <p className="text-xs text-slate-400 font-medium mt-0.5">
-                        Click a student to fill or continue their report sheet data.
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-primary mt-1 tabular-nums">
+                        {avgPct}%
+                    </p>
+                    <p className="text-xs font-medium text-slate-600 mt-0.5">
+                        {totalStudents} total student{totalStudents === 1 ? "" : "s"}
                     </p>
                 </div>
 
-                <div className="divide-y divide-slate-100">
-                    {students.map((student: any) => {
-                        const data = reportDataMap.get(student.id);
-                        const stagesComplete = getStagesComplete(data);
-                        const progressPct = Math.round((stagesComplete / TOTAL_STAGES) * 100);
-                        const isComplete = stagesComplete === TOTAL_STAGES;
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-4">
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-emerald-700">
+                        Completed (6/6)
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-800 mt-1 tabular-nums">
+                        {completedCount}
+                    </p>
+                    <p className="text-xs font-medium text-slate-600 mt-0.5">All stages finished</p>
+                </div>
 
-                        return (
-                            <div key={student.id} className="p-5 flex flex-col xl:flex-row xl:items-center gap-5 hover:bg-slate-50/50 transition-colors">
-                                {/* Avatar + Name */}
-                                <div className="flex items-center gap-4 xl:w-72 shrink-0">
-                                    <div className="h-11 w-11 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 relative flex items-center justify-center">
-                                        {student.passportPhoto ? (
-                                            <Image src={student.passportPhoto} alt="Passport" fill className="object-cover" />
-                                        ) : (
-                                            <span className="text-lg font-black text-slate-400">
-                                                {student.firstName[0]}{student.lastName[0]}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-black text-slate-900 uppercase">
-                                            {student.lastName}, {student.firstName}
-                                        </p>
-                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest bg-slate-100 px-1.5 py-0.5 rounded">
-                                            {student.admissionNumber}
-                                        </span>
-                                    </div>
-                                </div>
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm p-4">
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-700">
+                        In Progress
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-amber-800 mt-1 tabular-nums">
+                        {inProgressCount}
+                    </p>
+                    <p className="text-xs font-medium text-slate-600 mt-0.5">1 to 5 stages completed</p>
+                </div>
 
-                                {/* Progress */}
-                                <div className="flex-1 flex flex-col gap-2">
-                                    <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-slate-500">
-                                        <span>{stagesComplete} / {TOTAL_STAGES} Stages</span>
-                                        <span className={cn(isComplete ? "text-emerald-600" : "text-primary")}>
-                                            {progressPct}% Complete
-                                        </span>
-                                    </div>
-                                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                                        <div
-                                            className={cn("h-full rounded-full transition-all duration-500", isComplete ? "bg-emerald-500" : "bg-primary")}
-                                            style={{ width: `${progressPct}%` }}
-                                        />
-                                    </div>
-                                    {/* Stage pills */}
-                                    <div className="flex flex-wrap gap-1 mt-0.5">
-                                        {["Attendance", "Psychomotor", "Affective", "Clubs", "Prefect/Position", "Comment"].map((label, i) => {
-                                            const done = i < stagesComplete;
-                                            return (
-                                                <span key={label} className={cn(
-                                                    "text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border",
-                                                    done ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-400 border-slate-200"
-                                                )}>
-                                                    {label}
-                                                </span>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-
-                                {/* CTA */}
-                                <div className="shrink-0 xl:w-40 flex items-center xl:justify-end">
-                                    <Button asChild variant="outline" size="sm" className="rounded-lg font-bold text-[10px] uppercase tracking-widest h-9 w-full xl:w-auto hover:bg-slate-100 hover:text-primary transition-all border-slate-200">
-                                        <Link href={`/class/report-sheet/${student.id}`}>
-                                            <Eye className="mr-1.5 h-3.5 w-3.5" />
-                                            {stagesComplete === 0 ? "Start" : isComplete ? "Review" : "Continue"}
-                                        </Link>
-                                    </Button>
-                                </div>
-                            </div>
-                        );
-                    })}
-
-                    {students.length === 0 && (
-                        <div className="p-16 text-center text-slate-500 font-medium italic bg-slate-50">
-                            No students found in this class.
-                        </div>
-                    )}
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-slate-500 shadow-sm p-4">
+                    <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Not Started
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 mt-1 tabular-nums">
+                        {notStartedCount}
+                    </p>
+                    <p className="text-xs font-medium text-slate-600 mt-0.5">Awaiting initial entry</p>
                 </div>
             </div>
+
+            <ReportSheetListClient rows={rows} />
         </div>
     );
 }
