@@ -4,7 +4,7 @@ import { Dashboard } from "./components/Dashboard";
 import { ExamPlayer } from "./components/ExamPlayer";
 import { Settings } from "./components/Settings";
 import { Student, SchoolConfig, getStoredAuth, getSchoolConfig, fetchSchoolMetadata, saveSchoolConfig, mergeSchoolConfig } from "./lib/auth";
-import { cbtDb } from "./lib/db";
+import { cbtDb, isExamWindowClosed } from "./lib/db";
 import { SyncQueue } from "./lib/syncQueue";
 import { syncAvailableExams, syncStudentHistory } from "./lib/sync";
 import { UpdateChecker } from "./components/UpdateChecker";
@@ -198,6 +198,12 @@ function App() {
     if (!details?.exam || (details.exam.status && details.exam.status !== "PUBLISHED" && details.exam.status !== "ACTIVE")) {
       alert("This assessment has been unpublished or is no longer available.");
       await cbtDb.cleanBrokenExams(student?.id);
+      setAppState("dashboard");
+      return;
+    }
+
+    if (isExamWindowClosed(details.exam)) {
+      alert("The scheduled window for this assessment has closed. It can no longer be taken.");
       setAppState("dashboard");
       return;
     }

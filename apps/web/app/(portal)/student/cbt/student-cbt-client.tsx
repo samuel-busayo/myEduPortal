@@ -237,13 +237,12 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
         <Card className="bg-white rounded-2xl border border-emerald-100/80 shadow-sm hover:shadow-md transition-all overflow-hidden group">
             <div className="p-4 sm:p-5">
                 <div className="flex items-start gap-3.5 sm:gap-4">
-                    <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105 ${
-                        isRejected
+                    <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105 ${isRejected
                             ? "bg-rose-50 text-rose-700 border border-rose-300"
                             : hasSubmission
-                            ? "bg-emerald-500 text-white"
-                            : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                    }`}>
+                                ? "bg-emerald-500 text-white"
+                                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        }`}>
                         {isRejected ? <AlertTriangle className="h-6 w-6 text-rose-600" /> : hasSubmission ? <CheckCircle2 className="h-6 w-6" /> : <BookOpenCheck className="h-6 w-6" />}
                     </div>
 
@@ -289,11 +288,10 @@ function AssignmentCard({ assignment }: { assignment: ExamForStudent }) {
                                         })()}
                                     </span>
                                 ) : (
-                                    <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
-                                        isPastDue
+                                    <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${isPastDue
                                             ? "text-rose-600 bg-rose-50 border-rose-200"
                                             : "text-amber-700 bg-amber-50 border-amber-200"
-                                    }`}>
+                                        }`}>
                                         <Clock className="h-3.5 w-3.5" />
                                         {dueLabel}
                                     </span>
@@ -399,13 +397,12 @@ function ExamCard({ exam }: { exam: ExamForStudent }) {
         <Card className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all overflow-hidden group">
             <div className="p-4 sm:p-5">
                 <div className="flex items-start gap-3.5 sm:gap-4">
-                    <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105 ${
-                        isRejected
+                    <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105 ${isRejected
                             ? "bg-rose-50 text-rose-700 border border-rose-300"
                             : hasSubmission
-                            ? "bg-emerald-500 text-white"
-                            : "bg-indigo-50 text-indigo-700 border border-indigo-200"
-                    }`}>
+                                ? "bg-emerald-500 text-white"
+                                : "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                        }`}>
                         {isRejected ? <AlertTriangle className="h-6 w-6 text-rose-600" /> : hasSubmission ? <CheckCircle2 className="h-6 w-6" /> : <Monitor className="h-6 w-6" />}
                     </div>
 
@@ -550,11 +547,10 @@ function ObjectiveAnswerItem({
 
     return (
         <div
-            className={`p-3.5 rounded-xl border text-xs ${
-                answer.isCorrect
+            className={`p-3.5 rounded-xl border text-xs ${answer.isCorrect
                     ? "bg-emerald-50/70 border-emerald-200"
                     : "bg-rose-50/70 border-rose-200"
-            }`}>
+                }`}>
             <div className="flex items-start gap-2">
                 <span className="font-black text-slate-500 shrink-0">{index + 1}.</span>
                 <div className="flex-1 min-w-0">
@@ -570,9 +566,8 @@ function ObjectiveAnswerItem({
                         )}
                     </div>
                     <div className="mt-1.5 flex items-center gap-3 flex-wrap">
-                        <span className={`font-black text-[11px] flex items-center gap-1 ${
-                            answer.isCorrect ? "text-emerald-700" : "text-rose-600"
-                        }`}>
+                        <span className={`font-black text-[11px] flex items-center gap-1 ${answer.isCorrect ? "text-emerald-700" : "text-rose-600"
+                            }`}>
                             {answer.isCorrect ? <CheckCircle className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
                             Your response:{" "}
                             <span className="font-semibold text-slate-800">
@@ -609,11 +604,10 @@ function PracticalAnswerItem({
                     Task {index + 1} · Practical Submission
                 </span>
                 <div className="flex items-center gap-2">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                        isGraded
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${isGraded
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : "bg-amber-50 text-amber-700 border-amber-200 animate-pulse"
-                    }`}>
+                        }`}>
                         {isGraded ? "Graded" : "Ungraded · Awaiting Review"}
                     </span>
                     {answer.question?.scoreValue !== undefined && (
@@ -660,32 +654,29 @@ function AnalyticsCard({
                             <AlertTriangle className="h-6 w-6 text-rose-600" />
                         </div>
                     ) : m.examType === "CBT" ? (
-                        <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 font-black text-lg shadow-sm ${
-                            m.isPassed
+                        <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 font-black text-lg shadow-sm ${m.isPassed
                                 ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
                                 : "bg-rose-50 text-rose-600 border border-rose-200"
-                        }`}>
+                            }`}>
                             {m.gradeLetter}
                         </div>
                     ) : m.examType === "CBP" ? (
-                        <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 font-black text-lg shadow-sm ${
-                            !m.isManuallyGraded
+                        <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 font-black text-lg shadow-sm ${!m.isManuallyGraded
                                 ? "bg-amber-50 text-amber-600 border border-amber-200"
                                 : m.isPassed
-                                ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                                : "bg-rose-50 text-rose-600 border border-rose-200"
-                        }`}>
+                                    ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                                    : "bg-rose-50 text-rose-600 border border-rose-200"
+                            }`}>
                             {!m.isManuallyGraded ? <Clock className="h-6 w-6 text-amber-600" /> : m.gradeLetter}
                         </div>
                     ) : (
                         /* CBE: Combined Examination */
-                        <div className={`h-12 w-12 rounded-2xl flex flex-col items-center justify-center shrink-0 shadow-sm ${
-                            m.isManuallyGraded
+                        <div className={`h-12 w-12 rounded-2xl flex flex-col items-center justify-center shrink-0 shadow-sm ${m.isManuallyGraded
                                 ? m.isPassed
                                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                     : "bg-rose-50 text-rose-700 border border-rose-200"
                                 : "bg-indigo-50 text-indigo-700 border border-indigo-200"
-                        }`}>
+                            }`}>
                             {m.isManuallyGraded ? (
                                 <span className="font-black text-lg">{m.gradeLetter}</span>
                             ) : (
@@ -722,23 +713,21 @@ function AnalyticsCard({
                                 </span>
                             ) : m.examType === "CBT" ? (
                                 /* CBT: ONLY Automatic Grading rules result display (Pass/Fail) - NEVER UNGRADED or GRADED badge */
-                                <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
-                                    m.isPassed
+                                <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${m.isPassed
                                         ? "text-emerald-700 bg-emerald-50 border-emerald-200"
                                         : "text-rose-600 bg-rose-50 border-rose-200"
-                                }`}>
+                                    }`}>
                                     {m.isPassed ? <CheckCircle className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
                                     {m.isPassed ? "Pass" : "Fail"}
                                 </span>
                             ) : m.examType === "CBP" ? (
                                 /* CBP: Dedicated Manual Grading Assessment badge: UNGRADED & GRADED */
-                                <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
-                                    !m.isManuallyGraded
+                                <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${!m.isManuallyGraded
                                         ? "text-amber-700 bg-amber-50 border-amber-200 animate-pulse"
                                         : m.isPassed
-                                        ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                                        : "text-rose-600 bg-rose-50 border-rose-200"
-                                }`}>
+                                            ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                                            : "text-rose-600 bg-rose-50 border-rose-200"
+                                    }`}>
                                     {!m.isManuallyGraded ? (
                                         <>
                                             <Clock className="h-3.5 w-3.5" />
@@ -754,11 +743,10 @@ function AnalyticsCard({
                             ) : (
                                 /* CBE: CBT part follows Automatic Grading, CBP part follows Manual Grading */
                                 m.isManuallyGraded ? (
-                                    <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
-                                        m.isPassed
+                                    <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 ${m.isPassed
                                             ? "text-emerald-700 bg-emerald-50 border-emerald-200"
                                             : "text-rose-600 bg-rose-50 border-rose-200"
-                                    }`}>
+                                        }`}>
                                         <CheckCircle className="h-3.5 w-3.5" />
                                         Graded (CBE) · {m.isPassed ? "Pass" : "Fail"}
                                     </span>
@@ -880,9 +868,8 @@ function AnalyticsCard({
                         <div className="mt-3">
                             <button
                                 onClick={() => setExpanded(v => !v)}
-                                className={`flex items-center gap-1 text-[11px] font-black uppercase tracking-wider transition-colors ${
-                                    themeColor === "emerald" ? "text-emerald-700 hover:text-emerald-800" : "text-indigo-700 hover:text-indigo-800"
-                                }`}>
+                                className={`flex items-center gap-1 text-[11px] font-black uppercase tracking-wider transition-colors ${themeColor === "emerald" ? "text-emerald-700 hover:text-emerald-800" : "text-indigo-700 hover:text-indigo-800"
+                                    }`}>
                                 {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                                 {expanded ? "Hide Detailed Breakdown" : "Review Questions & Answers"}
                             </button>
@@ -918,11 +905,10 @@ function AnalyticsCard({
                                                         <FileText className="h-4 w-4 text-amber-600" />
                                                         Part 2: CBP Practical Tasks (Manual Grading)
                                                     </span>
-                                                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded border flex items-center gap-1 ${
-                                                        m.isManuallyGraded
+                                                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded border flex items-center gap-1 ${m.isManuallyGraded
                                                             ? "bg-emerald-100 text-emerald-800 border-emerald-300"
                                                             : "bg-amber-100 text-amber-800 border-amber-300 animate-pulse"
-                                                    }`}>
+                                                        }`}>
                                                         {m.isManuallyGraded ? <CheckCircle className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
                                                         {m.isManuallyGraded ? "Graded by Teacher" : "Ungraded · Awaiting Teacher Review"}
                                                     </span>
@@ -1080,18 +1066,16 @@ export function StudentCBTClient({
                 {/* CARD MODAL 1: ASSIGNMENT HUB */}
                 <div
                     onClick={() => switchHub("assignments", activeHub === "assignments" ? activeSubTab : "list")}
-                    className={`cursor-pointer relative overflow-hidden rounded-3xl p-5 sm:p-6 transition-all border-2 ${
-                        activeHub === "assignments"
+                    className={`cursor-pointer relative overflow-hidden rounded-3xl p-5 sm:p-6 transition-all border-2 ${activeHub === "assignments"
                             ? "bg-emerald-50/60 border-emerald-500 shadow-xl shadow-emerald-500/10 ring-4 ring-emerald-500/10"
                             : "bg-white border-slate-200/90 hover:border-emerald-300 hover:shadow-lg opacity-85 hover:opacity-100"
-                    }`}>
+                        }`}>
                     <div className="flex items-start justify-between gap-3 mb-4">
                         <div className="flex items-center gap-3">
-                            <div className={`h-12 w-12 rounded-2xl flex items-center justify-center font-black transition-colors ${
-                                activeHub === "assignments"
+                            <div className={`h-12 w-12 rounded-2xl flex items-center justify-center font-black transition-colors ${activeHub === "assignments"
                                     ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
                                     : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            }`}>
+                                }`}>
                                 <BookOpenCheck className="h-6 w-6" />
                             </div>
                             <div>
@@ -1139,21 +1123,19 @@ export function StudentCBTClient({
                     <div className="flex items-center gap-2 pt-1" onClick={e => e.stopPropagation()}>
                         <button
                             onClick={() => switchHub("assignments", "list")}
-                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
-                                activeHub === "assignments" && activeSubTab === "list"
+                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${activeHub === "assignments" && activeSubTab === "list"
                                     ? "bg-emerald-600 text-white shadow-sm"
                                     : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                            }`}>
+                                }`}>
                             <BookOpenCheck className="h-3.5 w-3.5" />
                             My Assignments ({assignments.length})
                         </button>
                         <button
                             onClick={() => switchHub("assignments", "results")}
-                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
-                                activeHub === "assignments" && activeSubTab === "results"
+                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${activeHub === "assignments" && activeSubTab === "results"
                                     ? "bg-emerald-600 text-white shadow-sm"
                                     : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                            }`}>
+                                }`}>
                             <BarChart3 className="h-3.5 w-3.5" />
                             Assignment Analytics ({assignmentSubmissions.length})
                         </button>
@@ -1163,18 +1145,16 @@ export function StudentCBTClient({
                 {/* CARD MODAL 2: TEST & EXAM HUB */}
                 <div
                     onClick={() => switchHub("tests", activeHub === "tests" ? activeSubTab : "list")}
-                    className={`cursor-pointer relative overflow-hidden rounded-3xl p-5 sm:p-6 transition-all border-2 ${
-                        activeHub === "tests"
+                    className={`cursor-pointer relative overflow-hidden rounded-3xl p-5 sm:p-6 transition-all border-2 ${activeHub === "tests"
                             ? "bg-indigo-50/60 border-indigo-500 shadow-xl shadow-indigo-500/10 ring-4 ring-indigo-500/10"
                             : "bg-white border-slate-200/90 hover:border-indigo-300 hover:shadow-lg opacity-85 hover:opacity-100"
-                    }`}>
+                        }`}>
                     <div className="flex items-start justify-between gap-3 mb-4">
                         <div className="flex items-center gap-3">
-                            <div className={`h-12 w-12 rounded-2xl flex items-center justify-center font-black transition-colors ${
-                                activeHub === "tests"
+                            <div className={`h-12 w-12 rounded-2xl flex items-center justify-center font-black transition-colors ${activeHub === "tests"
                                     ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
                                     : "bg-indigo-50 text-indigo-700 border border-indigo-200"
-                            }`}>
+                                }`}>
                                 <Monitor className="h-6 w-6" />
                             </div>
                             <div>
@@ -1222,21 +1202,19 @@ export function StudentCBTClient({
                     <div className="flex items-center gap-2 pt-1" onClick={e => e.stopPropagation()}>
                         <button
                             onClick={() => switchHub("tests", "list")}
-                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
-                                activeHub === "tests" && activeSubTab === "list"
+                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${activeHub === "tests" && activeSubTab === "list"
                                     ? "bg-indigo-600 text-white shadow-sm"
                                     : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                            }`}>
+                                }`}>
                             <Monitor className="h-3.5 w-3.5" />
                             My Tests & Exams ({testExams.length})
                         </button>
                         <button
                             onClick={() => switchHub("tests", "results")}
-                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
-                                activeHub === "tests" && activeSubTab === "results"
+                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${activeHub === "tests" && activeSubTab === "results"
                                     ? "bg-indigo-600 text-white shadow-sm"
                                     : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                            }`}>
+                                }`}>
                             <BarChart3 className="h-3.5 w-3.5" />
                             Test Analytics ({testExamSubmissions.length})
                         </button>
@@ -1269,11 +1247,10 @@ export function StudentCBTClient({
                             <button
                                 key={status}
                                 onClick={() => setStatusFilter(status)}
-                                className={`px-3 py-1 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
-                                    statusFilter === status
+                                className={`px-3 py-1 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${statusFilter === status
                                         ? "bg-white text-slate-900 shadow-sm"
                                         : "text-slate-500 hover:text-slate-800"
-                                }`}>
+                                    }`}>
                                 {status === "ALL" ? "All" : status === "PENDING" ? "Pending" : "Submitted"}
                             </button>
                         ))}
@@ -1380,17 +1357,17 @@ export function StudentCBTClient({
                             </div>
                             <div className="flex items-center gap-2.5 flex-wrap">
                                 <Button asChild size="sm" className="bg-white text-slate-900 hover:bg-slate-100 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-lg">
-                                    <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.0.exe" download>
-                                        <Download className="h-3.5 w-3.5 mr-2" /> Windows x64 (v2.0.0)
+                                    <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.1.exe" download>
+                                        <Download className="h-3.5 w-3.5 mr-2" /> Windows x64 (v2.0.1)
                                     </a>
                                 </Button>
                                 <Button asChild size="sm" className="bg-indigo-900/80 text-white hover:bg-indigo-800 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl border border-indigo-700/60 shadow-lg">
-                                    <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.0.exe" download>
-                                        <Download className="h-3.5 w-3.5 mr-2" /> Windows x86 (v2.0.0)
+                                    <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.1.exe" download>
+                                        <Download className="h-3.5 w-3.5 mr-2" /> Windows x86 (v2.0.1)
                                     </a>
                                 </Button>
                                 <Button asChild size="sm" className="bg-emerald-600 text-white hover:bg-emerald-700 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-lg">
-                                    <a href="/downloads/schmgtportal-cbt-android-2.0.0.apk" download>
+                                    <a href="/downloads/schmgtportal-cbt-android-2.0.1.apk" download>
                                         <Smartphone className="h-3.5 w-3.5 mr-2" /> Android APK
                                     </a>
                                 </Button>

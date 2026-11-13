@@ -22,7 +22,7 @@ interface UpdateCheckerProps {
 export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
     const [updateAvailable, setUpdateAvailable] = useState(false);
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
-    const [currentVersion, setCurrentVersion] = useState<string>("2.0.0");
+    const [currentVersion, setCurrentVersion] = useState<string>("2.0.1");
     const [dismissed, setDismissed] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
     const [arch, setArch] = useState<"x64" | "x86">("x64");
@@ -39,7 +39,7 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
 
         const checkUpdate = async () => {
             try {
-                let current = "2.0.0";
+                let current = "2.0.1";
                 try {
                     current = await getVersion();
                 } catch {

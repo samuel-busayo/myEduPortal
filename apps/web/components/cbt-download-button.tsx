@@ -55,9 +55,9 @@ export function CbtDownloadButton() {
             size="sm" 
             className="bg-white text-primary hover:bg-slate-100 font-bold uppercase tracking-widest text-[10px] h-8 px-3 rounded-lg shadow-lg"
           >
-            <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.0.exe" download>
+            <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.1.exe" download>
               <Download className="w-3.5 h-3.5 mr-1.5" />
-              x64 (v2.0.0)
+              x64 (v2.0.1)
             </a>
           </Button>
 
@@ -67,9 +67,9 @@ export function CbtDownloadButton() {
             size="sm" 
             className="bg-white/10 text-white hover:bg-white/20 font-bold uppercase tracking-widest text-[10px] h-8 px-3 rounded-lg border border-white/10 shadow-lg"
           >
-            <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.0.exe" download>
+            <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.1.exe" download>
               <Download className="w-3.5 h-3.5 mr-1.5" />
-              x86 (v2.0.0)
+              x86 (v2.0.1)
             </a>
           </Button>
 
@@ -79,7 +79,7 @@ export function CbtDownloadButton() {
             size="sm" 
             className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold uppercase tracking-widest text-[10px] h-8 px-3 rounded-lg shadow-lg border border-emerald-400/40"
           >
-            <a href="/downloads/schmgtportal-cbt-android-2.0.0.apk" download>
+            <a href="/downloads/schmgtportal-cbt-android-2.0.1.apk" download>
               <Smartphone className="w-3.5 h-3.5 mr-1.5" />
               Android APK
             </a>

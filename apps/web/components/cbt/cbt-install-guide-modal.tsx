@@ -172,7 +172,7 @@ export function CbtInstallGuideModal({
           {activeTab === "downloads" && (
             <div className="space-y-4">
               <p className="text-xs text-slate-600">
-                Choose the installation format that works best on your system. Version <strong>1.3.1</strong> is current.
+                Choose the installation format that works best on your system. Version <strong>2.0.1</strong> is current.
               </p>
 
               {/* 64-bit Downloads */}
@@ -187,13 +187,13 @@ export function CbtInstallGuideModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                   <Button asChild size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9 justify-start">
-                    <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.0.exe" download>
+                    <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.1.exe" download>
                       <Download className="w-3.5 h-3.5 mr-2 shrink-0" />
                       Standard Setup (.EXE)
                     </a>
                   </Button>
                   <Button asChild size="sm" variant="outline" className="border-indigo-200 hover:bg-indigo-50 text-indigo-900 font-bold text-xs h-9 justify-start">
-                    <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.0.msi" download>
+                    <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.1.msi" download>
                       <FileCode className="w-3.5 h-3.5 mr-2 text-indigo-600 shrink-0" />
                       Native Windows (.MSI)
                     </a>
@@ -213,13 +213,13 @@ export function CbtInstallGuideModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                   <Button asChild size="sm" variant="outline" className="text-slate-800 border-slate-300 font-bold text-xs h-9 justify-start">
-                    <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.0.exe" download>
+                    <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.1.exe" download>
                       <Download className="w-3.5 h-3.5 mr-2 shrink-0" />
                       Setup (.EXE 32-bit)
                     </a>
                   </Button>
                   <Button asChild size="sm" variant="outline" className="text-slate-800 border-slate-300 font-bold text-xs h-9 justify-start">
-                    <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.0.msi" download>
+                    <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.1.msi" download>
                       <FileCode className="w-3.5 h-3.5 mr-2 text-slate-600 shrink-0" />
                       MSI Installer (.MSI 32-bit)
                     </a>
@@ -244,9 +244,9 @@ export function CbtInstallGuideModal({
 
                 <div className="pt-1">
                   <Button asChild size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 justify-start shadow-sm">
-                    <a href="/downloads/schmgtportal-cbt-android-2.0.0.apk" download>
+                    <a href="/downloads/schmgtportal-cbt-android-2.0.1.apk" download>
                       <Download className="w-3.5 h-3.5 mr-2 shrink-0" />
-                      Download Android APK (.APK v2.0.0)
+                      Download Android APK (.APK v2.0.1)
                     </a>
                   </Button>
                   <p className="text-[10px] text-emerald-700/80 mt-1.5">

@@ -3,7 +3,7 @@ import {
   BookOpen, Play, History, Power, AlertTriangle, LogOut,
   BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock, Bell, CheckCircle2
 } from "lucide-react";
-import { cbtDb } from "../lib/db";
+import { cbtDb, isExamWindowClosed } from "../lib/db";
 import { syncAvailableExams, checkAssessmentUpdates, AssessmentNotification, SyncProgressUpdate } from "../lib/sync";
 import { SyncQueue } from "../lib/syncQueue";
 import { ConnectivityStatus } from "./ConnectivityStatus";
@@ -29,6 +29,12 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [activeToasts, setActiveToasts] = useState<AssessmentNotification[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
+  // Ticks every 30s so cards disappear the moment an assessment window closes (works offline too)
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNowTick(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
   const [syncProgress, setSyncProgress] = useState<SyncProgressUpdate | null>(null);
   const [activeTab, setActiveTab] = useState<"tests" | "assignments" | "history">("tests");
   const [historyFilter, setHistoryFilter] = useState<"ALL" | "TESTS" | "ASSIGNMENTS">("ALL");
@@ -183,6 +189,12 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
       return;
     }
 
+    if (targetExam && isExamWindowClosed(targetExam)) {
+      alert("The scheduled window for this assessment has closed. It can no longer be taken.");
+      setNowTick(Date.now());
+      return;
+    }
+
     const submittedIds = await cbtDb.getSubmittedExamIds(student.id);
     const submittedIdSet = new Set([
       ...submittedIds.map((id: string) => String(id || "").trim()),
@@ -285,18 +297,18 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   const availableTestExams = useMemo(() => {
     return testExams.filter((exam) => {
       const examId = String(exam.id || "").trim();
-      return !submittedSet.has(examId);
+      return !submittedSet.has(examId) && !isExamWindowClosed(exam, nowTick);
     });
-  }, [testExams, submittedSet]);
+  }, [testExams, submittedSet, nowTick]);
 
   // Available assignments (unsubmitted)
   // Assessment card is permanently hidden once taken, but remains available until taken
   const availableAssignments = useMemo(() => {
     return assignments.filter((exam) => {
       const examId = String(exam.id || "").trim();
-      return !submittedSet.has(examId);
+      return !submittedSet.has(examId) && !isExamWindowClosed(exam, nowTick);
     });
-  }, [assignments, submittedSet]);
+  }, [assignments, submittedSet, nowTick]);
 
   // Filtered submissions for History tab
   const filteredSubmissions = useMemo(() => {
@@ -537,8 +549,8 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             isSyncing={isSyncing}
             isOnline={isOnline}
             onSync={handleSync}
-            availableExamsCount={exams.length}
-            lastVerifiedCount={exams.length}
+            availableExamsCount={availableTestExams.length + availableAssignments.length}
+            lastVerifiedCount={availableTestExams.length + availableAssignments.length}
           />
         </div>
 

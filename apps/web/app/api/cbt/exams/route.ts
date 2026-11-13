@@ -59,6 +59,8 @@ export async function GET(req: NextRequest) {
                 classId: payload.classId,
                 ...armFilter,
                 status: { in: ["PUBLISHED", "ACTIVE"] },
+                // Exam window must still be open: hide assessments whose closing time has elapsed
+                endAt: { gte: now },
                 ...(submittedExamIds.length > 0 ? { id: { notIn: submittedExamIds } } : {}),
             },
             select: {
