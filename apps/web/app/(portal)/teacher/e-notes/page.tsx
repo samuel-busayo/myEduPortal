@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ENoteUploader } from "@/app/(portal)/admin/e-notes/enote-uploader";
+import { isNoteRelevantToTeacher } from "@/lib/enotes-targeting";
 
 export default async function TeacherENotesPage() {
   const session = await getServerSession(authOptions);
@@ -16,7 +17,14 @@ export default async function TeacherENotesPage() {
       subjectAssignments: {
         include: {
           subject: true,
-          class: true,
+          class: {
+            include: {
+              arms: {
+                select: { id: true, name: true },
+                orderBy: { name: "asc" },
+              },
+            },
+          },
           classArm: true,
         },
         orderBy: { class: { name: "asc" } },
@@ -28,8 +36,26 @@ export default async function TeacherENotesPage() {
 
   const assignments = teacherProfile.subjectAssignments || [];
 
-  // Build classes -> subjects map (deduplicate by classId + subjectId)
-  const classMap: Record<string, { id: string; name: string; subjects: { id: string; name: string }[] }> = {};
+  // Build classes -> arms & subjects map with teacher's allowed arm scope
+  const classMap: Record<
+    string,
+    {
+      id: string;
+      name: string;
+      armsMap: Map<string, { id: string; name: string }>;
+      allClassArms: { id: string; name: string }[];
+      subjectsMap: Map<
+        string,
+        {
+          id: string;
+          name: string;
+          classArmId: string | null;
+          hasWholeClassAccess: boolean;
+          assignedArmIds: Set<string>;
+        }
+      >;
+    }
+  > = {};
 
   for (const a of assignments as any[]) {
     const classId: string = a.class?.id;
@@ -39,20 +65,84 @@ export default async function TeacherENotesPage() {
     if (!classId || !subjectId) continue;
 
     if (!classMap[classId]) {
-      classMap[classId] = { id: classId, name: className, subjects: [] };
+      classMap[classId] = {
+        id: classId,
+        name: className,
+        armsMap: new Map(),
+        allClassArms: (a.class?.arms || []).map((arm: any) => ({
+          id: arm.id,
+          name: arm.name,
+        })),
+        subjectsMap: new Map(),
+      };
     }
-    if (!classMap[classId].subjects.some((s) => s.id === subjectId)) {
-      classMap[classId].subjects.push({ id: subjectId, name: subjectName });
+
+    const entry = classMap[classId];
+    if (!a.classArmId) {
+      for (const arm of entry.allClassArms) {
+        entry.armsMap.set(arm.id, arm);
+      }
+    } else if (a.classArm) {
+      entry.armsMap.set(a.classArm.id, {
+        id: a.classArm.id,
+        name: a.classArm.name,
+      });
+    }
+
+    let subjEntry = entry.subjectsMap.get(subjectId);
+    if (!subjEntry) {
+      subjEntry = {
+        id: subjectId,
+        name: subjectName,
+        classArmId: a.subject?.classArmId ?? null,
+        hasWholeClassAccess: false,
+        assignedArmIds: new Set<string>(),
+      };
+      entry.subjectsMap.set(subjectId, subjEntry);
+    }
+
+    if (!a.classArmId) {
+      subjEntry.hasWholeClassAccess = true;
+    } else {
+      subjEntry.assignedArmIds.add(a.classArmId);
     }
   }
 
-  const classes = Object.values(classMap);
+  const classes = Object.values(classMap).map((c) => {
+    const arms = Array.from(c.armsMap.values()).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+    const totalClassArmCount = c.allClassArms.length;
+    const subjects = Array.from(c.subjectsMap.values())
+      .map((s) => {
+        const coversAllClassArms =
+          s.hasWholeClassAccess ||
+          (totalClassArmCount > 0 && s.assignedArmIds.size >= totalClassArmCount);
+        return {
+          id: s.id,
+          name: s.name,
+          classArmId: s.classArmId,
+          allowedArmIds: coversAllClassArms
+            ? null
+            : Array.from(s.assignedArmIds),
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    return {
+      id: c.id,
+      name: c.name,
+      arms,
+      subjects,
+    };
+  });
+
   const assignedSubjectIds = [
     ...new Set((assignments as any[]).map((a: any) => a.subject?.id).filter(Boolean)),
   ] as string[];
 
-  // Notes only for teacher's assigned subjects
-  const notes =
+  // Notes only for teacher's assigned subjects (and matching assigned arms)
+  const rawNotes =
     assignedSubjectIds.length > 0
       ? await (prisma as any).eNote.findMany({
         where: {
@@ -61,13 +151,35 @@ export default async function TeacherENotesPage() {
         },
         include: {
           subject: {
-            select: { id: true, name: true, class: { select: { id: true, name: true } } },
+            select: {
+              id: true,
+              name: true,
+              classArmId: true,
+              class: {
+                select: {
+                  id: true,
+                  name: true,
+                  arms: {
+                    select: { id: true, name: true },
+                    orderBy: { name: "asc" },
+                  },
+                },
+              },
+            },
           },
           uploader: { select: { name: true } },
         },
         orderBy: { createdAt: "desc" },
       })
       : [];
+
+  const notes = rawNotes
+    .filter((n: any) => isNoteRelevantToTeacher(n, assignments, user.id))
+    .map((n: any) => ({
+      ...n,
+      createdAt:
+        n.createdAt instanceof Date ? n.createdAt.toISOString() : String(n.createdAt),
+    }));
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-12">

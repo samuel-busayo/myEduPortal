@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useMemo } from "react";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,6 +13,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { resolveNoteArmNames, ArmOption } from "@/lib/enotes-targeting";
 
 interface ENoteFile {
     file: File;
@@ -29,19 +30,28 @@ interface ENote {
     fileSize: number;
     mimeType: string;
     uploaderId: string;
+    targetArmIds?: string[];
     createdAt: string;
     uploader: { name: string };
-    subject: { id: string; name: string; class: { id: string; name: string } };
+    subject: {
+        id: string;
+        name: string;
+        classArmId?: string | null;
+        class: { id: string; name: string; arms?: ArmOption[] };
+    };
 }
 
 interface Subject {
     id: string;
     name: string;
+    classArmId?: string | null;
+    allowedArmIds?: string[] | null;
 }
 
 interface Class {
     id: string;
     name: string;
+    arms?: ArmOption[];
     subjects: Subject[];
 }
 
@@ -103,9 +113,11 @@ export function ENoteUploader({
     const [notes, setNotes] = useState<ENote[]>(initialNotes);
     const [selectedClassId, setSelectedClassId] = useState("");
     const [selectedSubjectId, setSelectedSubjectId] = useState("");
+    const [targetArmIds, setTargetArmIds] = useState<string[]>([]);
 
     const [searchQuery, setSearchQuery] = useState("");
     const [filterClassId, setFilterClassId] = useState("");
+    const [filterArmId, setFilterArmId] = useState("");
     const [filterSubjectId, setFilterSubjectId] = useState("");
 
     const [pendingFiles, setPendingFiles] = useState<ENoteFile[]>([]);
@@ -118,9 +130,117 @@ export function ENoteUploader({
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const selectedClass = classes.find((c) => c.id === selectedClassId);
-    const subjects = selectedClass?.subjects || [];
+    const classArms = useMemo(() => selectedClass?.arms || [], [selectedClass]);
+
+    // Filter subjects by selected arms (supports arm-specific subjects and teacher arm scopes)
+    const subjects = useMemo(() => {
+        if (!selectedClass) return [];
+        return selectedClass.subjects.filter((s) => {
+            if (targetArmIds.length === 0) return true;
+            if (s.classArmId) return targetArmIds.includes(s.classArmId);
+            if (Array.isArray(s.allowedArmIds)) {
+                return s.allowedArmIds.some((id) => targetArmIds.includes(id));
+            }
+            return true;
+        });
+    }, [selectedClass, targetArmIds]);
+
+    const selectedSubject = selectedClass?.subjects.find((s) => s.id === selectedSubjectId);
+
+    // Determine which arms are selectable for the current class/subject & user role
+    const selectableArms = useMemo(() => {
+        if (!selectedClass) return [];
+        if (selectedSubject?.classArmId) {
+            return classArms.filter((a) => a.id === selectedSubject.classArmId);
+        }
+        if (selectedSubject && Array.isArray(selectedSubject.allowedArmIds)) {
+            return classArms.filter((a) => selectedSubject.allowedArmIds!.includes(a.id));
+        }
+        if (userRole === "TEACHER") {
+            const hasFullClassSubject = selectedClass.subjects.some(
+                (s) => !s.classArmId && !Array.isArray(s.allowedArmIds)
+            );
+            if (!hasFullClassSubject) {
+                const unionArmIds = new Set<string>();
+                for (const s of selectedClass.subjects) {
+                    if (s.classArmId) unionArmIds.add(s.classArmId);
+                    if (Array.isArray(s.allowedArmIds)) {
+                        s.allowedArmIds.forEach((id) => unionArmIds.add(id));
+                    }
+                }
+                return classArms.filter((a) => unionArmIds.has(a.id));
+            }
+        }
+        return classArms;
+    }, [selectedClass, selectedSubject, classArms, userRole]);
+
+    const canTargetWholeClass = useMemo(() => {
+        if (!selectedClass) return true;
+        if (selectedSubject?.classArmId) return false;
+        if (selectedSubject && Array.isArray(selectedSubject.allowedArmIds)) return false;
+        if (userRole === "TEACHER") {
+            return selectedClass.subjects.some(
+                (s) => !s.classArmId && !Array.isArray(s.allowedArmIds)
+            );
+        }
+        return true;
+    }, [selectedClass, selectedSubject, userRole]);
+
+    const handleClassChange = (classId: string) => {
+        setSelectedClassId(classId);
+        setSelectedSubjectId("");
+        setTargetArmIds([]);
+    };
+
+    const handleSubjectChange = (subjectId: string) => {
+        setSelectedSubjectId(subjectId);
+        if (!selectedClass || !subjectId) {
+            setTargetArmIds([]);
+            return;
+        }
+        const subj = selectedClass.subjects.find((s) => s.id === subjectId);
+        if (!subj) return;
+
+        if (subj.classArmId) {
+            setTargetArmIds([subj.classArmId]);
+            return;
+        }
+        if (Array.isArray(subj.allowedArmIds)) {
+            const validExisting = targetArmIds.filter((id) => subj.allowedArmIds!.includes(id));
+            setTargetArmIds(validExisting.length > 0 ? validExisting : subj.allowedArmIds);
+        }
+    };
+
+    const toggleArm = (armId: string) => {
+        setTargetArmIds((prev) => {
+            const next = prev.includes(armId)
+                ? prev.filter((id) => id !== armId)
+                : [...prev, armId];
+
+            if (selectedSubjectId && selectedClass && next.length > 0) {
+                const subj = selectedClass.subjects.find((s) => s.id === selectedSubjectId);
+                if (subj) {
+                    const stillValid =
+                        (!subj.classArmId || next.includes(subj.classArmId)) &&
+                        (!Array.isArray(subj.allowedArmIds) ||
+                            subj.allowedArmIds.some((id) => next.includes(id)));
+                    if (!stillValid) setSelectedSubjectId("");
+                }
+            }
+            return next;
+        });
+    };
+
+    const selectAllArms = () => {
+        if (canTargetWholeClass) {
+            setTargetArmIds([]);
+        } else {
+            setTargetArmIds(selectableArms.map((a) => a.id));
+        }
+    };
 
     const filterClass = classes.find((c) => c.id === filterClassId);
+    const filterArms = filterClass?.arms || [];
     const filterSubjects = filterClass?.subjects || [];
 
     // Summary stats
@@ -136,6 +256,14 @@ export function ENoteUploader({
         return notes.filter((n) => {
             if (filterClassId && n.subject.class.id !== filterClassId) return false;
             if (filterSubjectId && n.subject.id !== filterSubjectId) return false;
+            if (
+                filterArmId &&
+                Array.isArray(n.targetArmIds) &&
+                n.targetArmIds.length > 0 &&
+                !n.targetArmIds.includes(filterArmId)
+            ) {
+                return false;
+            }
             if (searchQuery.trim()) {
                 const q = searchQuery.toLowerCase().trim();
                 const inTitle = (n.title || "").toLowerCase().includes(q);
@@ -147,7 +275,7 @@ export function ENoteUploader({
             }
             return true;
         });
-    }, [notes, filterClassId, filterSubjectId, searchQuery]);
+    }, [notes, filterClassId, filterArmId, filterSubjectId, searchQuery]);
 
     const groupedNotes = useMemo(() => {
         const map: Record<
@@ -205,8 +333,19 @@ export function ENoteUploader({
         );
     };
 
+    const armSelectionMissing =
+        Boolean(selectedClassId) &&
+        selectableArms.length > 0 &&
+        !canTargetWholeClass &&
+        targetArmIds.length === 0;
+
+    const allArmsSelected = canTargetWholeClass
+        ? targetArmIds.length === 0
+        : selectableArms.length > 0 &&
+          selectableArms.every((a) => targetArmIds.includes(a.id));
+
     const handleUpload = async () => {
-        if (!selectedSubjectId || !pendingFiles.length) return;
+        if (!selectedSubjectId || !pendingFiles.length || armSelectionMissing) return;
         setIsUploading(true);
         setError(null);
 
@@ -216,6 +355,7 @@ export function ENoteUploader({
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     subjectId: selectedSubjectId,
+                    targetArmIds,
                     files: pendingFiles.map((pf) => ({ name: pf.file.name })),
                 }),
             });
@@ -264,6 +404,7 @@ export function ENoteUploader({
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     subjectId: selectedSubjectId,
+                    targetArmIds,
                     notes: uploadedNotesData,
                 }),
             });
@@ -365,10 +506,7 @@ export function ENoteUploader({
                                 </label>
                                 <select
                                     value={selectedClassId}
-                                    onChange={(e) => {
-                                        setSelectedClassId(e.target.value);
-                                        setSelectedSubjectId("");
-                                    }}
+                                    onChange={(e) => handleClassChange(e.target.value)}
                                     className="w-full h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                                 >
                                     <option value="">Select class...</option>
@@ -386,7 +524,7 @@ export function ENoteUploader({
                                 </label>
                                 <select
                                     value={selectedSubjectId}
-                                    onChange={(e) => setSelectedSubjectId(e.target.value)}
+                                    onChange={(e) => handleSubjectChange(e.target.value)}
                                     disabled={!selectedClassId}
                                     className="w-full h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
@@ -398,6 +536,100 @@ export function ENoteUploader({
                                     ))}
                                 </select>
                             </div>
+                        </div>
+
+                        {/* Interactive Class Arm Multi-Selector */}
+                        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-1.5">
+                                    <Users className="h-3.5 w-3.5 text-slate-600" />
+                                    <span className="text-xs font-bold text-slate-800">
+                                        Target Class Arms
+                                    </span>
+                                </div>
+                                {selectedClass && selectableArms.length > 0 && (
+                                    <span
+                                        className={cn(
+                                            "text-[11px] font-semibold px-2 py-0.5 rounded border",
+                                            armSelectionMissing
+                                                ? "bg-rose-50 border-rose-200 text-rose-700"
+                                                : "bg-white border-slate-200 text-slate-700"
+                                        )}
+                                    >
+                                        {armSelectionMissing
+                                            ? "Select at least 1 arm"
+                                            : allArmsSelected
+                                              ? `${canTargetWholeClass ? "All Arms" : "All Assigned Arms"} (${selectableArms.length})`
+                                              : `${targetArmIds.length} of ${selectableArms.length} Arm${selectableArms.length === 1 ? "" : "s"} Selected`}
+                                    </span>
+                                )}
+                            </div>
+
+                            {!selectedClass ? (
+                                <p className="text-[11px] text-slate-500">
+                                    Select a target class above to choose specific arms or publish to all arms at once.
+                                </p>
+                            ) : selectableArms.length === 0 ? (
+                                <p className="text-[11px] text-slate-600">
+                                    {selectedClass.name} has no sub-arms configured — all students in{" "}
+                                    <span className="font-semibold">{selectedClass.name}</span> will receive this resource.
+                                </p>
+                            ) : (
+                                <div className="space-y-2">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={selectAllArms}
+                                            className={cn(
+                                                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors",
+                                                allArmsSelected
+                                                    ? "bg-primary text-white border-primary shadow-2xs"
+                                                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                                            )}
+                                        >
+                                            <Check
+                                                className={cn(
+                                                    "h-3.5 w-3.5",
+                                                    allArmsSelected ? "opacity-100" : "opacity-30"
+                                                )}
+                                            />
+                                            {canTargetWholeClass ? "All Arms" : "All Assigned Arms"}
+                                        </button>
+
+                                        {selectableArms.map((arm) => {
+                                            const active = targetArmIds.includes(arm.id);
+                                            return (
+                                                <button
+                                                    key={arm.id}
+                                                    type="button"
+                                                    onClick={() => toggleArm(arm.id)}
+                                                    className={cn(
+                                                        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors",
+                                                        active
+                                                            ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
+                                                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                                                    )}
+                                                >
+                                                    <Check
+                                                        className={cn(
+                                                            "h-3.5 w-3.5",
+                                                            active ? "opacity-100" : "opacity-25"
+                                                        )}
+                                                    />
+                                                    {selectedClass.name} {arm.name}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    <p className="text-[11px] text-slate-500">
+                                        Click individual arms to select multiple, or choose{" "}
+                                        <span className="font-semibold text-slate-700">
+                                            {canTargetWholeClass ? "All Arms" : "All Assigned Arms"}
+                                        </span>{" "}
+                                        to target all at once.
+                                    </p>
+                                </div>
+                            )}
                         </div>
 
                         {/* Drop Zone */}
@@ -535,6 +767,7 @@ export function ENoteUploader({
                             onClick={handleUpload}
                             disabled={
                                 !selectedSubjectId ||
+                                armSelectionMissing ||
                                 pendingFiles.length === 0 ||
                                 isUploading ||
                                 totalPendingSize > MAX_BYTES
@@ -583,6 +816,7 @@ export function ENoteUploader({
                                     value={filterClassId}
                                     onChange={(e) => {
                                         setFilterClassId(e.target.value);
+                                        setFilterArmId("");
                                         setFilterSubjectId("");
                                     }}
                                     className="h-9 flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
@@ -594,6 +828,20 @@ export function ENoteUploader({
                                         </option>
                                     ))}
                                 </select>
+                                {filterArms.length > 0 && (
+                                    <select
+                                        value={filterArmId}
+                                        onChange={(e) => setFilterArmId(e.target.value)}
+                                        className="h-9 flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
+                                    >
+                                        <option value="">All Arms</option>
+                                        {filterArms.map((arm) => (
+                                            <option key={arm.id} value={arm.id}>
+                                                {arm.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
                                 <select
                                     value={filterSubjectId}
                                     onChange={(e) => setFilterSubjectId(e.target.value)}
@@ -607,12 +855,13 @@ export function ENoteUploader({
                                         </option>
                                     ))}
                                 </select>
-                                {(searchQuery || filterClassId || filterSubjectId) && (
+                                {(searchQuery || filterClassId || filterArmId || filterSubjectId) && (
                                     <button
                                         type="button"
                                         onClick={() => {
                                             setSearchQuery("");
                                             setFilterClassId("");
+                                            setFilterArmId("");
                                             setFilterSubjectId("");
                                         }}
                                         className="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 shrink-0"
@@ -672,6 +921,14 @@ export function ENoteUploader({
                                                         note.mimeType,
                                                         note.fileName
                                                     );
+                                                    const classArmsForNote =
+                                                        note.subject.class.arms ||
+                                                        classes.find((c) => c.id === note.subject.class.id)?.arms ||
+                                                        [];
+                                                    const armNames = resolveNoteArmNames(
+                                                        note.targetArmIds,
+                                                        classArmsForNote
+                                                    );
                                                     const heading = note.title || note.description || note.fileName;
                                                     const subText =
                                                         note.description && note.title
@@ -693,9 +950,23 @@ export function ENoteUploader({
                                                                     {ft.label}
                                                                 </span>
                                                                 <div className="min-w-0">
-                                                                    <p className="text-sm font-semibold text-slate-900 truncate">
-                                                                        {heading}
-                                                                    </p>
+                                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                                        <p className="text-sm font-semibold text-slate-900 truncate">
+                                                                            {heading}
+                                                                        </p>
+                                                                        <span
+                                                                            className={cn(
+                                                                                "px-2 py-0.5 rounded border text-[10px] font-semibold shrink-0",
+                                                                                armNames.length > 0
+                                                                                    ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                                                                    : "bg-slate-100 text-slate-600 border-slate-200"
+                                                                            )}
+                                                                        >
+                                                                            {armNames.length > 0
+                                                                                ? armNames.join(", ")
+                                                                                : "All Arms"}
+                                                                        </span>
+                                                                    </div>
                                                                     {subText && (
                                                                         <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
                                                                             {subText}

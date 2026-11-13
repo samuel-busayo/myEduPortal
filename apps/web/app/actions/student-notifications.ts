@@ -16,6 +16,8 @@ export type StudentNotificationCategory =
     | "E-Notes & Study"
     | "Reports & Calendar";
 
+import { buildStudentENoteArmWhere } from "@/lib/enotes-targeting";
+
 export type StudentNotificationPriority = "urgent" | "attention" | "info";
 
 export interface StudentNotificationItem {
@@ -173,7 +175,16 @@ export async function getStudentNotifications(): Promise<{
                     subject: {
                         classId: studentProfile.classId,
                         status: "ACTIVE",
+                        ...(studentProfile.classArmId
+                            ? {
+                                OR: [
+                                    { classArmId: studentProfile.classArmId },
+                                    { classArmId: null },
+                                ],
+                              }
+                            : {}),
                     },
+                    ...buildStudentENoteArmWhere(studentProfile.classArmId),
                 },
                 include: {
                     subject: { select: { id: true, name: true } },

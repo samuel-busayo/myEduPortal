@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma as db } from "@/lib/db";
+import { buildStudentENoteArmWhere } from "@/lib/enotes-targeting";
 import { 
     GraduationCap, 
 } from "lucide-react";
@@ -111,7 +112,19 @@ export default async function StudentDashboardPage() {
         (db as any).eNote.count({
             where: {
                 schoolId: userSnapshot.schoolId,
-                subject: { classId: studentProfile.classId }
+                subject: {
+                    classId: studentProfile.classId,
+                    status: "ACTIVE",
+                    ...(studentProfile.classArmId
+                        ? {
+                            OR: [
+                                { classArmId: studentProfile.classArmId },
+                                { classArmId: null },
+                            ],
+                          }
+                        : {}),
+                },
+                ...buildStudentENoteArmWhere(studentProfile.classArmId),
             }
         }).catch(() => 0)
     ]);

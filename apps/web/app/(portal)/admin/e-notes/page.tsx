@@ -22,9 +22,13 @@ export default async function AdminENotesPage() {
         (prisma as any).class.findMany({
             where: { schoolId: user.schoolId, status: "ACTIVE" },
             include: {
+                arms: {
+                    select: { id: true, name: true },
+                    orderBy: { name: "asc" },
+                },
                 subjects: {
                     where: { status: "ACTIVE" },
-                    select: { id: true, name: true },
+                    select: { id: true, name: true, classArmId: true },
                     orderBy: { name: "asc" },
                 },
             },
@@ -37,7 +41,17 @@ export default async function AdminENotesPage() {
                     select: {
                         id: true,
                         name: true,
-                        class: { select: { id: true, name: true } },
+                        classArmId: true,
+                        class: {
+                            select: {
+                                id: true,
+                                name: true,
+                                arms: {
+                                    select: { id: true, name: true },
+                                    orderBy: { name: "asc" },
+                                },
+                            },
+                        },
                     },
                 },
                 uploader: { select: { name: true } },

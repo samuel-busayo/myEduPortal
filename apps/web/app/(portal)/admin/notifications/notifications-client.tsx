@@ -9,7 +9,10 @@ import {
     AdminNotificationCategory,
     AdminNotificationItem,
     AdminNotificationPriority,
+    markDirectorAnnouncementReadByAdmin,
 } from "@/app/actions/admin-notifications";
+import { formatBytes } from "@/lib/announcements";
+import { Download, FileText, Megaphone, X } from "lucide-react";
 import {
     ADMIN_NOTIF_SYNC_EVENT,
     getReadAdminNotificationIds,
@@ -58,6 +61,7 @@ export function AdminNotificationsClient({
         "ALL"
     );
     const [searchQuery, setSearchQuery] = useState("");
+    const [activeDirective, setActiveDirective] = useState<AdminNotificationItem | null>(null);
 
     useEffect(() => {
         const sync = () => setReadIds(getReadAdminNotificationIds());
@@ -96,23 +100,39 @@ export function AdminNotificationsClient({
             }
             if (priorityFilter !== "ALL" && n.priority !== priorityFilter) return false;
             if (q) {
-                const hay = `${n.title} ${n.description} ${n.category}`.toLowerCase();
+                const hay = `${n.title} ${n.description} ${n.announcementBody || ""} ${
+                    n.senderName || ""
+                } ${n.category}`.toLowerCase();
                 if (!hay.includes(q)) return false;
             }
             return true;
         });
     }, [initialNotifications, readIds, activeFilter, priorityFilter, searchQuery]);
 
+    const openDirectiveModal = (notif: AdminNotificationItem) => {
+        markAdminNotificationRead(notif.id);
+        setReadIds(getReadAdminNotificationIds());
+        void markDirectorAnnouncementReadByAdmin(notif.id);
+        setActiveDirective(notif);
+    };
+
     const handleMarkAllRead = () => {
         const allIds = initialNotifications.map((n) => n.id);
         markAllAdminNotificationsRead(allIds);
         setReadIds(getReadAdminNotificationIds());
+        initialNotifications
+            .filter((n) => n.category === "Director Directives")
+            .forEach((n) => void markDirectorAnnouncementReadByAdmin(n.id));
         toast.success("All notifications marked as read.");
     };
 
     const handleToggleRead = (id: string) => {
+        const wasRead = readIds.has(id);
         toggleAdminNotificationRead(id);
         setReadIds(getReadAdminNotificationIds());
+        if (!wasRead && id.startsWith("director-announcement-")) {
+            void markDirectorAnnouncementReadByAdmin(id);
+        }
     };
 
     const handleRefresh = () => {
@@ -220,6 +240,7 @@ export function AdminNotificationsClient({
                                 { key: "ALL", label: "All" },
                                 { key: "UNREAD", label: `Unread (${summary.unreadCount})` },
                                 { key: "Approvals", label: "Approvals" },
+                                { key: "Director Directives", label: "Director Directives" },
                                 { key: "Academics", label: "Academics" },
                                 { key: "Parents & Billing", label: "Parents & Billing" },
                                 { key: "System", label: "System" },
@@ -347,6 +368,35 @@ export function AdminNotificationsClient({
                                         <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
                                             {notif.description}
                                         </p>
+
+                                        {notif.senderName && (
+                                            <p className="text-xs font-semibold text-indigo-700">
+                                                From: {notif.senderName}
+                                            </p>
+                                        )}
+
+                                        {notif.attachment && (
+                                            <div className="pt-1 flex flex-wrap items-center gap-2">
+                                                <a
+                                                    href={notif.attachment.downloadUrl}
+                                                    download={notif.attachment.fileName}
+                                                    onClick={() => {
+                                                        markAdminNotificationRead(notif.id);
+                                                        setReadIds(getReadAdminNotificationIds());
+                                                        if (notif.id.startsWith("director-announcement-")) {
+                                                            void markDirectorAnnouncementReadByAdmin(notif.id);
+                                                        }
+                                                    }}
+                                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-colors"
+                                                >
+                                                    <Download className="w-3.5 h-3.5" />
+                                                    <span>{notif.attachment.fileName}</span>
+                                                    <span className="opacity-75">
+                                                        ({formatBytes(notif.attachment.fileSize)})
+                                                    </span>
+                                                </a>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 
@@ -358,21 +408,122 @@ export function AdminNotificationsClient({
                                     >
                                         {isRead ? "Mark unread" : "Mark read"}
                                     </button>
-                                    <Button
-                                        asChild
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => markAdminNotificationRead(notif.id)}
-                                        className="h-9 px-4 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 shadow-xs"
-                                    >
-                                        <Link href={notif.href}>{notif.actionLabel}</Link>
-                                    </Button>
+                                    {notif.category === "Director Directives" ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => openDirectiveModal(notif)}
+                                            className="h-9 px-4 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 shadow-xs"
+                                        >
+                                            {notif.actionLabel}
+                                        </Button>
+                                    ) : (
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => markAdminNotificationRead(notif.id)}
+                                            className="h-9 px-4 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 shadow-xs"
+                                        >
+                                            <Link href={notif.href}>{notif.actionLabel}</Link>
+                                        </Button>
+                                    )}
                                 </div>
                             </div>
                         );
                     })
                 )}
             </div>
+
+            {/* Director Directive Detail Modal */}
+            {activeDirective && (
+                <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
+                        <div className="flex items-start justify-between gap-4">
+                            <div className="flex items-start gap-3">
+                                <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                                    <Megaphone className="w-5 h-5" />
+                                </div>
+                                <div>
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        Director Directive
+                                    </span>
+                                    <h2 className="text-lg sm:text-xl font-black text-slate-900 mt-1.5">
+                                        {activeDirective.title}
+                                    </h2>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        From{" "}
+                                        <span className="font-bold text-slate-700">
+                                            {activeDirective.senderName || "School Director"}
+                                        </span>{" "}
+                                        &bull;{" "}
+                                        {new Date(activeDirective.createdAt).toLocaleString(undefined, {
+                                            dateStyle: "medium",
+                                            timeStyle: "short",
+                                        })}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setActiveDirective(null)}
+                                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                                aria-label="Close directive dialog"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        {activeDirective.announcementBody ? (
+                            <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 sm:p-5 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
+                                {activeDirective.announcementBody}
+                            </div>
+                        ) : (
+                            <p className="text-sm text-slate-600 italic">
+                                This directive contains an attached briefing document below.
+                            </p>
+                        )}
+
+                        {activeDirective.attachment && (
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                                        <FileText className="w-5 h-5" />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-bold text-slate-900 truncate">
+                                            {activeDirective.attachment.fileName}
+                                        </p>
+                                        <p className="text-xs text-slate-500">
+                                            {formatBytes(activeDirective.attachment.fileSize)}
+                                        </p>
+                                    </div>
+                                </div>
+                                <a
+                                    href={activeDirective.attachment.downloadUrl}
+                                    download={activeDirective.attachment.fileName}
+                                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm shrink-0"
+                                >
+                                    <Download className="w-4 h-4" />
+                                    Download Attachment
+                                </a>
+                            </div>
+                        )}
+
+                        <div className="flex justify-end pt-1">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setActiveDirective(null)}
+                                className="rounded-xl text-xs font-bold"
+                            >
+                                Close
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

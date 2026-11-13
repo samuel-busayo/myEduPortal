@@ -8,9 +8,18 @@ export type AdminNotificationCategory =
     | "Approvals"
     | "Academics"
     | "Parents & Billing"
+    | "Director Directives"
     | "System";
 
 export type AdminNotificationPriority = "urgent" | "attention" | "info";
+
+export interface AdminNotificationAttachment {
+    fileName: string;
+    fileUrl: string;
+    fileSize: number;
+    mimeType: string;
+    downloadUrl: string;
+}
 
 export interface AdminNotificationItem {
     id: string;
@@ -21,6 +30,10 @@ export interface AdminNotificationItem {
     href: string;
     actionLabel: string;
     createdAt: string;
+    announcementBody?: string;
+    senderName?: string;
+    attachment?: AdminNotificationAttachment | null;
+    isServerRead?: boolean;
 }
 
 export async function getAdminNotifications(): Promise<{
@@ -64,7 +77,7 @@ export async function getAdminNotifications(): Promise<{
         ] = await Promise.all([
             db.school.findUnique({
                 where: { id: schoolId },
-                select: { name: true, themePrimary: true },
+                select: { name: true, themePrimary: true, groupId: true },
             }),
             db.academicSession.findFirst({
                 where: { schoolId, isActive: true },
@@ -437,6 +450,56 @@ export async function getAdminNotifications(): Promise<{
             });
         }
 
+        // 11. Director Announcements targeted specifically to this Campus Admin
+        if (school?.groupId && user.id) {
+            const directorAnnouncements = await db.directorAnnouncement.findMany({
+                where: {
+                    groupId: school.groupId,
+                    targetAdminIds: { has: user.id },
+                },
+                include: {
+                    sender: { select: { name: true } },
+                },
+                orderBy: { createdAt: "desc" },
+                take: 30,
+            });
+
+            for (const ann of directorAnnouncements) {
+                const bodyText = ann.content?.trim() || "";
+                const snippet = bodyText
+                    ? bodyText.length > 160
+                        ? `${bodyText.slice(0, 157)}...`
+                        : bodyText
+                    : ann.fileName
+                      ? `Attached file: ${ann.fileName}`
+                      : "Executive directive from School Director.";
+
+                items.push({
+                    id: `director-announcement-${ann.id}`,
+                    category: "Director Directives",
+                    priority: "urgent",
+                    title: ann.title,
+                    description: snippet,
+                    href: "/admin/notifications",
+                    actionLabel: ann.fileUrl ? "View & Download" : "Read Directive",
+                    createdAt: ann.createdAt.toISOString(),
+                    announcementBody: bodyText,
+                    senderName: ann.sender?.name || "School Director",
+                    attachment:
+                        ann.fileUrl && ann.fileName
+                            ? {
+                                  fileName: ann.fileName,
+                                  fileUrl: ann.fileUrl,
+                                  fileSize: ann.fileSize || 0,
+                                  mimeType: ann.mimeType || "application/octet-stream",
+                                  downloadUrl: `/api/director/announcements/${ann.id}/download`,
+                              }
+                            : null,
+                    isServerRead: ann.readByAdminIds.includes(user.id),
+                });
+            }
+        }
+
         // Sort: urgent first, then attention, then info; newest first within each tier
         const priorityRank: Record<AdminNotificationPriority, number> = {
             urgent: 0,
@@ -465,6 +528,43 @@ export async function getAdminNotifications(): Promise<{
             notifications: [],
             error: error?.message || "Failed to load notifications.",
         };
+    }
+}
+
+export async function markDirectorAnnouncementReadByAdmin(notificationId: string) {
+    try {
+        const session = await getServerSession(authOptions);
+        if (!session?.user) return { success: false };
+        const user = session.user as any;
+        if (!["ADMIN", "SUPERADMIN"].includes(user.role) || !user.id) {
+            return { success: false };
+        }
+
+        const announcementId = notificationId.startsWith("director-announcement-")
+            ? notificationId.replace("director-announcement-", "")
+            : notificationId;
+
+        const existing = await db.directorAnnouncement.findUnique({
+            where: { id: announcementId },
+            select: { id: true, targetAdminIds: true, readByAdminIds: true },
+        });
+
+        if (!existing || !existing.targetAdminIds.includes(user.id)) {
+            return { success: false };
+        }
+
+        if (!existing.readByAdminIds.includes(user.id)) {
+            await db.directorAnnouncement.update({
+                where: { id: announcementId },
+                data: {
+                    readByAdminIds: { push: user.id },
+                },
+            });
+        }
+
+        return { success: true };
+    } catch {
+        return { success: false };
     }
 }
 

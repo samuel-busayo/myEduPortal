@@ -3,6 +3,12 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getPublicUrlFromPath, isProd } from "@/lib/enotes-storage";
+import { validateENoteUploadTarget } from "@/lib/enotes-auth";
+import {
+  buildStudentENoteArmWhere,
+  isNoteRelevantToTeacher,
+  TeacherSubjectAssignmentScope,
+} from "@/lib/enotes-targeting";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -22,33 +28,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { subjectId, notes } = body;
+  const { subjectId, notes, targetArmIds } = body;
 
   if (!subjectId || !notes || !notes.length) {
     return NextResponse.json({ error: "subjectId and at least one note are required" }, { status: 400 });
   }
 
-  // Validate subject exists and belongs to school
-  const subject = await (prisma as any).subject.findFirst({
-    where: { id: subjectId, class: { schoolId } },
-    include: { class: { select: { schoolId: true } } },
+  const access = await validateENoteUploadTarget({
+    role,
+    userId,
+    schoolId,
+    subjectId,
+    rawTargetArmIds: targetArmIds,
   });
-  if (!subject) return NextResponse.json({ error: "Subject not found" }, { status: 404 });
-
-  // Teachers can only upload to subjects they teach
-  if (role === "TEACHER") {
-    const teacherProfile = await (prisma as any).teacherProfile.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
-    if (!teacherProfile) return NextResponse.json({ error: "Teacher profile not found" }, { status: 403 });
-
-    const assignment = await (prisma as any).teacherSubject.findFirst({
-      where: { teacherId: teacherProfile.id, subjectId },
-    });
-    if (!assignment) {
-      return NextResponse.json({ error: "You are not assigned to this subject" }, { status: 403 });
-    }
+  if (!access.ok) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
   const created = [];
@@ -68,6 +62,7 @@ export async function POST(req: NextRequest) {
         subjectId,
         schoolId,
         uploaderId: userId,
+        targetArmIds: access.resolvedArmIds,
       },
     });
     created.push(note);
@@ -88,7 +83,7 @@ export async function GET(req: NextRequest) {
   const where: any = { schoolId };
   if (subjectId) where.subjectId = subjectId;
 
-  // Students only see subjects in their class
+  // Students only see subjects in their class and notes matching their arm (or all arms)
   if (role === "STUDENT") {
     const studentProfile = await (prisma as any).studentProfile.findFirst({
       where: { userId },
@@ -121,18 +116,23 @@ export async function GET(req: NextRequest) {
     });
     const subjectIds = subjects.map((s: any) => s.id);
     where.subjectId = { in: subjectIds };
+    Object.assign(where, buildStudentENoteArmWhere(studentProfile.classArmId));
   }
 
-  // Teachers only see notes for their assigned subjects
+  // Teachers only see notes for their assigned subjects (and assigned arms)
+  let teacherAssignments: TeacherSubjectAssignmentScope[] | null = null;
   if (role === "TEACHER") {
     const teacherProfile = await (prisma as any).teacherProfile.findUnique({
       where: { userId },
       include: {
-        subjectAssignments: { select: { subjectId: true } },
+        subjectAssignments: { select: { subjectId: true, classArmId: true } },
       },
     });
     if (teacherProfile) {
-      const assignedSubjectIds = teacherProfile.subjectAssignments.map((a: any) => a.subjectId);
+      teacherAssignments = teacherProfile.subjectAssignments;
+      const assignedSubjectIds = Array.from(
+        new Set<string>(teacherProfile.subjectAssignments.map((a: any) => a.subjectId))
+      );
       // If a specific subjectId filter was requested, honour it (but only if teacher is assigned)
       if (subjectId && assignedSubjectIds.includes(subjectId)) {
         where.subjectId = subjectId;
@@ -142,14 +142,32 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const notes = await (prisma as any).eNote.findMany({
+  const rawNotes = await (prisma as any).eNote.findMany({
     where,
     include: {
-      subject: { select: { id: true, name: true, class: { select: { id: true, name: true } } } },
+      subject: {
+        select: {
+          id: true,
+          name: true,
+          classArmId: true,
+          class: {
+            select: {
+              id: true,
+              name: true,
+              arms: { select: { id: true, name: true }, orderBy: { name: "asc" } },
+            },
+          },
+        },
+      },
       uploader: { select: { name: true } },
     },
     orderBy: { createdAt: "desc" },
   });
+
+  const notes =
+    role === "TEACHER" && teacherAssignments
+      ? rawNotes.filter((n: any) => isNoteRelevantToTeacher(n, teacherAssignments!, userId))
+      : rawNotes;
 
   return NextResponse.json({ notes });
 }

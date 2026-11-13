@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { isNoteVisibleToArm } from "@/lib/enotes-targeting";
 
 export async function GET(
   req: NextRequest,
@@ -21,14 +22,40 @@ export async function GET(
       fileUrl: true,
       mimeType: true,
       schoolId: true,
+      targetArmIds: true,
+      school: { select: { groupId: true } },
+      subject: { select: { classId: true, classArmId: true } },
     },
   });
 
   if (!note) return NextResponse.json({ error: "Note not found" }, { status: 404 });
 
-  // Ensure requester belongs to the same school
-  if (note.schoolId !== user.schoolId) {
+  if (user.role === "DIRECTOR") {
+    const directorProfile = await prisma.directorProfile.findUnique({
+      where: { userId: user.id },
+      select: { groupId: true },
+    });
+    if (!directorProfile || note.school?.groupId !== directorProfile.groupId) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+  } else if (user.role !== "SUPERADMIN" && note.schoolId !== user.schoolId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  // Enforce class & arm targeting for students
+  if (user.role === "STUDENT") {
+    const studentProfile = await (prisma as any).studentProfile.findFirst({
+      where: { userId: user.id },
+      select: { classId: true, classArmId: true },
+    });
+    if (
+      !studentProfile ||
+      studentProfile.classId !== note.subject?.classId ||
+      (note.subject?.classArmId && note.subject.classArmId !== studentProfile.classArmId) ||
+      !isNoteVisibleToArm(note.targetArmIds, studentProfile.classArmId)
+    ) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
   }
 
   // Resolve full URL for local dev files

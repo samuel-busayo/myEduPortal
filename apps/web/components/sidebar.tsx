@@ -39,6 +39,7 @@ interface NavItem {
 const NAV_ITEMS: Record<string, NavItem[]> = {
     director: [
         { name: "Executive Overview", href: "/director", icon: LayoutDashboard },
+        { name: "Announcements", href: "/director/announcements", icon: Megaphone },
         { name: "Campuses", href: "/director/campuses", icon: Building2 },
         {
             name: "Campus Personnel",
@@ -54,6 +55,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
             icon: BookOpen,
             children: [
                 { name: "Exams & CBT Hub", href: "/director/exams" },
+                { name: "E-Notes Oversight", href: "/director/e-notes" },
                 { name: "Master Broadsheets", href: "/director/broadsheet" },
                 { name: "Report Cards", href: "/director/report-cards" },
             ]

@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { encryptPassword, decryptPassword } from "@/lib/password-vault";
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { resolveNoteArmNames } from "@/lib/enotes-targeting";
 
 function checkDynamicBailout(error: any) {
     if (
@@ -1566,6 +1567,149 @@ export async function getDirectorReportCardsContext() {
         checkDynamicBailout(error);
         console.error("getDirectorReportCardsContext Error:", error);
         return { success: false, error: error.message || "Failed to load report card context." };
+    }
+}
+
+export async function getDirectorENotesOversight() {
+    try {
+        const { group } = await authenticateDirector();
+
+        const campuses = await db.school.findMany({
+            where: { groupId: group.id },
+            orderBy: { createdAt: "asc" },
+            select: {
+                id: true,
+                name: true,
+                campusName: true,
+                status: true,
+                classes: {
+                    orderBy: { name: "asc" },
+                    select: {
+                        id: true,
+                        name: true,
+                        arms: {
+                            orderBy: { name: "asc" },
+                            select: { id: true, name: true },
+                        },
+                        subjects: {
+                            orderBy: { name: "asc" },
+                            select: { id: true, name: true },
+                        },
+                    },
+                },
+            },
+        });
+
+        const campusIds = campuses.map((c) => c.id);
+
+        const rawNotes = campusIds.length
+            ? await db.eNote.findMany({
+                  where: { schoolId: { in: campusIds } },
+                  orderBy: { createdAt: "desc" },
+                  select: {
+                      id: true,
+                      title: true,
+                      description: true,
+                      fileName: true,
+                      fileUrl: true,
+                      fileSize: true,
+                      mimeType: true,
+                      schoolId: true,
+                      subjectId: true,
+                      targetArmIds: true,
+                      createdAt: true,
+                      school: {
+                          select: { id: true, name: true, campusName: true, status: true },
+                      },
+                      subject: {
+                          select: {
+                              id: true,
+                              name: true,
+                              classId: true,
+                              classArmId: true,
+                              classArm: { select: { id: true, name: true } },
+                              class: {
+                                  select: {
+                                      id: true,
+                                      name: true,
+                                      arms: {
+                                          orderBy: { name: "asc" },
+                                          select: { id: true, name: true },
+                                      },
+                                  },
+                              },
+                          },
+                      },
+                      uploader: {
+                          select: { id: true, name: true, email: true, role: true },
+                      },
+                  },
+              })
+            : [];
+
+        const notes = rawNotes.map((note) => {
+            const classArms = note.subject?.class?.arms ?? [];
+            const resolvedArmNames = resolveNoteArmNames(note.targetArmIds ?? [], classArms);
+            const fallbackSubjectArm =
+                resolvedArmNames.length === 0 && note.subject?.classArm?.name
+                    ? [note.subject.classArm.name]
+                    : resolvedArmNames;
+
+            return {
+                id: note.id,
+                title: note.title,
+                description: note.description ?? "",
+                fileName: note.fileName,
+                fileSize: note.fileSize,
+                mimeType: note.mimeType,
+                campusId: note.schoolId,
+                campusName: note.school?.campusName || note.school?.name || "Main Campus",
+                campusStatus: note.school?.status || "ACTIVE",
+                classId: note.subject?.classId ?? "",
+                className: note.subject?.class?.name ?? "General",
+                subjectId: note.subjectId,
+                subjectName: note.subject?.name ?? "Unknown Subject",
+                targetArmIds: note.targetArmIds ?? [],
+                targetArmNames: fallbackSubjectArm,
+                uploaderName: note.uploader?.name || "Staff Member",
+                uploaderRole: note.uploader?.role || "TEACHER",
+                downloadUrl: `/api/enotes/${note.id}/download`,
+                createdAt: note.createdAt.toISOString(),
+            };
+        });
+
+        const campusSummaries = campuses.map((c) => {
+            const campusNotes = notes.filter((n) => n.campusId === c.id);
+            const totalSizeBytes = campusNotes.reduce((acc, n) => acc + (n.fileSize || 0), 0);
+            const latestNote = campusNotes[0] ?? null;
+            return {
+                campusId: c.id,
+                campusName: c.campusName || c.name || "Main Campus",
+                status: c.status,
+                noteCount: campusNotes.length,
+                subjectCount: new Set(campusNotes.map((n) => `${n.className}::${n.subjectName}`)).size,
+                contributorCount: new Set(campusNotes.map((n) => n.uploaderName)).size,
+                totalSizeBytes,
+                latestUploadAt: latestNote?.createdAt ?? null,
+                classes: c.classes.map((cls) => ({
+                    id: cls.id,
+                    name: cls.name,
+                    arms: cls.arms,
+                    subjects: Array.from(new Set(cls.subjects.map((s) => s.name))).sort(),
+                })),
+            };
+        });
+
+        return {
+            success: true,
+            institutionName: group.name,
+            campuses: campusSummaries,
+            notes,
+        };
+    } catch (error: any) {
+        checkDynamicBailout(error);
+        console.error("getDirectorENotesOversight Error:", error);
+        return { success: false, error: error.message || "Failed to load E-Notes oversight." };
     }
 }
 

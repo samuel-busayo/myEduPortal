@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { buildStudentENoteArmWhere } from "@/lib/enotes-targeting";
 import { StudentENotesClient, StudentENoteItem, StudentSubjectOption } from "./student-enotes-client";
 
 export default async function StudentENotesPage() {
@@ -64,12 +65,13 @@ export default async function StudentENotesPage() {
 
   const subjectIds = subjects.map((s: any) => s.id);
 
-  // Notes for those subjects
+  // Notes for those subjects matching student's arm (or targeting all arms)
   const rawNotes = await (prisma as any).eNote
     .findMany({
       where: {
         schoolId: studentProfile.schoolId,
         subjectId: { in: subjectIds },
+        ...buildStudentENoteArmWhere(studentProfile.classArmId),
       },
       include: {
         subject: { select: { id: true, name: true } },

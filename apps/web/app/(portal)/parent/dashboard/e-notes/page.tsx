@@ -1,4 +1,5 @@
 import { prisma as db } from "@/lib/db";
+import { buildStudentENoteArmWhere } from "@/lib/enotes-targeting";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -47,11 +48,23 @@ export default async function ParentENotesPage({
         return <div className="p-10 font-bold text-red-500">Student not found.</div>;
     }
 
-    // Fetch E-Notes matching student's class
+    // Fetch E-Notes matching child's class and class arm (or targeting all arms)
     const eNotes = await db.eNote.findMany({
         where: {
             schoolId: user.schoolId,
-            subject: { classId: activeStudent.classId }
+            subject: {
+                classId: activeStudent.classId,
+                status: "ACTIVE",
+                ...(activeStudent.classArmId
+                    ? {
+                        OR: [
+                            { classArmId: activeStudent.classArmId },
+                            { classArmId: null },
+                        ],
+                      }
+                    : {}),
+            },
+            ...buildStudentENoteArmWhere(activeStudent.classArmId),
         },
         include: {
             subject: true,
@@ -104,7 +117,7 @@ export default async function ParentENotesPage({
             {/* Document directory */}
             <div className="space-y-6">
                 <h2 className="text-lg font-black text-slate-800 tracking-tight flex items-center gap-2">
-                    <BookOpenText className="h-5 w-5 text-primary" /> Active E-Notes for {activeStudent.firstName} ({activeStudent.class.name})
+                    <BookOpenText className="h-5 w-5 text-primary" /> Active E-Notes for {activeStudent.firstName} ({activeStudent.class.name}{activeStudent.classArm ? ` ${activeStudent.classArm.name}` : ""})
                 </h2>
 
                 {eNotes.length === 0 ? (

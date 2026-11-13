@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/db";
 import { createSignedENotePath, isProd } from "@/lib/enotes-storage";
+import { validateENoteUploadTarget } from "@/lib/enotes-auth";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -15,32 +15,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { subjectId, files } = await req.json();
+  const { subjectId, files, targetArmIds } = await req.json();
   if (!subjectId || !files || !files.length) {
     return NextResponse.json({ error: "subjectId and files are required" }, { status: 400 });
   }
 
-  // Validate subject exists and belongs to school
-  const subject = await (prisma as any).subject.findFirst({
-    where: { id: subjectId, class: { schoolId } },
-    include: { class: { select: { schoolId: true } } },
+  const access = await validateENoteUploadTarget({
+    role,
+    userId,
+    schoolId,
+    subjectId,
+    rawTargetArmIds: targetArmIds,
   });
-  if (!subject) return NextResponse.json({ error: "Subject not found" }, { status: 404 });
-
-  // Teachers can only upload to subjects they teach
-  if (role === "TEACHER") {
-    const teacherProfile = await (prisma as any).teacherProfile.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
-    if (!teacherProfile) return NextResponse.json({ error: "Teacher profile not found" }, { status: 403 });
-
-    const assignment = await (prisma as any).teacherSubject.findFirst({
-      where: { teacherId: teacherProfile.id, subjectId },
-    });
-    if (!assignment) {
-      return NextResponse.json({ error: "You are not assigned to this subject" }, { status: 403 });
-    }
+  if (!access.ok) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
   if (isProd) {

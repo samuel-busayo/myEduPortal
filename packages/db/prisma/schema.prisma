@@ -23,6 +23,7 @@ model SchoolGroup {
   updatedAt        DateTime          @updatedAt
   campuses         School[]
   directors        DirectorProfile[]
+  directorAnnouncements DirectorAnnouncement[]
 }
 
 model DirectorProfile {
@@ -102,6 +103,7 @@ model User {
   parentProfile      ParentProfile?
   adminProfile       AdminProfile?
   directorProfile    DirectorProfile?
+  sentDirectorAnnouncements DirectorAnnouncement[]
   school             School?         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([schoolId])
@@ -765,7 +767,8 @@ model ENote {
   mimeType    String
   subjectId   String
   schoolId    String
-  uploaderId  String
+  uploaderId   String
+  targetArmIds String[] @default([])
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
@@ -956,5 +959,26 @@ model WizardProgress {
   updatedAt    DateTime @updatedAt
 
   school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model DirectorAnnouncement {
+  id             String      @id @default(cuid())
+  groupId        String
+  senderId       String
+  title          String
+  content        String      @default("")
+  fileName       String?
+  fileUrl        String?
+  fileSize       Int?
+  mimeType       String?
+  targetAdminIds String[]    @default([])
+  readByAdminIds String[]    @default([])
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  group  SchoolGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  sender User        @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, createdAt])
 }
 
