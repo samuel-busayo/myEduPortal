@@ -24,6 +24,25 @@ export default async function TeacherExamDetailPage({
         (prisma as any).exam.findFirst({
             where: { id: examId, schoolId: user.schoolId },
             include: {
+                school: {
+                    select: {
+                        name: true,
+                        campusName: true,
+                        logoUrl: true,
+                        email: true,
+                        themePrimary: true,
+                        themeSecondary: true,
+                        reportSettings: {
+                            select: {
+                                reportSchoolName: true,
+                                address: true,
+                                slogan: true,
+                                telephone: true,
+                                email: true,
+                            },
+                        },
+                    },
+                },
                 subject: { select: { name: true } },
                 class: { select: { name: true, arms: { select: { id: true, name: true } } } },
                 classArm: { select: { name: true } },

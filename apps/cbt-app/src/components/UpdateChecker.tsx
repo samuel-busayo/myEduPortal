@@ -1,8 +1,16 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ENDPOINTS, PORTAL_BASE_URL } from "../lib/config";
+
+export const CBT_CHECK_UPDATES_EVENT = "cbt:check-for-updates";
+
+export function triggerAppUpdateCheck() {
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(CBT_CHECK_UPDATES_EVENT));
+    }
+}
 
 interface VersionInfo {
     version: string;
@@ -19,90 +27,136 @@ interface UpdateCheckerProps {
     isOnline: boolean;
 }
 
+type CheckStatus = "idle" | "checking" | "available" | "up-to-date" | "error";
+
 export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
-    const [updateAvailable, setUpdateAvailable] = useState(false);
+    const [isOpen, setIsOpen] = useState(false);
+    const [status, setStatus] = useState<CheckStatus>("idle");
+    const [errorMessage, setErrorMessage] = useState<string>("");
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
-    const [currentVersion, setCurrentVersion] = useState<string>("2.0.1");
-    const [dismissed, setDismissed] = useState(false);
+    const [currentVersion, setCurrentVersion] = useState<string>("2.0.2");
     const [isDownloading, setIsDownloading] = useState(false);
     const [arch, setArch] = useState<"x64" | "x86">("x64");
 
-    const isAndroid = typeof navigator !== "undefined" && (
-        /Android/i.test(navigator.userAgent) ||
-        Boolean((window as any).__TAURI_ANDROID__)
-    );
+    const isAndroid =
+        typeof navigator !== "undefined" &&
+        (/Android/i.test(navigator.userAgent) || Boolean((window as any).__TAURI_ANDROID__));
 
+    // Read installed app version once on mount (no silent network polling)
     useEffect(() => {
-        if (!isOnline) return;
-
         let isMounted = true;
-
-        const checkUpdate = async () => {
-            try {
-                let current = "2.0.1";
-                try {
-                    current = await getVersion();
-                } catch {
-                    // Fallback to default version if getVersion is not supported
-                }
-                if (isMounted) setCurrentVersion(current);
-
-                // Fetch latest published version metadata (tries primary endpoint with fallback to portal)
-                const endpointsToTry = [
-                    ENDPOINTS.version,
-                    `${PORTAL_BASE_URL}/api/cbt/version`,
-                    `https://schmgtportal.app/api/cbt/version`
-                ];
-
-                const fetchWithTimeout = async (url: string): Promise<VersionInfo> => {
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 2500);
-                    try {
-                        const res = await fetch(url, { signal: controller.signal });
-                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                        const data = await res.json();
-                        if (!data?.version) throw new Error("Invalid version data");
-                        return data;
-                    } finally {
-                        clearTimeout(timeoutId);
-                    }
-                };
-
-                // Query endpoints concurrently and resolve with the fastest valid response
-                const info = await Promise.any(
-                    endpointsToTry.map(url => fetchWithTimeout(url))
-                ).catch(() => null);
-
-                if (!info || !info.version || !isMounted) return;
-
-                if (isNewerVersion(info.version, current)) {
-                    setVersionInfo(info);
-                    setUpdateAvailable(true);
-                    console.log(`[CBT] Update available: ${current} → ${info.version}`);
-                }
-            } catch (e) {
-                console.warn("[CBT] Update check failed:", e);
-            }
-        };
-
-        const timer = setTimeout(checkUpdate, 2500);
+        getVersion()
+            .then((v) => {
+                if (isMounted && v) setCurrentVersion(v);
+            })
+            .catch(() => {
+                // Keep default 2.0.1 fallback
+            });
         return () => {
             isMounted = false;
-            clearTimeout(timer);
         };
-    }, [isOnline]);
+    }, []);
 
-    if (!updateAvailable || dismissed || !versionInfo) return null;
+    const performUpdateCheck = useCallback(async () => {
+        setIsOpen(true);
 
-    const downloadUrl = isAndroid
-        ? (versionInfo.downloads?.android || `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-android-${versionInfo.version}.apk`)
-        : (arch === "x64" ? versionInfo.downloads.x64 : versionInfo.downloads.x86);
+        if (!navigator.onLine && !isOnline) {
+            setStatus("error");
+            setErrorMessage(
+                "You are currently offline. Please connect to the internet to check for CBT app updates."
+            );
+            return;
+        }
+
+        setStatus("checking");
+        setErrorMessage("");
+
+        try {
+            let current = currentVersion || "2.0.2";
+            try {
+                current = await getVersion();
+                setCurrentVersion(current);
+            } catch {
+                // Fallback to state version
+            }
+
+            const endpointsToTry = [
+                ENDPOINTS.version,
+                `${PORTAL_BASE_URL}/api/cbt/version`,
+                `https://schmgtportal.app/api/cbt/version`,
+            ];
+
+            const fetchWithTimeout = async (url: string): Promise<VersionInfo> => {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 4500);
+                try {
+                    const res = await fetch(url, {
+                        signal: controller.signal,
+                        cache: "no-store",
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    if (!data?.version) throw new Error("Invalid version data");
+                    return data;
+                } finally {
+                    clearTimeout(timeoutId);
+                }
+            };
+
+            const info = await Promise.any(
+                endpointsToTry.map((url) => fetchWithTimeout(url))
+            ).catch(() => null);
+
+            if (!info || !info.version) {
+                setStatus("error");
+                setErrorMessage(
+                    "Unable to reach the update server. Please check your network connection and try again."
+                );
+                return;
+            }
+
+            setVersionInfo(info);
+
+            if (isNewerVersion(info.version, current)) {
+                setStatus("available");
+                console.log(`[CBT] Update available: ${current} → ${info.version}`);
+            } else {
+                setStatus("up-to-date");
+            }
+        } catch (e: any) {
+            console.warn("[CBT] Update check failed:", e);
+            setStatus("error");
+            setErrorMessage(e?.message || "Failed to check for updates.");
+        }
+    }, [currentVersion, isOnline]);
+
+    // Listen for explicit user-triggered "Check for Updates" button clicks
+    useEffect(() => {
+        const handleTrigger = () => {
+            performUpdateCheck();
+        };
+        window.addEventListener(CBT_CHECK_UPDATES_EVENT, handleTrigger);
+        return () => {
+            window.removeEventListener(CBT_CHECK_UPDATES_EVENT, handleTrigger);
+        };
+    }, [performUpdateCheck]);
+
+    if (!isOpen) return null;
+
+    const downloadUrl =
+        versionInfo &&
+        (isAndroid
+            ? versionInfo.downloads?.android ||
+              `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-android-${versionInfo.version}.apk`
+            : arch === "x64"
+              ? versionInfo.downloads.x64
+              : versionInfo.downloads.x86);
 
     const handleDownload = async () => {
+        if (!downloadUrl) return;
         setIsDownloading(true);
 
         if (isAndroid) {
-            // Android: Open APK download URL in system downloader / browser to trigger install
             try {
                 await openUrl(downloadUrl);
             } catch (openErr) {
@@ -113,14 +167,16 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
             return;
         }
 
-        // Desktop: Try native silent installer executable
         try {
             await invoke("download_and_install_update", { url: downloadUrl });
         } catch (e) {
-            console.warn("[CBT] Native auto-updater failed, falling back to direct download:", e);
+            console.warn(
+                "[CBT] Native auto-updater failed, falling back to direct download:",
+                e
+            );
             try {
                 await openUrl(downloadUrl);
-            } catch (openErr) {
+            } catch {
                 window.open(downloadUrl, "_blank");
             }
             setIsDownloading(false);
@@ -128,108 +184,294 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
     };
 
     return (
-        <div className="fixed bottom-4 sm:bottom-6 right-4 sm:right-6 left-4 sm:left-auto z-[9999] max-w-sm sm:w-96 animate-in slide-in-from-bottom-5 duration-500">
-            <div className="bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden ring-1 ring-black/5">
+        <div className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+            <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden ring-1 ring-black/5">
                 {/* Header Banner */}
-                <div className="bg-gradient-to-r from-indigo-900 via-primary to-indigo-950 px-5 py-4 flex items-center justify-between text-white">
+                <div className="bg-gradient-to-r from-indigo-900 via-primary to-indigo-950 px-6 py-4 flex items-center justify-between text-white">
                     <div className="flex items-center gap-3">
-                        <div className="h-9 w-9 bg-white/15 rounded-2xl flex items-center justify-center backdrop-blur-sm border border-white/20 shrink-0">
-                            <svg className="h-5 w-5 text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        <div className="h-10 w-10 bg-white/15 rounded-2xl flex items-center justify-center backdrop-blur-sm border border-white/20 shrink-0">
+                            <svg
+                                className="h-5 w-5 text-emerald-300"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2.5}
+                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                                />
                             </svg>
                         </div>
                         <div>
-                            <p className="font-black text-xs uppercase tracking-wider text-indigo-100 flex items-center gap-1.5">
-                                <span>Update Available</span>
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            <p className="font-black text-xs uppercase tracking-wider text-indigo-100">
+                                CBT Application Updater
                             </p>
                             <p className="text-white font-black text-sm tracking-tight">
-                                v{currentVersion} → <strong className="text-emerald-300">v{versionInfo.version}</strong>
+                                Installed Version: v{currentVersion}
                             </p>
                         </div>
                     </div>
                     <button
                         type="button"
-                        onClick={() => setDismissed(true)}
-                        className="h-7 w-7 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 hover:text-white transition-colors"
-                        title="Dismiss update"
+                        onClick={() => !isDownloading && setIsOpen(false)}
+                        disabled={isDownloading}
+                        className="h-8 w-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 hover:text-white transition-colors disabled:opacity-50"
+                        title="Close"
                     >
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                        <svg
+                            className="h-4 w-4"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2.5}
+                                d="M6 18L18 6M6 6l12 12"
+                            />
                         </svg>
                     </button>
                 </div>
 
                 {/* Body Content */}
-                <div className="p-5 space-y-4">
-                    {/* Platform Target Pill */}
-                    {isAndroid ? (
-                        <div className="flex items-center gap-2 p-2.5 bg-purple-50 rounded-2xl border border-purple-200/80 text-purple-900 text-xs">
-                            <span className="font-black uppercase tracking-wider text-[10px] bg-purple-200 text-purple-800 px-2 py-0.5 rounded-lg">Android</span>
-                            <span className="font-medium text-[11px] truncate">SchMgtPortal CBT Android APK (v{versionInfo.version})</span>
-                        </div>
-                    ) : (
-                        <div className="space-y-1.5">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Architecture</span>
-                            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl">
-                                {(["x64", "x86"] as const).map((a) => (
-                                    <button
-                                        key={a}
-                                        type="button"
-                                        onClick={() => setArch(a)}
-                                        className={`flex-1 h-8 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
-                                            arch === a
-                                                ? "bg-white text-slate-900 shadow-sm"
-                                                : "text-slate-500 hover:text-slate-800"
-                                        }`}
-                                    >
-                                        {a === "x64" ? "Windows 64-bit" : "Windows 32-bit"}
-                                    </button>
-                                ))}
+                <div className="p-6 space-y-5">
+                    {status === "checking" && (
+                        <div className="py-8 text-center space-y-3">
+                            <div className="h-12 w-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mx-auto">
+                                <svg
+                                    className="h-6 w-6 animate-spin text-indigo-600"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <circle
+                                        className="opacity-25"
+                                        cx="12"
+                                        cy="12"
+                                        r="10"
+                                        stroke="currentColor"
+                                        strokeWidth="4"
+                                    />
+                                    <path
+                                        className="opacity-75"
+                                        fill="currentColor"
+                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                                    />
+                                </svg>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-black text-slate-900 uppercase tracking-wider">
+                                    Checking for New Updates...
+                                </p>
+                                <p className="text-xs font-medium text-slate-600">
+                                    Querying release server for the latest CBT Engine package.
+                                </p>
                             </div>
                         </div>
                     )}
 
-                    {/* Release Notes Excerpt */}
-                    {versionInfo.releaseNotes && (
-                        <p className="text-[11px] text-slate-600 font-medium leading-relaxed bg-slate-50 p-3 rounded-2xl border border-slate-100 max-h-20 overflow-y-auto">
-                            {versionInfo.releaseNotes}
-                        </p>
+                    {status === "up-to-date" && (
+                        <div className="space-y-5">
+                            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-3.5">
+                                <div className="h-10 w-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                                    <svg
+                                        className="h-5 w-5"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2.5}
+                                            d="M5 13l4 4L19 7"
+                                        />
+                                    </svg>
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-sm font-black text-emerald-950">
+                                        You&apos;re Running the Latest Version!
+                                    </p>
+                                    <p className="text-xs font-medium text-emerald-800 leading-relaxed">
+                                        SchMgtPortal CBT Engine <strong>v{currentVersion}</strong> is up to date. No new update is required right now.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2.5">
+                                <button
+                                    type="button"
+                                    onClick={performUpdateCheck}
+                                    className="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs uppercase tracking-wider transition-colors"
+                                >
+                                    Check Again
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsOpen(false)}
+                                    className="h-10 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs uppercase tracking-wider transition-colors"
+                                >
+                                    Done
+                                </button>
+                            </div>
+                        </div>
                     )}
 
-                    {/* Action Buttons */}
-                    <div className="flex items-center gap-2 pt-1">
-                        <button
-                            type="button"
-                            onClick={() => setDismissed(true)}
-                            className="h-11 px-4 rounded-2xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-xs uppercase tracking-wider transition-colors"
-                        >
-                            Later
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleDownload}
-                            disabled={isDownloading}
-                            className="flex-1 h-11 bg-primary hover:bg-primary/90 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-primary/25 active:scale-98 transition-all disabled:opacity-60 cursor-pointer"
-                        >
-                            {isDownloading ? (
-                                <>
-                                    <svg className="h-4 w-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                                    </svg>
-                                    <span>Downloading...</span>
-                                </>
+                    {status === "error" && (
+                        <div className="space-y-5">
+                            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1">
+                                <p className="text-sm font-black">Update Check Failed</p>
+                                <p className="text-xs font-medium text-rose-800 leading-relaxed">
+                                    {errorMessage}
+                                </p>
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsOpen(false)}
+                                    className="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs uppercase tracking-wider transition-colors"
+                                >
+                                    Close
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={performUpdateCheck}
+                                    className="h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 text-white font-black text-xs uppercase tracking-wider transition-colors"
+                                >
+                                    Retry Check
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {status === "available" && versionInfo && (
+                        <div className="space-y-4">
+                            <div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-between">
+                                <div>
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-indigo-700 block">
+                                        New Version Ready
+                                    </span>
+                                    <span className="text-base font-black text-slate-900">
+                                        v{currentVersion} →{" "}
+                                        <span className="text-indigo-700">v{versionInfo.version}</span>
+                                    </span>
+                                </div>
+                                <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-black text-[10px] uppercase tracking-wider">
+                                    Recommended
+                                </span>
+                            </div>
+
+                            {isAndroid ? (
+                                <div className="flex items-center gap-2 p-2.5 bg-purple-50 rounded-2xl border border-purple-200/80 text-purple-900 text-xs">
+                                    <span className="font-black uppercase tracking-wider text-[10px] bg-purple-200 text-purple-800 px-2 py-0.5 rounded-lg">
+                                        Android
+                                    </span>
+                                    <span className="font-semibold text-xs truncate">
+                                        SchMgtPortal CBT Android APK (v{versionInfo.version})
+                                    </span>
+                                </div>
                             ) : (
-                                <>
-                                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                    </svg>
-                                    <span>{isAndroid ? "Download APK Update" : "Download & Install"}</span>
-                                </>
+                                <div className="space-y-1.5">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                                        Select System Architecture
+                                    </span>
+                                    <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl">
+                                        {(["x64", "x86"] as const).map((a) => (
+                                            <button
+                                                key={a}
+                                                type="button"
+                                                onClick={() => setArch(a)}
+                                                className={`flex-1 h-8 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
+                                                    arch === a
+                                                        ? "bg-white text-slate-900 shadow-sm"
+                                                        : "text-slate-600 hover:text-slate-900"
+                                                }`}
+                                            >
+                                                {a === "x64" ? "Windows 64-bit" : "Windows 32-bit"}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
                             )}
-                        </button>
-                    </div>
+
+                            {versionInfo.releaseNotes && (
+                                <div className="space-y-1">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                                        What&apos;s New
+                                    </span>
+                                    <p className="text-xs text-slate-700 font-medium leading-relaxed bg-slate-50 p-3 rounded-2xl border border-slate-200 max-h-28 overflow-y-auto">
+                                        {versionInfo.releaseNotes}
+                                    </p>
+                                </div>
+                            )}
+
+                            <div className="flex items-center gap-2.5 pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsOpen(false)}
+                                    disabled={isDownloading}
+                                    className="h-11 px-4 rounded-2xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs uppercase tracking-wider transition-colors"
+                                >
+                                    Later
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleDownload}
+                                    disabled={isDownloading}
+                                    className="flex-1 h-11 bg-primary hover:bg-primary/90 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-primary/25 transition-all disabled:opacity-60 cursor-pointer"
+                                >
+                                    {isDownloading ? (
+                                        <>
+                                            <svg
+                                                className="h-4 w-4 animate-spin text-white"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <circle
+                                                    className="opacity-25"
+                                                    cx="12"
+                                                    cy="12"
+                                                    r="10"
+                                                    stroke="currentColor"
+                                                    strokeWidth="4"
+                                                />
+                                                <path
+                                                    className="opacity-75"
+                                                    fill="currentColor"
+                                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                                                />
+                                            </svg>
+                                            <span>Downloading &amp; Installing...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <svg
+                                                className="h-4 w-4"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                            >
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={2.5}
+                                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                                                />
+                                            </svg>
+                                            <span>
+                                                {isAndroid
+                                                    ? "Download & Install APK"
+                                                    : "Download & Install Now"}
+                                            </span>
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
@@ -243,7 +485,10 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
 function isNewerVersion(latest: string, current: string): boolean {
     if (!latest || !current) return false;
     const parse = (v: string) =>
-        v.replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+        v
+            .replace(/^v/i, "")
+            .split(".")
+            .map((n) => parseInt(n, 10) || 0);
 
     const [la = 0, lb = 0, lc = 0] = parse(latest);
     const [ca = 0, cb = 0, cc = 0] = parse(current);

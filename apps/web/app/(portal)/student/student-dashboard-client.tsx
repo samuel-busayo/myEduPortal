@@ -226,17 +226,17 @@ export function StudentDashboardClient({
             {/* ── 2. QUICK ACCESS HUBS (THE 4 PILLARS) ────────────────────────── */}
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                    <h2 className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                    <h2 className="text-xs font-black uppercase tracking-widest text-slate-700 flex items-center gap-2">
                         <Sparkles className="h-3.5 w-3.5 text-amber-500" /> Quick Access Hubs
                     </h2>
-                    <span className="text-[11px] font-semibold text-slate-500 hidden sm:inline">Select a portal area to continue learning</span>
+                    <span className="text-xs font-semibold text-slate-700 hidden sm:inline">Select a portal area to continue learning</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     {/* Hub 1: Assignment Hub */}
                     <div 
                         onClick={() => router.push('/student/cbt?hub=assignment')}
-                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-300 shadow-xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col justify-between hover:-translate-y-1"
+                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200 border-t-4 border-t-emerald-600 hover:border-emerald-400 shadow-xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col justify-between hover:-translate-y-1"
                     >
                         <div className="space-y-3">
                             <div className="flex items-center justify-between">
@@ -244,19 +244,19 @@ export function StudentDashboardClient({
                                     <BookOpenCheck className="h-5 w-5" />
                                 </div>
                                 <span className={cn(
-                                    "text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
+                                    "text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
                                     activeAssignmentsCount > 0 
                                         ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                        : "bg-slate-100 text-slate-700 border-slate-200"
                                 )}>
                                     {activeAssignmentsCount > 0 ? `${activeAssignmentsCount} Available` : "Homework"}
                                 </span>
                             </div>
                             <div>
-                                <h3 className="font-bold text-slate-900 text-base group-hover:text-emerald-700 transition-colors">
+                                <h3 className="font-black text-slate-900 text-base group-hover:text-emerald-700 transition-colors">
                                     Assignment Hub
                                 </h3>
-                                <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1">
+                                <p className="text-xs text-slate-700 font-medium leading-relaxed mt-1">
                                     Submit homework, classwork tasks & review teacher grading.
                                 </p>
                             </div>
@@ -271,7 +271,7 @@ export function StudentDashboardClient({
                     {/* Hub 2: Test & CBT Exam Hub */}
                     <div 
                         onClick={() => router.push('/student/cbt?hub=exam')}
-                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200/90 hover:border-indigo-300 shadow-xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col justify-between hover:-translate-y-1"
+                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200 border-t-4 border-t-indigo-600 hover:border-indigo-400 shadow-xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col justify-between hover:-translate-y-1"
                     >
                         <div className="space-y-3">
                             <div className="flex items-center justify-between">
@@ -279,19 +279,19 @@ export function StudentDashboardClient({
                                     <Monitor className="h-5 w-5" />
                                 </div>
                                 <span className={cn(
-                                    "text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
+                                    "text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
                                     activeExamsCount > 0 
                                         ? "bg-indigo-100 text-indigo-800 border-indigo-300"
-                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                        : "bg-slate-100 text-slate-700 border-slate-200"
                                 )}>
                                     {activeExamsCount > 0 ? `${activeExamsCount} Live Tests` : "CBT Engine"}
                                 </span>
                             </div>
                             <div>
-                                <h3 className="font-bold text-slate-900 text-base group-hover:text-indigo-700 transition-colors">
+                                <h3 className="font-black text-slate-900 text-base group-hover:text-indigo-700 transition-colors">
                                     Test & Exam Hub
                                 </h3>
-                                <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1">
+                                <p className="text-xs text-slate-700 font-medium leading-relaxed mt-1">
                                     Sit scheduled computer-based assessments & view scores.
                                 </p>
                             </div>
@@ -306,7 +306,7 @@ export function StudentDashboardClient({
                     {/* Hub 3: Reports & Results */}
                     <div 
                         onClick={() => router.push('/student/reports')}
-                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200/90 hover:border-primary/40 shadow-xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col justify-between hover:-translate-y-1"
+                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200 border-t-4 border-t-primary hover:border-primary/50 shadow-xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col justify-between hover:-translate-y-1"
                     >
                         <div className="space-y-3">
                             <div className="flex items-center justify-between">
@@ -314,19 +314,19 @@ export function StudentDashboardClient({
                                     <FileText className="h-5 w-5" />
                                 </div>
                                 <span className={cn(
-                                    "text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
+                                    "text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
                                     reports.length > 0 
                                         ? "bg-primary/10 text-primary border-primary/20"
-                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                        : "bg-slate-100 text-slate-700 border-slate-200"
                                 )}>
                                     {reports.length > 0 ? `${reports.length} Reports` : "Records"}
                                 </span>
                             </div>
                             <div>
-                                <h3 className="font-bold text-slate-900 text-base group-hover:text-primary transition-colors">
+                                <h3 className="font-black text-slate-900 text-base group-hover:text-primary transition-colors">
                                     Report Sheets
                                 </h3>
-                                <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1">
+                                <p className="text-xs text-slate-700 font-medium leading-relaxed mt-1">
                                     View termly report cards, cumulative grades & transcripts.
                                 </p>
                             </div>
@@ -341,7 +341,7 @@ export function StudentDashboardClient({
                     {/* Hub 4: Class E-Notes & Library */}
                     <div 
                         onClick={() => router.push('/student/e-notes')}
-                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200/90 hover:border-amber-300 shadow-xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col justify-between hover:-translate-y-1"
+                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200 border-t-4 border-t-amber-500 hover:border-amber-400 shadow-xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col justify-between hover:-translate-y-1"
                     >
                         <div className="space-y-3">
                             <div className="flex items-center justify-between">
@@ -349,19 +349,19 @@ export function StudentDashboardClient({
                                     <BookOpen className="h-5 w-5" />
                                 </div>
                                 <span className={cn(
-                                    "text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
+                                    "text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
                                     eNotesCount > 0 
                                         ? "bg-amber-100 text-amber-800 border-amber-300"
-                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                        : "bg-slate-100 text-slate-700 border-slate-200"
                                 )}>
                                     {eNotesCount > 0 ? `${eNotesCount} Notes` : "Library"}
                                 </span>
                             </div>
                             <div>
-                                <h3 className="font-bold text-slate-900 text-base group-hover:text-amber-700 transition-colors">
+                                <h3 className="font-black text-slate-900 text-base group-hover:text-amber-700 transition-colors">
                                     Class E-Notes
                                 </h3>
-                                <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1">
+                                <p className="text-xs text-slate-700 font-medium leading-relaxed mt-1">
                                     Download teacher lesson materials, handouts & study guides.
                                 </p>
                             </div>
@@ -387,7 +387,7 @@ export function StudentDashboardClient({
                                 CBT Offline Examination App
                             </h3>
                             <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                                v2.0.1 Active
+                                v2.0.2 Active
                             </span>
                         </div>
                         <p className="text-xs text-slate-300 font-medium leading-relaxed max-w-xl">
@@ -398,7 +398,7 @@ export function StudentDashboardClient({
 
                 <div className="flex items-center gap-2 flex-wrap relative z-10 shrink-0">
                     <a
-                        href="/downloads/schmgtportal-cbt-setup-x64-2.0.1.exe"
+                        href="/downloads/schmgtportal-cbt-setup-x64-2.0.2.exe"
                         download
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs uppercase tracking-wider transition-colors shadow-sm"
                     >
@@ -407,7 +407,7 @@ export function StudentDashboardClient({
                     </a>
 
                     <a
-                        href="/downloads/schmgtportal-cbt-android-2.0.1.apk"
+                        href="/downloads/schmgtportal-cbt-android-2.0.2.apk"
                         download
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider transition-colors shadow-sm"
                     >
@@ -429,43 +429,43 @@ export function StudentDashboardClient({
             </div>
 
             {/* ── 4. OVERVIEW METRICS STRIP ───────────────────────────────────── */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary p-4 shadow-2xs flex items-center gap-3.5">
                     <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                         <BookOpen className="h-5 w-5" />
                     </div>
                     <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Active Subjects</span>
+                        <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider block">Active Subjects</span>
                         <span className="text-lg font-black text-slate-900">{subjectsCount} Courses</span>
                     </div>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3.5">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 p-4 shadow-2xs flex items-center gap-3.5">
                     <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
                         <BookOpenCheck className="h-5 w-5" />
                     </div>
                     <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Assignments</span>
+                        <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider block">Assignments</span>
                         <span className="text-lg font-black text-slate-900">{activeAssignmentsCount} Available</span>
                     </div>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3.5">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 p-4 shadow-2xs flex items-center gap-3.5">
                     <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
                         <Monitor className="h-5 w-5" />
                     </div>
                     <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Tests & Exams</span>
+                        <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider block">Tests & Exams</span>
                         <span className="text-lg font-black text-slate-900">{activeExamsCount} Live</span>
                     </div>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3.5">
+                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-purple-600 p-4 shadow-2xs flex items-center gap-3.5">
                     <div className="h-10 w-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
                         <Award className="h-5 w-5" />
                     </div>
                     <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Term Reports</span>
+                        <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider block">Term Reports</span>
                         <span className="text-lg font-black text-slate-900">{reports.length} Published</span>
                     </div>
                 </div>

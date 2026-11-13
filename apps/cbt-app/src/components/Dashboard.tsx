@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import {
   BookOpen, Play, History, Power, AlertTriangle, LogOut,
-  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock, Bell, CheckCircle2
+  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock, Bell, CheckCircle2, RefreshCw
 } from "lucide-react";
 import { cbtDb, isExamWindowClosed } from "../lib/db";
 import { syncAvailableExams, checkAssessmentUpdates, AssessmentNotification, SyncProgressUpdate } from "../lib/sync";
@@ -10,6 +10,13 @@ import { ConnectivityStatus } from "./ConnectivityStatus";
 import { NotificationToast } from "./NotificationToast";
 import { NotificationCenter } from "./NotificationCenter";
 import { SyncProgressBar } from "./SyncProgressBar";
+import { triggerAppUpdateCheck } from "./UpdateChecker";
+import {
+  CBT_OPEN_NOTIFICATION_CENTER_EVENT,
+  dispatchSystemNotification,
+  isAppMinimizedOrBackground,
+  requestSystemNotificationPermission,
+} from "../lib/systemNotification";
 import { useNetwork } from "../hooks/useNetwork";
 import { logSecurityEvent } from "../lib/auth";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -50,6 +57,13 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
       const id = notif.id || `${notif.type}_${notif.examId}`;
       if (prev.some((t) => (t.id || `${t.type}_${t.examId}`) === id)) return prev;
       return [notif, ...prev];
+    });
+
+    // When the CBT window is minimized or unfocused, hand off to PC/Phone OS notifications
+    void isAppMinimizedOrBackground().then((inBackground) => {
+      if (inBackground) {
+        void dispatchSystemNotification(notif);
+      }
     });
   };
 
@@ -158,28 +172,35 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   };
 
   useEffect(() => {
+    void requestSystemNotificationPermission();
     loadDashboardData();
     checkForUpdates(false);
+
+    const handleOpenFromOsNotification = () => {
+      setShowNotificationCenter(true);
+    };
+    window.addEventListener(CBT_OPEN_NOTIFICATION_CENTER_EVENT, handleOpenFromOsNotification);
+    return () => {
+      window.removeEventListener(CBT_OPEN_NOTIFICATION_CENTER_EVENT, handleOpenFromOsNotification);
+    };
   }, []);
 
-  // Periodic background check every 35s when online
+  // Poll ONLY assessment notifications (retakes & graded results) in the background
+  // so OS system notifications trigger when the CBT app is minimized.
   useEffect(() => {
     if (!isOnline) return;
-    const interval = setInterval(() => {
-      checkForUpdates(false);
-    }, 35000);
-    return () => clearInterval(interval);
-  }, [isOnline, student.id]);
-
-  // Window focus re-check
-  useEffect(() => {
-    const handleFocus = () => {
-      if (isOnline) {
-        checkForUpdates(false);
+    const pollNotifications = async () => {
+      try {
+        const res = await checkAssessmentUpdates(student.id, triggerToast);
+        if (res.resetsCount > 0 || res.newGradesCount > 0) {
+          await loadDashboardData();
+        }
+      } catch (e) {
+        console.warn("[CBT] Background notification poll error:", e);
       }
     };
-    window.addEventListener("focus", handleFocus);
-    return () => window.removeEventListener("focus", handleFocus);
+    const interval = setInterval(pollNotifications, 30000);
+    return () => clearInterval(interval);
   }, [isOnline, student.id]);
 
   const handleStartAssessment = async (examId: string) => {
@@ -448,6 +469,16 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-3">
+            {/* Check for App Updates button */}
+            <button
+              onClick={triggerAppUpdateCheck}
+              title="Check for App Updates"
+              className="h-8 sm:h-10 px-2.5 sm:px-3.5 rounded-lg sm:rounded-xl bg-indigo-50 border border-indigo-200/80 flex items-center gap-1.5 text-indigo-600 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all shadow-xs text-[10px] sm:text-[11px] font-black uppercase tracking-wider"
+            >
+              <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="hidden md:inline">Check Update</span>
+            </button>
+
             {/* Notification Center button */}
             <button
               onClick={() => setShowNotificationCenter(true)}

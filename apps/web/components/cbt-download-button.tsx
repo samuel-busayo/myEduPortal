@@ -28,7 +28,7 @@ export function CbtDownloadButton() {
       {/* Main Notification Bar */}
       <div className="bg-primary text-primary-foreground shadow-2xl rounded-2xl p-4 pr-12 flex items-center gap-4 relative border border-primary/20">
         {/* Dismiss Button */}
-        <button 
+        <button
           onClick={handleDismiss}
           className="absolute top-2 right-2 text-primary-foreground/60 hover:text-white transition-colors bg-black/10 hover:bg-black/20 rounded-full p-1"
           aria-label="Close"
@@ -50,36 +50,36 @@ export function CbtDownloadButton() {
         {/* Actions */}
         <div className="flex items-center gap-1.5 ml-2">
           {/* Main 64-bit Download Button */}
-          <Button 
-            asChild 
-            size="sm" 
+          <Button
+            asChild
+            size="sm"
             className="bg-white text-primary hover:bg-slate-100 font-bold uppercase tracking-widest text-[10px] h-8 px-3 rounded-lg shadow-lg"
           >
-            <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.1.exe" download>
+            <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.2.exe" download>
               <Download className="w-3.5 h-3.5 mr-1.5" />
-              x64 (v2.0.1)
+              x64 (v2.0.2)
             </a>
           </Button>
 
           {/* 32-bit Download Button */}
-          <Button 
-            asChild 
-            size="sm" 
+          <Button
+            asChild
+            size="sm"
             className="bg-white/10 text-white hover:bg-white/20 font-bold uppercase tracking-widest text-[10px] h-8 px-3 rounded-lg border border-white/10 shadow-lg"
           >
-            <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.1.exe" download>
+            <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.2.exe" download>
               <Download className="w-3.5 h-3.5 mr-1.5" />
-              x86 (v2.0.1)
+              x86 (v2.0.2)
             </a>
           </Button>
 
           {/* Android APK Download Button */}
-          <Button 
-            asChild 
-            size="sm" 
+          <Button
+            asChild
+            size="sm"
             className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold uppercase tracking-widest text-[10px] h-8 px-3 rounded-lg shadow-lg border border-emerald-400/40"
           >
-            <a href="/downloads/schmgtportal-cbt-android-2.0.1.apk" download>
+            <a href="/downloads/schmgtportal-cbt-android-2.0.2.apk" download>
               <Smartphone className="w-3.5 h-3.5 mr-1.5" />
               Android APK
             </a>

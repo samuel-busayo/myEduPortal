@@ -25,6 +25,7 @@ import { QuestionModal } from "./question-modal";
 import { BulkEditModal } from "./bulk-edit-modal";
 import { resolveAssessmentCategory, extractCbeScores, stripCbeConfig } from "@/lib/cbt-category";
 import { RichContent } from "@/components/editor/rich-content";
+import { ExamPdfExportModal, type ExamPaperSchoolInfo } from "@/components/cbt/exam-pdf-export-modal";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -42,6 +43,7 @@ interface Exam {
     subject: { name: string };
     class: { name: string, arms?: { id: string; name: string }[] };
     classArm?: { name: string } | null;
+    school?: ExamPaperSchoolInfo | null;
     questions: Question[];
     _count: { submissions: number };
 }
@@ -93,6 +95,7 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
     const [uploadErrors, setUploadErrors] = useState<{ line: number; message: string }[]>([]);
     const [isUploading, setIsUploading] = useState(false);
     const [isBulkEditing, setIsBulkEditing] = useState(false);
+    const [showPdfExportModal, setShowPdfExportModal] = useState(false);
     const [updatingPromptQId, setUpdatingPromptQId] = useState<string | null>(null);
 
     const handleToggleFilePrompt = async (questionId: string, currentFilePrompt: string | null | undefined, enabled: boolean) => {
@@ -398,6 +401,16 @@ export function ExamDetailClient({ exam: initialExam, role, classes }: { exam: E
                                 className="data-[state=checked]:bg-green-500"
                             />
                         </div>
+                        <Button
+                            type="button"
+                            onClick={() => setShowPdfExportModal(true)}
+                            disabled={questions.length === 0}
+                            variant="outline"
+                            className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px] border-indigo-200 text-indigo-700 bg-indigo-50/60 hover:bg-indigo-100"
+                            title={questions.length === 0 ? "Add at least 1 question to export PDF" : "Preview and export formatted question paper as PDF"}
+                        >
+                            <FileText className="h-3.5 w-3.5 mr-1.5" /> Export PDF
+                        </Button>
                         {exam.status === "DRAFT" && (
                             <Button onClick={() => setEditingExam(true)} variant="outline" className="rounded-xl h-9 px-4 font-bold uppercase tracking-widest text-[11px]">
                                 <Settings className="h-3.5 w-3.5 mr-1.5" /> Edit Settings
@@ -908,8 +921,8 @@ Answer: C`}</pre>
                             <div className="p-4 flex items-start justify-between gap-3">
                                 <div className="flex items-start gap-3 flex-1 min-w-0">
                                     <span className={`h-7 rounded-lg flex items-center justify-center shrink-0 font-black text-xs ${(q.questionType === "PRACTICAL" || examCat === "CBP")
-                                            ? "px-2.5 bg-purple-100 text-purple-800"
-                                            : "w-7 bg-primary/10 text-primary"
+                                        ? "px-2.5 bg-purple-100 text-purple-800"
+                                        : "w-7 bg-primary/10 text-primary"
                                         }`}>
                                         {(q.questionType === "PRACTICAL" || examCat === "CBP") ? `Task ${index + 1}` : index + 1}
                                     </span>
@@ -1120,6 +1133,14 @@ Answer: C`}</pre>
                         isCorrect: o.isCorrect
                     }))
                 }))}
+            />
+
+            <ExamPdfExportModal
+                isOpen={showPdfExportModal}
+                onClose={() => setShowPdfExportModal(false)}
+                exam={exam}
+                questionsOverride={questions}
+                schoolOverride={exam.school}
             />
         </div>
     );

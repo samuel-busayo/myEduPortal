@@ -8,6 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { resolveAssessmentCategory, extractCbeScores, isManualGradingRequired } from "@/lib/cbt-category";
+import { FileText, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { ExamPdfExportModal, type ExamPaperData } from "@/components/cbt/exam-pdf-export-modal";
 
 export function getAssessmentCategory(item: {
     assessmentType?: string | null;
@@ -403,6 +406,25 @@ export function AssessmentHubClient({
     const [resultsSort, setResultsSort] = useState<
         "RECENT" | "HIGH_MEAN" | "LOW_MEAN" | "SUBMISSIONS"
     >("RECENT");
+    const [loadingPdfExamId, setLoadingPdfExamId] = useState<string | null>(null);
+    const [pdfPaperExam, setPdfPaperExam] = useState<ExamPaperData | null>(null);
+
+    const handleOpenExamPdf = async (examId: string) => {
+        setLoadingPdfExamId(examId);
+        try {
+            const res = await fetch(`/api/cbt/exams/${examId}/paper`);
+            const data = await res.json();
+            if (!res.ok || !data?.exam) {
+                toast.error(data?.error || "Failed to load examination paper for PDF export.");
+                return;
+            }
+            setPdfPaperExam(data.exam);
+        } catch {
+            toast.error("Failed to load examination paper.");
+        } finally {
+            setLoadingPdfExamId(null);
+        }
+    };
 
     const switchHub = (
         hub: "ASSIGNMENT" | "TEST_EXAM",
@@ -1389,6 +1411,28 @@ export function AssessmentHubClient({
                                                 <TableCell className="px-6 py-3.5 text-right">
                                                     <div className="inline-flex items-center gap-2">
                                                         <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="sm"
+                                                            disabled={loadingPdfExamId === item.id || (item._count?.questions || 0) === 0}
+                                                            onClick={() => handleOpenExamPdf(item.id)}
+                                                            title={
+                                                                (item._count?.questions || 0) === 0
+                                                                    ? "Add questions before exporting PDF"
+                                                                    : "Export formatted exam paper to PDF"
+                                                            }
+                                                            className="h-8 px-2.5 rounded-lg border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100 text-xs font-semibold text-indigo-700"
+                                                        >
+                                                            {loadingPdfExamId === item.id ? (
+                                                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                            ) : (
+                                                                <>
+                                                                    <FileText className="h-3.5 w-3.5 mr-1" />
+                                                                    PDF
+                                                                </>
+                                                            )}
+                                                        </Button>
+                                                        <Button
                                                             asChild
                                                             variant="outline"
                                                             size="sm"
@@ -1991,6 +2035,12 @@ export function AssessmentHubClient({
                     </div>
                 </div>
             )}
+
+            <ExamPdfExportModal
+                isOpen={Boolean(pdfPaperExam)}
+                onClose={() => setPdfPaperExam(null)}
+                exam={pdfPaperExam}
+            />
         </div>
     );
 }

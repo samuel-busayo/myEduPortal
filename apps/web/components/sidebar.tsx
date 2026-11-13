@@ -19,6 +19,8 @@ import {
     BarChart3,
     Receipt,
     Building2,
+    Megaphone,
+    Bell,
 } from "lucide-react";
 
 interface SubMenuItem {
@@ -77,6 +79,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     ],
     admin: [
         { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
+        { name: "Announcements", href: "/admin/announcements", icon: Megaphone },
         {
             name: "School Personnel",
             icon: Users,
@@ -138,6 +141,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
                 { name: "E-Notes", href: "/teacher/e-notes" },
             ]
         },
+        { name: "Notifications", href: "/teacher/notifications", icon: Bell },
     ],
     teacher: [
         { name: "Dashboard", href: "/teacher", icon: LayoutDashboard },
@@ -151,6 +155,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
                 { name: "E-Notes", href: "/teacher/e-notes" },
             ]
         },
+        { name: "Notifications", href: "/teacher/notifications", icon: Bell },
     ],
     student: [
         { name: "Dashboard", href: "/student", icon: LayoutDashboard },
@@ -161,6 +166,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
                 { name: "Assessment / CBT", href: "/student/cbt" },
                 { name: "E-Notes", href: "/student/e-notes" },
                 { name: "Report Cards", href: "/student/reports" },
+                { name: "Notifications", href: "/student/notifications" },
             ]
         },
     ],
@@ -176,6 +182,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
             ]
         },
         { name: "School Bills", href: "/parent/dashboard/bills", icon: Receipt },
+        { name: "Notifications", href: "/parent/dashboard/notifications", icon: Bell },
     ],
     super: [
         { name: "Dashboard", href: "/control-room/dashboard", icon: LayoutDashboard },

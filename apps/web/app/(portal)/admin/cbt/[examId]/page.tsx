@@ -22,6 +22,25 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
     const exam = await (prisma as any).exam.findFirst({
         where: whereClause,
         include: {
+            school: {
+                select: {
+                    name: true,
+                    campusName: true,
+                    logoUrl: true,
+                    email: true,
+                    themePrimary: true,
+                    themeSecondary: true,
+                    reportSettings: {
+                        select: {
+                            reportSchoolName: true,
+                            address: true,
+                            slogan: true,
+                            telephone: true,
+                            email: true,
+                        },
+                    },
+                },
+            },
             subject: { select: { name: true } },
             class: { select: { name: true, arms: { select: { id: true, name: true } } } },
             classArm: { select: { name: true } },
@@ -35,7 +54,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ exa
 
     if (!exam) {
         console.error(`[CBT Manage] Exam ${examId} not found for school ${user.schoolId}`);
-        const debugExam = await (prisma as any).exam.findUnique({ where: { id: examId }});
+        const debugExam = await (prisma as any).exam.findUnique({ where: { id: examId } });
         console.error(`[CBT Manage] Exam exists globally? ${!!debugExam} | global school: ${debugExam?.schoolId}`);
         notFound();
     }

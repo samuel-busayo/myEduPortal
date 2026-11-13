@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Lock, User, Globe, Loader2, ArrowRight, Building2 } from "lucide-react";
+import { Lock, User, Globe, Loader2, ArrowRight, Building2, RefreshCw } from "lucide-react";
 import { loginStudent, Student, SchoolConfig, getSchoolConfig, saveSchoolConfig, fetchSchoolMetadata, mergeSchoolConfig } from "../lib/auth";
+import { triggerAppUpdateCheck } from "./UpdateChecker";
 
 interface LoginProps {
   onLoginSuccess: (student: Student) => void;
@@ -270,19 +271,31 @@ export function Login({ onLoginSuccess }: LoginProps) {
           <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100 w-full flex flex-col items-center gap-2 sm:gap-3">
             <p className="text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
               <span className="h-px w-6 sm:w-8 bg-slate-200" />
-              SchMgtPortal Engine v2.0
+              SchMgtPortal Engine v2.0.2
             </p>
             
-            <button 
-              onClick={async () => {
-                const { exit } = await import("@tauri-apps/plugin-process");
-                await exit(0);
-              }}
-              className="text-[10px] font-bold text-slate-400 hover:text-red-500 transition-colors uppercase tracking-widest flex items-center gap-1.5"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
-              Exit Application
-            </button>
+            <div className="flex items-center justify-center gap-4 flex-wrap">
+              <button
+                type="button"
+                onClick={triggerAppUpdateCheck}
+                className="text-[10px] font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 px-2.5 py-1 rounded-lg transition-all uppercase tracking-widest flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3 h-3" />
+                Check for Updates
+              </button>
+
+              <button 
+                type="button"
+                onClick={async () => {
+                  const { exit } = await import("@tauri-apps/plugin-process");
+                  await exit(0);
+                }}
+                className="text-[10px] font-bold text-slate-400 hover:text-red-500 transition-colors uppercase tracking-widest flex items-center gap-1.5"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+                Exit Application
+              </button>
+            </div>
           </div>
         </div>
       </div>

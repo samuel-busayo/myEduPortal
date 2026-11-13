@@ -26,9 +26,11 @@ import {
 } from "lucide-react";
 import { RichContent } from "@/components/editor/rich-content";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
+import { ExamPdfExportModal, type ExamPaperSchoolInfo } from "@/components/cbt/exam-pdf-export-modal";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { FileText } from "lucide-react";
 
 interface OptionItem {
     id: string;
@@ -114,6 +116,7 @@ interface Props {
         createdAt: string;
         campusId: string;
         campusName: string;
+        school?: ExamPaperSchoolInfo | null;
         subjectName: string;
         className: string;
         targetArmsLabel: string;
@@ -173,6 +176,7 @@ export function ExamInspectorClient({
     const [studentSearch, setStudentSearch] = useState("");
     const [selectedArm, setSelectedArm] = useState("ALL");
     const [inspectingSubmission, setInspectingSubmission] = useState<SubmissionItem | null>(null);
+    const [showPdfExportModal, setShowPdfExportModal] = useState(false);
 
     const uniqueArms = useMemo(() => {
         const set = new Set<string>();
@@ -271,9 +275,21 @@ export function ExamInspectorClient({
                 >
                     <ArrowLeft className="h-4 w-4" /> Back to Cross-Campus Exams Hub
                 </Link>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-black uppercase tracking-wider">
-                    <Lock className="h-3 w-3" /> Read-Only Director Audit
-                </span>
+                <div className="flex items-center gap-2 flex-wrap">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={questions.length === 0}
+                        onClick={() => setShowPdfExportModal(true)}
+                        className="h-8 px-3 rounded-full border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-[11px] font-black uppercase tracking-wider"
+                    >
+                        <FileText className="h-3.5 w-3.5 mr-1.5" /> Export Exam PDF
+                    </Button>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-black uppercase tracking-wider">
+                        <Lock className="h-3 w-3" /> Read-Only Director Audit
+                    </span>
+                </div>
             </div>
 
             {/* Exam Metadata Banner */}
@@ -1017,6 +1033,14 @@ export function ExamInspectorClient({
                     </div>
                 </div>
             )}
+
+            <ExamPdfExportModal
+                isOpen={showPdfExportModal}
+                onClose={() => setShowPdfExportModal(false)}
+                exam={exam}
+                questionsOverride={questions}
+                schoolOverride={exam.school}
+            />
         </div>
     );
 }

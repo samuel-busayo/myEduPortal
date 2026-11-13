@@ -15,7 +15,7 @@ export default async function StudentReportsPage() {
         redirect("/login");
     }
     const userSnapshot = session.user as any;
-    
+
     if (userSnapshot.role !== "STUDENT") {
         redirect("/login");
     }
@@ -58,13 +58,31 @@ export default async function StudentReportsPage() {
         }).catch(() => null)
     ]);
 
+    const activeTerm = activeSession?.terms[0];
+
+    let mockExams: any[] = [];
+    if (activeTerm) {
+        mockExams = await (db as any).mockExam.findMany({
+            where: {
+                termId: activeTerm.id,
+                submissions: {
+                    some: {
+                        classId: studentProfile.classId,
+                        status: "APPROVED"
+                    }
+                }
+            }
+        }).catch(() => []);
+    }
+
     return (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-1000">
-            <ReportsDashboardClient 
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <ReportsDashboardClient
                 student={studentProfile}
                 reports={reports}
+                mockExams={mockExams}
                 activeSession={activeSession}
-                activeTerm={activeSession?.terms[0]}
+                activeTerm={activeTerm}
             />
         </div>
     );

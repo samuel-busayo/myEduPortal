@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Megaphone, MessageSquare } from "lucide-react";
+import { Megaphone, MessageSquare, Paperclip } from "lucide-react";
 import { getParentMessagesForParent } from "@/app/actions/parent-messages";
 
 interface NewMessagePopupProps {
@@ -25,8 +25,7 @@ export function NewMessagePopup({ role }: NewMessagePopupProps) {
             try {
                 const res = await getParentMessagesForParent();
                 if (res && res.messages && res.messages.length > 0) {
-                    // Find the most recent unread message
-                    const firstUnread = res.messages.find(m => !m.isRead);
+                    const firstUnread = res.messages.find((m: any) => !m.isRead);
                     if (firstUnread) {
                         const sessionKey = `announcement_popup_seen_${firstUnread.id}`;
                         const alreadyDismissed = sessionStorage.getItem(sessionKey);
@@ -41,14 +40,12 @@ export function NewMessagePopup({ role }: NewMessagePopupProps) {
             }
         };
 
-        // Delay checking slightly to let the page load nicely
         const timer = setTimeout(checkNewMessages, 1500);
         return () => clearTimeout(timer);
     }, [isParent]);
 
     const handleOpenNow = () => {
         if (unreadMessage) {
-            // Dismiss popup for current session
             sessionStorage.setItem(`announcement_popup_seen_${unreadMessage.id}`, "true");
         }
         setIsOpen(false);
@@ -67,49 +64,60 @@ export function NewMessagePopup({ role }: NewMessagePopupProps) {
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogContent className="sm:max-w-[480px] bg-white rounded-3xl p-0 border-none shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-350">
-                {/* Header Banner */}
                 <div className="p-6 border-b flex items-center gap-4 bg-primary text-white">
                     <div className="p-2.5 bg-white/20 rounded-2xl shrink-0">
                         <Megaphone className="h-6 w-6 text-white" />
                     </div>
                     <div>
-                        <span className="text-[10px] font-black uppercase tracking-widest text-primary-foreground/60">New Announcement</span>
-                        <DialogTitle className="text-lg font-black text-white leading-tight mt-0.5">School Administration Broadcast</DialogTitle>
+                        <span className="text-[10px] font-black uppercase tracking-widest text-white/80">
+                            New Announcement
+                        </span>
+                        <DialogTitle className="text-lg font-black text-white leading-tight mt-0.5">
+                            School Administration Broadcast
+                        </DialogTitle>
                     </div>
                 </div>
 
-                {/* Announcement Info */}
                 <div className="p-6 space-y-4">
-                    <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl flex gap-3">
+                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl flex gap-3">
                         <MessageSquare className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                        <div>
-                            <h4 className="text-sm font-bold text-slate-800 uppercase tracking-tight">{unreadMessage.title}</h4>
-                            <p className="text-xs text-slate-500 font-semibold mt-1.5 line-clamp-3 leading-relaxed">
-                                {unreadMessage.content}
-                            </p>
+                        <div className="min-w-0">
+                            <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight">
+                                {unreadMessage.title}
+                            </h4>
+                            {unreadMessage.content && (
+                                <p className="text-xs text-slate-700 font-medium mt-1.5 line-clamp-3 leading-relaxed">
+                                    {unreadMessage.content}
+                                </p>
+                            )}
+                            {unreadMessage.attachment && (
+                                <p className="text-xs font-bold text-primary mt-2 inline-flex items-center gap-1.5">
+                                    <Paperclip className="h-3.5 w-3.5" />
+                                    Attachment: {unreadMessage.attachment.fileName}
+                                </p>
+                            )}
                         </div>
                     </div>
-                    <DialogDescription className="text-xs text-slate-400 font-semibold italic text-center">
-                        Would you like to open this broadcast to read the details now or check it later?
+                    <DialogDescription className="text-xs text-slate-700 font-semibold text-center">
+                        Would you like to open this broadcast in your Notification Center now?
                     </DialogDescription>
                 </div>
 
-                {/* Footer Controls */}
-                <DialogFooter className="p-6 bg-slate-50 border-t flex flex-col-reverse sm:flex-row gap-3 justify-end">
+                <DialogFooter className="p-5 bg-slate-50 border-t border-slate-200 flex flex-col-reverse sm:flex-row gap-2.5 justify-end">
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         onClick={handleDismissLater}
-                        className="rounded-xl h-11 px-6 font-bold"
+                        className="rounded-xl h-10 px-5 font-bold text-xs border-slate-300 text-slate-800"
                     >
                         Read Later
                     </Button>
                     <Button
                         type="button"
                         onClick={handleOpenNow}
-                        className="bg-primary hover:bg-primary/95 text-white rounded-xl font-bold h-11 px-6"
+                        className="bg-primary hover:bg-primary/95 text-white rounded-xl font-bold h-10 px-5 text-xs"
                     >
-                        Open Message Now
+                        Open Notification Center
                     </Button>
                 </DialogFooter>
             </DialogContent>

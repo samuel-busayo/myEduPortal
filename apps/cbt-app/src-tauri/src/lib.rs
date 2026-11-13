@@ -53,6 +53,61 @@ async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Resu
     }
 }
 
+#[tauri::command]
+async fn send_system_notification(
+    title: String,
+    body: String,
+    only_if_fallback: Option<bool>,
+) -> Result<(), String> {
+    // If WebView2 already dispatched a native Web Notification, skip duplicate toast
+    if only_if_fallback.unwrap_or(false) {
+        return Ok(());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        use std::process::Command;
+
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+        let safe_title = title
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+            .replace('\'', "&#39;");
+        let safe_body = body
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+            .replace('\'', "&#39;");
+
+        let ps_script = format!(
+            "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null; \
+             [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] > $null; \
+             $xml = New-Object Windows.Data.Xml.Dom.XmlDocument; \
+             $xml.LoadXml('<toast><visual><binding template=\"ToastGeneric\"><text>{}</text><text>{}</text></binding></visual></toast>'); \
+             $toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
+             [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}}\\WindowsPowerShell\\v1.0\\powershell.exe').Show($toast);",
+            safe_title, safe_body
+        );
+
+        let _ = Command::new("powershell")
+            .creation_flags(CREATE_NO_WINDOW)
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps_script])
+            .spawn();
+
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (title, body);
+        Ok(())
+    }
+}
+
 // ── Windows-Key Blocking via Low-Level Keyboard Hook ──────────────────────────
 // Uses raw Win32 FFI (no external crates required).
 // WH_KEYBOARD_LL lets us intercept every keypress before the OS acts on it.
@@ -146,7 +201,11 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_process::init())
-        .invoke_handler(tauri::generate_handler![greet, download_and_install_update])
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            download_and_install_update,
+            send_system_notification
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

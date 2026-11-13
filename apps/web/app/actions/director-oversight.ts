@@ -452,7 +452,26 @@ export async function getDirectorExamsHub() {
         const rawExams: any[] = await (db as any).exam.findMany({
             where: { schoolId: { in: campusIds } },
             include: {
-                school: { select: { id: true, name: true, campusName: true } },
+                school: {
+                    select: {
+                        id: true,
+                        name: true,
+                        campusName: true,
+                        logoUrl: true,
+                        email: true,
+                        themePrimary: true,
+                        themeSecondary: true,
+                        reportSettings: {
+                            select: {
+                                reportSchoolName: true,
+                                address: true,
+                                slogan: true,
+                                telephone: true,
+                                email: true,
+                            },
+                        },
+                    },
+                },
                 subject: { select: { id: true, name: true } },
                 class: { select: { id: true, name: true, arms: { select: { id: true, name: true } } } },
                 classArm: { select: { id: true, name: true } },
@@ -647,7 +666,26 @@ export async function getDirectorExamDetail(examId: string) {
                 school: { groupId: group.id },
             },
             include: {
-                school: { select: { id: true, name: true, campusName: true } },
+                school: {
+                    select: {
+                        id: true,
+                        name: true,
+                        campusName: true,
+                        logoUrl: true,
+                        email: true,
+                        themePrimary: true,
+                        themeSecondary: true,
+                        reportSettings: {
+                            select: {
+                                reportSchoolName: true,
+                                address: true,
+                                slogan: true,
+                                telephone: true,
+                                email: true,
+                            },
+                        },
+                    },
+                },
                 subject: { select: { id: true, name: true } },
                 class: { select: { id: true, name: true, arms: { select: { id: true, name: true } } } },
                 classArm: { select: { id: true, name: true } },
@@ -964,6 +1002,7 @@ export async function getDirectorExamDetail(examId: string) {
                 createdAt: exam.createdAt.toISOString(),
                 campusId: exam.schoolId,
                 campusName: exam.school?.campusName || exam.school?.name || "Main Campus",
+                school: exam.school || null,
                 subjectName: exam.subject?.name || "Unknown Subject",
                 className: exam.class?.name || "Unknown Class",
                 targetArmsLabel,

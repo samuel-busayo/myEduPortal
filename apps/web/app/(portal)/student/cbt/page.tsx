@@ -3,9 +3,6 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { StudentCBTClient } from "./student-cbt-client";
-import { GraduationCap, ArrowLeft } from "lucide-react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
 
 export default async function StudentCBTPage() {
     const session = await getServerSession(authOptions);
@@ -15,82 +12,92 @@ export default async function StudentCBTPage() {
 
     const studentProfile = await (prisma as any).studentProfile.findUnique({
         where: { userId: user.id },
-        select: { 
-            id: true, 
-            classId: true, 
-            classArmId: true, 
-            firstName: true, 
+        select: {
+            id: true,
+            classId: true,
+            classArmId: true,
+            firstName: true,
             lastName: true,
-            school: { select: { themePrimary: true, name: true } }
+            class: { select: { name: true } },
+            classArm: { select: { name: true } },
+            school: { select: { themePrimary: true, name: true } },
         },
     });
     if (!studentProfile) redirect("/student");
 
-    const schoolThemeColor = studentProfile.school?.themePrimary || "#1d4ed8";
     const now = new Date();
 
     const classWideArmConditions: any[] = [
         { classArmId: null, targetArmIds: { isEmpty: true } },
-        { classArmId: null, targetArmIds: { equals: [] } }
+        { classArmId: null, targetArmIds: { equals: [] } },
     ];
 
     const armFilter = studentProfile.classArmId
         ? {
-            OR: [
-                { classArmId: studentProfile.classArmId },
-                { targetArmIds: { has: studentProfile.classArmId } },
-                ...classWideArmConditions
-            ]
+              OR: [
+                  { classArmId: studentProfile.classArmId },
+                  { targetArmIds: { has: studentProfile.classArmId } },
+                  ...classWideArmConditions,
+              ],
           }
         : {
-            OR: classWideArmConditions
+              OR: classWideArmConditions,
           };
 
     // Parallelize exams and submissions query
     const [exams, submissions] = await Promise.all([
-        (prisma as any).exam.findMany({
-            where: {
-                schoolId: user.schoolId,
-                classId: studentProfile.classId,
-                ...armFilter,
-                status: { in: ["PUBLISHED", "ACTIVE", "CLOSED"] },
-            },
-            include: {
-                subject: { select: { name: true } },
-                class: { select: { name: true } },
-                classArm: { select: { name: true } },
-                _count: { select: { questions: true } },
-            },
-            orderBy: { startAt: "asc" },
-        }).catch(() => []),
-        (prisma as any).examSubmission.findMany({
-            where: {
-                studentId: studentProfile.id,
-                OR: [
-                    { syncStatus: "SYNCED" },
-                    { rejectionReason: { not: null } }
-                ]
-            },
-            include: {
-                exam: {
-                    include: {
-                        subject: { select: { name: true } },
-                        class: { select: { name: true } },
-                        questions: {
-                            include: { options: { orderBy: { label: "asc" } } },
-                            orderBy: { orderIndex: "asc" },
+        (prisma as any).exam
+            .findMany({
+                where: {
+                    schoolId: user.schoolId,
+                    classId: studentProfile.classId,
+                    ...armFilter,
+                    status: { in: ["PUBLISHED", "ACTIVE", "CLOSED"] },
+                },
+                include: {
+                    subject: { select: { name: true } },
+                    class: { select: { name: true } },
+                    classArm: { select: { name: true } },
+                    _count: { select: { questions: true } },
+                },
+                orderBy: { startAt: "asc" },
+            })
+            .catch(() => []),
+        (prisma as any).examSubmission
+            .findMany({
+                where: {
+                    studentId: studentProfile.id,
+                    OR: [{ syncStatus: "SYNCED" }, { rejectionReason: { not: null } }],
+                },
+                include: {
+                    exam: {
+                        include: {
+                            subject: { select: { name: true } },
+                            class: { select: { name: true } },
+                            questions: {
+                                include: { options: { orderBy: { label: "asc" } } },
+                                orderBy: { orderIndex: "asc" },
+                            },
+                        },
+                    },
+                    answers: {
+                        include: {
+                            question: {
+                                select: {
+                                    id: true,
+                                    body: true,
+                                    questionType: true,
+                                    scoreValue: true,
+                                    filePrompt: true,
+                                },
+                            },
+                            selectedOption: { select: { id: true, label: true, body: true } },
                         },
                     },
                 },
-                answers: {
-                    include: {
-                        question: { select: { id: true, body: true, questionType: true, scoreValue: true, filePrompt: true } },
-                        selectedOption: { select: { id: true, label: true, body: true } },
-                    },
-                },
-            },
-            orderBy: { submittedAt: "desc" },
-        }).catch(() => [])
+                orderBy: { submittedAt: "desc" },
+            })
+            .catch(() => []),
     ]);
 
     // Map submission state onto exam list
@@ -104,33 +111,19 @@ export default async function StudentCBTPage() {
         isClosed: new Date(exam.endAt) < now,
     }));
 
-    return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-10">
-            <div 
-                className="relative overflow-hidden rounded-2xl bg-white shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                style={{
-                    border: `2px solid ${schoolThemeColor}`,
-                    outline: `2px solid ${schoolThemeColor}33`,
-                    outlineOffset: "2px"
-                }}
-            >
-                <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-1.5 text-primary font-bold text-[10px] uppercase tracking-widest leading-none">
-                        <GraduationCap className="h-3.5 w-3.5" /> Assessment Hub
-                    </div>
-                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">Coursework & Examination Portal</h1>
-                    <p className="text-slate-500 font-medium text-xs">
-                        View assignments and coursework, track deadlines, sit CBT exams, and review detailed question-by-question analytics.
-                    </p>
-                </div>
+    const classLabel = `${studentProfile.class?.name || ""}${
+        studentProfile.classArm?.name ? ` ${studentProfile.classArm.name}` : ""
+    }`.trim();
 
-                <Button asChild variant="outline" size="sm" className="rounded-xl font-bold uppercase tracking-wider text-[11px] h-9 gap-2 border-slate-200 self-start sm:self-center shadow-sm shrink-0">
-                    <Link href="/student">
-                        <ArrowLeft className="h-4 w-4" /> Back to Dashboard
-                    </Link>
-                </Button>
-            </div>
-            <StudentCBTClient exams={examsWithStatus} submissions={submissions} studentName={`${studentProfile.firstName} ${studentProfile.lastName}`} />
+    return (
+        <div className="space-y-6 animate-in fade-in duration-500 pb-12">
+            <StudentCBTClient
+                exams={examsWithStatus}
+                submissions={submissions}
+                studentName={`${studentProfile.firstName} ${studentProfile.lastName}`}
+                className={classLabel}
+                schoolName={studentProfile.school?.name || "School Portal"}
+            />
         </div>
     );
 }
