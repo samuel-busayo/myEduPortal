@@ -11,7 +11,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  
+
   // App State: Provisioning vs Login
   const [schoolConfig, setSchoolConfig] = useState<SchoolConfig | null>(null);
   const [subdomainInput, setSubdomainInput] = useState("");
@@ -84,7 +84,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
       // Remember the campus on this device for the next sign-in
       if (schoolConfig.isMultiCampus && campusId) {
         const remembered = { ...schoolConfig, campusId };
-        await saveSchoolConfig(remembered).catch(() => {});
+        await saveSchoolConfig(remembered).catch(() => { });
         setSchoolConfig(remembered);
       }
       setStatusMessage(null);
@@ -96,7 +96,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
         const fresh = await fetchSchoolMetadata(schoolConfig.subdomain);
         if (fresh.success && fresh.config) {
           const merged = mergeSchoolConfig(schoolConfig, fresh.config);
-          await saveSchoolConfig(merged).catch(() => {});
+          await saveSchoolConfig(merged).catch(() => { });
           setSchoolConfig(merged);
           setCampusId(merged.campusId || "");
         }
@@ -111,7 +111,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
     if (!url) return null;
     if (url.startsWith("http")) return url;
     const baseUrl = (window.location.hostname === "localhost" || window.location.hostname === "tauri.localhost")
-      ? "http://localhost:3000" 
+      ? "http://localhost:3000"
       : "https://schmgtportal.app";
     const full = `${baseUrl}${url}`;
     console.log(`[CBT] Resolving Logo: ${url} -> ${full} (Hostname: ${window.location.hostname})`);
@@ -123,20 +123,20 @@ export function Login({ onLoginSuccess }: LoginProps) {
       {/* Left side: Form */}
       <div className="flex w-full flex-col justify-center px-4 sm:px-8 lg:flex-none lg:w-[450px] xl:w-[500px] lg:px-12 xl:px-20 bg-white z-20 relative shadow-2xl lg:shadow-[20px_0_60px_-15px_rgba(0,0,0,0.05)] h-full overflow-y-auto safe-area-pl safe-area-pr safe-area-pt safe-area-pb">
         <div className="mx-auto w-full max-w-sm sm:max-w-md animate-in fade-in slide-in-from-left-8 duration-700 delay-150 fill-mode-both flex flex-col items-center text-center py-4 sm:py-6 lg:py-8 my-auto">
-          
+
           {/* Logo Section */}
           <div className="flex flex-col items-center group transition-all duration-500 hover:scale-105 mb-2 sm:mb-4">
             {schoolConfig?.logoUrl ? (
-                <img 
-                  src={getFullLogoUrl(schoolConfig.logoUrl) || ""} 
-                  alt="Logo" 
-                  className="h-12 sm:h-16 lg:h-20 w-auto object-contain drop-shadow-sm transition-transform duration-300" 
-                />
+              <img
+                src={getFullLogoUrl(schoolConfig.logoUrl) || ""}
+                alt="Logo"
+                className="h-12 sm:h-16 lg:h-20 w-auto object-contain drop-shadow-sm transition-transform duration-300"
+              />
             ) : (
-                <div className="flex items-center gap-2">
-                    <img src="/schmgt_logo.png" alt="Portal Logo" className="h-8 sm:h-10 w-auto object-contain" />
-                    <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">SchMgtPortal</span>
-                </div>
+              <div className="flex items-center gap-2">
+                <img src="/schmgt_logo.png" alt="Portal Logo" className="h-8 sm:h-10 w-auto object-contain" />
+                <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">SchMgtPortal</span>
+              </div>
             )}
           </div>
 
@@ -146,8 +146,8 @@ export function Login({ onLoginSuccess }: LoginProps) {
               {schoolConfig ? `Login to ${schoolConfig.name}` : "Set Up Your School App"}
             </h2>
             <p className="mt-1 text-[11px] sm:text-[12px] font-medium text-slate-500 leading-relaxed">
-              {schoolConfig 
-                ? "Enter your details to start your exam." 
+              {schoolConfig
+                ? "Enter your details to start your exam."
                 : "Enter your school name to start."}
             </p>
           </div>
@@ -175,19 +175,19 @@ export function Login({ onLoginSuccess }: LoginProps) {
                   <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">School Name / ID</label>
                   <div className="relative group">
                     <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       value={subdomainInput}
                       onChange={(e) => setSubdomainInput(e.target.value.toLowerCase())}
-                      placeholder="e.g. myschool" 
+                      placeholder="e.g. myschool"
                       className="input-field w-full pl-11 h-10 sm:h-11"
                       required
                       disabled={isLoading}
                     />
                   </div>
                 </div>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={isLoading}
                   className="btn-primary w-full flex items-center justify-center gap-2 sm:gap-3 mt-3 sm:mt-4 h-10 sm:h-11"
                 >
@@ -224,11 +224,11 @@ export function Login({ onLoginSuccess }: LoginProps) {
                   <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Admission Number</label>
                   <div className="relative group">
                     <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       value={admissionNumber}
                       onChange={(e) => setAdmissionNumber(e.target.value)}
-                      placeholder="ID Number" 
+                      placeholder="ID Number"
                       className="input-field w-full pl-11 h-10 sm:h-11 text-xs sm:text-sm"
                       required
                       disabled={isLoading}
@@ -240,11 +240,11 @@ export function Login({ onLoginSuccess }: LoginProps) {
                   <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Exam PIN / Password</label>
                   <div className="relative group">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />
-                    <input 
-                      type="password" 
+                    <input
+                      type="password"
                       value={pin}
                       onChange={(e) => setPin(e.target.value)}
-                      placeholder="••••••" 
+                      placeholder="••••••"
                       className="input-field w-full pl-11 h-10 sm:h-11 text-xs sm:text-sm"
                       required
                       disabled={isLoading}
@@ -252,8 +252,8 @@ export function Login({ onLoginSuccess }: LoginProps) {
                   </div>
                 </div>
 
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={isLoading}
                   className="btn-primary w-full flex items-center justify-center gap-2 sm:gap-3 mt-3 h-10 sm:h-11"
                 >
@@ -271,9 +271,9 @@ export function Login({ onLoginSuccess }: LoginProps) {
           <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100 w-full flex flex-col items-center gap-2 sm:gap-3">
             <p className="text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
               <span className="h-px w-6 sm:w-8 bg-slate-200" />
-              SchMgtPortal Engine v2.0.2
+              SchMgtPortal Engine v2.0.3
             </p>
-            
+
             <div className="flex items-center justify-center gap-4 flex-wrap">
               <button
                 type="button"
@@ -284,7 +284,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
                 Check for Updates
               </button>
 
-              <button 
+              <button
                 type="button"
                 onClick={async () => {
                   const { exit } = await import("@tauri-apps/plugin-process");

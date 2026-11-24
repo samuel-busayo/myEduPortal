@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
     ArrowLeft,
@@ -23,7 +23,10 @@ import {
     AlertTriangle,
     TrendingUp,
     Layers,
+    Loader2,
 } from "lucide-react";
+import { getSubmissionScriptDetail } from "@/app/actions/cbt";
+import { isPracticalAnswerItem } from "@/lib/cbt-category";
 import { RichContent } from "@/components/editor/rich-content";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 import { ExamPdfExportModal, type ExamPaperSchoolInfo } from "@/components/cbt/exam-pdf-export-modal";
@@ -75,6 +78,8 @@ interface SubmissionAnswer {
     openAnswer: string | null;
     fileUploadUrl: string | null;
     fileUploadName: string | null;
+    hasOpenAnswer?: boolean;
+    hasFileUpload?: boolean;
 }
 
 interface SubmissionItem {
@@ -176,7 +181,51 @@ export function ExamInspectorClient({
     const [studentSearch, setStudentSearch] = useState("");
     const [selectedArm, setSelectedArm] = useState("ALL");
     const [inspectingSubmission, setInspectingSubmission] = useState<SubmissionItem | null>(null);
+    const [loadingScript, setLoadingScript] = useState(false);
+    const [loadedScriptsCache, setLoadedScriptsCache] = useState<Record<string, SubmissionAnswer[]>>({});
     const [showPdfExportModal, setShowPdfExportModal] = useState(false);
+
+    useEffect(() => {
+        if (!inspectingSubmission) return;
+        const subId = inspectingSubmission.id;
+        if (loadedScriptsCache[subId]) return;
+        const needsFetch = inspectingSubmission.answers.some((a) => isPracticalAnswerItem(a));
+        if (!needsFetch) return;
+
+        let cancelled = false;
+        setLoadingScript(true);
+        getSubmissionScriptDetail(subId)
+            .then((res) => {
+                if (!cancelled && res.success && res.answers) {
+                    const mapped: SubmissionAnswer[] = res.answers.map((a: any) => ({
+                        id: a.id,
+                        questionId: a.questionId,
+                        orderIndex: a.question?.orderIndex ?? 0,
+                        questionBody: a.question?.body || "",
+                        questionType: a.question?.questionType || "MCQ",
+                        scoreValue: a.question?.scoreValue ?? 0,
+                        filePrompt: a.question?.filePrompt || null,
+                        selectedOptionId: a.selectedOptionId || null,
+                        selectedOptionLabel: a.selectedOption?.label || null,
+                        selectedOptionBody: a.selectedOption?.body || null,
+                        isCorrect: a.isCorrect,
+                        openAnswer: a.openAnswer || null,
+                        fileUploadUrl: a.fileUploadUrl || null,
+                        fileUploadName: a.fileUploadName || null,
+                        hasOpenAnswer: a.hasOpenAnswer,
+                        hasFileUpload: a.hasFileUpload,
+                    }));
+                    setLoadedScriptsCache((prev) => ({ ...prev, [subId]: mapped }));
+                }
+            })
+            .finally(() => {
+                if (!cancelled) setLoadingScript(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [inspectingSubmission, loadedScriptsCache]);
 
     const uniqueArms = useMemo(() => {
         const set = new Set<string>();
@@ -926,16 +975,20 @@ export function ExamInspectorClient({
                         </div>
 
                         <div className="p-4 sm:p-6 overflow-y-auto space-y-5">
-                            {inspectingSubmission.answers.length === 0 ? (
+                            {loadingScript ? (
+                                <div className="py-16 flex flex-col items-center justify-center gap-3">
+                                    <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
+                                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                        Loading candidate practical script &amp; attachments...
+                                    </p>
+                                </div>
+                            ) : (loadedScriptsCache[inspectingSubmission.id] || inspectingSubmission.answers).length === 0 ? (
                                 <p className="text-center text-sm text-slate-400 py-10">
                                     No individual item responses recorded on this submission.
                                 </p>
                             ) : (
-                                inspectingSubmission.answers.map((ans, i) => {
-                                    const isPractical =
-                                        (ans.questionType || "").toUpperCase() === "PRACTICAL" ||
-                                        !!ans.openAnswer ||
-                                        !!ans.fileUploadUrl;
+                                (loadedScriptsCache[inspectingSubmission.id] || inspectingSubmission.answers).map((ans, i) => {
+                                    const isPractical = isPracticalAnswerItem(ans);
 
                                     return (
                                         <div

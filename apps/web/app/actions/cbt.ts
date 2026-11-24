@@ -6,6 +6,8 @@ import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { resolveAssessmentCategory, extractCbeScores, injectCbeScores, stripCbeConfig } from "@/lib/cbt-category";
+import { deduplicateOpenAnswerAttachment } from "@/lib/cbt-storage";
+import { attachAnswerPresenceFlags, LIGHTWEIGHT_ANSWER_SELECT } from "@/lib/cbt-results-query";
 
 // â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -298,14 +300,18 @@ export async function getExamResults(examId: string) {
     if (!perm.success) return { success: false, error: perm.error };
     const exam = perm.exam;
 
-    const submissions = await (prisma as any).examSubmission.findMany({
+    const rawSubmissions = await (prisma as any).examSubmission.findMany({
         where: { examId, syncStatus: "SYNCED" },
         include: {
             student: { select: { firstName: true, lastName: true, admissionNumber: true } },
-            answers: true,
+            answers: {
+                select: LIGHTWEIGHT_ANSWER_SELECT,
+                orderBy: { question: { orderIndex: "asc" } },
+            },
         },
         orderBy: { score: "desc" },
     });
+    const submissions = await attachAnswerPresenceFlags(rawSubmissions);
 
     const stats = {
         total: submissions.length,
@@ -696,6 +702,13 @@ export async function gradeExamSubmission(data: {
         const submission = await (prisma as any).examSubmission.findUnique({
             where: { id: data.submissionId },
             include: { exam: true },
+            include: {
+                exam: {
+                    include: {
+                        questions: { select: { questionType: true } },
+                    },
+                },
+            },
         });
 
         if (!submission) return { success: false, error: "Submission not found." };
@@ -704,6 +717,7 @@ export async function gradeExamSubmission(data: {
         const examCat = resolveAssessmentCategory({
             assessmentType: submission.exam.assessmentType,
             allowFileUpload: submission.exam.allowFileUpload,
+            questions: submission.exam.questions,
         });
         const hasManualGrading = examCat === "CBP" || examCat === "CBE";
         if (!hasManualGrading) {
@@ -769,6 +783,14 @@ export async function rejectPracticalSubmission(data: {
         const submission = await (prisma as any).examSubmission.findUnique({
             where: { id: data.submissionId },
             include: { exam: true, student: true },
+            include: {
+                exam: {
+                    include: {
+                        questions: { select: { questionType: true } },
+                    },
+                },
+                student: true,
+            },
         });
 
         if (!submission) return { success: false, error: "Submission not found." };
@@ -777,6 +799,7 @@ export async function rejectPracticalSubmission(data: {
         const examCat = resolveAssessmentCategory({
             assessmentType: submission.exam.assessmentType,
             allowFileUpload: submission.exam.allowFileUpload,
+            questions: submission.exam.questions,
         });
         const isCbe = examCat === "CBE";
         const isCbp = examCat === "CBP";
@@ -826,6 +849,125 @@ export async function rejectPracticalSubmission(data: {
     } catch (error) {
         console.error("Reject Practical Submission Error:", error);
         return { success: false, error: "Failed to reject submission for retake." };
+    }
+}
+
+/**
+ * Fetches full practical + objective script details for ONE student submission on demand,
+ * replacing any inline Base64 attachments with streaming download URLs (`/api/cbt/answers/[id]/download`).
+ */
+export async function getSubmissionScriptDetail(submissionId: string) {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) return { success: false, error: "Unauthorized" };
+    const user = session.user as { id?: string; role?: string; schoolId?: string | null };
+
+    try {
+        const submission = await prisma.examSubmission.findUnique({
+            where: { id: submissionId },
+            select: {
+                id: true,
+                examId: true,
+                schoolId: true,
+                studentId: true,
+                school: { select: { groupId: true } },
+                answers: {
+                    select: {
+                        id: true,
+                        questionId: true,
+                        selectedOptionId: true,
+                        isCorrect: true,
+                        openAnswer: true,
+                        fileUploadUrl: true,
+                        fileUploadName: true,
+                        question: {
+                            select: {
+                                id: true,
+                                body: true,
+                                questionType: true,
+                                scoreValue: true,
+                                filePrompt: true,
+                                orderIndex: true,
+                            },
+                        },
+                        selectedOption: {
+                            select: {
+                                id: true,
+                                label: true,
+                                body: true,
+                            },
+                        },
+                    },
+                    orderBy: { question: { orderIndex: "asc" } },
+                },
+            },
+        });
+
+        if (!submission) {
+            return { success: false, error: "Submission not found." };
+        }
+
+        let authorized = false;
+        if (user.role === "SUPERADMIN") {
+            authorized = true;
+        } else if (user.role === "ADMIN" || user.role === "TEACHER" || user.role === "CLASS_TEACHER") {
+            authorized = Boolean(user.schoolId && user.schoolId === submission.schoolId);
+        } else if (user.role === "DIRECTOR" && user.id) {
+            const director = await prisma.directorProfile.findUnique({
+                where: { userId: user.id },
+                select: { groupId: true },
+            });
+            authorized = Boolean(
+                director?.groupId && director.groupId === submission.school?.groupId
+            );
+        } else if (user.role === "STUDENT" && user.id) {
+            const student = await prisma.studentProfile.findUnique({
+                where: { userId: user.id },
+                select: { id: true },
+            });
+            authorized = student?.id === submission.studentId;
+        }
+
+        if (!authorized) {
+            return { success: false, error: "Forbidden." };
+        }
+
+        const sanitizedAnswers = submission.answers.map((ans) => {
+            const dedup = deduplicateOpenAnswerAttachment(ans.openAnswer);
+            const hasAttachment = Boolean(
+                ans.fileUploadUrl || dedup.extractedDataUrl || ans.fileUploadName
+            );
+            const fileName =
+                ans.fileUploadName || dedup.extractedFileName || (hasAttachment ? "practical-attachment" : null);
+            const downloadRoute = hasAttachment ? `/api/cbt/answers/${ans.id}/download` : null;
+
+            const cleanedWithDownload = deduplicateOpenAnswerAttachment(
+                dedup.cleanedOpenAnswer,
+                downloadRoute
+            );
+
+            return {
+                id: ans.id,
+                questionId: ans.questionId,
+                selectedOptionId: ans.selectedOptionId,
+                isCorrect: ans.isCorrect,
+                openAnswer: cleanedWithDownload.cleanedOpenAnswer,
+                fileUploadUrl: downloadRoute,
+                fileUploadName: fileName,
+                hasOpenAnswer: Boolean(cleanedWithDownload.cleanedOpenAnswer),
+                hasFileUpload: hasAttachment,
+                question: ans.question,
+                selectedOption: ans.selectedOption,
+            };
+        });
+
+        return {
+            success: true,
+            submissionId: submission.id,
+            answers: sanitizedAnswers,
+        };
+    } catch (error) {
+        console.error("getSubmissionScriptDetail Error:", error);
+        return { success: false, error: "Failed to load candidate script." };
     }
 }
 

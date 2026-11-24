@@ -55,7 +55,7 @@ export function CbtInstallGuideModal({
         {/* Header */}
         <div className="bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white p-6 rounded-t-3xl border-b border-indigo-800/40 relative overflow-hidden">
           <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
-          
+
           <div className="flex items-center gap-2 text-indigo-300 font-bold uppercase text-[10px] tracking-widest mb-1">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             Official Security & Installation Guide
@@ -71,31 +71,28 @@ export function CbtInstallGuideModal({
           <div className="flex items-center gap-1.5 mt-5 bg-black/30 p-1 rounded-xl w-fit border border-white/10 text-xs">
             <button
               onClick={() => setActiveTab("guide")}
-              className={`px-3 py-1.5 rounded-lg font-bold tracking-tight transition-all ${
-                activeTab === "guide"
+              className={`px-3 py-1.5 rounded-lg font-bold tracking-tight transition-all ${activeTab === "guide"
                   ? "bg-indigo-600 text-white shadow"
                   : "text-slate-300 hover:text-white hover:bg-white/5"
-              }`}
+                }`}
             >
               1. Bypassing Prompts
             </button>
             <button
               onClick={() => setActiveTab("downloads")}
-              className={`px-3 py-1.5 rounded-lg font-bold tracking-tight transition-all ${
-                activeTab === "downloads"
+              className={`px-3 py-1.5 rounded-lg font-bold tracking-tight transition-all ${activeTab === "downloads"
                   ? "bg-indigo-600 text-white shadow"
                   : "text-slate-300 hover:text-white hover:bg-white/5"
-              }`}
+                }`}
             >
               2. Download Options (.EXE / .MSI)
             </button>
             <button
               onClick={() => setActiveTab("safety")}
-              className={`px-3 py-1.5 rounded-lg font-bold tracking-tight transition-all ${
-                activeTab === "safety"
+              className={`px-3 py-1.5 rounded-lg font-bold tracking-tight transition-all ${activeTab === "safety"
                   ? "bg-indigo-600 text-white shadow"
                   : "text-slate-300 hover:text-white hover:bg-white/5"
-              }`}
+                }`}
             >
               3. Why Warnings Appear
             </button>
@@ -172,7 +169,7 @@ export function CbtInstallGuideModal({
           {activeTab === "downloads" && (
             <div className="space-y-4">
               <p className="text-xs text-slate-600">
-                Choose the installation format that works best on your system. Version <strong>2.0.2</strong> is current.
+                Choose the installation format that works best on your system. Version <strong>2.0.3</strong> is current.
               </p>
 
               {/* 64-bit Downloads */}
@@ -187,13 +184,13 @@ export function CbtInstallGuideModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                   <Button asChild size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9 justify-start">
-                    <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.2.exe" download>
+                    <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.3.exe" download>
                       <Download className="w-3.5 h-3.5 mr-2 shrink-0" />
                       Standard Setup (.EXE)
                     </a>
                   </Button>
                   <Button asChild size="sm" variant="outline" className="border-indigo-200 hover:bg-indigo-50 text-indigo-900 font-bold text-xs h-9 justify-start">
-                    <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.2.msi" download>
+                    <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.3.msi" download>
                       <FileCode className="w-3.5 h-3.5 mr-2 text-indigo-600 shrink-0" />
                       Native Windows (.MSI)
                     </a>
@@ -213,13 +210,13 @@ export function CbtInstallGuideModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                   <Button asChild size="sm" variant="outline" className="text-slate-800 border-slate-300 font-bold text-xs h-9 justify-start">
-                    <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.2.exe" download>
+                    <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.3.exe" download>
                       <Download className="w-3.5 h-3.5 mr-2 shrink-0" />
                       Setup (.EXE 32-bit)
                     </a>
                   </Button>
                   <Button asChild size="sm" variant="outline" className="text-slate-800 border-slate-300 font-bold text-xs h-9 justify-start">
-                    <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.2.msi" download>
+                    <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.3.msi" download>
                       <FileCode className="w-3.5 h-3.5 mr-2 text-slate-600 shrink-0" />
                       MSI Installer (.MSI 32-bit)
                     </a>
@@ -244,9 +241,9 @@ export function CbtInstallGuideModal({
 
                 <div className="pt-1">
                   <Button asChild size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 justify-start shadow-sm">
-                    <a href="/downloads/schmgtportal-cbt-android-2.0.2.apk" download>
+                    <a href="/downloads/schmgtportal-cbt-android-2.0.3.apk" download>
                       <Download className="w-3.5 h-3.5 mr-2 shrink-0" />
-                      Download Android APK (.APK v2.0.2)
+                      Download Android APK (.APK v2.0.3)
                     </a>
                   </Button>
                   <p className="text-[10px] text-emerald-700/80 mt-1.5">
@@ -289,7 +286,7 @@ export function CbtInstallGuideModal({
 
         {/* Footer */}
         <div className="bg-slate-50 p-4 border-t border-slate-200 flex items-center justify-between rounded-b-3xl">
-          <span className="text-[11px] text-slate-500 font-medium">SchMgtPortal CBT Client v2.0.2</span>
+          <span className="text-[11px] text-slate-500 font-medium">SchMgtPortal CBT Client v2.0.3</span>
           <Button
             size="sm"
             onClick={() => setOpen(false)}

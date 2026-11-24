@@ -192,15 +192,47 @@ export function PresentationApp({ content, onChange, readOnly = false }: Present
     setSel(to);
   };
 
-  // ── Image upload ────────────────────────────────────────────────────────────
+  // ── Image upload (auto-downscales large images to prevent multi-MB slide bloat) ──
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = ev => {
-      const src = ev.target?.result as string;
-      const imgEl = makeImageEl(src);
-      updateCurSlide({ elements: [...cur.elements, imgEl] });
+      const rawSrc = ev.target?.result as string;
+      if (!rawSrc) return;
+      if (file.size <= 300 * 1024 || !file.type.startsWith("image/")) {
+        updateCurSlide({ elements: [...cur.elements, makeImageEl(rawSrc)] });
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 1280;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressed = canvas.toDataURL("image/jpeg", 0.82);
+            updateCurSlide({ elements: [...cur.elements, makeImageEl(compressed)] });
+            return;
+          }
+        } catch {
+          // Fallback to original on canvas error
+        }
+        updateCurSlide({ elements: [...cur.elements, makeImageEl(rawSrc)] });
+      };
+      img.onerror = () => {
+        updateCurSlide({ elements: [...cur.elements, makeImageEl(rawSrc)] });
+      };
+      img.src = rawSrc;
     };
     reader.readAsDataURL(file);
     e.target.value = "";
@@ -357,9 +389,8 @@ export function PresentationApp({ content, onChange, readOnly = false }: Present
             const bd = slide.elements.filter(e => e.type === "text" && !e.style.bold)[0];
             return (
               <div key={slide.id} onClick={() => setSel(idx)}
-                className={`group relative aspect-video rounded-lg overflow-hidden cursor-pointer border-2 transition-all ${
-                  sel === idx ? "border-orange-500 shadow-lg ring-2 ring-orange-200" : "border-slate-300 hover:border-slate-400"
-                }`} style={{ backgroundColor: bgColor }}>
+                className={`group relative aspect-video rounded-lg overflow-hidden cursor-pointer border-2 transition-all ${sel === idx ? "border-orange-500 shadow-lg ring-2 ring-orange-200" : "border-slate-300 hover:border-slate-400"
+                  }`} style={{ backgroundColor: bgColor }}>
                 <div className="absolute inset-0 flex flex-col p-1.5 pointer-events-none">
                   <p className="text-[7px] font-black truncate" style={{ color: fgColor }}>
                     {th?.content?.split("\n")[0] || "Untitled"}
@@ -405,11 +436,10 @@ export function PresentationApp({ content, onChange, readOnly = false }: Present
           <div className="flex border-b border-slate-100 px-3 pt-1 gap-1">
             {(["Home", "Insert", "Design", "Transitions", "SlideShow"] as const).map(tab => (
               <button key={tab} type="button" onClick={() => setActiveTab(tab)}
-                className={`px-3 py-1.5 text-[11px] font-black uppercase tracking-wider rounded-t border-b-2 transition-all ${
-                  activeTab === tab
-                    ? "border-orange-600 text-orange-700 bg-orange-50/50"
-                    : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
-                }`}>
+                className={`px-3 py-1.5 text-[11px] font-black uppercase tracking-wider rounded-t border-b-2 transition-all ${activeTab === tab
+                  ? "border-orange-600 text-orange-700 bg-orange-50/50"
+                  : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
+                  }`}>
                 {tab}
               </button>
             ))}
@@ -430,9 +460,8 @@ export function PresentationApp({ content, onChange, readOnly = false }: Present
                       {(Object.keys(LAYOUT_LABELS) as Layout[]).map(layout => (
                         <button key={layout} type="button"
                           onClick={() => { updateCurSlide({ layout }); setShowLayoutPicker(false); }}
-                          className={`w-full text-left px-2.5 py-1.5 text-xs font-bold rounded ${
-                            cur.layout === layout ? "bg-orange-100 text-orange-800" : "text-slate-700 hover:bg-orange-50"
-                          }`}>
+                          className={`w-full text-left px-2.5 py-1.5 text-xs font-bold rounded ${cur.layout === layout ? "bg-orange-100 text-orange-800" : "text-slate-700 hover:bg-orange-50"
+                            }`}>
                           {LAYOUT_LABELS[layout]}
                         </button>
                       ))}
@@ -452,9 +481,8 @@ export function PresentationApp({ content, onChange, readOnly = false }: Present
                     return (
                       <button key={a} type="button"
                         onClick={() => { if (titleEl) updateElement(titleEl.id, { style: { ...titleEl.style, align: a } }); }}
-                        className={`h-7 w-7 rounded flex items-center justify-center transition-all ${
-                          titleEl.style.align === a ? "bg-orange-100 text-orange-700" : "text-slate-500 hover:bg-slate-100"
-                        }`}>
+                        className={`h-7 w-7 rounded flex items-center justify-center transition-all ${titleEl.style.align === a ? "bg-orange-100 text-orange-700" : "text-slate-500 hover:bg-slate-100"
+                          }`}>
                         <Icon className="h-3.5 w-3.5" />
                       </button>
                     );
@@ -499,9 +527,8 @@ export function PresentationApp({ content, onChange, readOnly = false }: Present
                   <button key={theme.name} type="button"
                     onClick={() => !readOnly && applyThemeGlobal(idx)}
                     disabled={readOnly}
-                    className={`h-8 px-3 rounded-lg border text-xs font-bold flex items-center gap-2 transition-all ${
-                      activeThemeIdx === idx ? "ring-2 ring-orange-500 shadow-md" : "border-slate-200 hover:shadow-sm"
-                    }`}
+                    className={`h-8 px-3 rounded-lg border text-xs font-bold flex items-center gap-2 transition-all ${activeThemeIdx === idx ? "ring-2 ring-orange-500 shadow-md" : "border-slate-200 hover:shadow-sm"
+                      }`}
                     style={{ backgroundColor: theme.bg, color: theme.fg }}>
                     <div className="h-2 w-2 rounded-full" style={{ backgroundColor: theme.accent }} />
                     {theme.name}
@@ -518,9 +545,8 @@ export function PresentationApp({ content, onChange, readOnly = false }: Present
                   <button key={t} type="button"
                     onClick={() => !readOnly && updateCurSlide({ transition: t as any })}
                     disabled={readOnly}
-                    className={`px-3 py-1 rounded text-xs font-bold uppercase transition-all ${
-                      (cur as any).transition === t ? "bg-orange-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                    }`}>
+                    className={`px-3 py-1 rounded text-xs font-bold uppercase transition-all ${(cur as any).transition === t ? "bg-orange-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      }`}>
                     {t}
                   </button>
                 ))}

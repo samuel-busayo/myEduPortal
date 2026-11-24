@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { resolveAssessmentCategory } from "@/lib/cbt-category";
 
 // GET /api/cbt/export?examId=xxx
 // Returns a CSV of all synced submissions for an exam
@@ -23,6 +24,7 @@ export async function GET(req: NextRequest) {
             subject: { select: { name: true } },
             class: { select: { name: true } },
             classArm: { select: { name: true } },
+            questions: { select: { questionType: true } },
         },
     });
     if (!exam) return NextResponse.json({ error: "Exam not found" }, { status: 404 });
@@ -102,22 +104,44 @@ export async function GET(req: NextRequest) {
         "Class Arm", "Score", "Total", "Percentage", "Submission Report", "Status", "Submitted At"
     ];
 
+    const examCat = resolveAssessmentCategory({
+        assessmentType: exam.assessmentType,
+        allowFileUpload: exam.allowFileUpload,
+        questions: exam.questions,
+    });
+    const isCbp = examCat === "CBP";
+    const isCbe = examCat === "CBE";
+    const hasManualGrading = isCbp || isCbe;
+
     const passMark = exam.passMark ?? 50;
     const rows = submissionsWithRank.map((s: any) => {
+        const isGraded = hasManualGrading
+            ? s.status === "GRADED" && s.score !== null && (isCbe ? s.percentage !== null : true)
+            : s.score !== null || s.percentage !== null;
+
         const score = s.score ?? 0;
         const pct = s.percentage ?? (exam.totalScore > 0 ? (score / exam.totalScore) * 100 : 0);
+
+        const scoreLabel = isGraded
+            ? score.toFixed(2)
+            : isCbe && s.score !== null
+                ? `${score.toFixed(2)} (CBT Only)`
+                : "Pending";
+        const pctLabel = isGraded ? `${pct.toFixed(2)}%` : "Pending";
+        const statusLabel = isGraded ? (pct >= passMark ? "Pass" : "Fail") : "Pending Grading";
+
         return [
             s.rank,
             s.student.lastName,
             s.student.firstName,
             s.student.admissionNumber ?? "",
             s.student.classArm?.name ?? "",
-            score.toFixed(2),
+            scoreLabel,
             exam.totalScore,
-            `${pct.toFixed(2)}%`,
+            pctLabel,
             s.submissionMethod === "APP_EXIT" ? "Exiting CBT App" : "Normal Submission",
-            pct >= passMark ? "Pass" : "Fail",
-            new Date(s.submittedAt).toLocaleString("en-GB"),
+            statusLabel,
+            s.submittedAt ? new Date(s.submittedAt).toLocaleString("en-GB") : "—",
         ];
     });
 

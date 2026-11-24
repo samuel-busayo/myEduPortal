@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { StudentCBTClient } from "./student-cbt-client";
+import { attachAnswerPresenceFlags, LIGHTWEIGHT_ANSWER_SELECT } from "@/lib/cbt-results-query";
 
 export default async function StudentCBTPage() {
     const session = await getServerSession(authOptions);
@@ -44,8 +45,9 @@ export default async function StudentCBTPage() {
               OR: classWideArmConditions,
           };
 
-    // Parallelize exams and submissions query
-    const [exams, submissions] = await Promise.all([
+    // Parallelize exams and lightweight submissions query (practical blobs load on demand)
+    const [exams, rawSubmissions] = await Promise.all([
+    const [exams, rawSubmissions]: [any[], any[]] = await Promise.all([
         (prisma as any).exam
             .findMany({
                 where: {
@@ -81,24 +83,16 @@ export default async function StudentCBTPage() {
                         },
                     },
                     answers: {
-                        include: {
-                            question: {
-                                select: {
-                                    id: true,
-                                    body: true,
-                                    questionType: true,
-                                    scoreValue: true,
-                                    filePrompt: true,
-                                },
-                            },
-                            selectedOption: { select: { id: true, label: true, body: true } },
-                        },
+                        select: LIGHTWEIGHT_ANSWER_SELECT,
+                        orderBy: { question: { orderIndex: "asc" } },
                     },
                 },
                 orderBy: { submittedAt: "desc" },
             })
             .catch(() => []),
     ]);
+
+    const submissions = await attachAnswerPresenceFlags(rawSubmissions);
 
     // Map submission state onto exam list
     const submissionMap = new Map(submissions.map((s: any) => [s.examId, s]));

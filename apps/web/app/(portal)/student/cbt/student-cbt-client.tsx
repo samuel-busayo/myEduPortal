@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
@@ -32,11 +32,13 @@ import {
     RotateCcw,
     Smartphone,
     GraduationCap,
+    Loader2,
 } from "lucide-react";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 import { RichContent } from "@/components/editor/rich-content";
 import { CbtInstallGuideModal } from "@/components/cbt/cbt-install-guide-modal";
-import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { resolveAssessmentCategory, isPracticalAnswerItem } from "@/lib/cbt-category";
+import { getSubmissionScriptDetail } from "@/app/actions/cbt";
 import { cn } from "@/lib/utils";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -84,15 +86,20 @@ export interface SubmissionData {
         questions: {
             id: string;
             body: string;
+            questionType?: string;
+            scoreValue?: number;
             options: { id: string; label: string; body: string; isCorrect?: boolean }[];
         }[];
     };
     answers: {
+        id?: string;
         questionId: string;
         isCorrect: boolean | null;
         openAnswer?: string | null;
         fileUploadUrl?: string | null;
         fileUploadName?: string | null;
+        hasOpenAnswer?: boolean;
+        hasFileUpload?: boolean;
         question: {
             id: string;
             body: string;
@@ -151,21 +158,12 @@ export function computeSubmissionMetrics(submission: SubmissionData) {
     const examType = resolveAssessmentCategory({
         assessmentType: submission.exam?.assessmentType || (submission.exam as any)?.category,
         allowFileUpload: submission.exam?.allowFileUpload,
+        questions: submission.exam?.questions,
         answers: submission.answers,
     });
     const answers = submission.answers || [];
-    const practicalAnswers = answers.filter(
-        (a) =>
-            (a.question?.questionType || "").toUpperCase() === "PRACTICAL" ||
-            !!a.openAnswer ||
-            !!a.fileUploadUrl
-    );
-    const objectiveAnswers = answers.filter(
-        (a) =>
-            (a.question?.questionType || "MCQ").toUpperCase() !== "PRACTICAL" &&
-            !a.openAnswer &&
-            !a.fileUploadUrl
-    );
+    const practicalAnswers = answers.filter((a) => isPracticalAnswerItem(a));
+    const objectiveAnswers = answers.filter((a) => !isPracticalAnswerItem(a));
 
     const isManuallyGraded =
         submission.status === "GRADED" &&
@@ -174,15 +172,22 @@ export function computeSubmissionMetrics(submission: SubmissionData) {
         (examType === "CBE" ? submission.percentage !== null : true);
 
     // Auto-calculate objective score
+    const configuredMcqTotal = (submission.exam?.questions || [])
+        .filter((q) => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL")
+        .reduce((acc, q) => acc + (q.scoreValue || 0), 0);
+
     let autoObjScore = 0;
     let autoObjTotal = 0;
+    let answeredObjTotal = 0;
     for (const ans of objectiveAnswers) {
         const val =
             ans.question?.scoreValue ??
             submission.exam.totalScore / (objectiveAnswers.length || 1);
         autoObjTotal += val;
+        answeredObjTotal += val;
         if (ans.isCorrect) autoObjScore += val;
     }
+    let autoObjTotal = configuredMcqTotal > 0 ? configuredMcqTotal : answeredObjTotal;
     if (examType === "CBT" && autoObjTotal === 0) {
         autoObjTotal = submission.exam.totalScore || 100;
     }
@@ -195,7 +200,7 @@ export function computeSubmissionMetrics(submission: SubmissionData) {
         totalExamScore > autoObjTotal
             ? totalExamScore - autoObjTotal
             : practicalAnswers.reduce((acc, p) => acc + (p.question?.scoreValue || 0), 0) ||
-              totalExamScore / 2;
+            totalExamScore / 2;
 
     let effectiveScore = 0;
     let effectivePercentage = 0;
@@ -209,8 +214,8 @@ export function computeSubmissionMetrics(submission: SubmissionData) {
             submission.percentage !== null && submission.percentage !== undefined
                 ? submission.percentage
                 : totalExamScore > 0
-                ? (effectiveScore / totalExamScore) * 100
-                : autoObjPercentage;
+                    ? (effectiveScore / totalExamScore) * 100
+                    : autoObjPercentage;
     } else if (examType === "CBP") {
         if (isManuallyGraded) {
             effectiveScore = submission.score ?? 0;
@@ -297,8 +302,8 @@ function AssignmentCard({
                 isRejected
                     ? "border-t-rose-600"
                     : hasSubmission
-                    ? "border-t-emerald-600"
-                    : "border-t-emerald-500",
+                        ? "border-t-emerald-600"
+                        : "border-t-emerald-500",
                 showInstructions && "lg:col-span-2"
             )}
         >
@@ -310,8 +315,8 @@ function AssignmentCard({
                             isRejected
                                 ? "bg-rose-50 text-rose-700 border border-rose-300"
                                 : hasSubmission
-                                ? "bg-emerald-600 text-white"
-                                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    ? "bg-emerald-600 text-white"
+                                    : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                         )}
                     >
                         {isRejected ? (
@@ -449,10 +454,10 @@ function AssignmentCard({
                     {hasSubmission
                         ? "Completed & synced to your academic record"
                         : isRejected
-                        ? "Open CBT app to redo & resubmit"
-                        : isPastDue
-                        ? "Submission window has closed"
-                        : "Complete on the CBT player before deadline"}
+                            ? "Open CBT app to redo & resubmit"
+                            : isPastDue
+                                ? "Submission window has closed"
+                                : "Complete on the CBT player before deadline"}
                 </span>
                 {hasSubmission && (
                     <button
@@ -488,18 +493,18 @@ function ExamCard({
 
     const timeBadge = exam.isUpcoming
         ? {
-              label: countdown ? `Starts in ${countdown}` : "Upcoming",
-              className: "text-blue-700 bg-blue-50 border-blue-200",
-          }
+            label: countdown ? `Starts in ${countdown}` : "Upcoming",
+            className: "text-blue-700 bg-blue-50 border-blue-200",
+        }
         : exam.isActive
-        ? {
-              label: "Live Now",
-              className: "text-emerald-700 bg-emerald-50 border-emerald-200 animate-pulse",
-          }
-        : {
-              label: "Window Closed",
-              className: "text-slate-700 bg-slate-100 border-slate-200",
-          };
+            ? {
+                label: "Live Now",
+                className: "text-emerald-700 bg-emerald-50 border-emerald-200 animate-pulse",
+            }
+            : {
+                label: "Window Closed",
+                className: "text-slate-700 bg-slate-100 border-slate-200",
+            };
 
     return (
         <Card
@@ -508,8 +513,8 @@ function ExamCard({
                 isRejected
                     ? "border-t-rose-600"
                     : hasSubmission
-                    ? "border-t-emerald-600"
-                    : "border-t-indigo-600",
+                        ? "border-t-emerald-600"
+                        : "border-t-indigo-600",
                 showInstructions && "lg:col-span-2"
             )}
         >
@@ -521,8 +526,8 @@ function ExamCard({
                             isRejected
                                 ? "bg-rose-50 text-rose-700 border border-rose-300"
                                 : hasSubmission
-                                ? "bg-emerald-600 text-white"
-                                : "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                                    ? "bg-emerald-600 text-white"
+                                    : "bg-indigo-50 text-indigo-700 border border-indigo-200"
                         )}
                     >
                         {isRejected ? (
@@ -651,10 +656,10 @@ function ExamCard({
                     {hasSubmission
                         ? "Completed & synced from CBT examination player"
                         : isRejected
-                        ? "Open CBT app to retake & resubmit"
-                        : exam.isClosed
-                        ? "Examination window has closed"
-                        : "Sit this exam on the SchMgtPortal CBT App"}
+                            ? "Open CBT app to retake & resubmit"
+                            : exam.isClosed
+                                ? "Examination window has closed"
+                                : "Sit this exam on the SchMgtPortal CBT App"}
                 </span>
                 {hasSubmission && (
                     <button
@@ -787,7 +792,7 @@ function PracticalAnswerItem({
 }
 
 function AnalyticsCard({
-    submission,
+    submission: initialSubmission,
     themeColor = "indigo",
     defaultExpanded = false,
 }: {
@@ -796,8 +801,46 @@ function AnalyticsCard({
     defaultExpanded?: boolean;
 }) {
     const [expanded, setExpanded] = useState(defaultExpanded);
+    const [submission, setSubmission] = useState<SubmissionData>(initialSubmission);
+    const [detailsLoaded, setDetailsLoaded] = useState(false);
+    const [loadingScript, setLoadingScript] = useState(false);
+
+    useEffect(() => {
+        setSubmission(initialSubmission);
+        setDetailsLoaded(false);
+    }, [initialSubmission]);
+
     const isRejected = !!submission.rejectionReason && !submission.submittedAt;
     const m = computeSubmissionMetrics(submission);
+
+    useEffect(() => {
+        if (!expanded || detailsLoaded) return;
+        const needsPractical =
+            m.examType === "CBP" ||
+            m.examType === "CBE" ||
+            (submission.answers || []).some((a) => isPracticalAnswerItem(a));
+        if (!needsPractical) return;
+
+        let cancelled = false;
+        setLoadingScript(true);
+        getSubmissionScriptDetail(submission.id)
+            .then((res) => {
+                if (!cancelled && res.success && res.answers) {
+                    setSubmission((prev) => ({
+                        ...prev,
+                        answers: res.answers as SubmissionData["answers"],
+                    }));
+                    setDetailsLoaded(true);
+                }
+            })
+            .finally(() => {
+                if (!cancelled) setLoadingScript(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [expanded, detailsLoaded, m.examType, submission.id, submission.answers]);
 
     const accentBg =
         themeColor === "emerald"
@@ -836,8 +879,8 @@ function AnalyticsCard({
                                 !m.isManuallyGraded
                                     ? "bg-amber-50 text-amber-700 border-amber-200"
                                     : m.isPassed
-                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                    : "bg-rose-50 text-rose-700 border-rose-200"
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        : "bg-rose-50 text-rose-700 border-rose-200"
                             )}
                         >
                             {!m.isManuallyGraded ? (
@@ -879,8 +922,8 @@ function AnalyticsCard({
                                         {m.examType === "CBT"
                                             ? "CBT (Objective)"
                                             : m.examType === "CBP"
-                                            ? "CBP (Practical)"
-                                            : "CBE (Combined)"}
+                                                ? "CBP (Practical)"
+                                                : "CBE (Combined)"}
                                     </span>
                                     <span className="text-xs font-bold text-slate-700 flex items-center gap-1">
                                         <BookOpen className="h-3.5 w-3.5 text-primary" />
@@ -920,8 +963,8 @@ function AnalyticsCard({
                                         !m.isManuallyGraded
                                             ? "text-amber-800 bg-amber-50 border-amber-200"
                                             : m.isPassed
-                                            ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                                            : "text-rose-700 bg-rose-50 border-rose-200"
+                                                ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                                                : "text-rose-700 bg-rose-50 border-rose-200"
                                     )}
                                 >
                                     {!m.isManuallyGraded ? (
@@ -1056,8 +1099,8 @@ function AnalyticsCard({
                                 {submission.submittedAt
                                     ? formatDate(submission.submittedAt)
                                     : submission.rejectedAt
-                                    ? `Rejected ${formatDate(submission.rejectedAt)}`
-                                    : "—"}
+                                        ? `Rejected ${formatDate(submission.rejectedAt)}`
+                                        : "—"}
                             </span>
                         </div>
 
@@ -1085,7 +1128,14 @@ function AnalyticsCard({
 
                             {expanded && (
                                 <div className="mt-3.5 space-y-3">
-                                    {submission.answers.length === 0 ? (
+                                    {loadingScript ? (
+                                        <div className="p-8 flex flex-col items-center justify-center gap-2.5 bg-slate-50 rounded-2xl border border-slate-200">
+                                            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                                            <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                                Loading practical submission &amp; attachments...
+                                            </p>
+                                        </div>
+                                    ) : submission.answers.length === 0 ? (
                                         <p className="text-xs text-slate-600 italic">
                                             No individual question breakdown recorded.
                                         </p>
@@ -1156,12 +1206,7 @@ function AnalyticsCard({
                                         </div>
                                     ) : (
                                         submission.answers.map((answer, i) => {
-                                            const isPractical =
-                                                (
-                                                    answer.question?.questionType || ""
-                                                ).toUpperCase() === "PRACTICAL" ||
-                                                !!answer.openAnswer ||
-                                                !!answer.fileUploadUrl;
+                                            const isPractical = isPracticalAnswerItem(answer);
                                             if (isPractical) {
                                                 return (
                                                     <PracticalAnswerItem
@@ -1239,8 +1284,8 @@ export function StudentCBTClient({
             return assignments.length > 0 && testExams.length === 0
                 ? "assignments"
                 : testExams.length > 0 && assignments.length === 0
-                ? "tests"
-                : "assignments";
+                    ? "tests"
+                    : "assignments";
         }
     );
     const [activeSubTab, setActiveSubTab] = useState<"list" | "results">(() => {
@@ -1326,9 +1371,9 @@ export function StudentCBTClient({
         const avgScore =
             assignmentSubmissions.length > 0
                 ? assignmentSubmissions.reduce((acc, s) => {
-                      const m = computeSubmissionMetrics(s);
-                      return acc + m.effectivePercentage;
-                  }, 0) / assignmentSubmissions.length
+                    const m = computeSubmissionMetrics(s);
+                    return acc + m.effectivePercentage;
+                }, 0) / assignmentSubmissions.length
                 : 0;
         return { total, submitted, pending, avgScore };
     }, [assignments, assignmentSubmissions]);
@@ -1345,9 +1390,9 @@ export function StudentCBTClient({
         const avgScore =
             completed > 0
                 ? testExamSubmissions.reduce((acc, s) => {
-                      const m = computeSubmissionMetrics(s);
-                      return acc + m.effectivePercentage;
-                  }, 0) / completed
+                    const m = computeSubmissionMetrics(s);
+                    return acc + m.effectivePercentage;
+                }, 0) / completed
                 : 0;
         return { total, completed, passRate, avgScore };
     }, [testExams, testExamSubmissions]);
@@ -1363,17 +1408,17 @@ export function StudentCBTClient({
         const avgScore =
             totalCompleted > 0
                 ? submissions.reduce((acc, s) => {
-                      const m = computeSubmissionMetrics(s);
-                      return acc + m.effectivePercentage;
-                  }, 0) / totalCompleted
+                    const m = computeSubmissionMetrics(s);
+                    return acc + m.effectivePercentage;
+                }, 0) / totalCompleted
                 : 0;
         const highestPct =
             totalCompleted > 0
                 ? Math.max(
-                      ...submissions.map(
-                          (s) => computeSubmissionMetrics(s).effectivePercentage
-                      )
-                  )
+                    ...submissions.map(
+                        (s) => computeSubmissionMetrics(s).effectivePercentage
+                    )
+                )
                 : 0;
         return { totalCompleted, passedCount, passRate, avgScore, highestPct };
     }, [submissions]);
@@ -1696,8 +1741,8 @@ export function StudentCBTClient({
                             activeHub === "assignments"
                                 ? "Search assignments by title or subject..."
                                 : activeHub === "tests"
-                                ? "Search tests and examinations by title or subject..."
-                                : "Search all graded assessments by title or subject..."
+                                    ? "Search tests and examinations by title or subject..."
+                                    : "Search all graded assessments by title or subject..."
                         }
                         className="pl-10 h-10 rounded-xl bg-white border-slate-200 text-xs sm:text-sm font-medium text-slate-900"
                     />
@@ -1753,8 +1798,8 @@ export function StudentCBTClient({
                                     {status === "ALL"
                                         ? "All"
                                         : status === "PENDING"
-                                        ? "Pending"
-                                        : "Submitted"}
+                                            ? "Pending"
+                                            : "Submitted"}
                                 </button>
                             ))}
                         </div>
@@ -1893,7 +1938,7 @@ export function StudentCBTClient({
                                     <Monitor className="h-4 w-4" /> Official Examination Client
                                 </div>
                                 <h2 className="text-lg sm:text-xl font-black tracking-tight">
-                                    Requires CBT Offline Application (v2.0.2)
+                                    Requires CBT Offline Application (v2.0.3)
                                 </h2>
                                 <p className="text-slate-300 text-xs sm:text-sm max-w-xl leading-relaxed">
                                     To sit scheduled exams offline and sync your grades securely,
@@ -1908,11 +1953,11 @@ export function StudentCBTClient({
                                     className="bg-white text-slate-900 hover:bg-slate-100 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-sm"
                                 >
                                     <a
-                                        href="/downloads/schmgtportal-cbt-setup-x64-2.0.2.exe"
+                                        href="/downloads/schmgtportal-cbt-setup-x64-2.0.3.exe"
                                         download
                                     >
                                         <Download className="h-3.5 w-3.5 mr-2" /> Windows x64
-                                        (v2.0.2)
+                                        (v2.0.3)
                                     </a>
                                 </Button>
                                 <Button
@@ -1921,11 +1966,11 @@ export function StudentCBTClient({
                                     className="bg-indigo-900/80 text-white hover:bg-indigo-800 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl border border-indigo-700/60 shadow-sm"
                                 >
                                     <a
-                                        href="/downloads/schmgtportal-cbt-setup-x86-2.0.2.exe"
+                                        href="/downloads/schmgtportal-cbt-setup-x86-2.0.3.exe"
                                         download
                                     >
                                         <Download className="h-3.5 w-3.5 mr-2" /> Windows x86
-                                        (v2.0.2)
+                                        (v2.0.3)
                                     </a>
                                 </Button>
                                 <Button
@@ -1934,7 +1979,7 @@ export function StudentCBTClient({
                                     className="bg-emerald-600 text-white hover:bg-emerald-700 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-sm"
                                 >
                                     <a
-                                        href="/downloads/schmgtportal-cbt-android-2.0.2.apk"
+                                        href="/downloads/schmgtportal-cbt-android-2.0.3.apk"
                                         download
                                     >
                                         <Smartphone className="h-3.5 w-3.5 mr-2" /> Android APK

@@ -780,21 +780,32 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
       const allIds = new Set([...Object.keys(answers), ...Object.keys(openAnswers), ...Object.keys(workContent)]);
       const answerPayload = Array.from(allIds).map(qId => {
         const rawWork = workContent[qId] || openAnswers[qId] || null;
+        let cleanedWork = rawWork;
         let fileUrl: string | null = null;
         let fileName: string | null = null;
         if (rawWork) {
           try {
             const p = JSON.parse(rawWork);
-            if (p.__multiTool && p.fileAttachment) {
+            if (p && p.__multiTool && p.fileAttachment) {
               fileUrl = p.fileAttachment.dataUrl || null;
               fileName = p.fileAttachment.name || null;
+              // Strip duplicate multi-MB dataUrl from openAnswer JSON (cuts local & network size by 50%)
+              if (fileUrl && fileUrl.startsWith("data:")) {
+                cleanedWork = JSON.stringify({
+                  ...p,
+                  fileAttachment: {
+                    ...p.fileAttachment,
+                    dataUrl: "",
+                  },
+                });
+              }
             }
           } catch {}
         }
         return {
           questionId: qId,
           selectedOptionId: answers[qId] || null,
-          openAnswer: rawWork,
+          openAnswer: cleanedWork,
           fileUploadUrl: fileUrl,
           fileUploadName: fileName,
         };

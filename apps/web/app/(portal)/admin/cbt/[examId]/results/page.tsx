@@ -5,7 +5,8 @@ import { prisma } from "@/lib/db";
 import { ResultsClient } from "./results-client";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { resolveAssessmentCategory, isPracticalAnswerItem } from "@/lib/cbt-category";
+import { attachAnswerPresenceFlags, LIGHTWEIGHT_ANSWER_SELECT } from "@/lib/cbt-results-query";
 
 export default async function ExamResultsPage({ params }: { params: Promise<{ examId: string }> }) {
     const session = await getServerSession(authOptions);
@@ -63,7 +64,7 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
                     status: "GRADED",
                     OR: [
                         { score: null },
-                        { score: 0, percentage: 0 },
+                        { score: 0, percentage: 0, grade: null },
                     ],
                 },
                 data: {
@@ -94,7 +95,8 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
         }
     }
 
-    const submissions = await (prisma as any).examSubmission.findMany({
+    const rawSubmissions = await (prisma as any).examSubmission.findMany({
+    const rawSubmissions: any[] = await (prisma as any).examSubmission.findMany({
         where: {
             examId,
             OR: [
@@ -114,25 +116,7 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
                 },
             },
             answers: {
-                include: {
-                    question: {
-                        select: {
-                            id: true,
-                            body: true,
-                            questionType: true,
-                            scoreValue: true,
-                            filePrompt: true,
-                            orderIndex: true,
-                        },
-                    },
-                    selectedOption: {
-                        select: {
-                            id: true,
-                            label: true,
-                            body: true,
-                        },
-                    },
-                },
+                select: LIGHTWEIGHT_ANSWER_SELECT,
                 orderBy: { question: { orderIndex: "asc" } },
             },
         },
@@ -141,11 +125,13 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
             : [{ score: "desc" }],
     });
 
+    const submissions = await attachAnswerPresenceFlags(rawSubmissions);
+
     // Auto-calculate any pure CBT submission missing score/percentage from objective answers
     // STRICT GUARD: Practical (CBP) and Combined (CBE) coursework MUST NEVER be auto-graded here
     if (isCbt) {
         for (const sub of submissions) {
-            const subHasPractical = sub.answers?.some((a: any) => (a.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl);
+            const subHasPractical = sub.answers?.some((a: any) => isPracticalAnswerItem(a));
             if (subHasPractical) continue;
 
             if (sub.score === null && sub.answers && sub.answers.length > 0) {

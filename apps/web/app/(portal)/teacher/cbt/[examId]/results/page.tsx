@@ -5,7 +5,8 @@ import { prisma } from "@/lib/db";
 import { ResultsClient } from "@/app/(portal)/admin/cbt/[examId]/results/results-client";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { resolveAssessmentCategory, isPracticalAnswerItem } from "@/lib/cbt-category";
+import { attachAnswerPresenceFlags, LIGHTWEIGHT_ANSWER_SELECT } from "@/lib/cbt-results-query";
 
 export default async function TeacherExamResultsPage({
     params,
@@ -66,7 +67,7 @@ export default async function TeacherExamResultsPage({
                 where: {
                     examId,
                     status: "GRADED",
-                    OR: [{ score: null }, { score: 0, percentage: 0 }],
+                    OR: [{ score: null }, { score: 0, percentage: 0, grade: null }],
                 },
                 data: {
                     status: "SUBMITTED",
@@ -126,7 +127,8 @@ export default async function TeacherExamResultsPage({
         };
     }
 
-    const submissions = await (prisma as any).examSubmission.findMany({
+    const rawSubmissions = await (prisma as any).examSubmission.findMany({
+    const rawSubmissions: any[] = await (prisma as any).examSubmission.findMany({
         where: submissionWhere,
         include: {
             student: {
@@ -140,25 +142,7 @@ export default async function TeacherExamResultsPage({
                 },
             },
             answers: {
-                include: {
-                    question: {
-                        select: {
-                            id: true,
-                            body: true,
-                            questionType: true,
-                            scoreValue: true,
-                            filePrompt: true,
-                            orderIndex: true,
-                        },
-                    },
-                    selectedOption: {
-                        select: {
-                            id: true,
-                            label: true,
-                            body: true,
-                        },
-                    },
-                },
+                select: LIGHTWEIGHT_ANSWER_SELECT,
                 orderBy: { question: { orderIndex: "asc" } },
             },
         },
@@ -167,14 +151,11 @@ export default async function TeacherExamResultsPage({
             : [{ score: "desc" }],
     });
 
+    const submissions = await attachAnswerPresenceFlags(rawSubmissions);
+
     if (isCbt) {
         for (const sub of submissions) {
-            const subHasPractical = sub.answers?.some(
-                (a: any) =>
-                    (a.question?.questionType || "").toUpperCase() === "PRACTICAL" ||
-                    !!a.openAnswer ||
-                    !!a.fileUploadUrl
-            );
+            const subHasPractical = sub.answers?.some((a: any) => isPracticalAnswerItem(a));
             if (subHasPractical) continue;
 
             if (sub.score === null && sub.answers && sub.answers.length > 0) {
@@ -191,7 +172,7 @@ export default async function TeacherExamResultsPage({
                         where: { id: sub.id },
                         data: { score: computed, percentage: parseFloat(pct.toFixed(2)), status: "GRADED" },
                     })
-                    .catch(() => {});
+                    .catch(() => { });
             } else if (sub.status !== "GRADED" && sub.score !== null) {
                 sub.status = "GRADED";
             }

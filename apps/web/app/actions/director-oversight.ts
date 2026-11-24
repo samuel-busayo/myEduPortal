@@ -8,6 +8,7 @@ import bcrypt from "bcryptjs";
 import { encryptPassword, decryptPassword } from "@/lib/password-vault";
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
 import { resolveNoteArmNames } from "@/lib/enotes-targeting";
+import { attachAnswerPresenceFlags, LIGHTWEIGHT_ANSWER_SELECT } from "@/lib/cbt-results-query";
 
 function checkDynamicBailout(error: any) {
     if (
@@ -714,7 +715,7 @@ export async function getDirectorExamDetail(examId: string) {
         const hasManualGrading = category === "CBP" || category === "CBE";
         const passMark = exam.passMark ?? 50;
 
-        const rawSubmissions: any[] = await (db as any).examSubmission.findMany({
+        const fetchedSubmissions: any[] = await (db as any).examSubmission.findMany({
             where: {
                 examId,
                 OR: [
@@ -736,30 +737,13 @@ export async function getDirectorExamDetail(examId: string) {
                     },
                 },
                 answers: {
-                    include: {
-                        question: {
-                            select: {
-                                id: true,
-                                body: true,
-                                questionType: true,
-                                scoreValue: true,
-                                filePrompt: true,
-                                orderIndex: true,
-                            },
-                        },
-                        selectedOption: {
-                            select: {
-                                id: true,
-                                label: true,
-                                body: true,
-                            },
-                        },
-                    },
+                    select: LIGHTWEIGHT_ANSWER_SELECT,
                     orderBy: { question: { orderIndex: "asc" } },
                 },
             },
             orderBy: { score: "desc" },
         });
+        const rawSubmissions = await attachAnswerPresenceFlags(fetchedSubmissions);
 
         // Compute read-only effective score/percentage per submission (no DB mutations)
         const submissions = rawSubmissions.map((sub: any) => {
@@ -826,9 +810,11 @@ export async function getDirectorExamDetail(examId: string) {
                     selectedOptionLabel: a.selectedOption?.label || null,
                     selectedOptionBody: a.selectedOption?.body || null,
                     isCorrect: a.isCorrect,
-                    openAnswer: a.openAnswer || null,
-                    fileUploadUrl: a.fileUploadUrl || null,
+                    openAnswer: null,
+                    fileUploadUrl: null,
                     fileUploadName: a.fileUploadName || null,
+                    hasOpenAnswer: Boolean(a.hasOpenAnswer),
+                    hasFileUpload: Boolean(a.hasFileUpload),
                 })),
             };
         });
@@ -912,7 +898,7 @@ export async function getDirectorExamDetail(examId: string) {
 
             for (const sub of submissions) {
                 const ans = sub.answers.find((a: any) => a.questionId === q.id);
-                if (!ans || (!ans.selectedOptionId && !ans.openAnswer && !ans.fileUploadUrl)) {
+                if (!ans || (!ans.selectedOptionId && !ans.hasOpenAnswer && !ans.hasFileUpload && !ans.openAnswer && !ans.fileUploadUrl)) {
                     unansweredCount++;
                 } else {
                     attemptsCount++;
@@ -1604,47 +1590,47 @@ export async function getDirectorENotesOversight() {
 
         const rawNotes = campusIds.length
             ? await db.eNote.findMany({
-                  where: { schoolId: { in: campusIds } },
-                  orderBy: { createdAt: "desc" },
-                  select: {
-                      id: true,
-                      title: true,
-                      description: true,
-                      fileName: true,
-                      fileUrl: true,
-                      fileSize: true,
-                      mimeType: true,
-                      schoolId: true,
-                      subjectId: true,
-                      targetArmIds: true,
-                      createdAt: true,
-                      school: {
-                          select: { id: true, name: true, campusName: true, status: true },
-                      },
-                      subject: {
-                          select: {
-                              id: true,
-                              name: true,
-                              classId: true,
-                              classArmId: true,
-                              classArm: { select: { id: true, name: true } },
-                              class: {
-                                  select: {
-                                      id: true,
-                                      name: true,
-                                      arms: {
-                                          orderBy: { name: "asc" },
-                                          select: { id: true, name: true },
-                                      },
-                                  },
-                              },
-                          },
-                      },
-                      uploader: {
-                          select: { id: true, name: true, email: true, role: true },
-                      },
-                  },
-              })
+                where: { schoolId: { in: campusIds } },
+                orderBy: { createdAt: "desc" },
+                select: {
+                    id: true,
+                    title: true,
+                    description: true,
+                    fileName: true,
+                    fileUrl: true,
+                    fileSize: true,
+                    mimeType: true,
+                    schoolId: true,
+                    subjectId: true,
+                    targetArmIds: true,
+                    createdAt: true,
+                    school: {
+                        select: { id: true, name: true, campusName: true, status: true },
+                    },
+                    subject: {
+                        select: {
+                            id: true,
+                            name: true,
+                            classId: true,
+                            classArmId: true,
+                            classArm: { select: { id: true, name: true } },
+                            class: {
+                                select: {
+                                    id: true,
+                                    name: true,
+                                    arms: {
+                                        orderBy: { name: "asc" },
+                                        select: { id: true, name: true },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    uploader: {
+                        select: { id: true, name: true, email: true, role: true },
+                    },
+                },
+            })
             : [];
 
         const notes = rawNotes.map((note) => {

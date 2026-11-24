@@ -34,7 +34,7 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
     const [status, setStatus] = useState<CheckStatus>("idle");
     const [errorMessage, setErrorMessage] = useState<string>("");
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
-    const [currentVersion, setCurrentVersion] = useState<string>("2.0.2");
+    const [currentVersion, setCurrentVersion] = useState<string>("2.0.3");
     const [isDownloading, setIsDownloading] = useState(false);
     const [arch, setArch] = useState<"x64" | "x86">("x64");
 
@@ -50,7 +50,7 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
                 if (isMounted && v) setCurrentVersion(v);
             })
             .catch(() => {
-                // Keep default 2.0.1 fallback
+                // Keep default 2.0.3 fallback
             });
         return () => {
             isMounted = false;
@@ -72,7 +72,7 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
         setErrorMessage("");
 
         try {
-            let current = currentVersion || "2.0.2";
+            let current = currentVersion || "2.0.3";
             try {
                 current = await getVersion();
                 setCurrentVersion(current);
@@ -147,10 +147,10 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
         versionInfo &&
         (isAndroid
             ? versionInfo.downloads?.android ||
-              `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-android-${versionInfo.version}.apk`
+            `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-android-${versionInfo.version}.apk`
             : arch === "x64"
-              ? versionInfo.downloads.x64
-              : versionInfo.downloads.x86);
+                ? versionInfo.downloads.x64
+                : versionInfo.downloads.x86);
 
     const handleDownload = async () => {
         if (!downloadUrl) return;
@@ -384,11 +384,10 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
                                                 key={a}
                                                 type="button"
                                                 onClick={() => setArch(a)}
-                                                className={`flex-1 h-8 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
-                                                    arch === a
+                                                className={`flex-1 h-8 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${arch === a
                                                         ? "bg-white text-slate-900 shadow-sm"
                                                         : "text-slate-600 hover:text-slate-900"
-                                                }`}
+                                                    }`}
                                             >
                                                 {a === "x64" ? "Windows 64-bit" : "Windows 32-bit"}
                                             </button>

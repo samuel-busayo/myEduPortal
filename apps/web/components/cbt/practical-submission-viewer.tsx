@@ -164,13 +164,22 @@ export function PracticalSubmissionViewer({
     }, [work.presentation]);
     const hasPresentation = !!presentationSlides;
 
-    const attachment = work.fileAttachment || (fileUploadUrl ? {
-        name: fileUploadName || "Attached_Document",
-        dataUrl: fileUploadUrl,
-        size: 0,
-        type: "file"
-    } : null);
-    const hasAttachment = !!attachment;
+    const attachment = useMemo(() => {
+        const base = work.fileAttachment || (fileUploadUrl ? {
+            name: fileUploadName || "Attached_Document",
+            dataUrl: fileUploadUrl,
+            size: 0,
+            type: "file",
+        } : null);
+        if (!base) return null;
+        const resolvedUrl = fileUploadUrl || base.dataUrl || "";
+        return {
+            ...base,
+            name: base.name || fileUploadName || "Attached_Document",
+            dataUrl: resolvedUrl,
+        };
+    }, [work.fileAttachment, fileUploadUrl, fileUploadName]);
+    const hasAttachment = Boolean(attachment && attachment.dataUrl);
 
     // Default to the first tool that has work
     const initialTab = useMemo<"word" | "spreadsheet" | "presentation" | "attachment">(() => {
@@ -541,7 +550,11 @@ export function PracticalSubmissionViewer({
                                         <p className="text-xs font-bold text-slate-500 mb-2">Image Preview:</p>
                                         <div className="bg-slate-50 p-2 rounded-xl border border-slate-200 flex justify-center max-h-[360px] overflow-hidden">
                                             <img
-                                                src={attachment.dataUrl}
+                                                src={
+                                                    attachment.dataUrl.startsWith("/api/cbt/answers/")
+                                                        ? `${attachment.dataUrl}?inline=1`
+                                                        : attachment.dataUrl
+                                                }
                                                 alt={attachment.name}
                                                 className="max-h-[340px] rounded-lg object-contain"
                                             />

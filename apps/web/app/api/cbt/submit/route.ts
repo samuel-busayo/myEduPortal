@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import jwt from "jsonwebtoken";
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { sanitizeIncomingCbtAnswer } from "@/lib/cbt-storage";
 
 const JWT_SECRET = process.env.NEXTAUTH_SECRET || "cbt-fallback-secret";
 
@@ -97,7 +98,7 @@ export async function POST(req: NextRequest) {
 
         // ── Grade answers ────────────────────────────────────────────────────
         let totalScore = 0;
-        const mappedAnswers = answers.map((ans: { questionId: string; selectedOptionId?: string | null; openAnswer?: string | null; fileUploadUrl?: string | null; fileUploadName?: string | null }) => {
+        const rawMappedAnswers = answers.map((ans: { questionId: string; selectedOptionId?: string | null; openAnswer?: string | null; fileUploadUrl?: string | null; fileUploadName?: string | null }) => {
             const correct = correctMap.get(ans.questionId);
             const isPracticalQ = correct?.questionType === "PRACTICAL" || isCbp || !!ans.openAnswer || !!ans.fileUploadUrl;
             const isCorrect = !isPracticalQ && !isCbp && correct && ans.selectedOptionId === correct.correctOptionId;
@@ -111,6 +112,23 @@ export async function POST(req: NextRequest) {
                 fileUploadName: ans.fileUploadName ?? null,
             };
         });
+
+        // Deduplicate & offload Base64 attachments outside the transaction
+        const mappedAnswers = await Promise.all(
+            rawMappedAnswers.map(async (ans) => {
+                if (!ans.openAnswer && !ans.fileUploadUrl) return ans;
+                const sanitized = await sanitizeIncomingCbtAnswer(ans, {
+                    schoolId: payload.schoolId,
+                    examId,
+                });
+                return {
+                    ...ans,
+                    openAnswer: sanitized.openAnswer,
+                    fileUploadUrl: sanitized.fileUploadUrl,
+                    fileUploadName: sanitized.fileUploadName,
+                };
+            })
+        );
 
         // CBP & CBE submissions MUST NEVER be marked as GRADED or have finalized percentage/grade upon initial submission
         // For CBP: score is null, percentage is null, grade is null, status is "SUBMITTED"

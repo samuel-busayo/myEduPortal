@@ -20,6 +20,137 @@ import { prisma } from "@repo/db";
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 
+const PORTAL_BASE_URL = (process.env.PORTAL_BASE_URL || "https://schmgtportal.app").replace(/\/+$/, "");
+
+function parseInlineDataUrl(dataUrl: string): { mimeType: string; buffer: Buffer } | null {
+    if (!dataUrl || !dataUrl.startsWith("data:")) return null;
+    const commaIdx = dataUrl.indexOf(",");
+    if (commaIdx === -1) return null;
+    const header = dataUrl.slice(5, commaIdx);
+    const isBase64 = header.includes(";base64");
+    const mimeType = header.split(";")[0] || "application/octet-stream";
+    const payload = dataUrl.slice(commaIdx + 1);
+    try {
+        const buffer = isBase64
+            ? Buffer.from(payload, "base64")
+            : Buffer.from(decodeURIComponent(payload), "utf-8");
+        return { mimeType, buffer };
+    } catch {
+        return null;
+    }
+}
+
+function deduplicateOpenAnswerJson(
+    openAnswer: string | null,
+    replacementUrl?: string | null
+): { cleanedOpenAnswer: string | null; extractedDataUrl: string | null; extractedFileName: string | null } {
+    if (!openAnswer) return { cleanedOpenAnswer: null, extractedDataUrl: null, extractedFileName: null };
+    const trimmed = openAnswer.trim();
+    if (!trimmed.startsWith("{")) {
+        return { cleanedOpenAnswer: openAnswer, extractedDataUrl: null, extractedFileName: null };
+    }
+    try {
+        const parsed = JSON.parse(trimmed);
+        if (parsed && typeof parsed === "object" && parsed.__multiTool && parsed.fileAttachment && typeof parsed.fileAttachment === "object") {
+            const rawDataUrl = typeof parsed.fileAttachment.dataUrl === "string" ? parsed.fileAttachment.dataUrl : "";
+            const extractedDataUrl = rawDataUrl.startsWith("data:") ? rawDataUrl : null;
+            const extractedFileName = typeof parsed.fileAttachment.name === "string" ? parsed.fileAttachment.name : null;
+            const safeReplacement =
+                replacementUrl && !replacementUrl.startsWith("data:")
+                    ? replacementUrl
+                    : !rawDataUrl.startsWith("data:")
+                      ? rawDataUrl
+                      : "";
+            return {
+                cleanedOpenAnswer: JSON.stringify({
+                    ...parsed,
+                    fileAttachment: {
+                        ...parsed.fileAttachment,
+                        dataUrl: safeReplacement,
+                    },
+                }),
+                extractedDataUrl,
+                extractedFileName,
+            };
+        }
+    } catch {
+        // Ignore malformed JSON
+    }
+    return { cleanedOpenAnswer: openAnswer, extractedDataUrl: null, extractedFileName: null };
+}
+
+async function uploadBufferViaPortalSignedUrl(params: {
+    buffer: Buffer;
+    mimeType: string;
+    fileName: string;
+    examId: string;
+    studentId: string;
+}): Promise<string | null> {
+    try {
+        const presignRes = await fetch(`${PORTAL_BASE_URL}/api/cbt/attachments/presigned`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                examId: params.examId,
+                studentId: params.studentId,
+                fileName: params.fileName,
+                fileSize: params.buffer.byteLength,
+            }),
+        });
+        if (!presignRes.ok) return null;
+        const presignData: any = await presignRes.json();
+        if (!presignData?.signedUrl) return null;
+
+        const putRes = await fetch(presignData.signedUrl, {
+            method: "PUT",
+            headers: { "Content-Type": params.mimeType || "application/octet-stream" },
+            body: new Uint8Array(params.buffer),
+        });
+        if (!putRes.ok) return null;
+
+        if (presignData.provider === "local") {
+            const localJson: any = await putRes.json().catch(() => null);
+            return localJson?.publicUrl || null;
+        }
+        return presignData.publicUrl || null;
+    } catch (err) {
+        console.warn("[cbt-submit] Signed storage offload skipped, using deduplicated fallback:", err);
+        return null;
+    }
+}
+
+async function sanitizeAnswerForApi(
+    ans: { openAnswer: string | null; fileUploadUrl: string | null; fileUploadName: string | null },
+    context: { examId: string; studentId: string }
+) {
+    const initial = deduplicateOpenAnswerJson(ans.openAnswer);
+    let finalFileUrl = ans.fileUploadUrl || initial.extractedDataUrl || null;
+    const finalFileName = ans.fileUploadName || initial.extractedFileName || (finalFileUrl ? "practical-attachment" : null);
+
+    if (finalFileUrl && finalFileUrl.startsWith("data:")) {
+        const decoded = parseInlineDataUrl(finalFileUrl);
+        if (decoded) {
+            const uploadedUrl = await uploadBufferViaPortalSignedUrl({
+                buffer: decoded.buffer,
+                mimeType: decoded.mimeType,
+                fileName: finalFileName || "practical-attachment",
+                examId: context.examId,
+                studentId: context.studentId,
+            });
+            if (uploadedUrl) {
+                finalFileUrl = uploadedUrl;
+            }
+        }
+    }
+
+    const { cleanedOpenAnswer } = deduplicateOpenAnswerJson(initial.cleanedOpenAnswer, finalFileUrl);
+    return {
+        openAnswer: cleanedOpenAnswer,
+        fileUploadUrl: finalFileUrl,
+        fileUploadName: finalFileName,
+    };
+}
+
 app.get("/health", (req: Request, res: Response) => {
     res.json({ 
         status: "ok", 
@@ -98,7 +229,7 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
         const validQuestionIds = new Set(questions.map(q => q.id));
 
         let totalScore = 0;
-        const mappedAnswers: {
+        const rawMappedAnswers: {
             questionId: string;
             selectedOptionId: string | null;
             isCorrect: boolean | null;
@@ -117,7 +248,7 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
             if (isCorrect && q && !isCbp) {
                 totalScore += (q.scoreValue || 0);
             }
-            mappedAnswers.push({
+            rawMappedAnswers.push({
                 questionId: a.questionId,
                 selectedOptionId: a.selectedOptionId || null,
                 isCorrect: isPracticalQ ? null : isCorrect,
@@ -126,6 +257,20 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
                 fileUploadName: a.fileUploadName || null,
             });
         }
+
+        // Deduplicate & offload Base64 attachments OUTSIDE the Prisma transaction
+        const mappedAnswers = await Promise.all(
+            rawMappedAnswers.map(async (ans) => {
+                if (!ans.openAnswer && !ans.fileUploadUrl) return ans;
+                const sanitized = await sanitizeAnswerForApi(ans, { examId, studentId });
+                return {
+                    ...ans,
+                    openAnswer: sanitized.openAnswer,
+                    fileUploadUrl: sanitized.fileUploadUrl,
+                    fileUploadName: sanitized.fileUploadName,
+                };
+            })
+        );
 
         const percentage = hasPractical ? null : (exam.totalScore > 0 ? Math.round((totalScore / exam.totalScore) * 100) : 0);
         function calculateGrade(pct: number): string {
@@ -665,13 +810,13 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
 app.get("/api/cbt/version", (req: Request, res: Response) => {
     const portalBase = process.env.PORTAL_BASE_URL || "https://schmgtportal.app";
     res.json({
-        version: "2.0.1",
-        releaseNotes: "Release v2.0.1: Strict assessment window enforcement. Expired assessments are now automatically hidden and locked both online and offline as soon as their closing time elapses, plus multi-campus sign-in and offline sync improvements.",
+        version: "2.0.3",
+        releaseNotes: "Release v2.0.3: High-speed CBP & CBE practical submissions with direct cloud storage uploads (no duplicate Base64 payloads), automatic slide image optimization, and faster lab sync reliability.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-2.0.1.exe`,
-            x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-2.0.1.exe`,
-            android: `${portalBase}/downloads/schmgtportal-cbt-android-2.0.1.apk`,
+            x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-2.0.3.exe`,
+            x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-2.0.3.exe`,
+            android: `${portalBase}/downloads/schmgtportal-cbt-android-2.0.3.apk`,
         }
     });
 });

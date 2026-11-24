@@ -8,14 +8,14 @@ import { Button } from "@/components/ui/button";
 import {
     Download, Trophy, Target, Users, CheckCircle2, XCircle,
     BarChart3, ArrowLeft, ChevronDown, ChevronUp, RotateCcw,
-    Eye, Clock, Award, X, FileEdit, CheckCircle, AlertTriangle, AlertCircle, Layers
+    Eye, Clock, Award, X, FileEdit, CheckCircle, AlertTriangle, AlertCircle, Layers, Loader2
 } from "lucide-react";
 import { toast } from "sonner";
-import { resetStudentAttempt, gradeExamSubmission, rejectPracticalSubmission } from "@/app/actions/cbt";
+import { resetStudentAttempt, gradeExamSubmission, rejectPracticalSubmission, getSubmissionScriptDetail } from "@/app/actions/cbt";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 import { RichContent } from "@/components/editor/rich-content";
-import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { resolveAssessmentCategory, isPracticalAnswerItem } from "@/lib/cbt-category";
 import { formatStudentListName, formatStudentFullName, cn } from "@/lib/utils";
 
 interface Student {
@@ -35,6 +35,8 @@ interface Answer {
     openAnswer?: string | null;
     fileUploadUrl?: string | null;
     fileUploadName?: string | null;
+    hasOpenAnswer?: boolean;
+    hasFileUpload?: boolean;
     question?: {
         id: string;
         body: string;
@@ -64,6 +66,7 @@ interface Submission {
     rejectedBy?: string | null;
     student: Student;
     answers?: Answer[];
+    scriptDetailsLoaded?: boolean;
 }
 
 interface Stats {
@@ -89,6 +92,7 @@ interface Exam {
     class: { name: string };
     classArm?: { name: string } | null;
     questions?: { id: string; questionType?: string }[];
+    questions?: { id: string; questionType?: string; scoreValue?: number }[];
     _count: { questions: number };
 }
 
@@ -132,18 +136,26 @@ export function ResultsClient({
     const [isExporting, setIsExporting] = useState(false);
     const [isPending, startTransition] = useTransition();
 
+    // Precompute true objective Part 1 denominator from exam questions when available
+    const configuredMcqTotal = (exam.questions || [])
+        .filter(q => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL")
+        .reduce((acc, q) => acc + (q.scoreValue || 0), 0);
+
     // Helper: Compute objective score metrics for CBE coursework
     const getSubObjMetrics = (s: Submission) => {
         const objectiveAnswers = (s.answers || []).filter(
-            a => (a.question?.questionType || "MCQ").toUpperCase() !== "PRACTICAL" && !a.openAnswer && !a.fileUploadUrl
+            a => !isPracticalAnswerItem(a)
         );
         let objScore = 0;
         let objTotal = 0;
+        let answeredObjTotal = 0;
         for (const ans of objectiveAnswers) {
             const val = ans.question?.scoreValue ?? (exam.totalScore / ((s.answers || []).length || 1));
             objTotal += val;
+            answeredObjTotal += val;
             if (ans.isCorrect) objScore += val;
         }
+        const objTotal = configuredMcqTotal > 0 ? configuredMcqTotal : answeredObjTotal;
         return { objScore, objTotal };
     };
 
@@ -192,16 +204,16 @@ export function ResultsClient({
     const uniqueArms = Array.from(new Set(submissions.map(s => s.student.classArm?.name || "Unassigned"))).sort();
     const [selectedArm, setSelectedArm] = useState<string>("All Arms");
 
-    const filteredSubmissions = selectedArm === "All Arms" 
-        ? submissions 
+    const filteredSubmissions = selectedArm === "All Arms"
+        ? submissions
         : submissions.filter(s => (s.student.classArm?.name || "Unassigned") === selectedArm);
 
     const sorted = [...filteredSubmissions].sort((a, b) => {
         let cmp = 0;
         if (sortBy === "status") {
             if (hasManualGrading) {
-                const aUngraded = a.status !== "GRADED" || a.score === null;
-                const bUngraded = b.status !== "GRADED" || b.score === null;
+                const aUngraded = a.status !== "GRADED" || a.score === null || (isCbe && a.percentage === null);
+                const bUngraded = b.status !== "GRADED" || b.score === null || (isCbe && b.percentage === null);
                 if (aUngraded && !bUngraded) cmp = -1;
                 else if (!aUngraded && bUngraded) cmp = 1;
                 else cmp = (b.score ?? 0) - (a.score ?? 0);
@@ -281,8 +293,8 @@ export function ResultsClient({
 
     let localStats: any;
     if (hasManualGrading) {
-        const gradedList = filteredSubmissions.filter(s => s.status === "GRADED" && s.score !== null);
-        const ungradedList = filteredSubmissions.filter(s => s.status !== "GRADED" || s.score === null);
+        const gradedList = filteredSubmissions.filter(s => s.status === "GRADED" && s.score !== null && (isCbe ? s.percentage !== null : true));
+        const ungradedList = filteredSubmissions.filter(s => s.status !== "GRADED" || s.score === null || (isCbe && s.percentage === null));
         const scores = gradedList.map(s => s.score ?? 0);
         localStats = {
             total: filteredSubmissions.length,
@@ -313,6 +325,15 @@ export function ResultsClient({
         };
     }
 
+    const handleScriptLoaded = (subId: string, loadedAnswers: Answer[]) => {
+        setSubmissions(prev => prev.map(s => (
+            s.id === subId ? { ...s, answers: loadedAnswers, scriptDetailsLoaded: true } : s
+        )));
+        setGradingSubmission(prev => (
+            prev && prev.id === subId ? { ...prev, answers: loadedAnswers, scriptDetailsLoaded: true } : prev
+        ));
+    };
+
     const handleGradeSaved = (subId: string, score: number, percentage: number, grade: string) => {
         setSubmissions(prev => prev.map(s => {
             if (s.id === subId) {
@@ -329,7 +350,6 @@ export function ResultsClient({
             }
             return s;
         }));
-        router.refresh();
     };
 
     const handleRejected = (subId: string, reason: string, rejectedBy: string) => {
@@ -346,11 +366,11 @@ export function ResultsClient({
                     rejectedAt: new Date().toISOString(),
                     rejectedBy: rejectedBy,
                     answers: [],
+                    scriptDetailsLoaded: true,
                 };
             }
             return s;
         }));
-        router.refresh();
     };
 
     return (
@@ -382,8 +402,8 @@ export function ResultsClient({
                         <ArrowLeft className="h-3.5 w-3.5 mr-1.5" /> Back to Assessment
                     </Button>
                     {submissions.length > 0 && (
-                        <Button 
-                            onClick={handleExportCSV} 
+                        <Button
+                            onClick={handleExportCSV}
                             disabled={isExporting}
                             className="bg-primary hover:bg-primary/90 text-white rounded-xl h-10 px-5 font-bold text-xs shadow-sm"
                         >
@@ -513,8 +533,8 @@ export function ResultsClient({
                                                 {isGraded
                                                     ? `${subScore.toFixed(1)} / ${exam.totalScore}`
                                                     : isCbe && objMetrics
-                                                    ? `${objMetrics.objScore.toFixed(1)}/${objMetrics.objTotal.toFixed(1)} Obj`
-                                                    : "Pending"}
+                                                        ? `${objMetrics.objScore.toFixed(1)}/${objMetrics.objTotal.toFixed(1)} Obj`
+                                                        : "Pending"}
                                             </p>
                                         </div>
                                         <div>
@@ -530,11 +550,10 @@ export function ResultsClient({
                                             onClick={() => setGradingSubmission(sub)}
                                             variant="outline"
                                             size="sm"
-                                            className={`flex-1 h-9 text-xs font-bold rounded-xl ${
-                                                hasManualGrading && !isRejected && !isGraded
-                                                    ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-600"
-                                                    : "bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200"
-                                            }`}
+                                            className={`flex-1 h-9 text-xs font-bold rounded-xl ${hasManualGrading && !isRejected && !isGraded
+                                                ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-600"
+                                                : "bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200"
+                                                }`}
                                         >
                                             <Eye className="h-3.5 w-3.5 mr-1.5" />
                                             {hasManualGrading
@@ -712,15 +731,14 @@ export function ResultsClient({
                                                 <Button
                                                     onClick={() => setGradingSubmission(sub)}
                                                     variant="outline"
-                                                    className={`h-7 px-3 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${
-                                                        hasManualGrading
-                                                            ? isRejected
-                                                                ? "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300"
-                                                                : !isGraded
+                                                    className={`h-7 px-3 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${hasManualGrading
+                                                        ? isRejected
+                                                            ? "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300"
+                                                            : !isGraded
                                                                 ? "bg-amber-500 hover:bg-amber-600 text-white border-amber-600 shadow-xs"
                                                                 : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
-                                                            : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
-                                                    }`}
+                                                        : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
+                                                        }`}
                                                 >
                                                     <Eye className="h-3 w-3 mr-1" />
                                                     {hasManualGrading
@@ -731,10 +749,10 @@ export function ResultsClient({
 
                                             {/* Reset Action */}
                                             <td className="px-4 py-3 text-center">
-                                                <Button 
-                                                    onClick={() => handleReset(sub.id)} 
+                                                <Button
+                                                    onClick={() => handleReset(sub.id)}
                                                     disabled={isPending}
-                                                    variant="ghost" 
+                                                    variant="ghost"
                                                     className="h-7 w-7 p-0 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg">
                                                     <RotateCcw className="h-3.5 w-3.5" />
                                                 </Button>
@@ -761,6 +779,7 @@ export function ResultsClient({
                     isCbp={isCbp}
                     onGradeSaved={handleGradeSaved}
                     onRejected={handleRejected}
+                    onScriptLoaded={handleScriptLoaded}
                 />
             )}
 
@@ -790,6 +809,7 @@ function ReviewAndGradeModal({
     isCbp: propIsCbp,
     onGradeSaved,
     onRejected,
+    onScriptLoaded,
 }: {
     isOpen: boolean;
     onClose: () => void;
@@ -801,6 +821,7 @@ function ReviewAndGradeModal({
     isCbp?: boolean;
     onGradeSaved: (subId: string, score: number, percentage: number, grade: string) => void;
     onRejected?: (subId: string, reason: string, rejectedBy: string) => void;
+    onScriptLoaded?: (subId: string, answers: Answer[]) => void;
 }) {
     const examCat = resolveAssessmentCategory({
         assessmentType: exam?.assessmentType,
@@ -812,23 +833,58 @@ function ReviewAndGradeModal({
     const isCbp = propIsCbp ?? (examCat === "CBP");
     const effectiveIsCbt = !isCbe && !isCbp;
 
+    const [isLoadingScript, setIsLoadingScript] = useState(false);
+
+    // Lazy-load practical script content for THIS single student when modal opens
+    useEffect(() => {
+        if (!isOpen || !submission?.id || submission.scriptDetailsLoaded) return;
+        const needsPracticalFetch =
+            isCbp ||
+            isCbe ||
+            (submission.answers || []).some(a => isPracticalAnswerItem(a));
+        if (!needsPracticalFetch) return;
+
+        let cancelled = false;
+        setIsLoadingScript(true);
+        getSubmissionScriptDetail(submission.id)
+            .then(res => {
+                if (!cancelled && res.success && res.answers) {
+                    onScriptLoaded?.(submission.id, res.answers as Answer[]);
+                }
+            })
+            .finally(() => {
+                if (!cancelled) setIsLoadingScript(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [isOpen, submission?.id, submission?.scriptDetailsLoaded, isCbp, isCbe]);
+
     // Split answers for CBE dual-engine evaluation
     const objectiveAnswers = (submission?.answers || []).filter(
-        a => (a.question?.questionType || "MCQ").toUpperCase() !== "PRACTICAL" && !a.openAnswer && !a.fileUploadUrl
+        a => !isPracticalAnswerItem(a)
     );
     const practicalAnswers = (submission?.answers || []).filter(
-        a => (a.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl
+        a => isPracticalAnswerItem(a)
     );
+
+    const configuredMcqTotal = (exam?.questions || [])
+        .filter(q => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL")
+        .reduce((acc, q) => acc + (q.scoreValue || 0), 0);
 
     let autoObjScore = 0;
     let autoObjTotal = 0;
+    let answeredObjTotal = 0;
     for (const ans of objectiveAnswers) {
         const val = ans.question?.scoreValue ?? (exam.totalScore / ((submission?.answers || []).length || 1));
         autoObjTotal += val;
+        answeredObjTotal += val;
         if (ans.isCorrect) autoObjScore += val;
     }
     autoObjScore = parseFloat(autoObjScore.toFixed(2));
     autoObjTotal = parseFloat(autoObjTotal.toFixed(2));
+    const autoObjTotal = parseFloat((configuredMcqTotal > 0 ? configuredMcqTotal : answeredObjTotal).toFixed(2));
     const practicalObtainable = Math.max(0, parseFloat((exam.totalScore - autoObjTotal).toFixed(2)));
 
     const [practicalScoreInput, setPracticalScoreInput] = useState<string>("");
@@ -873,12 +929,12 @@ function ReviewAndGradeModal({
 
     const computedPercentage = exam.totalScore > 0 ? parseFloat(((finalCombinedScore / exam.totalScore) * 100).toFixed(1)) : 0;
     const computedGrade = computedPercentage >= 75 ? "A" : computedPercentage >= 65 ? "B" : computedPercentage >= 55 ? "C" : computedPercentage >= 45 ? "D" : computedPercentage >= 40 ? "E" : "F";
-    
+
     const subScore = submission.score !== null && submission.score !== undefined
         ? submission.score
         : (effectiveIsCbt && submission.answers && submission.answers.length > 0)
-        ? submission.answers.reduce((acc, a) => acc + (a.isCorrect ? (a.question?.scoreValue ?? 0) : 0), 0)
-        : finalCombinedScore;
+            ? submission.answers.reduce((acc, a) => acc + (a.isCorrect ? (a.question?.scoreValue ?? 0) : 0), 0)
+            : finalCombinedScore;
     const subPercentage = submission.percentage !== null && submission.percentage !== undefined
         ? submission.percentage
         : exam.totalScore > 0 ? parseFloat(((subScore / exam.totalScore) * 100).toFixed(1)) : 0;
@@ -973,20 +1029,19 @@ function ReviewAndGradeModal({
                                     <CheckCircle className="h-3 w-3" /> Auto-Graded
                                 </span>
                             ) : (
-                                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${
-                                    isRejected
-                                        ? "text-rose-700 bg-rose-50 border-rose-300 animate-pulse"
-                                        : isGraded
+                                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${isRejected
+                                    ? "text-rose-700 bg-rose-50 border-rose-300 animate-pulse"
+                                    : isGraded
                                         ? "text-emerald-700 bg-emerald-50 border-emerald-200"
                                         : "text-amber-700 bg-amber-50 border-amber-200 animate-pulse"
-                                }`}>
+                                    }`}>
                                     {isRejected
                                         ? "Rejected · Retake Pending"
                                         : isGraded
-                                        ? "Graded Submission"
-                                        : isCbe
-                                        ? "Practical Ungraded · Awaiting Review"
-                                        : "Ungraded Submission"}
+                                            ? "Graded Submission"
+                                            : isCbe
+                                                ? "Practical Ungraded · Awaiting Review"
+                                                : "Ungraded Submission"}
                                 </span>
                             )}
                         </div>
@@ -1065,9 +1120,8 @@ function ReviewAndGradeModal({
                                 <div className="bg-white/95 rounded-xl border border-purple-200 p-3 shadow-2xs">
                                     <div className="flex items-center justify-between mb-1">
                                         <span className="text-[10px] font-black uppercase text-purple-600">Part 2: Practical CBP</span>
-                                        <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded font-bold ${
-                                            isGraded ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800 animate-pulse"
-                                        }`}>
+                                        <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded font-bold ${isGraded ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800 animate-pulse"
+                                            }`}>
                                             {isGraded ? "Evaluated" : "Manual Grading"}
                                         </span>
                                     </div>
@@ -1104,17 +1158,23 @@ function ReviewAndGradeModal({
                         </div>
                     )}
 
-                    {submission.answers && submission.answers.length > 0 ? (
+                    {isLoadingScript ? (
+                        <div className="p-12 flex flex-col items-center justify-center gap-3 bg-slate-50 rounded-2xl border border-slate-200">
+                            <Loader2 className="h-7 w-7 animate-spin text-primary" />
+                            <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                Loading candidate practical script &amp; attachments...
+                            </p>
+                        </div>
+                    ) : submission.answers && submission.answers.length > 0 ? (
                         <div className="space-y-6">
                             {submission.answers.map((ans, idx) => {
-                                const isPractical = (ans.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!ans.openAnswer || !!ans.fileUploadUrl;
+                                const isPractical = isPracticalAnswerItem(ans);
                                 return (
                                     <div key={ans.id || idx} className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
                                         <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
                                             <div className="flex items-center gap-2">
-                                                <span className={`h-6 w-6 rounded-md flex items-center justify-center font-black text-xs ${
-                                                    isPractical || isCbp ? "bg-purple-100 text-purple-800" : "bg-primary/10 text-primary"
-                                                }`}>
+                                                <span className={`h-6 w-6 rounded-md flex items-center justify-center font-black text-xs ${isPractical || isCbp ? "bg-purple-100 text-purple-800" : "bg-primary/10 text-primary"
+                                                    }`}>
                                                     {idx + 1}
                                                 </span>
                                                 <span className="text-xs font-black uppercase text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md">
@@ -1141,9 +1201,8 @@ function ReviewAndGradeModal({
                                         ) : (
                                             <div className="space-y-2 text-xs">
                                                 <RichContent html={ans.question?.body || ""} className="font-bold text-slate-800" />
-                                                <div className={`p-3 rounded-xl border flex items-center justify-between ${
-                                                    ans.isCorrect ? "bg-emerald-50/40 border-emerald-200" : "bg-rose-50/40 border-rose-200"
-                                                }`}>
+                                                <div className={`p-3 rounded-xl border flex items-center justify-between ${ans.isCorrect ? "bg-emerald-50/40 border-emerald-200" : "bg-rose-50/40 border-rose-200"
+                                                    }`}>
                                                     <div>
                                                         <span className="text-slate-400 font-bold block text-[10px] uppercase">Selected Option:</span>
                                                         <div className="font-semibold text-slate-700 flex items-center gap-1.5 mt-0.5">
@@ -1155,11 +1214,10 @@ function ReviewAndGradeModal({
                                                             ) : "Unanswered"}
                                                         </div>
                                                     </div>
-                                                    <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-md border ${
-                                                        ans.isCorrect
-                                                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                                            : "bg-rose-50 text-rose-600 border border-rose-200"
-                                                    }`}>
+                                                    <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-md border ${ans.isCorrect
+                                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                        : "bg-rose-50 text-rose-600 border border-rose-200"
+                                                        }`}>
                                                         {ans.isCorrect ? "Correct" : "Incorrect"}
                                                     </span>
                                                 </div>

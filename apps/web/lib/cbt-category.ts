@@ -1,16 +1,42 @@
 export type AssessmentCategory = "CBT" | "CBP" | "CBE";
 
+export interface AnswerLike {
+    question?: { questionType?: string | null } | null;
+    questionType?: string | null;
+    openAnswer?: string | null;
+    fileUploadUrl?: string | null;
+    fileUploadName?: string | null;
+    hasOpenAnswer?: boolean;
+    hasFileUpload?: boolean;
+}
+
 export interface CategoryCheckable {
     assessmentType?: string | null;
     allowFileUpload?: boolean | null;
     questions?: { questionType?: string | null }[];
-    answers?: { question?: { questionType?: string | null }; openAnswer?: string | null; fileUploadUrl?: string | null }[];
+    answers?: AnswerLike[];
+}
+
+/**
+ * Determines whether an answer record belongs to a Practical (CBP / Part 2 CBE) task,
+ * even when `openAnswer` and `fileUploadUrl` blobs are omitted in lightweight list queries.
+ */
+export function isPracticalAnswerItem(a: AnswerLike): boolean {
+    const qType = (a.question?.questionType || a.questionType || "").toUpperCase();
+    return (
+        qType === "PRACTICAL" ||
+        Boolean(a.hasOpenAnswer) ||
+        Boolean(a.hasFileUpload) ||
+        Boolean(a.openAnswer) ||
+        Boolean(a.fileUploadUrl) ||
+        Boolean(a.fileUploadName)
+    );
 }
 
 /**
  * Robustly resolves the assessment category across CBT, CBP, and CBE formats.
  * Supports all assignment variations (ASSIGNMENT, ASSIGNMENT_CBP, ASSIGNMENT_CBE, ASSIGNMENT_CBT)
- * and inspection of practical question contents.
+ * and inspection of practical question contents or lightweight presence flags.
  */
 export function resolveAssessmentCategory(item: CategoryCheckable): AssessmentCategory {
     const raw = (item.assessmentType || "").toUpperCase().trim();
@@ -23,11 +49,13 @@ export function resolveAssessmentCategory(item: CategoryCheckable): AssessmentCa
     const questions = item.questions || [];
     const answers = item.answers || [];
 
-    const hasPracticalQuestion = questions.some(q => (q.questionType || "").toUpperCase() === "PRACTICAL") ||
-        answers.some(a => (a.question?.questionType || "").toUpperCase() === "PRACTICAL" || !!a.openAnswer || !!a.fileUploadUrl);
+    const hasPracticalQuestion =
+        questions.some((q) => (q.questionType || "").toUpperCase() === "PRACTICAL") ||
+        answers.some((a) => isPracticalAnswerItem(a));
 
-    const hasObjectiveQuestion = questions.some(q => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL") ||
-        answers.some(a => (a.question?.questionType || "MCQ").toUpperCase() !== "PRACTICAL" && !a.openAnswer && !a.fileUploadUrl);
+    const hasObjectiveQuestion =
+        questions.some((q) => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL") ||
+        answers.some((a) => !isPracticalAnswerItem(a));
 
     // 2. Hybrid question mix: both practical and objective present
     if (hasPracticalQuestion && hasObjectiveQuestion && !raw.endsWith("_CBP") && raw !== "CBP") {
@@ -65,13 +93,17 @@ export interface CbeScoreConfig {
     totalScore: number;
 }
 
-const CBE_SCORE_TAG_REGEX = /<!--CBE_SCORES:\{"cbt":\s*(\d+(?:\.\d+)?),\s*"practical":\s*(\d+(?:\.\d+)?)\s*\}-->/;
+const CBE_SCORE_TAG_REGEX =
+    /<!--CBE_SCORES:\{"cbt":\s*(\d+(?:\.\d+)?),\s*"practical":\s*(\d+(?:\.\d+)?)\s*\}-->/;
 
 /**
  * Extracts allocated scores for CBE assessments.
  * If not explicitly configured, defaults to a balanced 50/50 split of the total score.
  */
-export function extractCbeScores(exam: { totalScore?: number | null; instructions?: string | null }): CbeScoreConfig {
+export function extractCbeScores(exam: {
+    totalScore?: number | null;
+    instructions?: string | null;
+}): CbeScoreConfig {
     const total = Number(exam?.totalScore) > 0 ? Number(exam.totalScore) : 100;
     const match = (exam?.instructions || "").match(CBE_SCORE_TAG_REGEX);
     if (match && match[1] !== undefined && match[2] !== undefined) {
@@ -98,7 +130,11 @@ export function extractCbeScores(exam: { totalScore?: number | null; instruction
 /**
  * Injects or updates the CBE score allocation tag within the assessment instructions string.
  */
-export function injectCbeScores(instructions: string | null | undefined, cbtScore: number, practicalScore: number): string {
+export function injectCbeScores(
+    instructions: string | null | undefined,
+    cbtScore: number,
+    practicalScore: number
+): string {
     const raw = (instructions || "").replace(CBE_SCORE_TAG_REGEX, "").trim();
     const tag = `<!--CBE_SCORES:{"cbt":${cbtScore},"practical":${practicalScore}}-->`;
     return raw ? `${raw}\n\n${tag}` : tag;

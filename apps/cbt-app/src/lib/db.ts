@@ -351,6 +351,14 @@ class CBTDatabase {
     return db.select("SELECT * FROM submissions WHERE status = 'pending_sync'");
   }
 
+  async updateQueuedSubmissionAnswers(submissionId: string, answers: any[]) {
+    const db = await this.getDb();
+    await db.execute(
+      "UPDATE submissions SET answers_json = ? WHERE id = ?",
+      [JSON.stringify(answers), submissionId]
+    );
+  }
+
   async markAsSynced(submissionId: string, score?: number, percentage?: number) {
     const db = await this.getDb();
     await db.execute(
