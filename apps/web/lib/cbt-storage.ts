@@ -2,9 +2,11 @@ import { randomUUID } from "crypto";
 import { promises as fs } from "fs";
 import path from "path";
 import { supabase } from "./supabase";
-import { createSignedENotePath, getPublicUrlFromPath, isProd } from "./enotes-storage";
+import { isProd } from "./enotes-storage";
 
-const BUCKET = "e-notes";
+export const CBT_BUCKET = "cbt-attachments";
+const LEGACY_CBT_BUCKET = "e-notes";
+const KNOWN_CBT_BUCKETS = new Set([CBT_BUCKET, "cbt-attachments", LEGACY_CBT_BUCKET]);
 export const MAX_CBT_ATTACHMENT_BYTES = 15 * 1024 * 1024; // 15 MB ceiling for 10 MB client limit
 
 export function hasSupabaseStorageConfig(): boolean {
@@ -12,9 +14,9 @@ export function hasSupabaseStorageConfig(): boolean {
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
     return Boolean(
         url &&
-            !url.includes("placeholder.supabase.co") &&
-            key &&
-            key !== "placeholder-key"
+        !url.includes("placeholder.supabase.co") &&
+        key &&
+        key !== "placeholder-key"
     );
 }
 
@@ -35,6 +37,14 @@ const MIME_TO_EXT: Record<string, string> = {
     "application/zip": ".zip",
     "application/x-zip-compressed": ".zip",
 };
+
+export function inferMimeTypeFromFileName(fileName: string): string {
+    const ext = path.extname(fileName || "").toLowerCase();
+    for (const [mime, mappedExt] of Object.entries(MIME_TO_EXT)) {
+        if (mappedExt === ext) return mime;
+    }
+    return "application/octet-stream";
+}
 
 export function parseDataUrl(
     dataUrl: string
@@ -66,6 +76,95 @@ function ensureSafeFileName(fileName: string, mimeType: string): string {
     return `${safe}${ext}`;
 }
 
+function getCbtStorageReferenceUrl(storagePath: string, bucket = CBT_BUCKET): string {
+    const { data } = supabase.storage.from(bucket).getPublicUrl(storagePath);
+    return data.publicUrl;
+}
+
+function safeDecodeStoragePath(rawPath: string): string {
+    try {
+        return rawPath
+            .split("/")
+            .map((seg) => decodeURIComponent(seg))
+            .join("/");
+    } catch {
+        return rawPath;
+    }
+}
+
+export function parseSupabaseStorageLocation(
+    rawUrl: string | null | undefined
+): { bucket: string; storagePath: string } | null {
+    if (!rawUrl || typeof rawUrl !== "string") return null;
+    const trimmed = rawUrl.trim();
+    if (!trimmed || trimmed.startsWith("data:")) return null;
+
+    if (trimmed.startsWith("storage://")) {
+        const withoutScheme = trimmed.slice("storage://".length);
+        const slashIdx = withoutScheme.indexOf("/");
+        if (slashIdx <= 0) return null;
+        const bucket = withoutScheme.slice(0, slashIdx);
+        const storagePath = safeDecodeStoragePath(withoutScheme.slice(slashIdx + 1));
+        if (!KNOWN_CBT_BUCKETS.has(bucket) || !storagePath) return null;
+        return { bucket, storagePath };
+    }
+
+    const objectMatch = trimmed.match(
+        /\/storage\/v1\/object\/(?:public|authenticated|sign)\/([^/?#]+)\/([^?#]+)/i
+    );
+    if (objectMatch) {
+        const [, bucket, rawPath] = objectMatch;
+        const storagePath = rawPath ? safeDecodeStoragePath(rawPath) : "";
+        if (bucket && KNOWN_CBT_BUCKETS.has(bucket) && storagePath) {
+            return { bucket, storagePath };
+        }
+    }
+
+    // Raw relative path generated for CBT bucket (`{schoolId}/cbt-{examId}/...`)
+    if (/^[a-zA-Z0-9_-]+\/cbt-[a-zA-Z0-9_-]+\/.+$/.test(trimmed)) {
+        return { bucket: CBT_BUCKET, storagePath: trimmed };
+    }
+
+    return null;
+}
+
+export async function downloadCbtStorageObject(
+    rawUrl: string
+): Promise<{
+    buffer: Buffer;
+    mimeType: string;
+    bucket: string;
+    storagePath: string;
+} | null> {
+    const loc = parseSupabaseStorageLocation(rawUrl);
+    if (!loc || !hasSupabaseStorageConfig()) return null;
+
+    const { data, error } = await supabase.storage
+        .from(loc.bucket)
+        .download(loc.storagePath);
+
+    if (error || !data) {
+        console.error(
+            `[cbt-storage] Supabase private download error (${loc.bucket}/${loc.storagePath}):`,
+            error?.message
+        );
+        return null;
+    }
+
+    const arrayBuffer = await data.arrayBuffer();
+    const mimeType =
+        (data.type && data.type !== "application/octet-stream"
+            ? data.type
+            : inferMimeTypeFromFileName(loc.storagePath)) || "application/octet-stream";
+
+    return {
+        buffer: Buffer.from(arrayBuffer),
+        mimeType,
+        bucket: loc.bucket,
+        storagePath: loc.storagePath,
+    };
+}
+
 export async function createSignedCbtAttachmentUpload(params: {
     schoolId: string;
     examId: string;
@@ -78,17 +177,25 @@ export async function createSignedCbtAttachmentUpload(params: {
 }> {
     const folder = `cbt-${params.examId}`;
     if (hasSupabaseStorageConfig()) {
-        const signed = await createSignedENotePath(
-            params.schoolId,
-            folder,
-            params.fileName
-        );
-        const publicUrl = getPublicUrlFromPath(signed.storagePath);
+        const uuid = randomUUID();
+        const safeName = ensureSafeFileName(params.fileName, "");
+        const storagePath = `${params.schoolId}/${folder}/${uuid}-${safeName}`;
+
+        const { data, error } = await supabase.storage
+            .from(CBT_BUCKET)
+            .createSignedUploadUrl(storagePath);
+
+        if (error || !data) {
+            throw new Error(
+                `Failed to create signed upload URL for ${CBT_BUCKET}: ${error?.message}`
+            );
+        }
+
         return {
             provider: "supabase",
-            storagePath: signed.storagePath,
-            signedUrl: signed.signedUrl,
-            publicUrl,
+            storagePath,
+            signedUrl: data.signedUrl,
+            publicUrl: getCbtStorageReferenceUrl(storagePath),
         };
     }
 
@@ -118,17 +225,17 @@ export async function uploadCbtAttachmentBuffer(params: {
 
     if (hasSupabaseStorageConfig()) {
         const { error } = await supabase.storage
-            .from(BUCKET)
+            .from(CBT_BUCKET)
             .upload(storagePath, params.buffer, {
                 contentType: params.mimeType || "application/octet-stream",
+                cacheControl: "31536000",
                 upsert: false,
             });
         if (error) {
             console.error("[cbt-storage] Supabase upload error:", error.message);
             return null;
         }
-        const { data } = supabase.storage.from(BUCKET).getPublicUrl(storagePath);
-        return data.publicUrl;
+        return getCbtStorageReferenceUrl(storagePath);
     }
 
     if (!isProd) {
@@ -136,14 +243,14 @@ export async function uploadCbtAttachmentBuffer(params: {
             process.cwd(),
             "public",
             "uploads",
-            "e-notes",
+            "cbt-attachments",
             params.schoolId,
             folder
         );
         await fs.mkdir(uploadDir, { recursive: true });
         const localName = `${uuid}-${safeName}`;
         await fs.writeFile(path.join(uploadDir, localName), params.buffer);
-        return `/uploads/e-notes/${params.schoolId}/${folder}/${localName}`;
+        return `/uploads/cbt-attachments/${params.schoolId}/${folder}/${localName}`;
     }
 
     return null;
@@ -201,8 +308,8 @@ export function deduplicateOpenAnswerAttachment(
                 replacementUrl && !replacementUrl.startsWith("data:")
                     ? replacementUrl
                     : !rawDataUrl.startsWith("data:")
-                      ? rawDataUrl
-                      : "";
+                        ? rawDataUrl
+                        : "";
 
             const cleanedObj = {
                 ...parsed,
@@ -232,7 +339,7 @@ export function deduplicateOpenAnswerAttachment(
 /**
  * Offloads embedded slide Base64 images inside presentation JSON when storage is available.
  */
-async function offloadEmbeddedPresentationImages(
+export async function offloadEmbeddedPresentationImages(
     openAnswer: string | null,
     context: { schoolId: string; examId: string }
 ): Promise<string | null> {
@@ -277,6 +384,65 @@ async function offloadEmbeddedPresentationImages(
         }
     } catch {
         // Keep original on parse failure
+    }
+
+    return openAnswer;
+}
+
+/**
+ * Replaces private Supabase Storage references embedded inside presentation JSON
+ * with short-lived signed read URLs for authorized viewers.
+ */
+export async function signEmbeddedCbtMediaUrls(
+    openAnswer: string | null,
+    expiresInSeconds = 3600
+): Promise<string | null> {
+    if (!openAnswer || !hasSupabaseStorageConfig()) return openAnswer;
+    if (
+        !openAnswer.includes("/storage/v1/object/") &&
+        !openAnswer.includes("storage://")
+    ) {
+        return openAnswer;
+    }
+
+    try {
+        const outer = JSON.parse(openAnswer);
+        if (
+            !outer ||
+            typeof outer !== "object" ||
+            !outer.__multiTool ||
+            typeof outer.presentation !== "string"
+        ) {
+            return openAnswer;
+        }
+
+        const pres = JSON.parse(outer.presentation);
+        if (!pres || !Array.isArray(pres.slides)) return openAnswer;
+
+        let changed = false;
+        for (const slide of pres.slides) {
+            if (!Array.isArray(slide?.elements)) continue;
+            for (const el of slide.elements) {
+                if (el?.type !== "image" || typeof el.content !== "string") continue;
+                const loc = parseSupabaseStorageLocation(el.content);
+                if (!loc || loc.bucket === LEGACY_CBT_BUCKET) continue;
+
+                const { data, error } = await supabase.storage
+                    .from(loc.bucket)
+                    .createSignedUrl(loc.storagePath, expiresInSeconds);
+                if (!error && data?.signedUrl) {
+                    el.content = data.signedUrl;
+                    changed = true;
+                }
+            }
+        }
+
+        if (changed) {
+            outer.presentation = JSON.stringify(pres);
+            return JSON.stringify(outer);
+        }
+    } catch {
+        // Preserve existing JSON if presentation parsing fails
     }
 
     return openAnswer;

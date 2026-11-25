@@ -91,7 +91,6 @@ interface Exam {
     subject: { name: string };
     class: { name: string };
     classArm?: { name: string } | null;
-    questions?: { id: string; questionType?: string }[];
     questions?: { id: string; questionType?: string; scoreValue?: number }[];
     _count: { questions: number };
 }
@@ -147,11 +146,9 @@ export function ResultsClient({
             a => !isPracticalAnswerItem(a)
         );
         let objScore = 0;
-        let objTotal = 0;
         let answeredObjTotal = 0;
         for (const ans of objectiveAnswers) {
             const val = ans.question?.scoreValue ?? (exam.totalScore / ((s.answers || []).length || 1));
-            objTotal += val;
             answeredObjTotal += val;
             if (ans.isCorrect) objScore += val;
         }
@@ -874,16 +871,13 @@ function ReviewAndGradeModal({
         .reduce((acc, q) => acc + (q.scoreValue || 0), 0);
 
     let autoObjScore = 0;
-    let autoObjTotal = 0;
     let answeredObjTotal = 0;
     for (const ans of objectiveAnswers) {
         const val = ans.question?.scoreValue ?? (exam.totalScore / ((submission?.answers || []).length || 1));
-        autoObjTotal += val;
         answeredObjTotal += val;
         if (ans.isCorrect) autoObjScore += val;
     }
     autoObjScore = parseFloat(autoObjScore.toFixed(2));
-    autoObjTotal = parseFloat(autoObjTotal.toFixed(2));
     const autoObjTotal = parseFloat((configuredMcqTotal > 0 ? configuredMcqTotal : answeredObjTotal).toFixed(2));
     const practicalObtainable = Math.max(0, parseFloat((exam.totalScore - autoObjTotal).toFixed(2)));
 

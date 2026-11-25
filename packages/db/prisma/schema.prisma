@@ -695,6 +695,7 @@ model Option {
   question          Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
   @@index([questionId])
+  @@index([questionId, isCorrect])
 }
 
 model ExamSubmission {

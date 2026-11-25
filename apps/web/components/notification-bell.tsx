@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -32,6 +32,7 @@ export function NotificationBell({ role }: NotificationBellProps) {
     const [adminNotificationIds, setAdminNotificationIds] = useState<string[]>([]);
     const [studentNotificationIds, setStudentNotificationIds] = useState<string[]>([]);
     const [teacherNotificationIds, setTeacherNotificationIds] = useState<string[]>([]);
+    const lastFetchedAtRef = useRef<number>(0);
 
     const upperRole = role.toUpperCase();
     const isParent = upperRole === "PARENT";
@@ -59,84 +60,67 @@ export function NotificationBell({ role }: NotificationBellProps) {
     }, []);
 
     useEffect(() => {
-        if (isParent) {
-            const checkParentUnread = async () => {
-                try {
+        const POLL_MS = 180_000; // 3 minutes; paused when tab is hidden
+
+        const runFetch = async (force = false) => {
+            if (!force && typeof document !== "undefined" && document.hidden) return;
+            const now = Date.now();
+            if (!force && now - lastFetchedAtRef.current < 60_000) return;
+            lastFetchedAtRef.current = now;
+
+            try {
+                if (isParent) {
                     const res = await getUnreadParentMessagesCount();
                     if (res && typeof res.count === "number") {
                         setUnreadCount(res.count);
                     }
-                } catch {
-                    // Ignore transient network errors
-                }
-            };
-            checkParentUnread();
-            const interval = setInterval(checkParentUnread, 60000);
-            return () => clearInterval(interval);
-        }
-
-        if (isAdmin) {
-            const fetchAdminNotifs = async () => {
-                try {
+                } else if (isAdmin) {
                     const res = await getAdminNotifications();
                     if (res.success) {
                         const ids = res.notifications.map((n) => n.id);
                         setAdminNotificationIds(ids);
                         recomputeAdminUnread(ids);
                     }
-                } catch {
-                    // Ignore transient network errors
-                }
-            };
-
-            fetchAdminNotifs();
-            const interval = setInterval(fetchAdminNotifs, 60000);
-            return () => clearInterval(interval);
-        }
-
-        if (isStudent) {
-            const fetchStudentNotifs = async () => {
-                try {
+                } else if (isStudent) {
                     const res = await getStudentNotifications();
                     if (res.success) {
                         const ids = res.notifications.map((n) => n.id);
                         setStudentNotificationIds(ids);
                         recomputeStudentUnread(ids);
                     }
-                } catch {
-                    // Ignore transient network errors
-                }
-            };
-
-            fetchStudentNotifs();
-            const interval = setInterval(fetchStudentNotifs, 60000);
-            return () => clearInterval(interval);
-        }
-
-        if (isTeacher) {
-            const fetchTeacherNotifs = async () => {
-                try {
+                } else if (isTeacher) {
                     const res = await getTeacherNotifications();
                     if (res.success) {
                         const ids = res.notifications.map((n) => n.id);
                         setTeacherNotificationIds(ids);
                         recomputeTeacherUnread(ids);
                     }
-                } catch {
-                    // Ignore transient network errors
                 }
-            };
+            } catch {
+                // Ignore transient network errors
+            }
+        };
 
-            fetchTeacherNotifs();
-            const interval = setInterval(fetchTeacherNotifs, 60000);
-            return () => clearInterval(interval);
-        }
+        if (!isParent && !isAdmin && !isStudent && !isTeacher) return;
+
+        void runFetch(true);
+        const interval = setInterval(() => void runFetch(false), POLL_MS);
+        const onVisibility = () => {
+            if (typeof document !== "undefined" && !document.hidden) {
+                void runFetch(false);
+            }
+        };
+        document.addEventListener("visibilitychange", onVisibility);
+
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener("visibilitychange", onVisibility);
+        };
     }, [
         isParent,
         isAdmin,
         isStudent,
         isTeacher,
-        pathname,
         recomputeAdminUnread,
         recomputeStudentUnread,
         recomputeTeacherUnread,

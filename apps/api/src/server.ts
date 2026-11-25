@@ -194,20 +194,29 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
             return res.status(404).json({ error: "Student not found." });
         }
 
-        // 3. Batch fetch exam metadata, questions, and correct options OUTSIDE the transaction
-        const exam = await prisma.exam.findUnique({
-            where: { id: examId },
-            select: { totalScore: true, assessmentType: true, allowFileUpload: true }
-        });
+        // 3. Batch fetch exam metadata + only winning options for grading OUTSIDE the transaction
+        const [exam, questions] = await Promise.all([
+            prisma.exam.findUnique({
+                where: { id: examId },
+                select: { totalScore: true, assessmentType: true, allowFileUpload: true }
+            }),
+            prisma.question.findMany({
+                where: { examId },
+                select: {
+                    id: true,
+                    scoreValue: true,
+                    questionType: true,
+                    options: {
+                        where: { isCorrect: true },
+                        select: { id: true, isCorrect: true }
+                    }
+                }
+            })
+        ]);
 
         if (!exam) {
             return res.status(404).json({ error: "Exam not found." });
         }
-
-        const questions = await prisma.question.findMany({
-            where: { examId },
-            include: { options: true }
-        });
 
         const rawType = (exam.assessmentType || "CBT").toUpperCase().trim();
         const hasPracticalQ = questions.some(q => (q.questionType || "").toUpperCase() === "PRACTICAL");
@@ -408,6 +417,7 @@ app.get("/api/cbt/provision/:subdomain", async (req: Request, res: Response) => 
         }
 
         console.log(`[CBT] Single School found: ${school.name}`);
+        res.setHeader("Cache-Control", "public, max-age=300");
         return res.json(school);
     } catch (error) {
         console.error(`[CBT] Provisioning error:`, error);
@@ -529,11 +539,68 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
  *   2. Subjects the student is enrolled in (NEW: prevents seeing exams
  *      for subjects they don't take, e.g. Fine Art for a student not in Fine Art)
  */
+const EXAM_QUESTIONS_CACHE_TTL_MS = 30_000;
+const examQuestionsCache = new Map<
+    string,
+    { updatedAtMs: number; cachedAt: number; questions: any[] }
+>();
+
+async function getCachedExamQuestions(examId: string, updatedAtMs: number): Promise<any[]> {
+    const now = Date.now();
+    const cached = examQuestionsCache.get(examId);
+    if (
+        cached &&
+        cached.updatedAtMs === updatedAtMs &&
+        now - cached.cachedAt < EXAM_QUESTIONS_CACHE_TTL_MS
+    ) {
+        return cached.questions;
+    }
+
+    const questions = await prisma.question.findMany({
+        where: { examId },
+        select: {
+            id: true,
+            examId: true,
+            body: true,
+            imageUrl: true,
+            orderIndex: true,
+            scoreValue: true,
+            questionType: true,
+            filePrompt: true,
+            options: {
+                select: {
+                    id: true,
+                    questionId: true,
+                    body: true,
+                    imageUrl: true,
+                    isCorrect: true,
+                    label: true,
+                },
+                orderBy: { label: "asc" },
+            },
+        },
+        orderBy: { orderIndex: "asc" },
+    });
+
+    if (examQuestionsCache.size > 500) {
+        const firstKey = examQuestionsCache.keys().next().value;
+        if (firstKey) examQuestionsCache.delete(firstKey);
+    }
+    examQuestionsCache.set(examId, { updatedAtMs, cachedAt: now, questions });
+    return questions;
+}
+
 app.get("/api/cbt/exams", async (req: Request, res: Response) => {
     try {
-        const { studentId } = req.query;
+        const { studentId, excludeExamIds: rawExclude } = req.query;
         console.log(`[CBT] Fetching exams for student ID: ${studentId}`);
         if (!studentId) return res.status(400).json({ error: "Student ID required." });
+
+        const excludedExamIdSet = new Set(
+            typeof rawExclude === "string"
+                ? rawExclude.split(",").map((s) => s.trim()).filter(Boolean)
+                : []
+        );
 
         // Find the student and their class
         const student = await prisma.studentProfile.findUnique({
@@ -546,24 +613,27 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
             return res.status(404).json({ error: "Student not found." });
         }
 
-        console.log(`[CBT] Student found. ClassId: ${student.classId}, SchoolId: ${student.schoolId}, ClassArmId: ${student.classArmId}`);
+        // Parallelize opt-out subject exclusions & completed exam IDs
+        const [exclusions, submittedRecords] = await Promise.all([
+            prisma.studentSubjectExclusion.findMany({
+                where: { studentId: studentId as string },
+                select: { subjectId: true }
+            }),
+            prisma.examSubmission.findMany({
+                where: {
+                    studentId: studentId as string,
+                    OR: [
+                        { status: { in: ["SUBMITTED", "GRADED"] } },
+                        { submittedAt: { not: null } }
+                    ]
+                },
+                select: { examId: true }
+            })
+        ]);
 
-        // ── Subject Exclusion Filter ──────────────────────────────────────────
-        // In schools, students take all subjects offered to their class by default.
-        // StudentSubjectExclusion is an explicit opt-out table (e.g. elective exemptions).
-        // Any subject the student has explicitly opted out of will be excluded.
-        const exclusions = await prisma.studentSubjectExclusion.findMany({
-            where: { studentId: studentId as string },
-            select: { subjectId: true }
-        });
         const excludedSubjectIds = exclusions.map((e: any) => e.subjectId).filter(Boolean);
-        console.log(`[CBT] Student ${studentId} has ${excludedSubjectIds.length} opted-out subject exclusion(s).`);
+        const submittedExamIds = submittedRecords.map((s: any) => s.examId).filter(Boolean);
 
-        // ── Robust Arm Targeting Filter ───────────────────────────────────────
-        // An assessment is eligible for the student if:
-        // 1. It specifically targets the student's arm (classArmId = student.classArmId OR targetArmIds has student.classArmId).
-        // 2. OR it is class-wide (classArmId is null AND targetArmIds is empty/unset).
-        // Both `isEmpty: true` and `equals: []` are checked to safely handle all PostgreSQL array representations.
         const classWideArmConditions: any[] = [
             { classArmId: null, targetArmIds: { isEmpty: true } },
             { classArmId: null, targetArmIds: { equals: [] } }
@@ -581,51 +651,63 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
                 OR: classWideArmConditions
               };
 
-        // ── Single Attempt Enforcement ───────────────────────────────────────
-        // Exclude exams the student has already completed & submitted.
-        // If an examiner resets the attempt (deleting the submission record),
-        // the exam will no longer be in submittedExamIds and will reappear for retake.
-        const submittedRecords = await prisma.examSubmission.findMany({
-            where: {
-                studentId: studentId as string,
-                OR: [
-                    { status: { in: ["SUBMITTED", "GRADED"] } },
-                    { submittedAt: { not: null } }
-                ]
-            },
-            select: { examId: true }
-        });
-        const submittedExamIds = submittedRecords.map((s: any) => s.examId).filter(Boolean);
-        console.log(`[CBT] Student ${studentId} has submitted ${submittedExamIds.length} exam(s).`);
-
-        const exams = await prisma.exam.findMany({
+        const now = new Date();
+        const examHeaders = await prisma.exam.findMany({
             where: {
                 classId: student.classId,
                 schoolId: student.schoolId,
                 status: { in: ["PUBLISHED", "ACTIVE"] },
+                endAt: { gte: now },
                 ...(excludedSubjectIds.length > 0 ? { subjectId: { notIn: excludedSubjectIds } } : {}),
                 ...(submittedExamIds.length > 0 ? { id: { notIn: submittedExamIds } } : {}),
                 ...armFilter,
-                // CRITICAL: Prevent 0-question / empty exams from ever being dispatched to student apps
-                questions: {
-                    some: {}
-                }
+                questions: { some: {} }
             },
-            include: {
+            select: {
+                id: true,
+                schoolId: true,
+                title: true,
+                subjectId: true,
+                classId: true,
+                classArmId: true,
+                targetArmIds: true,
+                totalScore: true,
+                duration: true,
+                startAt: true,
+                endAt: true,
+                status: true,
+                passMark: true,
+                instructions: true,
+                shuffleItems: true,
+                assessmentType: true,
+                allowFileUpload: true,
+                updatedAt: true,
                 subject: { select: { id: true, name: true } },
-                questions: {
-                    include: {
-                        options: true
-                    },
-                    orderBy: { orderIndex: 'asc' }
-                }
+                _count: { select: { questions: true } },
             },
-            orderBy: { createdAt: 'desc' }
+            orderBy: { createdAt: "desc" }
         });
 
-        // Verification safeguard: ensure all returned assessments have complete question arrays
-        const bundledExams = exams.filter(e => Array.isArray(e.questions) && e.questions.length > 0);
-        console.log(`[CBT] Found ${bundledExams.length} complete bundled assessment(s) (CBT/CBP/CBE/Assignments) for student ${studentId}.`);
+        // Serve active exam questions from 30s TTL memory cache so lab-wide syncs do not hammer Postgres
+        const bundledExams = (
+            await Promise.all(
+                examHeaders.map(async (exam) => {
+                    if (excludedExamIdSet.has(exam.id)) {
+                        return { ...exam, questionCount: exam._count.questions };
+                    }
+                    const questions = await getCachedExamQuestions(
+                        exam.id,
+                        exam.updatedAt.getTime()
+                    );
+                    if (!Array.isArray(questions) || questions.length === 0) {
+                        return null;
+                    }
+                    return { ...exam, questions };
+                })
+            )
+        ).filter((e): e is NonNullable<typeof e> => Boolean(e));
+
+        console.log(`[CBT] Found ${bundledExams.length} active bundled assessment(s) for student ${studentId}.`);
         return res.json(bundledExams);
     } catch (error) {
         console.error("[CBT] Exam List Error:", error);
@@ -643,21 +725,43 @@ app.get("/api/cbt/exams/:id/full", async (req: Request, res: Response) => {
 
         const exam = await prisma.exam.findUnique({
             where: { id: id as string },
-            include: {
+            select: {
+                id: true,
+                schoolId: true,
+                title: true,
+                subjectId: true,
+                classId: true,
+                classArmId: true,
+                targetArmIds: true,
+                totalScore: true,
+                duration: true,
+                startAt: true,
+                endAt: true,
+                status: true,
+                passMark: true,
+                instructions: true,
+                shuffleItems: true,
+                assessmentType: true,
+                allowFileUpload: true,
+                updatedAt: true,
                 subject: { select: { name: true } },
-                questions: {
-                    include: {
-                        options: true
-                    }
-                }
             }
         });
 
         if (!exam) return res.status(404).json({ error: "Exam not found." });
 
+        const etag = `W/"${exam.id}-${exam.updatedAt.getTime()}"`;
+        if (req.headers["if-none-match"] === etag) {
+            return res.status(304).end();
+        }
+        res.setHeader("ETag", etag);
+        res.setHeader("Cache-Control", "private, max-age=15");
+
+        const questions = await getCachedExamQuestions(exam.id, exam.updatedAt.getTime());
+
         return res.json({
-            exam,
-            questions: (exam as any).questions
+            exam: { ...exam, questions },
+            questions
         });
     } catch (error) {
         console.error("[CBT] Full Exam Error:", error);
@@ -755,12 +859,40 @@ app.get("/api/cbt/students/:studentId/history", async (req: Request, res: Respon
                     { submittedAt: { not: null } }
                 ],
             },
-            include: {
-                exam: { select: { title: true, subject: { select: { name: true } }, totalScore: true, assessmentType: true } },
+            select: {
+                id: true,
+                examId: true,
+                studentId: true,
+                score: true,
+                percentage: true,
+                submittedAt: true,
+                createdAt: true,
+                updatedAt: true,
+                status: true,
+                grade: true,
+                exam: {
+                    select: {
+                        title: true,
+                        totalScore: true,
+                        assessmentType: true,
+                        subject: { select: { name: true } },
+                    },
+                },
             },
             orderBy: { submittedAt: "desc" },
             take: 50, // cap at last 50 to keep payload small
         });
+
+        const latestUpdated = submissions.reduce(
+            (max, s) => Math.max(max, s.updatedAt?.getTime() ?? 0),
+            0
+        );
+        const etag = `W/"hist-${studentId}-${submissions.length}-${latestUpdated}"`;
+        if (req.headers["if-none-match"] === etag) {
+            return res.status(304).end();
+        }
+        res.setHeader("ETag", etag);
+        res.setHeader("Cache-Control", "private, max-age=15");
 
         return res.json(submissions.map((s: any) => ({
             id: s.id,

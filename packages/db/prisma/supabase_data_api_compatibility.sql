@@ -44,13 +44,27 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
     GRANT ALL ON ROUTINES TO service_role;
 
 -- ==============================================================================
--- OPTIONAL HARDENING (SUPABASE DISCUSSION #45329 RECOMMENDATION):
--- If you want to adopt the strict security posture immediately and prevent
--- new tables from being exposed to 'anon' and 'authenticated' automatically:
+-- HARDENING APPLIED (SUPABASE SECURITY ADVISOR + DISCUSSION #45329):
+-- Since myportal connects exclusively via Prisma (`postgres` role with BYPASSRLS)
+-- and Supabase Storage (`storage` schema via `service_role`), public tables
+-- must NOT be accessible via anon/authenticated PostgREST Data API requests.
 -- ==============================================================================
--- ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public 
---     REVOKE SELECT, INSERT, UPDATE, DELETE ON TABLES FROM anon, authenticated;
--- ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public 
---     REVOKE USAGE, SELECT ON SEQUENCES FROM anon, authenticated;
--- ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public 
---     REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
+
+-- 3. Enable Row Level Security on every table in `public` (zero anon/authenticated
+--    policies = default-deny over PostgREST Data API; Prisma `postgres` bypasses RLS)
+DO $$
+DECLARE r record;
+BEGIN
+    FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+        EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY;', r.tablename);
+    END LOOP;
+END $$;
+
+-- 4. Revoke existing & future table/sequence grants from anon & authenticated
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    REVOKE SELECT, INSERT, UPDATE, DELETE ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    REVOKE USAGE, SELECT ON SEQUENCES FROM anon, authenticated;

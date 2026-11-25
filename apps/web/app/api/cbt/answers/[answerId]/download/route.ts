@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+import { promises as fs } from "fs";
+import path from "path";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import {
     deduplicateOpenAnswerAttachment,
+    downloadCbtStorageObject,
     hasSupabaseStorageConfig,
+    inferMimeTypeFromFileName,
     parseDataUrl,
+    parseSupabaseStorageLocation,
     uploadCbtAttachmentBuffer,
 } from "@/lib/cbt-storage";
 
@@ -134,7 +139,52 @@ export async function GET(
         });
     }
 
-    // 2. Stored URL (Supabase Storage or local /uploads/...)
+    // 2. Private / authenticated Supabase Storage object (downloads via service role)
+    const storageLoc = parseSupabaseStorageLocation(rawUrl);
+    if (storageLoc && hasSupabaseStorageConfig()) {
+        const downloaded = await downloadCbtStorageObject(rawUrl);
+        if (!downloaded) {
+            return NextResponse.json(
+                { error: "Failed to retrieve attachment from storage" },
+                { status: 502 }
+            );
+        }
+
+        return new NextResponse(new Uint8Array(downloaded.buffer), {
+            status: 200,
+            headers: {
+                "Content-Type": downloaded.mimeType,
+                "Content-Length": String(downloaded.buffer.byteLength),
+                "Content-Disposition": `${dispositionType}; filename="${fileName.replace(/"/g, "")}"; filename*=UTF-8''${safeFileName}`,
+                "Cache-Control": "private, max-age=3600",
+            },
+        });
+    }
+
+    // 3. Local dev `/uploads/...` disk file (no self-HTTP roundtrip)
+    if (rawUrl.startsWith("/uploads/")) {
+        const uploadsRoot = path.resolve(process.cwd(), "public", "uploads");
+        const resolved = path.resolve(process.cwd(), "public", rawUrl.slice(1));
+        if (!resolved.startsWith(uploadsRoot + path.sep)) {
+            return NextResponse.json({ error: "Invalid attachment path" }, { status: 400 });
+        }
+        try {
+            const buffer = await fs.readFile(resolved);
+            return new NextResponse(new Uint8Array(buffer), {
+                status: 200,
+                headers: {
+                    "Content-Type": inferMimeTypeFromFileName(fileName),
+                    "Content-Length": String(buffer.byteLength),
+                    "Content-Disposition": `${dispositionType}; filename="${fileName.replace(/"/g, "")}"; filename*=UTF-8''${safeFileName}`,
+                    "Cache-Control": "private, max-age=3600",
+                },
+            });
+        } catch {
+            return NextResponse.json({ error: "Local attachment file missing" }, { status: 404 });
+        }
+    }
+
+    // 4. External HTTP fallback
     let fetchUrl = rawUrl;
     if (fetchUrl.startsWith("/")) {
         const host = req.headers.get("host") || "localhost:3000";

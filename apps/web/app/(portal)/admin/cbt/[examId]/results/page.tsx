@@ -95,7 +95,6 @@ export default async function ExamResultsPage({ params }: { params: Promise<{ ex
         }
     }
 
-    const rawSubmissions = await (prisma as any).examSubmission.findMany({
     const rawSubmissions: any[] = await (prisma as any).examSubmission.findMany({
         where: {
             examId,

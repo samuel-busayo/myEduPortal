@@ -127,7 +127,6 @@ export default async function TeacherExamResultsPage({
         };
     }
 
-    const rawSubmissions = await (prisma as any).examSubmission.findMany({
     const rawSubmissions: any[] = await (prisma as any).examSubmission.findMany({
         where: submissionWhere,
         include: {

@@ -17,7 +17,11 @@ import {
     AlertOctagon,
     Loader2,
     Mail,
-    Send
+    Send,
+    Database,
+    RefreshCw,
+    AlertTriangle,
+    Copy
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -92,6 +96,84 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
     const [newsletterSubject, setNewsletterSubject] = useState("");
     const [newsletterContent, setNewsletterContent] = useState("");
     const [newsletterAudience, setNewsletterAudience] = useState<"ALL" | "ACTIVE" | "SUSPENDED">("ALL");
+
+    // CBT Storage Maintenance State
+    const [storageModalOpen, setStorageModalOpen] = useState(false);
+    const [storageLoading, setStorageLoading] = useState(false);
+    const [migratingStorage, setMigratingStorage] = useState(false);
+    const [storageStatus, setStorageStatus] = useState<{
+        remainingCount: number;
+        approxMb: number;
+        storageEnabled: boolean;
+        bucket: string;
+    } | null>(null);
+    const [migrationSummary, setMigrationSummary] = useState<{
+        uploadedToStorageCount: number;
+        deduplicatedCount: number;
+    } | null>(null);
+
+    const fetchStorageStatus = async () => {
+        setStorageLoading(true);
+        try {
+            const res = await fetch("/api/cbt/maintenance/migrate-attachments");
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to load storage status");
+            setStorageStatus(data);
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : "Failed to check CBT storage status");
+        } finally {
+            setStorageLoading(false);
+        }
+    };
+
+    const handleOpenStorageMaintenance = () => {
+        setMigrationSummary(null);
+        setStorageModalOpen(true);
+        void fetchStorageStatus();
+    };
+
+    const handleRunStorageMigration = async () => {
+        setMigratingStorage(true);
+        let totalUploaded = 0;
+        let totalDeduped = 0;
+        try {
+            let hasMore = true;
+            while (hasMore) {
+                const res = await fetch("/api/cbt/maintenance/migrate-attachments", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ batchSize: 15 }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.error || "Migration batch failed");
+                }
+                totalUploaded += Number(data.uploadedToStorageCount || 0);
+                totalDeduped += Number(data.deduplicatedCount || 0);
+                setStorageStatus({
+                    remainingCount: Number(data.remainingCount || 0),
+                    approxMb: Number(data.remainingCount || 0) === 0 ? 0 : (storageStatus?.approxMb ?? 0),
+                    storageEnabled: Boolean(data.storageEnabled),
+                    bucket: data.bucket || "cbt-attachments",
+                });
+                setMigrationSummary({
+                    uploadedToStorageCount: totalUploaded,
+                    deduplicatedCount: totalDeduped,
+                });
+                hasMore = Boolean(data.hasMore);
+            }
+            await fetchStorageStatus();
+            if (totalUploaded > 0 || totalDeduped > 0) {
+                toast.success(`Migrated ${totalUploaded} practical files and cleaned ${totalDeduped} records.`);
+            } else {
+                toast.info("No rows were updated. Ensure Supabase Storage keys are configured.");
+            }
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : "CBT attachment migration failed.");
+        } finally {
+            setMigratingStorage(false);
+        }
+    };
 
     const handleOpenUpgrade = (school: SchoolData) => {
         setSelectedSchool(school);
@@ -261,10 +343,20 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                     </h1>
                     <p className="text-slate-500 mt-1 font-medium italic">Monitor global system usage and manage distinct school instances.</p>
                 </div>
-                <Button onClick={() => setNewsletterModalOpen(true)} className="bg-primary hover:bg-primary/90 text-white font-bold shadow-lg shadow-primary/20 transition-all rounded-xl h-11 px-5">
-                    <Mail className="h-5 w-5 mr-2" />
-                    Send Newsletter
-                </Button>
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <Button
+                        variant="outline"
+                        onClick={handleOpenStorageMaintenance}
+                        className="border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold rounded-xl h-11 px-4"
+                    >
+                        <Database className="h-4 w-4 mr-2 text-indigo-600" />
+                        Storage Maintenance
+                    </Button>
+                    <Button onClick={() => setNewsletterModalOpen(true)} className="bg-primary hover:bg-primary/90 text-white font-bold shadow-lg shadow-primary/20 transition-all rounded-xl h-11 px-5">
+                        <Mail className="h-5 w-5 mr-2" />
+                        Send Newsletter
+                    </Button>
+                </div>
             </div>
 
             {/* Metrics */}
@@ -825,6 +917,134 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                                 <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...</>
                             ) : (
                                 "Update Quota"
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* ── CBT Storage Maintenance Modal ──────────────────────────────────────── */}
+            <Dialog open={storageModalOpen} onOpenChange={setStorageModalOpen}>
+                <DialogContent className="sm:max-w-[520px]">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2 text-xl font-black text-slate-900">
+                            <Database className="h-6 w-6 text-indigo-600" />
+                            CBT Practical Storage &amp; Migration
+                        </DialogTitle>
+                        <DialogDescription className="text-slate-600 text-xs font-medium pt-1">
+                            Offload legacy inline Base64 attachments from PostgreSQL into the private <code className="font-mono bg-slate-100 px-1 py-0.5 rounded">cbt-attachments</code> Supabase bucket to free database egress.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-3 py-2">
+                        {storageLoading && !storageStatus ? (
+                            <div className="flex items-center justify-center py-6 text-slate-500 text-sm gap-2">
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                Checking PostgreSQL &amp; Supabase status...
+                            </div>
+                        ) : storageStatus ? (
+                            <>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                            Target Bucket
+                                        </p>
+                                        <p className="text-sm font-black text-slate-900 mt-0.5">
+                                            {storageStatus.bucket} (Private)
+                                        </p>
+                                    </div>
+                                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                            Storage Credentials
+                                        </p>
+                                        <p className={`text-sm font-black mt-0.5 ${storageStatus.storageEnabled ? "text-emerald-700" : "text-amber-700"}`}>
+                                            {storageStatus.storageEnabled ? "Configured" : "Not Configured"}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="rounded-xl border border-slate-200 bg-white p-3.5 flex items-center justify-between">
+                                    <div>
+                                        <p className="text-xs font-bold text-slate-700">
+                                            Legacy Inline Base64 Answers Remaining
+                                        </p>
+                                        <p className="text-[11px] text-slate-500">
+                                            {storageStatus.remainingCount === 0
+                                                ? "All practical files are offloaded from PostgreSQL."
+                                                : `Approx. ${storageStatus.approxMb} MB stored inline in ExamAnswer`}
+                                        </p>
+                                    </div>
+                                    <span className={`text-lg font-black px-3 py-1 rounded-lg ${storageStatus.remainingCount === 0 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
+                                        {storageStatus.remainingCount}
+                                    </span>
+                                </div>
+
+                                {!storageStatus.storageEnabled && (
+                                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 flex gap-2">
+                                        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+                                        <div>
+                                            Set <code className="font-mono font-bold">NEXT_PUBLIC_SUPABASE_URL</code> and <code className="font-mono font-bold">SUPABASE_SERVICE_ROLE_KEY</code> in your server environment variables before running migration.
+                                        </div>
+                                    </div>
+                                )}
+
+                                {migrationSummary && (
+                                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900 font-medium">
+                                        Uploaded <strong>{migrationSummary.uploadedToStorageCount}</strong> file(s) to <code className="font-mono">{storageStatus.bucket}</code> and updated <strong>{migrationSummary.deduplicatedCount}</strong> answer row(s).
+                                    </div>
+                                )}
+
+                                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                            After 0 Remaining — Reclaim Postgres Disk (SQL Editor)
+                                        </span>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            className="h-6 px-2 text-xs"
+                                            onClick={() => {
+                                                navigator.clipboard?.writeText('VACUUM (FULL, ANALYZE) "ExamAnswer";');
+                                                toast.success("VACUUM SQL copied");
+                                            }}
+                                        >
+                                            <Copy className="h-3 w-3 mr-1" /> Copy SQL
+                                        </Button>
+                                    </div>
+                                    <pre className="text-[11px] font-mono bg-slate-900 text-slate-100 rounded-lg p-2 overflow-x-auto">
+                                        VACUUM (FULL, ANALYZE) &quot;ExamAnswer&quot;;
+                                    </pre>
+                                </div>
+                            </>
+                        ) : null}
+                    </div>
+
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={fetchStorageStatus}
+                            disabled={storageLoading || migratingStorage}
+                        >
+                            <RefreshCw className={`h-4 w-4 mr-1.5 ${storageLoading ? "animate-spin" : ""}`} />
+                            Refresh
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={handleRunStorageMigration}
+                            disabled={
+                                migratingStorage ||
+                                storageLoading ||
+                                !storageStatus?.storageEnabled ||
+                                storageStatus.remainingCount === 0
+                            }
+                            className="font-bold bg-indigo-700 hover:bg-indigo-800 text-white"
+                        >
+                            {migratingStorage ? (
+                                <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Migrating Files...</>
+                            ) : (
+                                "Migrate Legacy Attachments"
                             )}
                         </Button>
                     </DialogFooter>

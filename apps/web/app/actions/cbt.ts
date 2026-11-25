@@ -6,7 +6,10 @@ import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { resolveAssessmentCategory, extractCbeScores, injectCbeScores, stripCbeConfig } from "@/lib/cbt-category";
-import { deduplicateOpenAnswerAttachment } from "@/lib/cbt-storage";
+import {
+    deduplicateOpenAnswerAttachment,
+    signEmbeddedCbtMediaUrls,
+} from "@/lib/cbt-storage";
 import { attachAnswerPresenceFlags, LIGHTWEIGHT_ANSWER_SELECT } from "@/lib/cbt-results-query";
 
 // â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -701,7 +704,6 @@ export async function gradeExamSubmission(data: {
     try {
         const submission = await (prisma as any).examSubmission.findUnique({
             where: { id: data.submissionId },
-            include: { exam: true },
             include: {
                 exam: {
                     include: {
@@ -782,7 +784,6 @@ export async function rejectPracticalSubmission(data: {
 
         const submission = await (prisma as any).examSubmission.findUnique({
             where: { id: data.submissionId },
-            include: { exam: true, student: true },
             include: {
                 exam: {
                     include: {
@@ -931,34 +932,39 @@ export async function getSubmissionScriptDetail(submissionId: string) {
             return { success: false, error: "Forbidden." };
         }
 
-        const sanitizedAnswers = submission.answers.map((ans) => {
-            const dedup = deduplicateOpenAnswerAttachment(ans.openAnswer);
-            const hasAttachment = Boolean(
-                ans.fileUploadUrl || dedup.extractedDataUrl || ans.fileUploadName
-            );
-            const fileName =
-                ans.fileUploadName || dedup.extractedFileName || (hasAttachment ? "practical-attachment" : null);
-            const downloadRoute = hasAttachment ? `/api/cbt/answers/${ans.id}/download` : null;
+        const sanitizedAnswers = await Promise.all(
+            submission.answers.map(async (ans) => {
+                const dedup = deduplicateOpenAnswerAttachment(ans.openAnswer);
+                const hasAttachment = Boolean(
+                    ans.fileUploadUrl || dedup.extractedDataUrl || ans.fileUploadName
+                );
+                const fileName =
+                    ans.fileUploadName || dedup.extractedFileName || (hasAttachment ? "practical-attachment" : null);
+                const downloadRoute = hasAttachment ? `/api/cbt/answers/${ans.id}/download` : null;
 
-            const cleanedWithDownload = deduplicateOpenAnswerAttachment(
-                dedup.cleanedOpenAnswer,
-                downloadRoute
-            );
+                const cleanedWithDownload = deduplicateOpenAnswerAttachment(
+                    dedup.cleanedOpenAnswer,
+                    downloadRoute
+                );
+                const resolvedOpenAnswer = await signEmbeddedCbtMediaUrls(
+                    cleanedWithDownload.cleanedOpenAnswer
+                );
 
-            return {
-                id: ans.id,
-                questionId: ans.questionId,
-                selectedOptionId: ans.selectedOptionId,
-                isCorrect: ans.isCorrect,
-                openAnswer: cleanedWithDownload.cleanedOpenAnswer,
-                fileUploadUrl: downloadRoute,
-                fileUploadName: fileName,
-                hasOpenAnswer: Boolean(cleanedWithDownload.cleanedOpenAnswer),
-                hasFileUpload: hasAttachment,
-                question: ans.question,
-                selectedOption: ans.selectedOption,
-            };
-        });
+                return {
+                    id: ans.id,
+                    questionId: ans.questionId,
+                    selectedOptionId: ans.selectedOptionId,
+                    isCorrect: ans.isCorrect,
+                    openAnswer: resolvedOpenAnswer,
+                    fileUploadUrl: downloadRoute,
+                    fileUploadName: fileName,
+                    hasOpenAnswer: Boolean(resolvedOpenAnswer),
+                    hasFileUpload: hasAttachment,
+                    question: ans.question,
+                    selectedOption: ans.selectedOption,
+                };
+            })
+        );
 
         return {
             success: true,

@@ -68,12 +68,8 @@ export default async function TeacherCBTResultsPage() {
                     _count: { select: { questions: true, submissions: true } },
                     submissions: {
                         select: {
-                            id: true,
-                            score: true,
                             percentage: true,
                             status: true,
-                            submittedAt: true,
-                            studentId: true,
                         },
                     },
                 },
@@ -118,12 +114,8 @@ export default async function TeacherCBTResultsPage() {
             submissions: item._count?.submissions || 0,
         },
         submissions: (item.submissions || []).map((sub: any) => ({
-            id: sub.id,
-            score: sub.score,
             percentage: sub.percentage,
             status: sub.status,
-            submittedAt: sub.submittedAt,
-            studentId: sub.studentId,
         })),
     }));
 

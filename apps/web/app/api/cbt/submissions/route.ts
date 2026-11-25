@@ -64,7 +64,15 @@ export async function POST(req: NextRequest) {
             }),
             (prisma as any).question.findMany({
                 where: { examId },
-                include: { options: true },
+                select: {
+                    id: true,
+                    scoreValue: true,
+                    questionType: true,
+                    options: {
+                        where: { isCorrect: true },
+                        select: { id: true, isCorrect: true },
+                    },
+                },
             }),
         ]);
 

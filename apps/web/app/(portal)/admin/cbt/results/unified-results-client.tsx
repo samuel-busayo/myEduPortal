@@ -28,12 +28,12 @@ export interface UnifiedAssessmentItem {
     classArm?: { name: string } | null;
     _count: { questions: number; submissions: number };
     submissions: {
-        id: string;
-        score: number | null;
+        id?: string;
+        score?: number | null;
         percentage: number | null;
         status: string;
-        submittedAt: string | Date | null;
-        studentId: string;
+        submittedAt?: string | Date | null;
+        studentId?: string;
     }[];
 }
 

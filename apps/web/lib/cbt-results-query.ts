@@ -12,7 +12,6 @@ interface AnswerPresenceRow {
  * TOAST columns (`openAnswer` / `fileUploadUrl`) during list/analytics queries.
  */
 export async function attachAnswerPresenceFlags<
-    TSub extends { id: string; answers?: { id: string }[] }
     TSub extends { id: string; answers?: any[] } = any
 >(submissions: TSub[]): Promise<TSub[]> {
     if (!submissions.length) return submissions;
@@ -24,7 +23,6 @@ export async function attachAnswerPresenceFlags<
             ("openAnswer" IS NOT NULL) AS "hasOpenAnswer",
             ("fileUploadUrl" IS NOT NULL) AS "hasFileUpload"
         FROM "ExamAnswer"
-        WHERE "submissionId" = ANY(${submissionIds})
         WHERE "submissionId" = ANY(${submissionIds}::text[])
     `;
 

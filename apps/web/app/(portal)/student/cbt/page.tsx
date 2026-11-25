@@ -35,18 +35,17 @@ export default async function StudentCBTPage() {
 
     const armFilter = studentProfile.classArmId
         ? {
-              OR: [
-                  { classArmId: studentProfile.classArmId },
-                  { targetArmIds: { has: studentProfile.classArmId } },
-                  ...classWideArmConditions,
-              ],
-          }
+            OR: [
+                { classArmId: studentProfile.classArmId },
+                { targetArmIds: { has: studentProfile.classArmId } },
+                ...classWideArmConditions,
+            ],
+        }
         : {
-              OR: classWideArmConditions,
-          };
+            OR: classWideArmConditions,
+        };
 
     // Parallelize exams and lightweight submissions query (practical blobs load on demand)
-    const [exams, rawSubmissions] = await Promise.all([
     const [exams, rawSubmissions]: [any[], any[]] = await Promise.all([
         (prisma as any).exam
             .findMany({
@@ -105,9 +104,8 @@ export default async function StudentCBTPage() {
         isClosed: new Date(exam.endAt) < now,
     }));
 
-    const classLabel = `${studentProfile.class?.name || ""}${
-        studentProfile.classArm?.name ? ` ${studentProfile.classArm.name}` : ""
-    }`.trim();
+    const classLabel = `${studentProfile.class?.name || ""}${studentProfile.classArm?.name ? ` ${studentProfile.classArm.name}` : ""
+        }`.trim();
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-12">

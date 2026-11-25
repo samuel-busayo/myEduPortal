@@ -177,13 +177,11 @@ export function computeSubmissionMetrics(submission: SubmissionData) {
         .reduce((acc, q) => acc + (q.scoreValue || 0), 0);
 
     let autoObjScore = 0;
-    let autoObjTotal = 0;
     let answeredObjTotal = 0;
     for (const ans of objectiveAnswers) {
         const val =
             ans.question?.scoreValue ??
             submission.exam.totalScore / (objectiveAnswers.length || 1);
-        autoObjTotal += val;
         answeredObjTotal += val;
         if (ans.isCorrect) autoObjScore += val;
     }

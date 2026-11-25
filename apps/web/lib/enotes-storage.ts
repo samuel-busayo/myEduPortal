@@ -36,6 +36,7 @@ export async function uploadENote(
       .from(BUCKET)
       .upload(storagePath, buffer, {
         contentType: file.type || "application/octet-stream",
+        cacheControl: "31536000",
         upsert: false,
       });
 

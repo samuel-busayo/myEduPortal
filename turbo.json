@@ -9,11 +9,14 @@
       "env": [
         "DATABASE_URL",
         "NEXTAUTH_SECRET",
+        "PASSWORD_VAULT_SECRET",
         "NEXTAUTH_URL",
         "NEXT_PUBLIC_BACKEND_URL",
         "INTERNAL_API_SECRET",
         "NEXT_PUBLIC_SUPABASE_URL",
+        "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
         "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_CBT_BUCKET",
         "RESEND_API_KEY"
       ]
     },

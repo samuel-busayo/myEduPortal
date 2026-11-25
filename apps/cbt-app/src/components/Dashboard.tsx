@@ -185,11 +185,11 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     };
   }, []);
 
-  // Poll ONLY assessment notifications (retakes & graded results) in the background
-  // so OS system notifications trigger when the CBT app is minimized.
+  // Poll assessment notifications (retakes & graded results) every 90s when app window is active
   useEffect(() => {
     if (!isOnline) return;
     const pollNotifications = async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       try {
         const res = await checkAssessmentUpdates(student.id, triggerToast);
         if (res.resetsCount > 0 || res.newGradesCount > 0) {
@@ -199,7 +199,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
         console.warn("[CBT] Background notification poll error:", e);
       }
     };
-    const interval = setInterval(pollNotifications, 30000);
+    const interval = setInterval(pollNotifications, 90000);
     return () => clearInterval(interval);
   }, [isOnline, student.id]);
 

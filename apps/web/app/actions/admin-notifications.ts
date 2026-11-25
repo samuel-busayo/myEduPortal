@@ -142,11 +142,20 @@ export async function getAdminNotifications(): Promise<{
                     updatedAt: true,
                     subject: { select: { name: true } },
                     class: { select: { name: true } },
+                    _count: {
+                        select: {
+                            submissions: { where: { status: "SUBMITTED" } },
+                        },
+                    },
                     submissions: {
                         where: { status: "SUBMITTED" },
-                        select: { id: true, submittedAt: true },
+                        select: { submittedAt: true },
+                        orderBy: { submittedAt: "desc" },
+                        take: 1,
                     },
                 },
+                orderBy: { updatedAt: "desc" },
+                take: 25,
             }),
             db.parentProfile.findMany({
                 where: {
@@ -323,7 +332,7 @@ export async function getAdminNotifications(): Promise<{
 
         // 5. Practical / Hybrid Assessments Awaiting Grading
         for (const exam of examsWithSubmittedScripts) {
-            const pendingCount = exam.submissions.length;
+            const pendingCount = exam._count?.submissions ?? exam.submissions.length;
             if (pendingCount > 0) {
                 const latestSubDate =
                     exam.submissions

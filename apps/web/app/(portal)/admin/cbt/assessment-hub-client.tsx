@@ -45,13 +45,13 @@ export interface AssessmentRecord {
     classArm?: { name: string } | null;
     _count: { questions: number; submissions: number };
     submissions?: {
-        id: string;
-        score: number | null;
+        id?: string;
+        score?: number | null;
         percentage: number | null;
         status: string;
         submissionMethod?: string | null;
         studentId: string;
-        submittedAt: string | Date | null;
+        submittedAt?: string | Date | null;
     }[];
 }
 

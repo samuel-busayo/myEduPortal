@@ -90,13 +90,10 @@ export default async function AdminCBTPage({
                 _count: { select: { questions: true, submissions: true } },
                 submissions: {
                     select: {
-                        id: true,
-                        score: true,
                         percentage: true,
                         status: true,
                         submissionMethod: true,
                         studentId: true,
-                        submittedAt: true,
                     },
                 },
             },

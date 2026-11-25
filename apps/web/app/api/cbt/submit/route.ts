@@ -75,10 +75,18 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Exam not found." }, { status: 404 });
         }
 
-        // ── Fetch all questions + correct options for grading ────────────────
+        // ── Fetch only minimal question grading fields + correct options ─────
         const questions = await (prisma as any).question.findMany({
             where: { examId },
-            include: { options: { where: { isCorrect: true } } },
+            select: {
+                id: true,
+                scoreValue: true,
+                questionType: true,
+                options: {
+                    where: { isCorrect: true },
+                    select: { id: true },
+                },
+            },
         });
 
         const correctMap = new Map<string, { correctOptionId: string | undefined; scoreValue: number; questionType: string }>(
