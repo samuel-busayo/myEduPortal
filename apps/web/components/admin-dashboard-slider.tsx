@@ -48,22 +48,26 @@ export function AdminDashboardSlider() {
 
             {/* Slider Content */}
             <div className="relative aspect-[16/10] bg-white overflow-hidden">
-                {images.map((src, index) => (
-                    <div
-                        key={src}
-                        className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-                            index === currentIndex ? "opacity-100 z-10" : "opacity-0 z-0"
-                        }`}
-                    >
-                        <Image
-                            src={src}
-                            alt={`Admin View ${index + 1}`}
-                            fill
-                            className="object-contain p-1"
-                            priority={index === 0}
-                        />
-                    </div>
-                ))}
+                {images.map((src, index) => {
+                    const nextIndex = (currentIndex + 1) % images.length;
+                    if (index !== currentIndex && index !== nextIndex) return null;
+                    return (
+                        <div
+                            key={src}
+                            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                                index === currentIndex ? "opacity-100 z-10" : "opacity-0 z-0"
+                            }`}
+                        >
+                            <Image
+                                src={src}
+                                alt={`Admin View ${index + 1}`}
+                                fill
+                                sizes="(max-width: 1024px) 100vw, 560px"
+                                className="object-contain p-1"
+                            />
+                        </div>
+                    );
+                })}
                 
                 {/* Overlay Gradient for depth */}
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/5 to-transparent pointer-events-none z-20" />

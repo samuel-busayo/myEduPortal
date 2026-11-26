@@ -1,11 +1,18 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import dynamic from "next/dynamic";
 import { prisma } from "@/lib/db";
-import { CreateExamForm } from "@/app/(portal)/admin/cbt/create/create-exam-form";
-import { CreateAssignmentForm } from "@/app/(portal)/admin/cbt/create/create-assignment-form";
+import { getCachedSession } from "@/lib/server-session";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+
+const CreateExamForm = dynamic(
+    () => import("@/app/(portal)/admin/cbt/create/create-exam-form").then((m) => m.CreateExamForm),
+    { loading: () => <div className="h-96 rounded-xl bg-white border border-slate-200 animate-pulse" /> }
+);
+const CreateAssignmentForm = dynamic(
+    () => import("@/app/(portal)/admin/cbt/create/create-assignment-form").then((m) => m.CreateAssignmentForm),
+    { loading: () => <div className="h-96 rounded-xl bg-white border border-slate-200 animate-pulse" /> }
+);
 
 export default async function TeacherCreateExamPage({
     searchParams,
@@ -13,7 +20,7 @@ export default async function TeacherCreateExamPage({
     searchParams: Promise<{ type?: string; hub?: string }>;
 }) {
     const { type, hub } = await searchParams;
-    const session = await getServerSession(authOptions);
+    const session = await getCachedSession();
     if (!session?.user) redirect("/login");
     const user = session.user as any;
     const isTeacher = user.role === "TEACHER" || user.role === "CLASS_TEACHER";
@@ -21,12 +28,16 @@ export default async function TeacherCreateExamPage({
 
     const teacherProfile = await (prisma as any).teacherProfile.findUnique({
         where: { userId: user.id },
-        include: {
+        select: {
+            id: true,
             subjectAssignments: {
-                include: {
-                    class: { include: { arms: true } },
-                    subject: true,
-                    classArm: true,
+                select: {
+                    classId: true,
+                    classArmId: true,
+                    subjectId: true,
+                    class: { select: { name: true } },
+                    subject: { select: { name: true } },
+                    classArm: { select: { name: true } },
                 },
             },
         },
@@ -68,7 +79,7 @@ export default async function TeacherCreateExamPage({
     ).size;
 
     return (
-        <div className="space-y-6 pb-12 w-full animate-in fade-in duration-500">
+        <div className="space-y-6 pb-12 w-full">
             {/* Executive Hero Banner */}
             <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">

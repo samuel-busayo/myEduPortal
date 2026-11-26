@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { unstable_cache } from "next/cache";
 
 // Reserved subdomains that can never be used by a school or group
 export const RESERVED_SUBDOMAINS = new Set([
@@ -167,6 +168,112 @@ export async function resolveTenant(subdomain: string): Promise<TenantResolution
   }
 
   return null;
+}
+
+const fetchTenantCachedInner = unstable_cache(
+  async (clean: string): Promise<TenantResolution> => {
+    const group = await (prisma as any).schoolGroup.findFirst({
+      where: { subdomain: { equals: clean, mode: "insensitive" } },
+      select: {
+        id: true,
+        name: true,
+        subdomain: true,
+        email: true,
+        logoUrl: true,
+        themePrimary: true,
+        themeSecondary: true,
+        status: true,
+        suspensionReason: true,
+        maxCampuses: true,
+        campuses: {
+          where: { status: "ACTIVE" },
+          select: {
+            id: true,
+            name: true,
+            campusName: true,
+            subdomain: true,
+            status: true,
+          },
+          orderBy: { createdAt: "asc" },
+        },
+      },
+    });
+
+    if (group) {
+      return {
+        type: "GROUP",
+        group: {
+          id: group.id,
+          name: group.name,
+          subdomain: group.subdomain,
+          email: group.email,
+          logoUrl: group.logoUrl,
+          themePrimary: group.themePrimary,
+          themeSecondary: group.themeSecondary,
+          status: group.status,
+          suspensionReason: group.suspensionReason,
+          maxCampuses: group.maxCampuses,
+        },
+        campuses: group.campuses,
+      };
+    }
+
+    const school = await (prisma as any).school.findFirst({
+      where: { subdomain: { equals: clean, mode: "insensitive" } },
+      select: {
+        id: true,
+        name: true,
+        campusName: true,
+        subdomain: true,
+        email: true,
+        logoUrl: true,
+        themePrimary: true,
+        themeSecondary: true,
+        status: true,
+        suspensionReason: true,
+        groupId: true,
+        group: {
+          select: {
+            id: true,
+            name: true,
+            subdomain: true,
+            logoUrl: true,
+            themePrimary: true,
+            themeSecondary: true,
+            status: true,
+            suspensionReason: true,
+          },
+        },
+      },
+    });
+
+    if (school) {
+      if (school.groupId && school.group) {
+        return {
+          type: "CAMPUS_DIRECT",
+          school,
+          group: school.group,
+        };
+      }
+      return {
+        type: "SINGLE_SCHOOL",
+        school,
+      };
+    }
+
+    return null;
+  },
+  ["tenant-resolution"],
+  { revalidate: 120, tags: ["tenant-branding"] }
+);
+
+/**
+ * Cached tenant resolution for public login/branding routes (reduces cross-region DB TTFB).
+ */
+export async function resolveTenantCached(subdomain: string): Promise<TenantResolution> {
+  const clean = (subdomain || "").trim().toLowerCase();
+  if (!clean) return null;
+  return fetchTenantCachedInner(clean);
 }
 
 export interface UnifiedTenantInfo {

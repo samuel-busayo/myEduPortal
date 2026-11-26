@@ -334,6 +334,31 @@ export async function getExamResults(examId: string) {
 
 // â”€â”€â”€ Question Management â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
+/**
+ * Server-side guard so a multiple-choice question can never be stored with an incomplete
+ * option set (missing/empty/duplicate labels or a gap such as A, B, D).
+ */
+function validateMcqOptionSet(options: { label: string; body: string }[]): string | null {
+    if (options.length < 2) return "A multiple-choice question needs at least 2 options.";
+
+    const labels = options.map((o) => o.label);
+    if (new Set(labels).size !== labels.length) return "Option labels must be unique.";
+
+    for (const opt of options) {
+        const hasImage = /<img\b/i.test(opt.body || "");
+        const text = (opt.body || "").replace(/<[^>]*>?/gm, "").trim();
+        if (!text && !hasImage) return `Option ${opt.label} cannot be empty.`;
+    }
+
+    const indexes = labels.map((l) => "ABCD".indexOf(l));
+    if (indexes.some((i) => i < 0)) return "Option labels must be A, B, C or D.";
+    const sorted = [...indexes].sort((a, b) => a - b);
+    if (sorted.some((value, i) => value !== i)) {
+        return "Options must be consecutive starting from A (for example A-B-C-D). Open the question with Edit and fill the missing option.";
+    }
+    return null;
+}
+
 export async function saveQuestion(data: {
     examId: string;
     body: string;
@@ -355,6 +380,8 @@ export async function saveQuestion(data: {
     if (!isPractical) {
         const correctCount = (data.options ?? []).filter(o => o.isCorrect).length;
         if (correctCount !== 1) return { success: false, error: "Each question must have exactly one correct answer." };
+        const optionSetError = validateMcqOptionSet(data.options ?? []);
+        if (optionSetError) return { success: false, error: optionSetError };
     }
 
     // Recalculate scoreValue = totalScore / (numberOfQuestions + 1)
@@ -442,6 +469,8 @@ export async function updateQuestion(questionId: string, data: {
     if (!isPractical && data.options) {
         const correctCount = (data.options ?? []).filter(o => o.isCorrect).length;
         if (correctCount !== 1) return { success: false, error: "Each question must have exactly one correct answer." };
+        const optionSetError = validateMcqOptionSet(data.options ?? []);
+        if (optionSetError) return { success: false, error: optionSetError };
     }
 
     try {
@@ -463,39 +492,62 @@ export async function updateQuestion(questionId: string, data: {
                 : Promise.resolve(undefined),
         ]);
 
-        await (prisma as any).question.update({
-            where: { id: questionId },
-            data: {
-                ...(cleanBody !== undefined && { body: cleanBody }),
-                ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
-                ...(data.orderIndex !== undefined && { orderIndex: data.orderIndex }),
-                ...(data.questionType && { questionType: data.questionType }),
-                ...(data.filePrompt !== undefined && { filePrompt: data.filePrompt }),
-            },
-        });
-
-        if (data.filePrompt && data.filePrompt.trim() && !question.exam?.allowFileUpload) {
-            await (prisma as any).exam.update({
-                where: { id: question.examId },
-                data: { allowFileUpload: true },
+        // Question + options change atomically: a failure can never leave a question
+        // with only some of its options (previously deleteMany + createMany ran separately).
+        await (prisma as any).$transaction(async (tx: any) => {
+            await tx.question.update({
+                where: { id: questionId },
+                data: {
+                    ...(cleanBody !== undefined && { body: cleanBody }),
+                    ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
+                    ...(data.orderIndex !== undefined && { orderIndex: data.orderIndex }),
+                    ...(data.questionType && { questionType: data.questionType }),
+                    ...(data.filePrompt !== undefined && { filePrompt: data.filePrompt }),
+                },
             });
-        }
 
-        if (isPractical) {
-            await (prisma as any).option.deleteMany({ where: { questionId } });
-        } else if (cleanOptions) {
-            // Replace all options
-            await (prisma as any).option.deleteMany({ where: { questionId } });
-            await (prisma as any).option.createMany({
-                data: cleanOptions.map(opt => ({
-                    questionId,
-                    label: opt.label,
-                    body: opt.body,
-                    isCorrect: opt.isCorrect,
-                    imageUrl: opt.imageUrl ?? null,
-                })),
-            });
-        }
+            if (data.filePrompt && data.filePrompt.trim() && !question.exam?.allowFileUpload) {
+                await tx.exam.update({
+                    where: { id: question.examId },
+                    data: { allowFileUpload: true },
+                });
+            }
+
+            if (isPractical) {
+                await tx.option.deleteMany({ where: { questionId } });
+            } else if (cleanOptions) {
+                // Update options in place by label so option IDs (referenced by cached CBT
+                // papers and saved answers) stay stable; only add/remove what actually changed.
+                const existingOptions: { id: string; label: string }[] = await tx.option.findMany({
+                    where: { questionId },
+                    select: { id: true, label: true },
+                });
+                const existingIdByLabel = new Map<string, string>(
+                    existingOptions.map((o): [string, string] => [o.label, o.id])
+                );
+                const incomingLabels = new Set(cleanOptions.map((o) => o.label));
+                const staleIds = existingOptions
+                    .filter((o) => !incomingLabels.has(o.label))
+                    .map((o) => o.id);
+                if (staleIds.length > 0) {
+                    await tx.option.deleteMany({ where: { id: { in: staleIds } } });
+                }
+
+                for (const opt of cleanOptions) {
+                    const payload = {
+                        body: opt.body,
+                        isCorrect: opt.isCorrect,
+                        imageUrl: opt.imageUrl ?? null,
+                    };
+                    const existingId = existingIdByLabel.get(opt.label);
+                    if (existingId) {
+                        await tx.option.update({ where: { id: existingId }, data: payload });
+                    } else {
+                        await tx.option.create({ data: { questionId, label: opt.label, ...payload } });
+                    }
+                }
+            }
+        }, { timeout: 20000 });
 
         revalidatePath(`/admin/cbt/${question.examId}`);
         revalidatePath(`/teacher/cbt/${question.examId}`);
@@ -569,6 +621,14 @@ export async function bulkCreateQuestions(
     if (!perm.success) return { success: false, error: perm.error };
     const exam = perm.exam;
     if (questions.length === 0) return { success: false, error: "No valid questions provided." };
+    for (let i = 0; i < questions.length; i++) {
+        const q = questions[i];
+        if (!q || (q.questionType || "MCQ") === "PRACTICAL" || !q.options || q.options.length === 0) continue;
+        const optionSetError = validateMcqOptionSet(q.options);
+        if (optionSetError) {
+            return { success: false, error: `Question ${i + 1}: ${optionSetError}` };
+        }
+    }
     const examCat = resolveAssessmentCategory({ assessmentType: exam.assessmentType, allowFileUpload: exam.allowFileUpload });
 
     try {

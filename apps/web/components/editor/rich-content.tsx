@@ -12,7 +12,6 @@
  */
 
 import { useEffect, useRef } from "react";
-import katex from "katex";
 import "katex/dist/katex.min.css";
 import { cn } from "@/lib/utils";
 
@@ -28,21 +27,30 @@ export function RichContent({ html, className }: RichContentProps) {
     const el = containerRef.current;
     if (!el) return;
 
-    // Render all ql-formula spans that haven't been processed yet
     const formulas = el.querySelectorAll<HTMLElement>("span.ql-formula[data-value]");
-    formulas.forEach((span) => {
-      const latex = span.getAttribute("data-value") || "";
-      if (!latex) return;
-      try {
-        span.innerHTML = katex.renderToString(latex, {
-          throwOnError: false,
-          displayMode: false,
-        });
-        span.classList.add("katex-rendered");
-      } catch {
-        // Leave raw LaTeX if rendering fails
-      }
+    if (formulas.length === 0) return;
+
+    let cancelled = false;
+    import("katex").then(({ default: katex }) => {
+      if (cancelled) return;
+      formulas.forEach((span) => {
+        const latex = span.getAttribute("data-value") || "";
+        if (!latex) return;
+        try {
+          span.innerHTML = katex.renderToString(latex, {
+            throwOnError: false,
+            displayMode: false,
+          });
+          span.classList.add("katex-rendered");
+        } catch {
+          // Leave raw LaTeX if rendering fails
+        }
+      });
     });
+
+    return () => {
+      cancelled = true;
+    };
   }, [html]);
 
   return (

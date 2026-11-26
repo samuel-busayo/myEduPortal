@@ -1,5 +1,5 @@
 @echo off
-set VERSION=2.0.1
+set VERSION=2.0.4
 
 set SRC_X64_EXE=C:\Users\sammy_coord\myportal\apps\cbt-app\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\nsis\SchMgtPortal CBT_%VERSION%_x64-setup.exe
 set SRC_X64_MSI=C:\Users\sammy_coord\myportal\apps\cbt-app\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\msi\SchMgtPortal CBT_%VERSION%_x64_en-US.msi

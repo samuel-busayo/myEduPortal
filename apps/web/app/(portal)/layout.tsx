@@ -1,13 +1,11 @@
 import { Sidebar } from "@/components/sidebar";
 import { MobileSidebar } from "@/components/mobile-sidebar";
 import { ChevronDown, ShieldAlert } from "lucide-react";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { getPortalRole } from "@/app/actions/user-role";
+import { getCachedSession, getCachedPortalRole, getPortalBranding } from "@/lib/server-session";
 import { CbtDownloadButton } from "@/components/cbt-download-button";
 import { NotificationBell } from "@/components/notification-bell";
 import { NewMessagePopup } from "@/components/new-message-popup";
@@ -20,7 +18,7 @@ export default async function PortalLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const session = await getServerSession(authOptions);
+    const session = await getCachedSession();
 
     if (!session || !session.user) {
         redirect("/login");
@@ -28,94 +26,20 @@ export default async function PortalLayout({
 
     const user = session.user as any;
 
-    // Concurrently fetch portal role and school branding in a single parallel round-trip
-    const [userRole, dbUser] = await Promise.all([
-        getPortalRole(user.id, user.role),
+    // Fetch role (request-cached), branding (cross-request cached), and password flag in parallel
+    const [userRole, branding, dbUser] = await Promise.all([
+        getCachedPortalRole(user.id, user.role),
+        getPortalBranding(user.id, user.role, user.schoolId ?? null, user.groupId ?? null),
         user.id
             ? (prisma as any).user.findUnique({
                 where: { id: user.id },
-                select: {
-                    mustChangePassword: true,
-                    school: {
-                        select: {
-                            name: true,
-                            campusName: true,
-                            logoUrl: true,
-                            themePrimary: true,
-                            themeSecondary: true,
-                            status: true,
-                            suspensionReason: true,
-                            group: {
-                                select: {
-                                    name: true,
-                                    logoUrl: true,
-                                    themePrimary: true,
-                                    themeSecondary: true,
-                                    status: true,
-                                    suspensionReason: true,
-                                }
-                            }
-                        }
-                    },
-                    directorProfile: {
-                        select: {
-                            group: {
-                                select: {
-                                    name: true,
-                                    logoUrl: true,
-                                    themePrimary: true,
-                                    themeSecondary: true,
-                                    status: true,
-                                    suspensionReason: true,
-                                }
-                            }
-                        }
-                    }
-                }
+                select: { mustChangePassword: true },
             })
-            : Promise.resolve(null)
+            : Promise.resolve(null),
     ]);
 
-    let schoolName = "SchMgtPortal System";
-    let schoolLogoUrl: string | null = null;
-    let mustChangePassword = false;
-
-    let isSuspended = false;
-    let suspensionReason: string | null = null;
-    let themePrimary: string | null = null;
-    let themeSecondary: string | null = null;
-
-    if (dbUser) {
-        mustChangePassword = dbUser.mustChangePassword;
-
-        if (userRole === "director" && dbUser.directorProfile?.group) {
-            const grp = dbUser.directorProfile.group;
-            schoolName = grp.name;
-            schoolLogoUrl = grp.logoUrl;
-            themePrimary = grp.themePrimary;
-            themeSecondary = grp.themeSecondary;
-            isSuspended = grp.status === "SUSPENDED";
-            suspensionReason = grp.suspensionReason;
-        } else if (dbUser.school) {
-            const sch = dbUser.school;
-            const grp = sch.group;
-
-            // Format name with campus indicator if multi-campus
-            if (sch.campusName) {
-                schoolName = `${grp?.name || sch.name} — ${sch.campusName}`;
-            } else {
-                schoolName = sch.name;
-            }
-
-            schoolLogoUrl = sch.logoUrl || grp?.logoUrl || null;
-            themePrimary = sch.themePrimary || grp?.themePrimary || null;
-            themeSecondary = sch.themeSecondary || grp?.themeSecondary || null;
-
-            // Suspended if either the specific campus OR the overarching school group is suspended
-            isSuspended = sch.status === "SUSPENDED" || grp?.status === "SUSPENDED";
-            suspensionReason = sch.suspensionReason || grp?.suspensionReason || null;
-        }
-    }
+    const { schoolName, schoolLogoUrl, isSuspended, suspensionReason, themePrimary, themeSecondary } = branding;
+    const mustChangePassword = Boolean(dbUser?.mustChangePassword);
 
     // Helper to inject native hex -> HSL override string natively.
     const getThemeStyles = () => {

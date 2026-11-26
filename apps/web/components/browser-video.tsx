@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 
 interface BrowserVideoProps {
     src: string;
@@ -8,6 +8,28 @@ interface BrowserVideoProps {
 }
 
 export function BrowserVideo({ src, alt }: BrowserVideoProps) {
+    const videoRef = useRef<HTMLVideoElement>(null);
+
+    useEffect(() => {
+        const el = videoRef.current;
+        if (!el || typeof IntersectionObserver === "undefined") return;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry) return;
+                if (entry.isIntersecting) {
+                    el.play().catch(() => {});
+                } else {
+                    el.pause();
+                }
+            },
+            { rootMargin: "200px 0px" }
+        );
+
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
+
     return (
         <div className="rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden transform hover:-translate-y-1 transition-all duration-500 group hover:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15),0_0_30px_-5px_rgba(var(--primary-rgb,59,130,246),0.2)]">
             {/* Browser Header */}
@@ -24,8 +46,10 @@ export function BrowserVideo({ src, alt }: BrowserVideoProps) {
             {/* Video Content */}
             <div className="relative aspect-[16/10] bg-white border-t border-slate-200/30 overflow-hidden">
                 <video
+                    ref={videoRef}
                     src={src}
-                    autoPlay
+                    aria-label={alt}
+                    preload="none"
                     loop
                     muted
                     playsInline

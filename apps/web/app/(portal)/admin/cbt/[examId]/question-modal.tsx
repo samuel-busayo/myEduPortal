@@ -44,14 +44,14 @@ function emptyOptions(): OptionProps[] {
     return LABELS.map(label => ({ label, body: "", isCorrect: false }));
 }
 
-export function QuestionModal({ 
-    isOpen, 
-    onClose, 
-    examId, 
-    existingQuestion, 
-    nextOrderIndex = 1, 
-    examStatus, 
-    isPreview, 
+export function QuestionModal({
+    isOpen,
+    onClose,
+    examId,
+    existingQuestion,
+    nextOrderIndex = 1,
+    examStatus,
+    isPreview,
     onPreviewSave,
     assessmentType = "CBT",
     allowFileUpload = false
@@ -79,8 +79,22 @@ export function QuestionModal({
                 setRequireFileUpload(!!fp);
 
                 if (existingQuestion.options && existingQuestion.options.length > 0) {
-                    const sortedOptions = [...existingQuestion.options].sort((a,b) => a.label.localeCompare(b.label));
-                    setOptions(sortedOptions);
+                    const sortedOptions = [...existingQuestion.options].sort((a, b) => a.label.localeCompare(b.label));
+                    // Re-create any missing slot between A and the highest saved label (e.g. A, B, D -> adds an empty C)
+                    // so the editor always shows a complete, fillable set instead of silently hiding the gap.
+                    const savedIndexes = sortedOptions
+                        .map((o: OptionProps) => LABELS.indexOf(o.label))
+                        .filter((i: number) => i >= 0);
+                    const highestIndex = savedIndexes.length > 0 ? Math.max(...savedIndexes) : sortedOptions.length - 1;
+                    const byLabel = new Map<string, OptionProps>(
+                        sortedOptions.map((o: OptionProps): [string, OptionProps] => [o.label, o])
+                    );
+                    setOptions(
+                        LABELS.slice(0, Math.max(highestIndex + 1, sortedOptions.length)).map((label) => {
+                            const found = byLabel.get(label);
+                            return found ? { ...found } : { label, body: "", isCorrect: false };
+                        })
+                    );
                 } else {
                     setOptions(emptyOptions());
                 }
@@ -139,7 +153,7 @@ export function QuestionModal({
                     body,
                     questionType,
                     filePrompt: finalFilePrompt,
-                    options: questionType === "MCQ" 
+                    options: questionType === "MCQ"
                         ? options.map(o => ({ label: o.label, body: o.body, isCorrect: o.isCorrect }))
                         : []
                 });
@@ -172,8 +186,8 @@ export function QuestionModal({
 
             if (result.success) {
                 toast.success(
-                    existingQuestion 
-                        ? (questionType === "PRACTICAL" ? "Practical task updated." : "Question updated.") 
+                    existingQuestion
+                        ? (questionType === "PRACTICAL" ? "Practical task updated." : "Question updated.")
                         : (questionType === "PRACTICAL" ? "Practical task added." : "Question added.")
                 );
                 if (examStatus === "PUBLISHED") {
@@ -193,8 +207,8 @@ export function QuestionModal({
                     <DialogHeader className="pb-3 border-b border-slate-100">
                         <div className="flex items-center justify-between gap-3 flex-wrap">
                             <DialogTitle className="text-lg font-black text-slate-900">
-                                {existingQuestion 
-                                    ? (isCbp ? "Edit Practical Task" : "Edit Question") 
+                                {existingQuestion
+                                    ? (isCbp ? "Edit Practical Task" : "Edit Question")
                                     : (isCbp ? "Add Practical Task" : "Add New Question")}
                             </DialogTitle>
                             {isCbp && (
@@ -214,7 +228,7 @@ export function QuestionModal({
                             )}
                         </div>
                     </DialogHeader>
-                    
+
                     <div className="grid gap-5 py-4">
                         {/* 
                           Question Format Selector:
@@ -286,10 +300,10 @@ export function QuestionModal({
                                         </span>
                                     </div>
                                     <div className="border border-slate-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-purple-500 transition-all">
-                                        <RichTextEditor 
-                                            value={body} 
-                                            onChange={setBody} 
-                                            placeholder="Describe the practical scenario, question prompt, or step-by-step instructions for the students..." 
+                                        <RichTextEditor
+                                            value={body}
+                                            onChange={setBody}
+                                            placeholder="Describe the practical scenario, question prompt, or step-by-step instructions for the students..."
                                         />
                                     </div>
                                     <p className="text-[11px] text-slate-400 font-medium">
@@ -384,8 +398,8 @@ export function QuestionModal({
                                             <div key={opt.label} className={`flex flex-col gap-2 p-3 rounded-xl border transition-all ${opt.isCorrect ? 'bg-emerald-50/60 border-emerald-300' : 'bg-slate-50 border-slate-200'}`}>
                                                 <div className="flex items-center justify-between">
                                                     <div className="flex items-center gap-2">
-                                                        <button 
-                                                            type="button" 
+                                                        <button
+                                                            type="button"
                                                             onClick={() => setCorrectOption(idx)}
                                                             className={`h-6 w-6 rounded-full border flex items-center justify-center transition-colors ${opt.isCorrect ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300 text-transparent hover:border-emerald-400'}`}
                                                         >
@@ -415,8 +429,8 @@ export function QuestionModal({
                             Cancel
                         </Button>
                         <Button type="submit" disabled={isPending} className={questionType === "PRACTICAL" ? "bg-purple-600 hover:bg-purple-700 text-white" : ""}>
-                            {existingQuestion 
-                                ? (questionType === "PRACTICAL" ? "Save Practical Task" : "Save Changes") 
+                            {existingQuestion
+                                ? (questionType === "PRACTICAL" ? "Save Practical Task" : "Save Changes")
                                 : (questionType === "PRACTICAL" ? "Create Practical Task" : "Create Question")}
                         </Button>
                     </DialogFooter>

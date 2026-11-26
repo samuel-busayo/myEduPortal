@@ -1,13 +1,12 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { getCachedSession } from "@/lib/server-session";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export default async function TeacherDashboardPage() {
-    const session = await getServerSession(authOptions);
+    const session = await getCachedSession();
     if (!session || !session.user) redirect("/login");
     const user = session.user as any;
     if (user.role !== "TEACHER") redirect("/login");
@@ -16,12 +15,15 @@ export default async function TeacherDashboardPage() {
     const [teacherProfile, activeSession, activeTerm] = await Promise.all([
         prisma.teacherProfile.findUnique({
             where: { userId: user.id },
-            include: {
+            select: {
+                id: true,
                 subjectAssignments: {
-                    include: {
-                        subject: true,
-                        class: true,
-                        classArm: true,
+                    select: {
+                        classId: true,
+                        classArmId: true,
+                        subject: { select: { name: true } },
+                        class: { select: { name: true } },
+                        classArm: { select: { name: true } },
                     },
                 },
             },
@@ -87,6 +89,7 @@ export default async function TeacherDashboardPage() {
                 sessionId: activeSession?.id,
                 termId: activeTerm?.id,
             },
+            select: { status: true },
         }),
         orCondition
             ? prisma.studentProfile.count({
@@ -121,7 +124,7 @@ export default async function TeacherDashboardPage() {
     const approvedCount = submissions.filter((s: any) => s.status === "APPROVED").length;
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-12">
+        <div className="space-y-6 pb-12">
             {/* Executive Hero Banner */}
             <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                 <div className="space-y-1.5 min-w-0">

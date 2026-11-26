@@ -416,8 +416,10 @@ export default function RegisterPage() {
             <div className="relative hidden w-0 flex-1 lg:block bg-slate-900">
                 <img
                     className="absolute inset-0 h-full w-full object-cover"
-                    src="/portalLogin_image.png"
+                    src="/portalLogin_image.webp"
                     alt="Students walking on campus"
+                    loading="eager"
+                    decoding="async"
                 />
                 <div className="absolute inset-0 bg-primary/60 mix-blend-multiply" />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent" />

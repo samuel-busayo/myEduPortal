@@ -58,9 +58,20 @@ export function LoginClientForm({
                 }
                 setIsLoading(false);
             } else {
-                // Redirect to the unified success bridge
-                router.push("/login/callback");
-                router.refresh();
+                // Resolve role dashboard directly to skip intermediate /login/callback hop
+                try {
+                    const targetRes = await fetch("/api/auth/redirect-target", { cache: "no-store" });
+                    if (targetRes.ok) {
+                        const data = await targetRes.json();
+                        if (data?.targetPath) {
+                            router.replace(data.targetPath);
+                            return;
+                        }
+                    }
+                } catch {
+                    // Fall back to callback route if direct resolution fails
+                }
+                router.replace("/login/callback");
             }
         } catch (err: any) {
             setError(err.message || "An unexpected error occurred");
@@ -69,7 +80,7 @@ export function LoginClientForm({
     };
 
     return (
-        <form onSubmit={handleSubmit} className="mt-4 sm:mt-6 space-y-4 sm:space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300 fill-mode-both">
+        <form onSubmit={handleSubmit} className="mt-4 sm:mt-6 space-y-4 sm:space-y-5">
             {error && (
                 <div className="p-2 sm:p-3 text-[11px] sm:text-[12px] font-semibold bg-rose-50 text-rose-600 rounded-xl border border-rose-100 flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse shrink-0" />

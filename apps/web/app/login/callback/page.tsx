@@ -1,31 +1,33 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { getUserDashboardRedirect } from "@/app/actions/user-role";
+import { getCachedSession, getCachedPortalRole } from "@/lib/server-session";
 
 export const dynamic = "force-dynamic";
+
+const ROLE_DASHBOARD_PATHS: Record<string, string> = {
+    "super": "/control-room/dashboard",
+    "director": "/director",
+    "admin": "/admin",
+    "class-teacher": "/class",
+    "teacher": "/teacher",
+    "student": "/student",
+    "parent": "/parent/dashboard",
+};
 
 /**
  * Login Callback Bridge
  * 
- * This server-side component handles the final redirection for all authenticated users.
- * It is designated to prevent "shell game" redirects in layouts and provide a unified,
- * role-aware entry point into the portal.
+ * Fallback server-side redirect entry point into the portal.
  */
 export default async function LoginCallbackPage() {
-    const session = await getServerSession(authOptions);
+    const session = await getCachedSession();
 
     if (!session || !session.user) {
-        console.log("[AUTH-BRIDGE] No session found, returning to login");
         redirect("/login");
     }
 
     const user = session.user as any;
-    
-    // Resolve the exact dashboard path for this specific user role/assignment
-    const targetPath = await getUserDashboardRedirect(user.id, user.role);
-    
-    console.log(`[AUTH-BRIDGE] User ${user.email} (Role: ${user.role}) -> Redirecting to ${targetPath}`);
-    
+    const role = await getCachedPortalRole(user.id, user.role);
+    const targetPath = ROLE_DASHBOARD_PATHS[role] || "/login";
+
     redirect(targetPath);
 }

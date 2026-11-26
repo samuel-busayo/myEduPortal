@@ -552,7 +552,61 @@ class CBTDatabase {
    * Saves an exam and its complete bundled questions and options with true upsert semantics,
    * scoped stale question purge, 100% deduplicated count verification, and atomic completion flag.
    */
-  async saveExam(exam: any, questions: any[], studentId?: string) {
+  private saveExamLock: Promise<unknown> = Promise.resolve();
+
+  /**
+   * Public entry point. Saves are serialized so two overlapping syncs can never interleave
+   * their SQLite writes (the old race that left questions with only some of their options).
+   */
+  saveExam(exam: any, questions: any[], studentId?: string) {
+    const run = this.saveExamLock
+      .catch(() => undefined)
+      .then(() => this.saveExamUnlocked(exam, questions, studentId));
+    this.saveExamLock = run;
+    return run;
+  }
+
+  private async hasActiveSession(db: Database, examId: string, studentId: string | null): Promise<boolean> {
+    if (!studentId) return false;
+    try {
+      const rows: any[] = await db.select(
+        "SELECT 1 FROM exam_sessions WHERE examId = ? AND studentId = ? LIMIT 1",
+        [examId, studentId]
+      );
+      return Boolean(rows && rows.length > 0);
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * True when the local vault holds fewer options (or fewer questions) for this exam than
+   * the server just sent. Used to repair a damaged paper even while a session exists.
+   */
+  private async localOptionsIncomplete(db: Database, examId: string, incomingQuestions: any[]): Promise<boolean> {
+    try {
+      const countRows: any[] = await db.select(
+        "SELECT questionId, COUNT(*) as cnt FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ?) GROUP BY questionId",
+        [examId]
+      );
+      const localCounts = new Map<string, number>(
+        countRows.map((r: any): [string, number] => [String(r.questionId), Number(r.cnt) || 0])
+      );
+      const questionRows: any[] = await db.select("SELECT id FROM questions WHERE examId = ?", [examId]);
+      const localQuestionIds = new Set<string>(questionRows.map((r: any) => String(r.id)));
+
+      return incomingQuestions.some((q: any) => {
+        if (!q || !q.id) return false;
+        if (!localQuestionIds.has(String(q.id))) return true;
+        const expected = (Array.isArray(q.options) ? q.options : []).filter((o: any) => o && o.id).length;
+        return expected > (localCounts.get(String(q.id)) ?? 0);
+      });
+    } catch {
+      return false;
+    }
+  }
+
+  private async saveExamUnlocked(exam: any, questions: any[], studentId?: string) {
     if (!questions || !Array.isArray(questions) || questions.length === 0) {
       throw new Error(`[CBT] Refusing to save exam "${exam?.title}" (${exam?.id}): questions payload is empty or invalid.`);
     }
@@ -584,7 +638,16 @@ class CBTDatabase {
         "SELECT 1 FROM exam_sessions WHERE examId = ? AND studentId = ? LIMIT 1",
         [exam.id, ownerStudentId]
       );
-      if (activeSessionRows && activeSessionRows.length > 0) {
+      const sessionActive = Boolean(activeSessionRows && activeSessionRows.length > 0);
+      const needsOptionRepair = sessionActive
+        ? await this.localOptionsIncomplete(db, exam.id, uniqueQuestions)
+        : false;
+      if (sessionActive && needsOptionRepair) {
+        console.warn(
+          `[CBT] Exam "${exam.title}" has an active session but its local options are incomplete. Repairing options without touching candidate progress.`
+        );
+      }
+      if (sessionActive && !needsOptionRepair) {
         console.log(
           `[CBT] 🛡️ Active session in progress for student "${ownerStudentId}" on exam "${exam.title}" (${exam.id}). Preserving candidate progress and skipping question re-sync.`
         );
@@ -662,7 +725,7 @@ class CBTDatabase {
         .map((r: any) => String(r.id))
         .filter((id: string) => !incomingIdSet.has(id));
 
-      if (staleQuestionIds.length > 0) {
+      if (staleQuestionIds.length > 0 && !(await this.hasActiveSession(db, exam.id, ownerStudentId))) {
         console.log(`[CBT] Purging ${staleQuestionIds.length} stale question(s) and child options for exam "${exam.title}"`);
         const BATCH_SIZE = 50;
         for (let i = 0; i < staleQuestionIds.length; i += BATCH_SIZE) {
@@ -705,7 +768,20 @@ class CBTDatabase {
         );
 
         // Options: purge old options for this specific question and re-insert fresh options
-        await db.execute("DELETE FROM options WHERE questionId = ?", [q.id]);
+        const incomingOptionIds: string[] = (Array.isArray(q.options) ? q.options : [])
+          .filter((o: any) => o && o.id)
+          .map((o: any) => String(o.id));
+        if (incomingOptionIds.length > 0) {
+          // Only remove options that no longer exist on the server; never wipe the whole set first,
+          // so there is no window where a question is left with missing options.
+          const optionPlaceholders = incomingOptionIds.map(() => "?").join(",");
+          await db.execute(
+            `DELETE FROM options WHERE questionId = ? AND id NOT IN (${optionPlaceholders})`,
+            [q.id, ...incomingOptionIds]
+          );
+        } else {
+          await db.execute("DELETE FROM options WHERE questionId = ?", [q.id]);
+        }
         const optionsList = Array.isArray(q.options) ? q.options : [];
         for (const opt of optionsList) {
           if (!opt || !opt.id) continue;
@@ -730,9 +806,27 @@ class CBTDatabase {
       );
       const savedCount = Number(countRows[0]?.count ?? countRows[0]?.COUNT ?? countRows[0]?.["COUNT(*)"] ?? 0);
 
-      if (savedCount !== expectedCount) {
+      if (savedCount < expectedCount) {
         throw new Error(
           `Integrity verification failed for exam "${exam.title}": expected ${expectedCount} unique questions, but only ${savedCount} were verified in vault.`
+        );
+      }
+
+      // 5b. Option integrity: every option the server sent must now exist locally.
+      const optionCountRows: any[] = await db.select(
+        "SELECT questionId, COUNT(*) as cnt FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ?) GROUP BY questionId",
+        [exam.id]
+      );
+      const storedOptionCounts = new Map<string, number>(
+        optionCountRows.map((r: any): [string, number] => [String(r.questionId), Number(r.cnt) || 0])
+      );
+      const optionShortfalls = uniqueQuestions.filter((q: any) => {
+        const expected = (Array.isArray(q.options) ? q.options : []).filter((o: any) => o && o.id).length;
+        return expected > (storedOptionCounts.get(String(q.id)) ?? 0);
+      });
+      if (optionShortfalls.length > 0) {
+        throw new Error(
+          `Option integrity verification failed for exam "${exam.title}": ${optionShortfalls.length} question(s) are missing options in the local vault.`
         );
       }
 
@@ -746,6 +840,15 @@ class CBTDatabase {
       return { skipped: false, savedCount };
     } catch (err) {
       console.error(`[CBT] DB: Failed to save exam "${exam.title}":`, err);
+      try {
+        // Never leave a half-written paper marked as ready: hide it until a clean re-sync repairs it.
+        const sessionExists = await this.hasActiveSession(db, exam.id, ownerStudentId);
+        if (!sessionExists) {
+          await db.execute("UPDATE exams SET isComplete = 0 WHERE id = ?", [exam.id]);
+        }
+      } catch {
+        // best effort only
+      }
       throw err;
     }
   }
@@ -966,7 +1069,12 @@ class CBTDatabase {
         let options: any[] = [];
         try {
           const parsed = JSON.parse(q.options_json);
-          options = Array.isArray(parsed) ? parsed.filter(Boolean).filter((o: any) => o && o.id) : [];
+          options = Array.isArray(parsed)
+            ? parsed
+                .filter(Boolean)
+                .filter((o: any) => o && o.id)
+                .sort((a: any, b: any) => String(a.label ?? "").localeCompare(String(b.label ?? "")))
+            : [];
         } catch {
           options = [];
         }

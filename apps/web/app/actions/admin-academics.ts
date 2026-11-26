@@ -3,7 +3,7 @@
 import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 
 async function authenticateAdmin() {
     const session = await getServerSession(authOptions);
@@ -21,12 +21,13 @@ export async function createSession(name: string, startDate: Date, endDate: Date
         const { schoolId } = await authenticateAdmin();
         if (isActive) {
             // Enforce: only ONE session active at a time
-            await (db as any).academicSession.updateMany({ 
-                where: { schoolId }, 
-                data: { isActive: false } 
+            await (db as any).academicSession.updateMany({
+                where: { schoolId },
+                data: { isActive: false }
             });
         }
         const newSession = await (db as any).academicSession.create({ data: { name, startDate, endDate, isActive, schoolId } });
+        updateTag("school-expiry");
         revalidatePath("/admin/academics");
         return { success: true, id: newSession.id };
     } catch (e: any) {
@@ -39,12 +40,13 @@ export async function toggleSessionStatus(id: string, isActive: boolean) {
         const { schoolId } = await authenticateAdmin();
         if (isActive) {
             // Strictly enforce ONE active session
-            await (db as any).academicSession.updateMany({ 
-                where: { schoolId }, 
-                data: { isActive: false } 
+            await (db as any).academicSession.updateMany({
+                where: { schoolId },
+                data: { isActive: false }
             });
         }
         await (db as any).academicSession.update({ where: { id }, data: { isActive } });
+        updateTag("school-expiry");
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -56,6 +58,7 @@ export async function deleteSession(id: string) {
     try {
         await authenticateAdmin();
         await (db as any).academicSession.delete({ where: { id } });
+        updateTag("school-expiry");
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -70,6 +73,7 @@ export async function updateSession(id: string, name: string, startDate: Date, e
             where: { id, schoolId },
             data: { name, startDate, endDate }
         });
+        updateTag("school-expiry");
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -107,6 +111,7 @@ export async function createTerm(
             });
         }
 
+        updateTag("school-expiry");
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -121,13 +126,14 @@ export async function toggleTermStatus(id: string, isActive: boolean) {
             // Enforce: only ONE active term/sub-term per session at a time
             const term = await (db as any).academicTerm.findUnique({ where: { id } });
             if (term) {
-                await (db as any).academicTerm.updateMany({ 
-                    where: { sessionId: term.sessionId }, 
-                    data: { isActive: false } 
+                await (db as any).academicTerm.updateMany({
+                    where: { sessionId: term.sessionId },
+                    data: { isActive: false }
                 });
             }
         }
         await (db as any).academicTerm.update({ where: { id }, data: { isActive } });
+        updateTag("school-expiry");
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -139,6 +145,7 @@ export async function deleteTerm(id: string) {
     try {
         await authenticateAdmin();
         await (db as any).academicTerm.delete({ where: { id } });
+        updateTag("school-expiry");
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -159,7 +166,7 @@ export async function createClass(name: string, arms: string[] = []) {
         if (existing) return { error: `A class named "${name.trim()}" already exists in this school.` };
 
         const newClass = await db.class.create({ data: { name: name.trim(), schoolId } });
-        
+
         if (arms && arms.length > 0) {
             await (db as any).classArm.createMany({
                 data: arms.map((armName) => ({
@@ -168,7 +175,7 @@ export async function createClass(name: string, arms: string[] = []) {
                 }))
             });
         }
-        
+
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -281,13 +288,13 @@ export async function createSubjects(subjects: { name: string, classId: string, 
             where: { class: { schoolId }, name: { in: subjects.map(s => s.name.trim()), mode: "insensitive" } },
             select: { name: true, classId: true, classArmId: true }
         });
-        
+
         const conflictNames: string[] = [];
         for (const inc of subjects) {
             const incNameStr = inc.name.trim().toLowerCase();
-            const hasConflict = conflicts.some((c: any) => 
-                c.name.toLowerCase() === incNameStr && 
-                c.classId === inc.classId && 
+            const hasConflict = conflicts.some((c: any) =>
+                c.name.toLowerCase() === incNameStr &&
+                c.classId === inc.classId &&
                 c.classArmId === inc.classArmId
             );
             if (hasConflict) conflictNames.push(inc.name.trim());
@@ -322,11 +329,11 @@ export async function updateSubject(id: string, data: { name: string, classId?: 
         const targetArmId = data.classArmId !== undefined ? data.classArmId : currentParams?.classArmId;
 
         const conflict = await (db as any).subject.findFirst({
-            where: { 
-                name: { equals: data.name.trim(), mode: "insensitive" }, 
+            where: {
+                name: { equals: data.name.trim(), mode: "insensitive" },
                 classId: targetClassId,
                 classArmId: targetArmId,
-                NOT: { id } 
+                NOT: { id }
             }
         });
         if (conflict) return { error: `A subject named "${data.name.trim()}" already exists in the target class.` };
@@ -390,10 +397,10 @@ export async function toggleSubjectGroupStatus(name: string, status: string) {
 export async function syncSubjectGroup(oldName: string, newName: string, subjects: { classId: string, classArmId: string | null }[]) {
     try {
         await authenticateAdmin();
-        
+
         await db.$transaction(async (tx) => {
             await tx.subject.deleteMany({ where: { name: oldName } });
-            
+
             if (subjects.length > 0) {
                 const payload = subjects.map(s => ({
                     name: newName,
@@ -403,7 +410,7 @@ export async function syncSubjectGroup(oldName: string, newName: string, subject
                 await (tx as any).subject.createMany({ data: payload });
             }
         });
-        
+
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {

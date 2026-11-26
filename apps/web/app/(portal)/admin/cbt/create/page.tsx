@@ -1,11 +1,18 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import dynamic from "next/dynamic";
 import { prisma } from "@/lib/db";
-import { CreateExamForm } from "./create-exam-form";
-import { CreateAssignmentForm } from "./create-assignment-form";
+import { getCachedSession } from "@/lib/server-session";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+
+const CreateExamForm = dynamic(
+    () => import("./create-exam-form").then((m) => m.CreateExamForm),
+    { loading: () => <div className="h-96 rounded-xl bg-white border border-slate-200 animate-pulse" /> }
+);
+const CreateAssignmentForm = dynamic(
+    () => import("./create-assignment-form").then((m) => m.CreateAssignmentForm),
+    { loading: () => <div className="h-96 rounded-xl bg-white border border-slate-200 animate-pulse" /> }
+);
 
 export default async function CreateExamPage({
     searchParams,
@@ -13,7 +20,7 @@ export default async function CreateExamPage({
     searchParams: Promise<{ type?: string; hub?: string }>;
 }) {
     const { type, hub } = await searchParams;
-    const session = await getServerSession(authOptions);
+    const session = await getCachedSession();
     if (!session?.user) redirect("/login");
     const user = session.user as any;
     if (
@@ -27,9 +34,11 @@ export default async function CreateExamPage({
 
     const classes = await (prisma as any).class.findMany({
         where: { schoolId: user.schoolId, status: "ACTIVE" },
-        include: {
-            arms: { orderBy: { name: "asc" } },
-            subjects: { orderBy: { name: "asc" } },
+        select: {
+            id: true,
+            name: true,
+            arms: { select: { id: true, name: true }, orderBy: { name: "asc" } },
+            subjects: { select: { id: true, name: true, classId: true, classArmId: true }, orderBy: { name: "asc" } },
         },
         orderBy: { name: "asc" },
     });

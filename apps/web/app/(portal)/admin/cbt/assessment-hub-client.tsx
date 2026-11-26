@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,12 @@ import { cn } from "@/lib/utils";
 import { resolveAssessmentCategory, extractCbeScores, isManualGradingRequired } from "@/lib/cbt-category";
 import { FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { ExamPdfExportModal, type ExamPaperData } from "@/components/cbt/exam-pdf-export-modal";
+import type { ExamPaperData } from "@/components/cbt/exam-pdf-export-modal";
+
+const ExamPdfExportModal = dynamic(
+    () => import("@/components/cbt/exam-pdf-export-modal").then((m) => m.ExamPdfExportModal),
+    { ssr: false }
+);
 
 export function getAssessmentCategory(item: {
     assessmentType?: string | null;
@@ -2036,11 +2042,13 @@ export function AssessmentHubClient({
                 </div>
             )}
 
-            <ExamPdfExportModal
-                isOpen={Boolean(pdfPaperExam)}
-                onClose={() => setPdfPaperExam(null)}
-                exam={pdfPaperExam}
-            />
+            {pdfPaperExam && (
+                <ExamPdfExportModal
+                    isOpen={Boolean(pdfPaperExam)}
+                    onClose={() => setPdfPaperExam(null)}
+                    exam={pdfPaperExam}
+                />
+            )}
         </div>
     );
 }

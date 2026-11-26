@@ -1,7 +1,6 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { getCachedSession } from "@/lib/server-session";
 import { AssessmentHubClient, AssessmentRecord } from "./assessment-hub-client";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +20,7 @@ export default async function AdminCBTPage({
     }>;
 }) {
     const { classId, startDate, endDate, sessionId, termId, type, hub, tab } = await searchParams;
-    const session = await getServerSession(authOptions);
+    const session = await getCachedSession();
     if (!session?.user) redirect("/login");
     const user = session.user as any;
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") redirect("/login");
@@ -77,7 +76,22 @@ export default async function AdminCBTPage({
         }),
         (prisma as any).exam.findMany({
             where: whereClause,
-            include: {
+            select: {
+                id: true,
+                title: true,
+                subjectId: true,
+                classId: true,
+                classArmId: true,
+                targetArmIds: true,
+                totalScore: true,
+                duration: true,
+                startAt: true,
+                endAt: true,
+                status: true,
+                assessmentType: true,
+                allowFileUpload: true,
+                instructions: true,
+                passMark: true,
                 subject: { select: { name: true } },
                 class: {
                     select: {

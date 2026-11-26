@@ -34,7 +34,7 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
     const [status, setStatus] = useState<CheckStatus>("idle");
     const [errorMessage, setErrorMessage] = useState<string>("");
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
-    const [currentVersion, setCurrentVersion] = useState<string>("2.0.3");
+    const [currentVersion, setCurrentVersion] = useState<string>("2.0.4");
     const [isDownloading, setIsDownloading] = useState(false);
     const [arch, setArch] = useState<"x64" | "x86">("x64");
 
@@ -50,7 +50,7 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
                 if (isMounted && v) setCurrentVersion(v);
             })
             .catch(() => {
-                // Keep default 2.0.3 fallback
+                // Keep default 2.0.4 fallback
             });
         return () => {
             isMounted = false;
@@ -72,7 +72,7 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
         setErrorMessage("");
 
         try {
-            let current = currentVersion || "2.0.3";
+            let current = currentVersion || "2.0.4";
             try {
                 current = await getVersion();
                 setCurrentVersion(current);

@@ -1,7 +1,6 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { getCachedSession } from "@/lib/server-session";
 import { AssessmentHubClient, AssessmentRecord } from "@/app/(portal)/admin/cbt/assessment-hub-client";
 
 export default async function TeacherCBTPage({
@@ -19,35 +18,36 @@ export default async function TeacherCBTPage({
     }>;
 }) {
     const { classId, startDate, endDate, sessionId, termId, type, hub, tab } = await searchParams;
-    const session = await getServerSession(authOptions);
+    const session = await getCachedSession();
     if (!session?.user) redirect("/login");
     const user = session.user as any;
     const isTeacher = user.role === "TEACHER" || user.role === "CLASS_TEACHER";
     if (!isTeacher) redirect("/login");
 
-    // Parallelize teacher profile, school, sessions, and terms in batch 1
-    const [teacherProfile, school, sessions, terms] = await Promise.all([
+    // Parallelize teacher profile, sessions, and terms in batch 1 (branding is handled by PortalLayout)
+    const [teacherProfile, sessions, terms] = await Promise.all([
         (prisma as any).teacherProfile.findUnique({
             where: { userId: user.id },
-            include: { 
-                subjectAssignments: { 
-                    include: { 
-                        subject: true, 
+            select: {
+                id: true,
+                subjectAssignments: {
+                    select: {
+                        subjectId: true,
+                        classId: true,
+                        classArmId: true,
+                        subject: { select: { id: true, name: true } },
                         class: {
-                            include: {
+                            select: {
+                                id: true,
+                                name: true,
                                 arms: { select: { id: true, name: true } },
-                                _count: { select: { students: true } }
-                            }
-                        }, 
-                        classArm: true 
-                    } 
-                } 
+                                _count: { select: { students: true } },
+                            },
+                        },
+                    },
+                },
             },
         }),
-        user.schoolId ? prisma.school.findUnique({
-            where: { id: user.schoolId },
-            select: { themePrimary: true, name: true }
-        }) : Promise.resolve(null),
         (prisma as any).academicSession.findMany({
             where: { schoolId: user.schoolId },
             select: { id: true, name: true, startDate: true, endDate: true },
@@ -62,17 +62,15 @@ export default async function TeacherCBTPage({
 
     if (!teacherProfile) redirect("/teacher");
 
-    const schoolThemeColor = school?.themePrimary || "#0284c7";
-
     const subjectIds = teacherProfile.subjectAssignments.map((a: any) => a.subjectId);
     const classIds = teacherProfile.subjectAssignments.map((a: any) => a.classId);
 
     // Build unique classes for filter from assignments
     const classesForFilter = Array.from(new Map<string, any>(
         teacherProfile.subjectAssignments.map((a: any) => [
-            a.class.id, 
-            { 
-                id: a.class.id, 
+            a.class.id,
+            {
+                id: a.class.id,
                 name: a.class.name,
                 arms: a.class.arms || [],
                 subjects: teacherProfile.subjectAssignments
@@ -106,35 +104,50 @@ export default async function TeacherCBTPage({
 
     const allExams = await (prisma as any).exam.findMany({
         where: whereClause,
-            include: {
-                subject: { select: { name: true } },
-                class: { 
-                    select: { 
-                        name: true, 
-                        arms: { select: { id: true, name: true } },
-                        _count: { select: { students: true } }
-                    } 
-                },
-                classArm: { select: { name: true } },
-                _count: { select: { questions: true, submissions: true } },
-                submissions: {
-                    select: {
-                        percentage: true,
-                        status: true,
-                        submissionMethod: true,
-                        studentId: true,
-                    }
+        select: {
+            id: true,
+            title: true,
+            subjectId: true,
+            classId: true,
+            classArmId: true,
+            targetArmIds: true,
+            totalScore: true,
+            duration: true,
+            startAt: true,
+            endAt: true,
+            status: true,
+            assessmentType: true,
+            allowFileUpload: true,
+            instructions: true,
+            passMark: true,
+            subject: { select: { name: true } },
+            class: {
+                select: {
+                    name: true,
+                    arms: { select: { id: true, name: true } },
+                    _count: { select: { students: true } }
                 }
             },
-            orderBy: { createdAt: "desc" },
-        });
+            classArm: { select: { name: true } },
+            _count: { select: { questions: true, submissions: true } },
+            submissions: {
+                select: {
+                    percentage: true,
+                    status: true,
+                    submissionMethod: true,
+                    studentId: true,
+                }
+            }
+        },
+        orderBy: { createdAt: "desc" },
+    });
 
     // Scoped strictly to arms teacher has access to
     const visibleAssessments = allExams.filter((exam: any) => {
         return teacherProfile.subjectAssignments.some((a: any) => {
             if (a.subjectId !== exam.subjectId || a.classId !== exam.classId) return false;
             if (!a.classArmId) return true; // Assigned to whole class
-            
+
             if (exam.targetArmIds && exam.targetArmIds.length > 0) {
                 return exam.targetArmIds.includes(a.classArmId);
             }

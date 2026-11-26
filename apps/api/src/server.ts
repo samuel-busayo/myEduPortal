@@ -942,13 +942,13 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
 app.get("/api/cbt/version", (req: Request, res: Response) => {
     const portalBase = process.env.PORTAL_BASE_URL || "https://schmgtportal.app";
     res.json({
-        version: "2.0.3",
-        releaseNotes: "Release v2.0.3: High-speed CBP & CBE practical submissions with direct cloud storage uploads (no duplicate Base64 payloads), automatic slide image optimization, and faster lab sync reliability.",
+        version: "2.0.4",
+        releaseNotes: "Release v2.0.4: Fixes missing MCQ options during offline exam sync & web parsing, adds atomic option-integrity verification and serialized lab sync locking, and updates Desktop & Android builds.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-2.0.3.exe`,
-            x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-2.0.3.exe`,
-            android: `${portalBase}/downloads/schmgtportal-cbt-android-2.0.3.apk`,
+            x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-2.0.4.exe`,
+            x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-2.0.4.exe`,
+            android: `${portalBase}/downloads/schmgtportal-cbt-android-2.0.4.apk`,
         }
     });
 });

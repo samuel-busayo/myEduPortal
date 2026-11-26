@@ -1,7 +1,6 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { getCachedSession } from "@/lib/server-session";
 import { ExamDetailClient } from "@/app/(portal)/admin/cbt/[examId]/exam-detail-client";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -11,7 +10,7 @@ export default async function TeacherExamDetailPage({
 }: {
     params: Promise<{ examId: string }>;
 }) {
-    const session = await getServerSession(authOptions);
+    const session = await getCachedSession();
     if (!session?.user) redirect("/login");
     const user = session.user as any;
     const isTeacher = user.role === "TEACHER" || user.role === "CLASS_TEACHER";
@@ -55,11 +54,20 @@ export default async function TeacherExamDetailPage({
         }),
         (prisma as any).teacherProfile.findUnique({
             where: { userId: user.id },
-            include: { subjectAssignments: true },
+            select: {
+                id: true,
+                subjectAssignments: {
+                    select: { subjectId: true, classId: true, classArmId: true },
+                },
+            },
         }),
         (prisma as any).class.findMany({
             where: { schoolId: user.schoolId, status: "ACTIVE" },
-            include: { arms: true },
+            select: {
+                id: true,
+                name: true,
+                arms: { select: { id: true, name: true }, orderBy: { name: "asc" } },
+            },
             orderBy: { name: "asc" },
         }),
     ]);
@@ -83,7 +91,7 @@ export default async function TeacherExamDetailPage({
     if (!isAssigned) redirect("/teacher/cbt");
 
     return (
-        <div className="space-y-5 animate-in fade-in duration-500 pb-12">
+        <div className="space-y-5 pb-12">
             <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-500 uppercase tracking-wider">
                 <Link href="/teacher/cbt" className="text-primary hover:underline">
                     Assessments Hub

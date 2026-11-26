@@ -41,6 +41,9 @@ export async function suspendSchool(schoolId: string, reason: string) {
             }
         });
 
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
+
         // Fire suspension email to all admins of this school
         for (const admin of school.users) {
             await sendSchoolSuspensionEmail({
@@ -77,6 +80,9 @@ export async function unsuspendSchool(schoolId: string) {
             }
         });
 
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
+
         const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
         const loginUrl = `https://${school.subdomain}.${ROOT_DOMAIN}/login`;
 
@@ -108,6 +114,9 @@ export async function softDeleteSchool(schoolId: string) {
                 deletedAt: new Date(),
             }
         });
+
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
 
         revalidatePath("/control-room/dashboard");
         return { success: true };
@@ -360,6 +369,9 @@ export async function updateGroupQuota(groupId: string, newMaxCampuses: number) 
             where: { id: groupId },
             data: { maxCampuses: newMaxCampuses }
         });
+
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
 
         revalidatePath("/control-room/dashboard");
         return { success: true };

@@ -3,6 +3,7 @@
 import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { updateTag } from "next/cache";
 
 async function getSchoolId(): Promise<string | null> {
     const session = await getServerSession(authOptions);
@@ -64,6 +65,7 @@ export async function saveWizardProgress(params: {
                 ...(params.expiringSessionId !== undefined && { expiringSessionId: params.expiringSessionId }),
             },
         });
+        updateTag("school-expiry");
     } catch { /* silent fail */ }
 }
 
@@ -72,5 +74,6 @@ export async function clearWizardProgress(): Promise<void> {
         const schoolId = await getSchoolId();
         if (!schoolId) return;
         await (db as any).wizardProgress.deleteMany({ where: { schoolId } });
+        updateTag("school-expiry");
     } catch { /* silent fail */ }
 }

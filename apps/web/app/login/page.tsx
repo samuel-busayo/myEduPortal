@@ -2,8 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/db";
-import { resolveTenant } from "@/lib/tenant";
+import { resolveTenantCached } from "@/lib/tenant";
+import { hexToHsl } from "@/lib/utils";
 import { LoginClientForm } from "./client-form";
 import { DemoCredentialsModal } from "./demo-credentials-modal";
 
@@ -31,7 +31,7 @@ export default async function LoginPage() {
     let fixedCampusId: string | null = null;
 
     if (subdomain) {
-        const tenant = await resolveTenant(subdomain);
+        const tenant = await resolveTenantCached(subdomain);
 
         if (!tenant) {
             redirect("/portal-not-found");
@@ -72,7 +72,6 @@ export default async function LoginPage() {
 
     const getThemeStyles = () => {
         if (!themePrimary && !themeSecondary) return null;
-        const { hexToHsl } = require("@/lib/utils");
         
         let styles = "";
         if (themePrimary) styles += `--primary: ${hexToHsl(themePrimary)};\n--ring: ${hexToHsl(themePrimary)};\n`;
@@ -185,11 +184,11 @@ export default async function LoginPage() {
 
             {/* Left side: Form */}
             <div className="flex w-full flex-col justify-center px-6 sm:px-12 lg:flex-none lg:w-[450px] xl:w-[500px] lg:px-12 xl:px-20 bg-white z-20 relative shadow-2xl lg:shadow-[20px_0_60px_-15px_rgba(0,0,0,0.05)]">
-                <div className="mx-auto w-full max-w-sm sm:max-w-md animate-in fade-in slide-in-from-left-8 duration-700 delay-150 fill-mode-both flex flex-col items-center text-center">
-                    <div className="flex flex-col items-center group mt-6 sm:mt-8 transition-all duration-500 hover:scale-105">
+                <div className="mx-auto w-full max-w-sm sm:max-w-md flex flex-col items-center text-center">
+                    <div className="flex flex-col items-center group mt-6 sm:mt-8 transition-transform duration-300 hover:scale-105">
                         <Link href="/" className="inline-flex items-center gap-3">
                             {schoolLogoUrl ? (
-                                <img src={schoolLogoUrl} alt={`${schoolName} Logo`} className="h-12 sm:h-16 w-auto object-contain drop-shadow-sm transition-transform duration-300" />
+                                <img src={schoolLogoUrl} alt={`${schoolName} Logo`} width={64} height={64} className="h-12 sm:h-16 w-auto object-contain drop-shadow-sm transition-transform duration-300" decoding="async" />
                             ) : schoolName ? (
                                 <div className="flex items-center gap-3">
                                     <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-primary text-white flex items-center justify-center font-black text-xl sm:text-2xl shadow-sm">
@@ -199,7 +198,7 @@ export default async function LoginPage() {
                                 </div>
                             ) : (
                                 <div className="flex items-center gap-2">
-                                    <img src="/schmgt_logo.png" alt="SchMgtPortal Logo" className="h-8 sm:h-10 w-auto object-contain" />
+                                    <Image src="/schmgt_logo.png" alt="SchMgtPortal Logo" width={40} height={40} priority className="h-8 sm:h-10 w-auto object-contain" />
                                     <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">SchMgtPortal</span>
                                 </div>
                             )}
@@ -232,12 +231,15 @@ export default async function LoginPage() {
                 </div>
             </div>
 
-            {/* Right side: Image (Reverted to original) */}
+            {/* Right side: Image (optimized WebP) */}
             <div className="relative hidden w-0 flex-1 lg:block bg-slate-900">
-                <img
-                    className="absolute inset-0 h-full w-full object-cover"
-                    src="/portalLogin_image.png"
+                <Image
+                    fill
+                    sizes="(min-width: 1280px) calc(100vw - 500px), (min-width: 1024px) calc(100vw - 450px), 1px"
+                    className="object-cover"
+                    src="/portalLogin_image.webp"
                     alt="Students walking on campus"
+                    loading="eager"
                 />
                 <div className="absolute inset-0 bg-primary/60 mix-blend-multiply" />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent" />

@@ -18,9 +18,9 @@ import { encryptPassword } from "@/lib/password-vault";
 async function authenticateAdmin() {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) throw new Error("Unauthorized");
-    
+
     const user = session.user as any;
-    
+
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") {
         throw new Error("Forbidden: Requires Admin privileges");
     }
@@ -69,7 +69,7 @@ export async function addStudent(formData: FormData) {
         const targetClass = await db.class.findFirst({
             where: { id: classId, schoolId }
         });
-        
+
         if (!targetClass) {
             return { error: "Invalid class selection or unauthorized" };
         }
@@ -78,9 +78,9 @@ export async function addStudent(formData: FormData) {
         if (!admissionNumber || admissionNumber.trim() === "") {
             const yearStr = new Date().getFullYear().toString().substring(2);
             const prefix = `STD/${yearStr}/`;
-            
+
             const lastStudent = await db.studentProfile.findFirst({
-                where: { 
+                where: {
                     schoolId,
                     admissionNumber: { startsWith: prefix }
                 },
@@ -201,7 +201,7 @@ export async function updateStudent(studentProfileId: string, formData: FormData
             const base64Data = parts[1] || "";
             const header = parts[0] || "";
             const mimeType = header.split(":")[1]?.split(";")[0] || "image/png";
-            
+
             const sizeInBytes = Math.ceil(base64Data.length * 0.75);
             if (sizeInBytes > 2 * 1024 * 1024) {
                 return { error: "Image file is too large (Max 2MB)." };
@@ -237,9 +237,9 @@ export async function updateStudent(studentProfileId: string, formData: FormData
             // Update User record (sync name and force new email format)
             await tx.user.update({
                 where: { id: student.userId },
-                data: { 
+                data: {
                     name: `${firstName} ${lastName}`.trim(),
-                    email: portalEmail 
+                    email: portalEmail
                 }
             });
 
@@ -365,8 +365,8 @@ export async function bulkEnrollStudents(studentsData: any[]) {
                 let targetArmId = null;
                 if (row.classArm) {
                     const cleanArmInput = String(row.classArm || "").trim().toLowerCase();
-                    const targetArm = arms.find(a => 
-                        a.classId === targetClass.id && 
+                    const targetArm = arms.find(a =>
+                        a.classId === targetClass.id &&
                         (a.name.toLowerCase() === cleanArmInput || stripSeparators(a.name.toLowerCase()) === stripSeparators(cleanArmInput))
                     );
                     if (targetArm) targetArmId = targetArm.id;
@@ -392,7 +392,7 @@ export async function bulkEnrollStudents(studentsData: any[]) {
 
                 // Generate Sequential ID
                 const admissionNumber = `${prefix}${currentNextNum.toString().padStart(4, '0')}`;
-                
+
                 // Generate Password (f.lastname)
                 const firstInitial = row.firstName.charAt(0).toLowerCase();
                 const lastNameClean = row.lastName.toLowerCase().replace(/\s+/g, '');
@@ -410,7 +410,7 @@ export async function bulkEnrollStudents(studentsData: any[]) {
                             name,
                             email: portalEmail,
                             hashedPassword,
-                    encryptedPassword,
+                            encryptedPassword,
                             role: "STUDENT",
                             schoolId
                         }
@@ -574,10 +574,10 @@ export async function addTeacher(formData: FormData) {
             });
         }
 
-        return { 
-            success: true, 
-            tempPassword, 
-            teacherProfileId: result.teacherProfileId 
+        return {
+            success: true,
+            tempPassword,
+            teacherProfileId: result.teacherProfileId
         };
 
     } catch (e: any) {
@@ -689,13 +689,15 @@ export async function updateSchoolName(formData: FormData) {
 
         await db.school.update({
             where: { id: schoolId },
-            data: { 
+            data: {
                 name: name.trim(),
                 themePrimary,
                 themeSecondary
             }
         });
 
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
         revalidatePath("/admin/settings");
         revalidatePath("/admin");
         return { success: true };
@@ -720,38 +722,38 @@ export async function uploadSchoolLogo(file: File) {
         if (currentSchool?.groupId) {
             return { error: "Institutional branding and logo are managed centrally by the School Director." };
         }
-        
+
         if (!file.type.startsWith("image/")) {
             return { error: "Logo must be an image file" };
         }
-        
+
         if (file.size > 2 * 1024 * 1024) {
             return { error: "Logo size cannot exceed 2MB" };
         }
-        
+
         let logoUrl = "";
 
         if (process.env.NODE_ENV === "development" && !process.env.USE_SUPABASE_IN_DEV) {
             const buffer = Buffer.from(await file.arrayBuffer());
             const fileName = `${schoolId}-logo-${file.name.replace(/[^a-zA-Z0-9.\-_]/g, '')}`;
-            
-            const baseDir = existsSync(path.join(process.cwd(), "public")) 
-                ? process.cwd() 
+
+            const baseDir = existsSync(path.join(process.cwd(), "public"))
+                ? process.cwd()
                 : path.join(process.cwd(), "apps", "web");
-                
+
             const publicDir = path.join(baseDir, "public", "uploads", "logos");
             await mkdir(publicDir, { recursive: true });
-            
+
             const filePath = path.join(publicDir, fileName);
             await writeFile(filePath, buffer);
-            
+
             logoUrl = `/uploads/logos/${fileName}`;
         } else {
             const { supabase } = await import("@/lib/supabase");
             const fileExt = file.name.split('.').pop() || 'png';
             const cleanId = schoolId.replace(/[^a-zA-Z0-9]/g, '');
             const fileName = `${cleanId}-${Date.now()}.${fileExt}`;
-            
+
             const fileBuffer = await file.arrayBuffer();
             const { data, error } = await supabase.storage
                 .from('institutional-assets')
@@ -762,20 +764,22 @@ export async function uploadSchoolLogo(file: File) {
                 });
 
             if (error) throw new Error(`Supabase upload failed: ${error.message}`);
-            
+
             // Get public URL
             const { data: { publicUrl } } = supabase.storage
                 .from('institutional-assets')
                 .getPublicUrl(fileName);
-                
+
             logoUrl = publicUrl;
         }
-        
+
         await db.school.update({
             where: { id: schoolId },
             data: { logoUrl }
         });
-        
+
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
         revalidatePath("/"); // aggressive revalidation across layouts
         return { success: true, url: logoUrl };
     } catch (e: any) {
@@ -822,7 +826,7 @@ export async function bulkHireTeachers(teachersData: any[]) {
                             name,
                             email,
                             hashedPassword,
-                    encryptedPassword,
+                            encryptedPassword,
                             role: "TEACHER",
                             schoolId,
                             mustChangePassword: true
@@ -856,10 +860,10 @@ export async function bulkHireTeachers(teachersData: any[]) {
         return results;
 
     } catch (e: any) {
-        return { 
-            countSucceeded: 0, 
-            countFailed: teachersData.length, 
-            errors: [{ row: 0, name: "System", error: e.message || "Processing failed." }] 
+        return {
+            countSucceeded: 0,
+            countFailed: teachersData.length,
+            errors: [{ row: 0, name: "System", error: e.message || "Processing failed." }]
         };
     }
 }
@@ -888,7 +892,7 @@ export async function createAdmin(formData: FormData) {
         const session = await getServerSession(authOptions);
         const onboarderUser = session?.user as any;
         const onboarderName = onboarderUser?.name || "An Administrator";
-        
+
         let onboarderRole = "Administrator";
         if (onboarderUser?.id) {
             const profile = await db.adminProfile.findUnique({
@@ -948,10 +952,10 @@ export async function createAdmin(formData: FormData) {
         });
 
         revalidatePath("/admin/administrators");
-        
-        return { 
-            success: true, 
-            tempPassword 
+
+        return {
+            success: true,
+            tempPassword
         };
 
     } catch (e: any) {

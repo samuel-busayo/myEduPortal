@@ -19,7 +19,114 @@ export interface ParseResult {
     errors: { line: number; message: string }[];
 }
 
+// ─── Shared MCQ helpers ───────────────────────────────────────────────────────
+
+const OPTION_LABELS: string[] = ["A", "B", "C", "D"];
+
+// Unambiguous option markers: "A." "A)" "(A)" "A:"
+const STRICT_OPTION_RE = /^\(?([A-Da-d])[.):]\s*(.+)$/;
+// Looser markers: "C, text" / "C - text" / "C text". These are ONLY trusted when the
+// label is exactly the next one we expect (B after A, C after B ...). This stops wrapped
+// question text such as "A new technology..." or "C, D and E are..." from being mistaken
+// for options, while still rescuing options typed as "C, Smart Chips".
+const LOOSE_OPTION_RE = /^\(?([A-Da-d])(?:,|\s-\s|\s)\s*(.+)$/;
+
+function matchOptionLine(trimmed: string, existing: ParsedOption[]): ParsedOption | null {
+    const strict = trimmed.match(STRICT_OPTION_RE);
+    if (strict) {
+        return {
+            label: (strict[1] ?? "").toUpperCase(),
+            body: (strict[2] ?? "").trim(),
+            isCorrect: false,
+        };
+    }
+
+    // Never treat a bare "A ..." line as option A (it is usually the article "A").
+    const expected = OPTION_LABELS[existing.length];
+    if (!expected || existing.length === 0) return null;
+
+    const loose = trimmed.match(LOOSE_OPTION_RE);
+    if (loose && (loose[1] ?? "").toUpperCase() === expected) {
+        return { label: expected, body: (loose[2] ?? "").trim(), isCorrect: false };
+    }
+    return null;
+}
+
+/**
+ * Splits "A. Lagos B. Abuja C. Ibadan D. Kano" (all options on one line) into 4 options.
+ * Only splits when the chain runs A → D so ordinary option text is never cut by accident.
+ */
+function splitInlineOptions(first: ParsedOption): ParsedOption[] {
+    if (first.label !== "A") return [first];
+
+    const parts: ParsedOption[] = [];
+    let label = first.label;
+    let rest = first.body;
+
+    while (true) {
+        const nextLabel = OPTION_LABELS[OPTION_LABELS.indexOf(label) + 1];
+        if (!nextLabel) break;
+        const marker = rest.match(new RegExp(`\\s+${nextLabel}[.)]\\s+`));
+        if (!marker || marker.index === undefined) break;
+        parts.push({ label, body: rest.slice(0, marker.index).trim(), isCorrect: false });
+        rest = rest.slice(marker.index + marker[0].length);
+        label = nextLabel;
+    }
+    parts.push({ label, body: rest.trim(), isCorrect: false });
+
+    return label === "D" && parts.every((p) => p.body) ? parts : [first];
+}
+
+/**
+ * Adds a (non-blocking) warning when an MCQ was parsed with an incomplete option set,
+ * including a hint when the missing option text appears to have been merged into the question.
+ */
+function warnOnIncompleteOptions(
+    body: string,
+    options: ParsedOption[],
+    line: number,
+    errors: ParseResult["errors"]
+) {
+    const labels = options.map((o) => o.label);
+    const preview = `Question "${body.slice(0, 40)}..."`;
+
+    const duplicates = [...new Set(labels.filter((l, i) => labels.indexOf(l) !== i))];
+    if (duplicates.length > 0) {
+        errors.push({ line, message: `${preview} repeats option label(s) ${duplicates.join(", ")}.` });
+    }
+
+    const missing = OPTION_LABELS.filter((l) => !labels.includes(l));
+    if (missing.length === 0) return;
+
+    const highest = Math.max(...labels.map((l) => OPTION_LABELS.indexOf(l)));
+    const gaps = missing.filter((l) => OPTION_LABELS.indexOf(l) < highest);
+    const mergedIntoBody = missing.filter((l) =>
+        new RegExp(`(^|\\s)${l}[.,):]\\s*\\S`).test(body)
+    );
+
+    if (gaps.length > 0) {
+        let message = `${preview} is missing option ${gaps.join(", ")} (found ${labels.join(", ")}).`;
+        if (mergedIntoBody.length > 0) {
+            message += ` Option ${mergedIntoBody.join(", ")} looks merged into the question text.`;
+        }
+        errors.push({ line, message: `${message} Fix it before importing.` });
+    } else if (options.length < 4) {
+        let message = `${preview} has only ${options.length} options (${labels.join(", ")}).`;
+        if (mergedIntoBody.length > 0) {
+            message += ` Option ${mergedIntoBody.join(", ")} looks merged into the question text.`;
+        }
+        errors.push({ line, message });
+    }
+}
+
 // ─── Multiple Choice Parser (CBT / CBE MCQ Section) ──────────────────────────
+
+interface PendingQuestion {
+    body: string;
+    options: ParsedOption[];
+    answerLabel?: string;
+    startLine: number;
+}
 
 export function parseTxtContent(text: string): ParseResult {
     const lines = text
@@ -29,86 +136,99 @@ export function parseTxtContent(text: string): ParseResult {
     const questions: ParsedQuestion[] = [];
     const errors: { line: number; message: string }[] = [];
 
-    let currentQuestion: Partial<ParsedQuestion> & { answerLabel?: string } | null = null;
+    let currentQuestion = null as PendingQuestion | null;
 
-    const QUESTION_RE = /^(\d+)[.):\s]+(.+)/;
-    const OPTION_RE = /^([A-Da-d])[.):\s]+(.+)/;
-    const ANSWER_RE = /^answer\s*:\s*([A-Da-d])/i;
+    // "12. text" / "12) text" / "12: text" (but NOT "3.5 litres")
+    const QUESTION_EXPLICIT_RE = /^\d+[.):](?!\d)\s*(.+)/;
+    // "12 text" — only accepted when no question is open or the open one already has its answer
+    const QUESTION_LOOSE_RE = /^\d+\s+(.+)/;
+    const ANSWER_RE = /^(?:answer|ans|correct(?:\s+answer)?)\s*[:=\-]\s*\(?([A-Da-d])\)?/i;
 
-    const flushQuestion = (currentLine: number) => {
-        if (!currentQuestion) return;
+    const flushQuestion = () => {
+        const pending = currentQuestion;
+        currentQuestion = null;
+        if (!pending) return;
 
-        const body = currentQuestion.body;
-        const options = currentQuestion.options;
-        const answerLabel = currentQuestion.answerLabel;
+        const { body, options, answerLabel, startLine } = pending;
 
         if (!body) {
-            errors.push({ line: currentLine, message: "Question has no body text." });
-            currentQuestion = null;
+            errors.push({ line: startLine, message: "Question has no body text." });
             return;
         }
-        if (!options || options.length < 2) {
-            errors.push({ line: currentLine, message: `Question "${body.slice(0, 40)}..." has fewer than 2 options.` });
-            currentQuestion = null;
+        if (options.length < 2) {
+            errors.push({ line: startLine, message: `Question "${body.slice(0, 40)}..." has fewer than 2 options.` });
             return;
         }
         if (!answerLabel) {
-            errors.push({ line: currentLine, message: `Question "${body.slice(0, 40)}..." is missing an Answer line.` });
-            currentQuestion = null;
+            errors.push({ line: startLine, message: `Question "${body.slice(0, 40)}..." is missing an Answer line.` });
             return;
         }
 
         const correctLabel = answerLabel.toUpperCase();
-        const optionsWithCorrect: ParsedOption[] = options.map(opt => ({
-            ...opt,
-            isCorrect: opt.label === correctLabel,
-        }));
+        const optionsWithCorrect: ParsedOption[] = options
+            .map(opt => ({ ...opt, isCorrect: opt.label === correctLabel }))
+            .sort((a, b) => a.label.localeCompare(b.label));
 
         const hasCorrect = optionsWithCorrect.some(o => o.isCorrect);
         if (!hasCorrect) {
-            errors.push({ line: currentLine, message: `Answer "${correctLabel}" doesn't match any option in "${body.slice(0, 40)}..."` });
-            currentQuestion = null;
+            errors.push({ line: startLine, message: `Answer "${correctLabel}" doesn't match any option in "${body.slice(0, 40)}..."` });
             return;
         }
 
-        questions.push({ 
-            body, 
-            questionType: "MCQ", 
+        warnOnIncompleteOptions(body, optionsWithCorrect, startLine, errors);
+
+        questions.push({
+            body,
+            questionType: "MCQ",
             filePrompt: null,
-            options: optionsWithCorrect 
+            options: optionsWithCorrect
         });
-        currentQuestion = null;
     };
 
-    for (const { raw, trimmed, lineNum } of lines) {
+    for (const { trimmed, lineNum } of lines) {
         if (!trimmed) continue; // skip blank lines
 
-        const questionMatch = trimmed.match(QUESTION_RE);
-        const optionMatch = trimmed.match(OPTION_RE);
         const answerMatch = trimmed.match(ANSWER_RE);
-
-        if (questionMatch) {
-            flushQuestion(lineNum);
-            const qBody = questionMatch[1] ? questionMatch[2] ?? "" : "";
-            currentQuestion = { body: qBody.trim(), options: [] };
-        } else if (answerMatch && currentQuestion) {
+        if (answerMatch && currentQuestion) {
             currentQuestion.answerLabel = (answerMatch[1] ?? "").toUpperCase();
-        } else if (optionMatch && currentQuestion) {
-            currentQuestion.options = currentQuestion.options || [];
-            currentQuestion.options.push({
-                label: (optionMatch[1] ?? "").toUpperCase(),
-                body: (optionMatch[2] ?? "").trim(),
-                isCorrect: false,
-            });
-        } else if (currentQuestion && !optionMatch && !answerMatch) {
-            if (!QUESTION_RE.test(trimmed)) {
-                currentQuestion.body = (currentQuestion.body || "") + " " + trimmed;
-            }
+            continue;
+        }
+
+        let questionMatch = trimmed.match(QUESTION_EXPLICIT_RE);
+        if (!questionMatch && (!currentQuestion || currentQuestion.answerLabel)) {
+            questionMatch = trimmed.match(QUESTION_LOOSE_RE);
+        }
+        if (questionMatch) {
+            flushQuestion();
+            currentQuestion = {
+                body: (questionMatch[1] ?? "").trim(),
+                options: [],
+                startLine: lineNum,
+            };
+            continue;
+        }
+
+        if (!currentQuestion) continue; // stray text before the first question
+
+        const option = matchOptionLine(trimmed, currentQuestion.options);
+        if (option) {
+            currentQuestion.options.push(...splitInlineOptions(option));
+            continue;
+        }
+
+        if (currentQuestion.answerLabel) continue; // ignore trailing notes after the Answer line
+
+        if (currentQuestion.options.length > 0) {
+            // Wrapped option text belongs to the last option, not to the question
+            const lastOption = currentQuestion.options[currentQuestion.options.length - 1];
+            if (lastOption) lastOption.body = `${lastOption.body} ${trimmed}`.trim();
+        } else {
+            currentQuestion.body = `${currentQuestion.body} ${trimmed}`.trim();
         }
     }
 
     // Flush final question
-    flushQuestion(lines.length);
+    flushQuestion();
 
     return { questions, errors };
 }
@@ -173,6 +293,15 @@ export function parsePracticalTxtContent(text: string): ParseResult {
 
 // ─── Combined Mode Parser (CBE: Both MCQ and Practical in same exam) ─────────
 
+interface PendingCombinedItem {
+    startLine: number;
+    rawBodyLines: string[];
+    options: ParsedOption[];
+    answerLabel?: string;
+    filePrompt?: string | null;
+    explicitType?: "MCQ" | "PRACTICAL";
+}
+
 export function parseCombinedTxtContent(text: string): ParseResult {
     const lines = text
         .split(/\r?\n/)
@@ -181,47 +310,46 @@ export function parseCombinedTxtContent(text: string): ParseResult {
     const questions: ParsedQuestion[] = [];
     const errors: { line: number; message: string }[] = [];
 
-    let currentSectionType: "MCQ" | "PRACTICAL" | null = null;
-    let currentItem: {
-        startLine: number;
-        rawBodyLines: string[];
-        options: ParsedOption[];
-        answerLabel?: string;
-        filePrompt?: string | null;
-        explicitType?: "MCQ" | "PRACTICAL";
-    } | null = null;
+    let currentSectionType = null as "MCQ" | "PRACTICAL" | null;
+    let currentItem = null as PendingCombinedItem | null;
 
-    const QUESTION_START_RE = /^(\d+|task\s*\d+|q\s*\d+)[.):\s]+(.+)/i;
-    const OPTION_RE = /^([A-Da-d])[.):\s]+(.+)/;
-    const ANSWER_RE = /^(answer|ans|correct)\s*:\s*([A-Da-d])/i;
+    // "1." "1)" "1:" (but NOT "3.5 litres"), "Task 2 ..." and "Q3 ..."
+    const QUESTION_EXPLICIT_RE = /^(?:\d+[.):](?!\d)|(?:task|q)\s*\d+[.):\s])\s*(.+)/i;
+    const QUESTION_LOOSE_RE = /^\d+\s+(.+)/;
+    const ANSWER_RE = /^(?:answer|ans|correct(?:\s+answer)?)\s*[:=\-]\s*\(?([A-Da-d])\)?/i;
     const FILE_RE = /^(file\s*(requirement|submission|prompt)?|attachment)\s*:\s*(.+)/i;
-    const SECTION_HEADER_RE = /^(section|part|---|===\s*)/i;
+    // "SECTION A: MCQ", "PART B - PRACTICAL", "---", "===" (NOT "Part of the cell ...")
+    const SECTION_HEADER_RE = /^(?:(?:section|part)\s+(?:[A-Za-z]|\d+|[IVX]+)\b|---|===)/i;
     const TYPE_TAG_RE = /^\[(mcq|cbt|practical|cbp)\]/i;
 
-    const flushItem = (endLine: number) => {
-        if (!currentItem) return;
+    const isPracticalContext = (item: PendingCombinedItem) =>
+        item.explicitType === "PRACTICAL" || currentSectionType === "PRACTICAL" || Boolean(item.filePrompt);
 
-        const rawBody = currentItem.rawBodyLines.join(" ").trim();
-        if (!rawBody && currentItem.options.length === 0) {
-            currentItem = null;
+    const flushItem = () => {
+        const item = currentItem;
+        currentItem = null;
+        if (!item) return;
+
+        const rawBody = item.rawBodyLines.join(" ").trim();
+        if (!rawBody && item.options.length === 0) {
             return;
         }
 
         let isPractical = false;
 
-        if (currentItem.explicitType === "PRACTICAL") {
+        if (item.explicitType === "PRACTICAL") {
             isPractical = true;
-        } else if (currentItem.explicitType === "MCQ") {
+        } else if (item.explicitType === "MCQ") {
             isPractical = false;
-        } else if (currentItem.filePrompt) {
+        } else if (item.filePrompt) {
             isPractical = true;
         } else if (currentSectionType === "PRACTICAL") {
             isPractical = true;
         } else if (currentSectionType === "MCQ") {
             isPractical = false;
-        } else if (currentItem.options.length >= 2 && currentItem.answerLabel) {
+        } else if (item.options.length >= 2 && item.answerLabel) {
             isPractical = false;
-        } else if (currentItem.options.length === 0) {
+        } else if (item.options.length === 0) {
             isPractical = true;
         } else {
             isPractical = false;
@@ -229,93 +357,95 @@ export function parseCombinedTxtContent(text: string): ParseResult {
 
         if (isPractical) {
             if (!rawBody) {
-                errors.push({ line: currentItem.startLine, message: "Practical task has no instruction or question body." });
-                currentItem = null;
+                errors.push({ line: item.startLine, message: "Practical task has no instruction or question body." });
                 return;
             }
 
             questions.push({
                 body: rawBody,
                 questionType: "PRACTICAL",
-                filePrompt: currentItem.filePrompt || null,
+                filePrompt: item.filePrompt || null,
                 options: [],
             });
-        } else {
-            if (!rawBody) {
-                errors.push({ line: currentItem.startLine, message: "Question has no body text." });
-                currentItem = null;
-                return;
-            }
-
-            if (currentItem.options.length < 2) {
-                errors.push({ 
-                    line: currentItem.startLine, 
-                    message: `Question "${rawBody.slice(0, 40)}..." has fewer than 2 options.` 
-                });
-                currentItem = null;
-                return;
-            }
-
-            if (!currentItem.answerLabel) {
-                errors.push({ 
-                    line: currentItem.startLine, 
-                    message: `Question "${rawBody.slice(0, 40)}..." is missing an Answer line.` 
-                });
-                currentItem = null;
-                return;
-            }
-
-            const correctLabel = currentItem.answerLabel.toUpperCase();
-            const optionsWithCorrect: ParsedOption[] = currentItem.options.map(opt => ({
-                ...opt,
-                isCorrect: opt.label === correctLabel,
-            }));
-
-            const hasCorrect = optionsWithCorrect.some(o => o.isCorrect);
-            if (!hasCorrect) {
-                errors.push({ 
-                    line: currentItem.startLine, 
-                    message: `Answer "${correctLabel}" doesn't match any option in "${rawBody.slice(0, 40)}..."` 
-                });
-                currentItem = null;
-                return;
-            }
-
-            questions.push({
-                body: rawBody,
-                questionType: "MCQ",
-                filePrompt: null,
-                options: optionsWithCorrect,
-            });
+            return;
         }
 
-        currentItem = null;
+        if (!rawBody) {
+            errors.push({ line: item.startLine, message: "Question has no body text." });
+            return;
+        }
+
+        if (item.options.length < 2) {
+            errors.push({
+                line: item.startLine,
+                message: `Question "${rawBody.slice(0, 40)}..." has fewer than 2 options.`
+            });
+            return;
+        }
+
+        if (!item.answerLabel) {
+            errors.push({
+                line: item.startLine,
+                message: `Question "${rawBody.slice(0, 40)}..." is missing an Answer line.`
+            });
+            return;
+        }
+
+        const correctLabel = item.answerLabel.toUpperCase();
+        const optionsWithCorrect: ParsedOption[] = item.options
+            .map(opt => ({ ...opt, isCorrect: opt.label === correctLabel }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+
+        const hasCorrect = optionsWithCorrect.some(o => o.isCorrect);
+        if (!hasCorrect) {
+            errors.push({
+                line: item.startLine,
+                message: `Answer "${correctLabel}" doesn't match any option in "${rawBody.slice(0, 40)}..."`
+            });
+            return;
+        }
+
+        warnOnIncompleteOptions(rawBody, optionsWithCorrect, item.startLine, errors);
+
+        questions.push({
+            body: rawBody,
+            questionType: "MCQ",
+            filePrompt: null,
+            options: optionsWithCorrect,
+        });
     };
 
-    for (const { raw, trimmed, lineNum } of lines) {
+    for (const { trimmed, lineNum } of lines) {
         if (!trimmed) continue;
 
-        if (SECTION_HEADER_RE.test(trimmed)) {
+        if (SECTION_HEADER_RE.test(trimmed) && trimmed.length <= 80) {
             const lower = trimmed.toLowerCase();
             if (lower.includes("practical") || lower.includes("cbp") || lower.includes("task")) {
-                flushItem(lineNum);
+                flushItem();
                 currentSectionType = "PRACTICAL";
                 continue;
             } else if (lower.includes("mcq") || lower.includes("cbt") || lower.includes("choice") || lower.includes("objective")) {
-                flushItem(lineNum);
+                flushItem();
                 currentSectionType = "MCQ";
                 continue;
             }
         }
 
-        const qMatch = trimmed.match(QUESTION_START_RE);
-        const optMatch = trimmed.match(OPTION_RE);
         const ansMatch = trimmed.match(ANSWER_RE);
         const fileMatch = trimmed.match(FILE_RE);
 
+        let qMatch = trimmed.match(QUESTION_EXPLICIT_RE);
+        if (!qMatch) {
+            const looseAllowed =
+                !currentItem ||
+                Boolean(currentItem.answerLabel) ||
+                (currentItem.options.length === 0 && isPracticalContext(currentItem));
+            if (looseAllowed) qMatch = trimmed.match(QUESTION_LOOSE_RE);
+        }
+
         if (qMatch) {
-            flushItem(lineNum);
-            let bodyText = qMatch[2]?.trim() || "";
+            flushItem();
+            let bodyText = qMatch[1]?.trim() || "";
             let explicitType: "MCQ" | "PRACTICAL" | undefined = undefined;
 
             const innerTag = bodyText.match(TYPE_TAG_RE);
@@ -332,29 +462,40 @@ export function parseCombinedTxtContent(text: string): ParseResult {
                 options: [],
                 explicitType,
             };
-        } else if (fileMatch && currentItem) {
+            continue;
+        }
+
+        if (!currentItem) continue;
+
+        if (fileMatch) {
             currentItem.filePrompt = fileMatch[3]?.trim();
-        } else if (ansMatch && currentItem) {
-            currentItem.answerLabel = (ansMatch[2] ?? "").toUpperCase();
-        } else if (optMatch && currentItem && currentItem.explicitType !== "PRACTICAL" && currentSectionType !== "PRACTICAL") {
-            currentItem.options.push({
-                label: (optMatch[1] ?? "").toUpperCase(),
-                body: (optMatch[2] ?? "").trim(),
-                isCorrect: false,
-            });
-        } else if (currentItem) {
-            if (currentItem.options.length > 0 && !ansMatch && !fileMatch) {
-                const lastOpt = currentItem.options[currentItem.options.length - 1];
-                if (lastOpt) {
-                    lastOpt.body = lastOpt.body + " " + trimmed;
-                }
-            } else {
-                currentItem.rawBodyLines.push(trimmed);
+            continue;
+        }
+
+        if (ansMatch) {
+            currentItem.answerLabel = (ansMatch[1] ?? "").toUpperCase();
+            continue;
+        }
+
+        const optionsAllowed =
+            currentItem.explicitType !== "PRACTICAL" && currentSectionType !== "PRACTICAL";
+        const option = optionsAllowed ? matchOptionLine(trimmed, currentItem.options) : null;
+        if (option) {
+            currentItem.options.push(...splitInlineOptions(option));
+            continue;
+        }
+
+        if (currentItem.options.length > 0) {
+            const lastOpt = currentItem.options[currentItem.options.length - 1];
+            if (lastOpt && !currentItem.answerLabel) {
+                lastOpt.body = `${lastOpt.body} ${trimmed}`.trim();
             }
+        } else {
+            currentItem.rawBodyLines.push(trimmed);
         }
     }
 
-    flushItem(lines.length);
+    flushItem();
 
     return { questions, errors };
 }

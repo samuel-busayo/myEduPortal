@@ -329,6 +329,8 @@ export async function createCampus(data: {
         }
 
         revalidatePath("/director");
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
         revalidatePath("/director/campuses");
         return { success: true, campusId: newCampus.id };
     } catch (error: any) {
@@ -361,6 +363,8 @@ export async function toggleCampusStatus(campusId: string) {
         });
 
         revalidatePath("/director");
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
         revalidatePath("/director/campuses");
         return { success: true, status: nextStatus };
     } catch (error: any) {
@@ -396,6 +400,8 @@ export async function updateCampusName(data: { campusId: string; campusName: str
         });
 
         revalidatePath("/director");
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
         revalidatePath("/director/campuses");
         revalidatePath("/login");
         return { success: true };
@@ -447,6 +453,8 @@ export async function updateDirectorSettings(data: {
         });
 
         revalidatePath("/director");
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
         revalidatePath("/director/settings");
         return { success: true };
     } catch (error: any) {
@@ -492,6 +500,8 @@ export async function uploadDirectorLogo(formData: FormData) {
         ]);
 
         revalidatePath("/director");
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
         revalidatePath("/director/settings");
         return { success: true, logoUrl };
     } catch (error: any) {

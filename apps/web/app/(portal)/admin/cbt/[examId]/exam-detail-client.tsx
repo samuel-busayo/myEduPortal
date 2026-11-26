@@ -3,6 +3,7 @@
 import { useState, useTransition, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
     togglePublishExam, deleteExam, saveQuestion, updateQuestion, deleteQuestion, bulkCreateQuestions,
 } from "@/app/actions/cbt";
@@ -20,12 +21,26 @@ import { toast } from "sonner";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { EditExamModal } from "./edit-exam-modal";
-import { QuestionModal } from "./question-modal";
-import { BulkEditModal } from "./bulk-edit-modal";
 import { resolveAssessmentCategory, extractCbeScores, stripCbeConfig } from "@/lib/cbt-category";
 import { RichContent } from "@/components/editor/rich-content";
-import { ExamPdfExportModal, type ExamPaperSchoolInfo } from "@/components/cbt/exam-pdf-export-modal";
+import type { ExamPaperSchoolInfo } from "@/components/cbt/exam-pdf-export-modal";
+
+const EditExamModal = dynamic(
+    () => import("./edit-exam-modal").then((m) => m.EditExamModal),
+    { ssr: false }
+);
+const QuestionModal = dynamic(
+    () => import("./question-modal").then((m) => m.QuestionModal),
+    { ssr: false }
+);
+const BulkEditModal = dynamic(
+    () => import("./bulk-edit-modal").then((m) => m.BulkEditModal),
+    { ssr: false }
+);
+const ExamPdfExportModal = dynamic(
+    () => import("@/components/cbt/exam-pdf-export-modal").then((m) => m.ExamPdfExportModal),
+    { ssr: false }
+);
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -63,6 +78,19 @@ function emptyOptions() {
 
 function getCategory(type?: string | null, allowFileUpload?: boolean, questions?: any[]): "CBT" | "CBP" | "CBE" {
     return resolveAssessmentCategory({ assessmentType: type, allowFileUpload, questions });
+}
+
+/** Flags MCQs whose stored option set looks incomplete (e.g. A, B, D with C missing). */
+function getOptionIssue(options: { label: string }[]): { level: "error" | "warn"; text: string } | null {
+    const labels = options.map((o) => o.label).sort();
+    if (labels.length === 0) return { level: "error", text: "No options" };
+    const highest = Math.max(...labels.map((l) => "ABCD".indexOf(l)));
+    const gaps = ["A", "B", "C", "D"].filter((l, i) => !labels.includes(l) && i < highest);
+    if (gaps.length > 0) {
+        return { level: "error", text: `Missing option ${gaps.join(", ")} (has ${labels.join(", ")})` };
+    }
+    if (labels.length === 3) return { level: "warn", text: "Only 3 options" };
+    return null;
 }
 
 function isAssignmentHub(type?: string | null): boolean {
@@ -1037,6 +1065,15 @@ Answer: C`}</pre>
                                                     className="flex items-center gap-1 text-[11px] text-primary font-black uppercase tracking-widest mt-2">
                                                     {expandedQId === q.id ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                                                     {expandedQId === q.id ? "Hide" : "View"} Options ({q.options.length})
+                                                    {(() => {
+                                                        const issue = getOptionIssue(q.options);
+                                                        if (!issue) return null;
+                                                        return (
+                                                            <span className={`ml-2 normal-case tracking-normal font-bold px-2 py-0.5 rounded-full border ${issue.level === "error" ? "text-rose-700 bg-rose-50 border-rose-200" : "text-amber-700 bg-amber-50 border-amber-200"}`}>
+                                                                ⚠ {issue.text}
+                                                            </span>
+                                                        );
+                                                    })()}
                                                 </button>
 
                                                 {expandedQId === q.id && (
@@ -1095,53 +1132,61 @@ Answer: C`}</pre>
                 loading={isPending}
             />
 
-            <EditExamModal
-                isOpen={editingExam}
-                onClose={() => setEditingExam(false)}
-                exam={exam}
-                classes={classes || []}
-            />
+            {editingExam && (
+                <EditExamModal
+                    isOpen={editingExam}
+                    onClose={() => setEditingExam(false)}
+                    exam={exam}
+                    classes={classes || []}
+                />
+            )}
 
-            <QuestionModal
-                isOpen={!!editingQuestion}
-                onClose={() => setEditingQuestion(null)}
-                examId={exam.id}
-                examStatus={exam.status}
-                assessmentType={examCat}
-                allowFileUpload={exam.allowFileUpload}
-                existingQuestion={
-                    editingQuestion === 'NEW' ? null :
-                        editingQuestion === 'PREVIEW' ? (previewEditIndex !== null && uploadPreview ? uploadPreview[previewEditIndex] : null) :
-                            editingQuestion
-                }
-                nextOrderIndex={questions.length + 1}
-                isPreview={editingQuestion === 'PREVIEW'}
-                onPreviewSave={editingQuestion === 'PREVIEW' ? handlePreviewSave : undefined}
-            />
+            {Boolean(editingQuestion) && (
+                <QuestionModal
+                    isOpen={!!editingQuestion}
+                    onClose={() => setEditingQuestion(null)}
+                    examId={exam.id}
+                    examStatus={exam.status}
+                    assessmentType={examCat}
+                    allowFileUpload={exam.allowFileUpload}
+                    existingQuestion={
+                        editingQuestion === 'NEW' ? null :
+                            editingQuestion === 'PREVIEW' ? (previewEditIndex !== null && uploadPreview ? uploadPreview[previewEditIndex] : null) :
+                                editingQuestion
+                    }
+                    nextOrderIndex={questions.length + 1}
+                    isPreview={editingQuestion === 'PREVIEW'}
+                    onPreviewSave={editingQuestion === 'PREVIEW' ? handlePreviewSave : undefined}
+                />
+            )}
 
-            <BulkEditModal
-                isOpen={isBulkEditing}
-                onClose={() => setIsBulkEditing(false)}
-                examId={exam.id}
-                initialQuestions={questions.map(q => ({
-                    body: q.body,
-                    questionType: q.questionType,
-                    filePrompt: q.filePrompt,
-                    options: (q.options || []).map(o => ({
-                        label: o.label,
-                        body: o.body,
-                        isCorrect: o.isCorrect
-                    }))
-                }))}
-            />
+            {isBulkEditing && (
+                <BulkEditModal
+                    isOpen={isBulkEditing}
+                    onClose={() => setIsBulkEditing(false)}
+                    examId={exam.id}
+                    initialQuestions={questions.map(q => ({
+                        body: q.body,
+                        questionType: q.questionType,
+                        filePrompt: q.filePrompt,
+                        options: (q.options || []).map(o => ({
+                            label: o.label,
+                            body: o.body,
+                            isCorrect: o.isCorrect
+                        }))
+                    }))}
+                />
+            )}
 
-            <ExamPdfExportModal
-                isOpen={showPdfExportModal}
-                onClose={() => setShowPdfExportModal(false)}
-                exam={exam}
-                questionsOverride={questions}
-                schoolOverride={exam.school}
-            />
+            {showPdfExportModal && (
+                <ExamPdfExportModal
+                    isOpen={showPdfExportModal}
+                    onClose={() => setShowPdfExportModal(false)}
+                    exam={exam}
+                    questionsOverride={questions}
+                    schoolOverride={exam.school}
+                />
+            )}
         </div>
     );
 }

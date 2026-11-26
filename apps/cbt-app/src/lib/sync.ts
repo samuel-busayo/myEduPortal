@@ -17,7 +17,47 @@ export interface SyncProgressUpdate {
  * Complete questions and practical tasks are bundled together and atomically committed.
  * Zero-question or incomplete assessments are strictly prevented from ever saving or rendering.
  */
-export async function syncAvailableExams(
+type SyncResult = Awaited<ReturnType<typeof runSyncAvailableExams>>;
+
+// Every caller (login auto-sync, dashboard auto-sync, manual "Sync" button) funnels through
+// ONE queue. Previously these ran concurrently and could overwrite each other's SQLite writes,
+// leaving a question with only some of its options.
+let syncChain: Promise<unknown> = Promise.resolve();
+let activeSync: { studentId: string; promise: Promise<SyncResult> } | null = null;
+const progressListeners = new Set<(progress: SyncProgressUpdate) => void>();
+
+export function syncAvailableExams(
+  studentId: string,
+  onProgress?: (progress: SyncProgressUpdate) => void
+): Promise<SyncResult> {
+  if (onProgress) progressListeners.add(onProgress);
+  const detach = () => {
+    if (onProgress) progressListeners.delete(onProgress);
+  };
+
+  // Same student already syncing: join the in-flight run instead of starting another one.
+  if (activeSync && activeSync.studentId === studentId) {
+    return activeSync.promise.finally(detach);
+  }
+
+  const promise: Promise<SyncResult> = syncChain
+    .catch(() => undefined)
+    .then(() =>
+      runSyncAvailableExams(studentId, (progress) => {
+        progressListeners.forEach((listener) => listener(progress));
+      })
+    )
+    .finally(() => {
+      if (activeSync?.promise === promise) activeSync = null;
+      detach();
+    });
+
+  syncChain = promise;
+  activeSync = { studentId, promise };
+  return promise;
+}
+
+async function runSyncAvailableExams(
   studentId: string,
   onProgress?: (progress: SyncProgressUpdate) => void
 ): Promise<{
@@ -290,7 +330,7 @@ export async function checkAssessmentUpdates(
               const title = item.examTitle || "Assessment";
               const subject = item.subjectName || "Subject";
               const reason = item.reason || "Examiner has reset your assessment attempt. You can now retake this assessment.";
-              
+
               const notifData: AssessmentNotification = {
                 studentId,
                 type: "RETAKE_RESET",
