@@ -11,6 +11,19 @@ function getResend() {
 const FROM = "SchMgtPortal <noreply@schmgtportal.com>";
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
 
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function formatPlainTextAsHtml(value: string): string {
+    return escapeHtml(value).replace(/\r?\n/g, "<br/>");
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Welcome email for a newly registered School Admin (self-service signup)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -127,22 +140,36 @@ export async function sendSchoolSuspensionEmail({
     adminName,
     adminEmail,
     schoolName,
+    campusName,
     reason,
 }: {
     adminName: string;
     adminEmail: string;
     schoolName: string;
+    campusName?: string | null;
     reason: string;
-}) {
+}): Promise<{ ok: boolean; error?: string }> {
     try {
-        await getResend()?.emails.send({
+        const resend = getResend();
+        if (!resend) {
+            return { ok: false, error: "RESEND_API_KEY is not configured" };
+        }
+        const displaySchool = campusName ? `${schoolName} (${campusName})` : schoolName;
+        const result = await resend.emails.send({
             from: FROM,
             to: [adminEmail],
-            subject: `Action Required: ${schoolName} Portal Suspended`,
-            html: buildSchoolSuspensionHtml({ adminName, schoolName, reason }),
+            subject: `Action Required: ${displaySchool} Portal Suspended`,
+            html: buildSchoolSuspensionHtml({ adminName, schoolName, campusName, reason }),
         });
+        if (result?.error) {
+            console.error("[Email] sendSchoolSuspensionEmail error:", result.error);
+            return { ok: false, error: result.error.message || "Email provider error" };
+        }
+        return { ok: true };
     } catch (err) {
+        const message = err instanceof Error ? err.message : "Unknown email error";
         console.error("[Email] sendSchoolSuspensionEmail failed:", err);
+        return { ok: false, error: message };
     }
 }
 
@@ -153,22 +180,36 @@ export async function sendSchoolUnsuspendEmail({
     adminName,
     adminEmail,
     schoolName,
+    campusName,
     loginUrl,
 }: {
     adminName: string;
     adminEmail: string;
     schoolName: string;
+    campusName?: string | null;
     loginUrl: string;
-}) {
+}): Promise<{ ok: boolean; error?: string }> {
     try {
-        await getResend()?.emails.send({
+        const resend = getResend();
+        if (!resend) {
+            return { ok: false, error: "RESEND_API_KEY is not configured" };
+        }
+        const displaySchool = campusName ? `${schoolName} (${campusName})` : schoolName;
+        const result = await resend.emails.send({
             from: FROM,
             to: [adminEmail],
-            subject: `Good News: ${schoolName} Portal Reactivated`,
-            html: buildSchoolUnsuspendHtml({ adminName, schoolName, loginUrl }),
+            subject: `Good News: ${displaySchool} Portal Reactivated`,
+            html: buildSchoolUnsuspendHtml({ adminName, schoolName, campusName, loginUrl }),
         });
+        if (result?.error) {
+            console.error("[Email] sendSchoolUnsuspendEmail error:", result.error);
+            return { ok: false, error: result.error.message || "Email provider error" };
+        }
+        return { ok: true };
     } catch (err) {
+        const message = err instanceof Error ? err.message : "Unknown email error";
         console.error("[Email] sendSchoolUnsuspendEmail failed:", err);
+        return { ok: false, error: message };
     }
 }
 
@@ -481,12 +522,18 @@ function buildPasswordResetHtml({
 function buildSchoolSuspensionHtml({
     adminName,
     schoolName,
+    campusName,
     reason,
 }: {
     adminName: string;
     schoolName: string;
+    campusName?: string | null;
     reason: string;
 }) {
+    const safeAdminName = escapeHtml(adminName);
+    const safeSchoolName = escapeHtml(campusName ? `${schoolName} (${campusName})` : schoolName);
+    const formattedReason = formatPlainTextAsHtml(reason);
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Portal Suspended</title></head>
@@ -494,25 +541,28 @@ function buildSchoolSuspensionHtml({
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
-        <tr><td style="background:linear-gradient(135deg,#b91c1c,#991b1b);padding:40px 48px;text-align:center;">
+        <tr><td style="background:linear-gradient(135deg,#b91c1c,#991b1b);padding:36px 48px;text-align:center;">
           <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">Action Required</h1>
-          <p style="color:#fca5a5;margin:6px 0 0;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">Service Suspension</p>
+          <p style="color:#fca5a5;margin:6px 0 0;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700;">Portal Suspension Notice</p>
         </td></tr>
-        <tr><td style="padding:48px;">
+        <tr><td style="padding:40px 48px;">
           <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Your portal has been suspended ⚠️</h2>
-          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${adminName}</strong>, this is an automated notice that the SchMgtPortal for <strong>${schoolName}</strong> has been temporarily suspended.</p>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${safeAdminName}</strong>, this is an official notice from SchMgtPortal Administration that access for <strong>${safeSchoolName}</strong> has been temporarily suspended.</p>
 
-          <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:24px;margin:0 0 28px;">
-            <p style="color:#991b1b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 12px;">Reason for Suspension</p>
-            <p style="color:#7f1d1d;font-size:14px;margin:0;font-style:italic;">"${reason}"</p>
+          <div style="background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:12px;padding:20px 24px;margin:0 0 24px;">
+            <p style="color:#991b1b;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;margin:0 0 10px;">Reason for Suspension</p>
+            <p style="color:#7f1d1d;font-size:14px;line-height:1.65;margin:0;">${formattedReason}</p>
           </div>
 
-          <p style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 24px;">During this time, you, your staff, and your students will not be able to log in. Please contact our support team immediately to resolve this issue and restore access to your portal.</p>
+          <p style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 24px;">While suspended, administrators, teachers, parents, and students will not be able to sign in. Please reach out to our support team promptly to resolve this issue and restore full portal access — all institutional data remains safely preserved.</p>
 
-          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">Contact Support: genalphaedtechltd@gmail.com</p>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px 20px;">
+            <p style="color:#334155;font-size:13px;font-weight:600;margin:0 0 4px;">Need assistance restoring your portal?</p>
+            <p style="color:#64748b;font-size:13px;margin:0;">Contact Support: <a href="mailto:genalphaedtechltd@gmail.com" style="color:#1d4ed8;text-decoration:none;font-weight:600;">genalphaedtechltd@gmail.com</a></p>
+          </div>
         </td></tr>
-        <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
-          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal</p>
+        <tr><td style="background:#f8fafc;padding:22px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · GenAlpha EdTech Solution LTD</p>
         </td></tr>
       </table>
     </td></tr>
@@ -524,12 +574,18 @@ function buildSchoolSuspensionHtml({
 function buildSchoolUnsuspendHtml({
     adminName,
     schoolName,
+    campusName,
     loginUrl,
 }: {
     adminName: string;
     schoolName: string;
+    campusName?: string | null;
     loginUrl: string;
 }) {
+    const safeAdminName = escapeHtml(adminName);
+    const safeSchoolName = escapeHtml(campusName ? `${schoolName} (${campusName})` : schoolName);
+    const safeLoginUrl = escapeHtml(loginUrl);
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Portal Reactivated</title></head>
@@ -537,24 +593,24 @@ function buildSchoolUnsuspendHtml({
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
-        <tr><td style="background:linear-gradient(135deg,#059669,#047857);padding:40px 48px;text-align:center;">
+        <tr><td style="background:linear-gradient(135deg,#059669,#047857);padding:36px 48px;text-align:center;">
           <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">Portal Reactivated</h1>
-          <p style="color:#a7f3d0;margin:6px 0 0;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">Service Restored</p>
+          <p style="color:#a7f3d0;margin:6px 0 0;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700;">Service Restored</p>
         </td></tr>
-        <tr><td style="padding:48px;">
-          <h2 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">Your access has been restored 🎉</h2>
-          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${adminName}</strong>, the suspension on the SchMgtPortal for <strong>${schoolName}</strong> has been officially lifted.</p>
+        <tr><td style="padding:40px 48px;">
+          <h2 style="color:#0f172a;font-size:20px;font-weight:700;margin:0 0 12px;">Your access has been restored</h2>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 24px;">Hi <strong>${safeAdminName}</strong>, the suspension on SchMgtPortal for <strong>${safeSchoolName}</strong> has been officially lifted.</p>
 
-          <p style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 24px;">You and your staff can now log in and resume using the portal normally. All of your data has been safely preserved during the suspension period.</p>
+          <p style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 28px;">You, your educators, and your students can now sign in and resume normal operations. All records and portal data remained safely preserved during the pause.</p>
 
           <div style="text-align:center;margin:0 0 28px;">
-            <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#059669,#047857);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Log In Now →</a>
+            <a href="${safeLoginUrl}" style="display:inline-block;background:linear-gradient(135deg,#059669,#047857);color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.05em;">Log In Now &rarr;</a>
           </div>
 
-          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you have any questions, please contact our support team at genalphaedtechltd@gmail.com</p>
+          <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">If you have any questions, contact our support team at genalphaedtechltd@gmail.com</p>
         </td></tr>
-        <tr><td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
-          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal</p>
+        <tr><td style="background:#f8fafc;padding:22px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · GenAlpha EdTech Solution LTD</p>
         </td></tr>
       </table>
     </td></tr>

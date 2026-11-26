@@ -3,49 +3,72 @@ import { prisma } from "@/lib/db";
 import { DashboardClient } from "./dashboard-client";
 import { Role } from "@repo/db";
 
+export const dynamic = "force-dynamic";
+
 export default async function ControlRoomDashboard() {
-    // 1. Fetch Global Metrics natively in standard SQL via Prisma
-    const [totalSchools, totalStudents, totalTeachers] = await Promise.all([
-        prisma.school.count({ where: { deletedAt: null } }),
+    // Run aggregate SQL queries concurrently instead of loading every student/teacher row
+    const [dbSchools, roleGroups, totalStudents, totalTeachers] = await Promise.all([
+        prisma.school.findMany({
+            where: { deletedAt: null },
+            orderBy: { createdAt: "desc" },
+            select: {
+                id: true,
+                name: true,
+                subdomain: true,
+                email: true,
+                campusName: true,
+                groupId: true,
+                createdAt: true,
+                status: true,
+                suspensionReason: true,
+                suspensionCount: true,
+                group: {
+                    select: {
+                        id: true,
+                        name: true,
+                        subdomain: true,
+                        maxCampuses: true,
+                    },
+                },
+            },
+        }),
+        prisma.user.groupBy({
+            by: ["schoolId", "role"],
+            where: {
+                schoolId: { not: null },
+                role: { in: [Role.STUDENT, Role.TEACHER] },
+            },
+            _count: { _all: true },
+        }),
         prisma.user.count({ where: { role: Role.STUDENT } }),
         prisma.user.count({ where: { role: Role.TEACHER } }),
     ]);
 
-    const metrics = {
-        totalSchools,
-        totalStudents,
-        totalTeachers
-    };
+    const countsBySchool = new Map<string, { students: number; teachers: number }>();
+    for (const row of roleGroups) {
+        if (!row.schoolId) continue;
+        const entry = countsBySchool.get(row.schoolId) ?? { students: 0, teachers: 0 };
+        if (row.role === Role.STUDENT) entry.students = row._count._all;
+        if (row.role === Role.TEACHER) entry.teachers = row._count._all;
+        countsBySchool.set(row.schoolId, entry);
+    }
 
-    // 2. Fetch the School list with aggregated sub-counts
-    const dbSchools = await prisma.school.findMany({
-        where: { deletedAt: null },
-        orderBy: { createdAt: 'desc' },
-        include: {
-            users: {
-                select: { role: true }
-            },
-            group: {
-                select: {
-                    id: true,
-                    name: true,
-                    subdomain: true,
-                    maxCampuses: true
-                }
-            }
-        }
-    });
+    let activeSchools = 0;
+    let suspendedSchools = 0;
+    let multiCampusCount = 0;
 
-    // 3. Map to standard flat object for the client
-    const schools = dbSchools.map((s: any) => {
-        const users = s.users || [];
-        const studentCount = users.filter((u: any) => u.role === Role.STUDENT).length;
-        const teacherCount = users.filter((u: any) => u.role === Role.TEACHER).length;
+    const schools = dbSchools.map((s) => {
+        if (s.status === "ACTIVE") activeSchools += 1;
+        else if (s.status === "SUSPENDED") suspendedSchools += 1;
+        if (s.groupId) multiCampusCount += 1;
+
+        const counts = countsBySchool.get(s.id) ?? { students: 0, teachers: 0 };
 
         return {
             id: s.id,
             name: s.name,
             subdomain: s.subdomain || s.group?.subdomain || "",
+            email: s.email || null,
             campusName: s.campusName || null,
             groupId: s.groupId || null,
             groupName: s.group?.name || null,
@@ -53,11 +76,21 @@ export default async function ControlRoomDashboard() {
             groupMaxCampuses: s.group?.maxCampuses || null,
             registeredAt: s.createdAt,
             status: s.status,
-            studentsCount: studentCount,
-            teachersCount: teacherCount
+            suspensionReason: s.suspensionReason || null,
+            suspensionCount: s.suspensionCount || 0,
+            studentsCount: counts.students,
+            teachersCount: counts.teachers,
         };
     });
 
+    const metrics = {
+        totalSchools: schools.length,
+        activeSchools,
+        suspendedSchools,
+        multiCampusCount,
+        totalStudents,
+        totalTeachers,
+    };
+
     return <DashboardClient schools={schools} metrics={metrics} />;
 }
-

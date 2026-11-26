@@ -75,14 +75,14 @@ export default async function PortalLayout({
                         Your portal instance has been temporarily disabled by the global system administrators.
                     </p>
 
-                    {userRole === "admin" && suspensionReason && (
+                    {(userRole === "admin" || userRole === "director") && suspensionReason && (
                         <div className="mt-8 p-4 bg-rose-50 border border-rose-100 rounded-xl text-left">
                             <span className="text-[10px] font-bold uppercase tracking-widest text-rose-600 block mb-1">Administrator Notice</span>
-                            <p className="text-sm font-semibold text-rose-900">{suspensionReason}</p>
+                            <p className="text-sm font-semibold text-rose-900 whitespace-pre-line">{suspensionReason}</p>
                         </div>
                     )}
 
-                    {(userRole !== "admin" || !suspensionReason) && (
+                    {((userRole !== "admin" && userRole !== "director") || !suspensionReason) && (
                         <div className="mt-8 p-4 bg-slate-50 border border-slate-200 rounded-xl">
                             <p className="text-[13px] font-bold text-slate-600">Please contact your School Administrator for further instructions.</p>
                         </div>

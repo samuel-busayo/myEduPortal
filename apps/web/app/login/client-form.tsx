@@ -47,6 +47,7 @@ export function LoginClientForm({
                 password,
                 subdomain,
                 campusId,
+                controlRoomOnly: isControlRoom ? "true" : "",
             });
 
             if (res?.error) {
@@ -54,10 +55,20 @@ export function LoginClientForm({
                 if (res.error.includes("pending approval") || res.error.includes("select your campus")) {
                     setError(res.error);
                 } else {
-                    setError("Invalid credentials or unauthorized campus access");
+                    setError(
+                        isControlRoom
+                            ? "Invalid email or password, or account lacks Control Room access"
+                            : "Invalid credentials or unauthorized campus access"
+                    );
                 }
                 setIsLoading(false);
             } else {
+                // Fast-path Control Room login directly to dashboard without extra round-trip
+                if (isControlRoom) {
+                    router.replace("/control-room/dashboard");
+                    return;
+                }
+
                 // Resolve role dashboard directly to skip intermediate /login/callback hop
                 try {
                     const targetRes = await fetch("/api/auth/redirect-target", { cache: "no-store" });
@@ -120,7 +131,17 @@ export function LoginClientForm({
                     <Label htmlFor="email" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary">
                         {isControlRoom ? "Email" : "Email or Admission Number"}
                     </Label>
-                    <Input id="email" name="email" type="text" required placeholder={isControlRoom ? "admin@schmgtportal.com" : "name@school.com"} className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium" disabled={isLoading} />
+                    <Input
+                        id="email"
+                        name="email"
+                        type={isControlRoom ? "email" : "text"}
+                        autoComplete="email"
+                        autoFocus={isControlRoom}
+                        required
+                        placeholder={isControlRoom ? "admin@schmgtportal.com" : "name@school.com"}
+                        className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium"
+                        disabled={isLoading}
+                    />
                 </div>
                 <div className="space-y-1.5 sm:space-y-2">
                     <div className="flex items-center justify-between">

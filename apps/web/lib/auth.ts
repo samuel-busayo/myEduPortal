@@ -13,6 +13,7 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
         subdomain: { label: "Subdomain", type: "text" },
         campusId: { label: "Campus ID", type: "text" },
+        controlRoomOnly: { label: "Control Room", type: "text" },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
@@ -22,6 +23,7 @@ export const authOptions: NextAuthOptions = {
         const identifier = credentials.email.trim();
         const subdomain = credentials.subdomain?.trim() || null;
         const requestedCampusId = (credentials as any).campusId?.trim() || null;
+        const controlRoomOnly = (credentials as any).controlRoomOnly === "true";
 
         // ── Tenant-scoped Lookup ────────────────────────────────────────────────
         // SECURITY: Every lookup MUST be scoped to the school or school-group
@@ -201,13 +203,31 @@ export const authOptions: NextAuthOptions = {
             }
           }
         } else {
-          // ── Global path (no subdomain — platform admin / demo login) ──────────
+          // ── Global path (no subdomain — Control Room / platform login) ─────────
           user = await prisma.user.findFirst({
-            where: { email: { equals: identifier, mode: "insensitive" } },
-            include: {
-              school: true,
-              adminProfile: true,
-              directorProfile: true,
+            where: controlRoomOnly
+              ? { email: { equals: identifier, mode: "insensitive" }, role: "SUPERADMIN" }
+              : { email: { equals: identifier, mode: "insensitive" } },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              hashedPassword: true,
+              role: true,
+              schoolId: true,
+              school: {
+                select: {
+                  id: true,
+                  subdomain: true,
+                  groupId: true,
+                },
+              },
+              adminProfile: {
+                select: { isApproved: true },
+              },
+              directorProfile: {
+                select: { groupId: true },
+              },
             },
           });
         }

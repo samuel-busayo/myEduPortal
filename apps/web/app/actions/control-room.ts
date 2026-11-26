@@ -1,9 +1,8 @@
 "use server";
 
 import { prisma } from "@/lib/db";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { revalidatePath } from "next/cache";
+import { getCachedSession } from "@/lib/server-session";
+import { revalidatePath, updateTag } from "next/cache";
 import bcrypt from "bcryptjs";
 import {
     sendSchoolSuspensionEmail,
@@ -15,19 +14,80 @@ import {
 import { encryptPassword } from "@/lib/password-vault";
 
 async function checkSuperAdmin() {
-    const session = await getServerSession(authOptions);
+    const session = await getCachedSession();
     if (!session || !session.user || (session.user as any).role !== "SUPERADMIN") {
         throw new Error("Unauthorized");
     }
+}
+
+async function collectSchoolNotificationRecipients(school: {
+    id: string;
+    name: string;
+    email?: string | null;
+    groupId?: string | null;
+    group?: { email?: string | null } | null;
+    users: Array<{ name: string | null; email: string }>;
+}): Promise<Array<{ name: string; email: string }>> {
+    const recipientMap = new Map<string, { name: string; email: string }>();
+
+    const addRecipient = (email: string | null | undefined, name: string | null | undefined) => {
+        const cleanEmail = email?.trim();
+        if (!cleanEmail || !cleanEmail.includes("@")) return;
+        const key = cleanEmail.toLowerCase();
+        if (!recipientMap.has(key)) {
+            recipientMap.set(key, {
+                email: cleanEmail,
+                name: name?.trim() || "Administrator",
+            });
+        }
+    };
+
+    for (const admin of school.users) {
+        addRecipient(admin.email, admin.name || "Administrator");
+    }
+
+    if (school.groupId) {
+        const directors = await prisma.user.findMany({
+            where: {
+                role: "DIRECTOR",
+                directorProfile: { groupId: school.groupId },
+            },
+            select: { name: true, email: true },
+        });
+        for (const director of directors) {
+            addRecipient(director.email, director.name || "School Director");
+        }
+        addRecipient(school.group?.email, `${school.name} Director`);
+    }
+
+    addRecipient(school.email, `${school.name} Administration`);
+
+    return Array.from(recipientMap.values());
 }
 
 export async function suspendSchool(schoolId: string, reason: string) {
     try {
         await checkSuperAdmin();
 
+        const cleanReason = reason?.trim();
+        if (!cleanReason) {
+            return { success: false, error: "Please provide a suspension reason." };
+        }
+
         const school = await prisma.school.findUnique({
             where: { id: schoolId },
-            include: { users: { where: { role: "ADMIN" } } }
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                campusName: true,
+                groupId: true,
+                group: { select: { email: true } },
+                users: {
+                    where: { role: "ADMIN" },
+                    select: { name: true, email: true },
+                },
+            },
         });
 
         if (!school) return { success: false, error: "School not found" };
@@ -36,26 +96,44 @@ export async function suspendSchool(schoolId: string, reason: string) {
             where: { id: schoolId },
             data: {
                 status: "SUSPENDED",
-                suspensionReason: reason,
+                suspensionReason: cleanReason,
                 suspensionCount: { increment: 1 }
             }
         });
 
-        const { updateTag } = await import("next/cache");
         updateTag("tenant-branding");
 
-        // Fire suspension email to all admins of this school
-        for (const admin of school.users) {
-            await sendSchoolSuspensionEmail({
-                adminName: admin.name || "Administrator",
-                adminEmail: admin.email,
-                schoolName: school.name,
-                reason,
-            });
+        const recipients = await collectSchoolNotificationRecipients(school);
+        const deliveryResults = await Promise.allSettled(
+            recipients.map((recipient) =>
+                sendSchoolSuspensionEmail({
+                    adminName: recipient.name,
+                    adminEmail: recipient.email,
+                    schoolName: school.name,
+                    campusName: school.campusName,
+                    reason: cleanReason,
+                })
+            )
+        );
+
+        let emailedCount = 0;
+        let failedEmailCount = 0;
+        for (const result of deliveryResults) {
+            if (result.status === "fulfilled" && result.value?.ok) {
+                emailedCount += 1;
+            } else {
+                failedEmailCount += 1;
+            }
         }
 
         revalidatePath("/control-room/dashboard");
-        return { success: true };
+        revalidatePath("/control-room/analytics");
+        return {
+            success: true,
+            emailedCount,
+            failedEmailCount,
+            totalRecipients: recipients.length,
+        };
     } catch (error: any) {
         return { success: false, error: error.message };
     }
@@ -67,7 +145,19 @@ export async function unsuspendSchool(schoolId: string) {
 
         const school = await prisma.school.findUnique({
             where: { id: schoolId },
-            include: { users: { where: { role: "ADMIN" } } }
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                subdomain: true,
+                campusName: true,
+                groupId: true,
+                group: { select: { subdomain: true, email: true } },
+                users: {
+                    where: { role: "ADMIN" },
+                    select: { name: true, email: true },
+                },
+            },
         });
 
         if (!school) return { success: false, error: "School not found" };
@@ -80,24 +170,45 @@ export async function unsuspendSchool(schoolId: string) {
             }
         });
 
-        const { updateTag } = await import("next/cache");
         updateTag("tenant-branding");
 
         const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
-        const loginUrl = `https://${school.subdomain}.${ROOT_DOMAIN}/login`;
+        const effectiveSubdomain = school.subdomain || school.group?.subdomain || "";
+        const loginUrl = effectiveSubdomain
+            ? `https://${effectiveSubdomain}.${ROOT_DOMAIN}/login`
+            : `https://${ROOT_DOMAIN}`;
 
-        // Fire unsuspend email to all admins of this school
-        for (const admin of school.users) {
-            await sendSchoolUnsuspendEmail({
-                adminName: admin.name || "Administrator",
-                adminEmail: admin.email,
-                schoolName: school.name,
-                loginUrl,
-            });
+        const recipients = await collectSchoolNotificationRecipients(school);
+        const deliveryResults = await Promise.allSettled(
+            recipients.map((recipient) =>
+                sendSchoolUnsuspendEmail({
+                    adminName: recipient.name,
+                    adminEmail: recipient.email,
+                    schoolName: school.name,
+                    campusName: school.campusName,
+                    loginUrl,
+                })
+            )
+        );
+
+        let emailedCount = 0;
+        let failedEmailCount = 0;
+        for (const result of deliveryResults) {
+            if (result.status === "fulfilled" && result.value?.ok) {
+                emailedCount += 1;
+            } else {
+                failedEmailCount += 1;
+            }
         }
 
         revalidatePath("/control-room/dashboard");
-        return { success: true };
+        revalidatePath("/control-room/analytics");
+        return {
+            success: true,
+            emailedCount,
+            failedEmailCount,
+            totalRecipients: recipients.length,
+        };
     } catch (error: any) {
         return { success: false, error: error.message };
     }

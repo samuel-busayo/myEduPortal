@@ -259,7 +259,10 @@ export function Sidebar({
 
             {/* School Brand Header */}
             <div className="flex h-14 items-center border-b border-white/10 px-4">
-                <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-white hover:text-secondary transition-colors w-full overflow-hidden">
+                <Link
+                    href={role === "super" ? "/control-room/dashboard" : "/"}
+                    className="flex items-center gap-2 font-bold tracking-tight text-white hover:text-secondary transition-colors w-full overflow-hidden"
+                >
                     {role === "super" ? (
                         <>
                             <Image 
@@ -367,7 +370,7 @@ export function Sidebar({
                             <Link
                                 key={item.name}
                                 href={item.href || "#"}
-                                prefetch={false}
+                                prefetch={role === "super" ? undefined : false}
                                 className={cn(
                                     "flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors",
                                     isDirectActive 
@@ -390,7 +393,7 @@ export function Sidebar({
                     type="button"
                     onClick={async () => {
                         await signOut({ redirect: false });
-                        window.location.href = role === "super" ? "/" : "/login";
+                        window.location.href = role === "super" ? "/control-room" : "/login";
                     }}
                     className="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-white" 
                     title={isCollapsed ? "Log out" : undefined}

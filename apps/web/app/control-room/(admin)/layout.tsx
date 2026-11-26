@@ -1,8 +1,7 @@
 import { Sidebar } from "@/components/sidebar";
 import { MobileSidebar } from "@/components/mobile-sidebar";
-import { ChevronDown, Bell, ShieldAlert, ShieldCheck } from "lucide-react";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { ChevronDown, ShieldAlert, ShieldCheck } from "lucide-react";
+import { getCachedSession } from "@/lib/server-session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
@@ -13,14 +12,14 @@ export default async function ControlRoomLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const session = await getServerSession(authOptions);
+    const session = await getCachedSession();
 
     if (!session || !session.user) {
         redirect("/control-room");
     }
 
-    const user = session.user as any;
-    
+    const user = session.user as { id?: string; role?: string; name?: string | null };
+
     // Ensure only SUPERADMIN can access this layout
     if (user.role !== "SUPERADMIN") {
         redirect("/login");
@@ -29,75 +28,115 @@ export default async function ControlRoomLayout({
     let mustChangePassword = false;
 
     if (user.id) {
-        const dbUser = await (prisma as any).user.findUnique({
+        const dbUser = await prisma.user.findUnique({
             where: { id: user.id },
-            select: { mustChangePassword: true }
+            select: { mustChangePassword: true },
         });
         if (dbUser) {
             mustChangePassword = dbUser.mustChangePassword;
         }
     }
 
+    const initials = (user.name || "Super Admin")
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() || "")
+        .join("") || "SA";
+
     return (
-        <div className="flex h-screen overflow-hidden bg-slate-50">
-            {/* Control Room has a fixed, unbranded dark theme for its shell to distinguish it from School Portals */}
-            <style dangerouslySetInnerHTML={{ __html: `
-                :root {
-                    --primary: 222 47% 11%;
-                    --ring: 222 47% 11%;
-                    --secondary: 47 100% 60%;
-                    --accent: 47 100% 60%;
-                }
-            ` }} />
-            
+        <div className="flex h-screen overflow-hidden bg-slate-50/80">
+            {/* Control Room has a fixed dark-slate executive theme distinct from tenant portals */}
+            <style
+                dangerouslySetInnerHTML={{
+                    __html: `
+                        :root {
+                            --primary: 222 47% 11%;
+                            --ring: 222 47% 11%;
+                            --secondary: 47 100% 60%;
+                            --accent: 47 100% 60%;
+                        }
+                    `,
+                }}
+            />
+
             <div className="hidden md:flex">
                 <Sidebar role="super" schoolLogoUrl={null} />
             </div>
+
             <div className="flex flex-col flex-1 overflow-hidden min-w-0">
-                <header className="flex h-14 items-center justify-between border-b bg-white px-3 md:px-5 shrink-0 transition-all min-w-0">
-                    <div className="flex items-center gap-4">
+                <header className="flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 backdrop-blur-md px-4 md:px-6 shrink-0 z-10 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                         <MobileSidebar role="super" schoolLogoUrl={null} />
-                        <div className="flex items-center gap-2 hidden sm:flex">
-                            <ShieldCheck className="h-5 w-5 text-emerald-600" />
-                            <span className="font-black text-slate-800 text-xl tracking-tight">System Control Room</span>
+                        <div className="hidden sm:flex items-center gap-2.5">
+                            <div className="h-9 w-9 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shadow-xs shrink-0">
+                                <ShieldCheck className="h-5 w-5" />
+                            </div>
+                            <div className="leading-tight">
+                                <span className="font-black text-slate-900 text-base tracking-tight block">
+                                    System Control Room
+                                </span>
+                                <span className="text-[11px] font-medium text-slate-500 block">
+                                    Multi-Tenant SaaS Administration
+                                </span>
+                            </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-6">
-                        <button className="text-slate-400 hover:text-slate-600 relative">
-                            <Bell className="h-5 w-5" />
-                        </button>
-                        <div className="flex items-center gap-3 border-l pl-6">
-                            <div className="flex flex-col items-end hidden sm:flex">
-                                <span className="text-sm font-semibold text-slate-900">{user.name}</span>
-                                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Global Admin</span>
+                    <div className="flex items-center gap-4">
+                        <div className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[11px] font-bold">
+                            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                            Control Plane Active
+                        </div>
+
+                        <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
+                            <div className="hidden sm:flex flex-col items-end">
+                                <span className="text-sm font-bold text-slate-900 leading-tight">
+                                    {user.name || "Super Admin"}
+                                </span>
+                                <span className="text-[10px] font-extrabold text-emerald-600 uppercase tracking-widest">
+                                    Global SuperAdmin
+                                </span>
                             </div>
-                            <Link href="/profile" className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity group">
-                                <div className="h-9 w-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 font-bold shadow-sm uppercase group-hover:bg-slate-800 group-hover:text-white transition-colors duration-300">
-                                    {user.name?.substring(0, 2) || "AD"}
+                            <Link
+                                href="/profile"
+                                className="flex items-center gap-1.5 cursor-pointer group focus:outline-none"
+                                title="Account Settings & Profile"
+                            >
+                                <div className="h-9 w-9 rounded-xl bg-slate-900 text-white border border-slate-800 flex items-center justify-center text-xs font-black shadow-xs uppercase group-hover:bg-slate-800 transition-colors">
+                                    {initials}
                                 </div>
-                                <ChevronDown className="h-4 w-4 text-slate-400 group-hover:text-slate-800 transition-colors duration-300" />
+                                <ChevronDown className="h-4 w-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
                             </Link>
                         </div>
                     </div>
                 </header>
-                
+
                 {mustChangePassword && (
-                    <div className="bg-amber-600 text-white px-6 py-2.5 flex items-center justify-between animate-in slide-in-from-top duration-500">
-                        <div className="flex items-center gap-3">
-                            <div className="bg-white/20 p-1.5 rounded-lg">
+                    <div className="bg-amber-600 text-white px-4 md:px-6 py-2.5 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="bg-white/20 p-1.5 rounded-lg shrink-0">
                                 <ShieldAlert className="h-4 w-4" />
                             </div>
-                            <span className="text-sm font-black uppercase tracking-tight">Security Action Required:</span>
-                            <span className="text-sm font-medium opacity-90">Please change your default system password immediately to secure the Control Room.</span>
+                            <p className="text-xs sm:text-sm font-medium truncate">
+                                <strong className="font-black uppercase tracking-tight mr-1.5">
+                                    Security Action Required:
+                                </strong>
+                                Please change your default system password to secure the Control Room.
+                            </p>
                         </div>
-                        <Button asChild size="sm" variant="secondary" className="h-8 rounded-lg font-black text-[10px] uppercase tracking-widest bg-white text-amber-700 hover:bg-slate-50 shadow-sm transition-all active:scale-95">
+                        <Button
+                            asChild
+                            size="sm"
+                            variant="secondary"
+                            className="h-8 rounded-lg font-black text-[10px] uppercase tracking-widest bg-white text-amber-700 hover:bg-slate-50 shadow-xs shrink-0"
+                        >
                             <Link href="/profile">Change Now</Link>
                         </Button>
                     </div>
                 )}
 
-                <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 md:p-6 bg-slate-50">
+                <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 bg-slate-50/70">
                     <div className="w-full max-w-7xl mx-auto space-y-6">
                         {children}
                     </div>
