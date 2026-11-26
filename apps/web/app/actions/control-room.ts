@@ -161,6 +161,8 @@ export async function purgeSchool(schoolId: string) {
         });
 
         await prisma.school.delete({ where: { id: schoolId } });
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
 
         console.log(`[control-room] PURGE: School "${school.name}" (${school.subdomain}) permanently deleted.`);
 
@@ -346,6 +348,8 @@ export async function upgradeSchoolToMultiCampus(data: {
             console.error("[control-room] Failed to dispatch director welcome email:", mailErr);
         }
 
+        const { updateTag } = await import("next/cache");
+        updateTag("tenant-branding");
         revalidatePath("/control-room/dashboard");
         return { success: true, groupId: group.id };
     } catch (error: any) {

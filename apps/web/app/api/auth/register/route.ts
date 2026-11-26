@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { sendSchoolWelcomeEmail, sendDirectorWelcomeEmail } from "@/lib/email";
@@ -7,15 +8,15 @@ import { encryptPassword } from "@/lib/password-vault";
 
 export async function POST(req: NextRequest) {
   try {
-    const { 
+    const {
       campusType = "SINGLE",
-      schoolName, 
-      subdomain, 
-      schoolEmail, 
-      adminName, 
-      adminRole, 
-      email, 
-      password 
+      schoolName,
+      subdomain,
+      schoolEmail,
+      adminName,
+      adminRole,
+      email,
+      password,
     } = await req.json();
 
     if (!schoolName || !subdomain || !schoolEmail || !adminName || !email || !password) {
@@ -26,9 +27,13 @@ export async function POST(req: NextRequest) {
 
     const strongRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
     if (!strongRegex.test(password)) {
-        return NextResponse.json({ 
-          error: "Password must be at least 8 characters long, contain an uppercase letter, a lowercase letter, a number, and a special character." 
-        }, { status: 400 });
+      return NextResponse.json(
+        {
+          error:
+            "Password must be at least 8 characters long, contain an uppercase letter, a lowercase letter, a number, and a special character.",
+        },
+        { status: 400 }
+      );
     }
 
     // 1. Check if subdomain is available across both SchoolGroup and School namespaces
@@ -38,8 +43,9 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Check if email is already registered globally
+    const cleanEmail = email.trim().toLowerCase();
     const existingUser = await prisma.user.findUnique({
-      where: { email: email.trim().toLowerCase() },
+      where: { email: cleanEmail },
     });
 
     if (existingUser) {
@@ -49,8 +55,9 @@ export async function POST(req: NextRequest) {
     // 3. Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
     const encryptedPassword = encryptPassword(password);
-    const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.app";
-    const portalUrl = process.env.NODE_ENV === "development" 
+    const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
+    const portalUrl =
+      process.env.NODE_ENV === "development"
         ? `http://${cleanSubdomain}.localhost:3000/login`
         : `https://${cleanSubdomain}.${rootDomain}/login`;
 
@@ -72,7 +79,7 @@ export async function POST(req: NextRequest) {
         const directorUser = await tx.user.create({
           data: {
             name: adminName.trim(),
-            email: email.trim().toLowerCase(),
+            email: cleanEmail,
             hashedPassword,
             encryptedPassword,
             role: "DIRECTOR",
@@ -89,22 +96,30 @@ export async function POST(req: NextRequest) {
         });
       });
 
-      // Fire welcome email to Director
-      await sendDirectorWelcomeEmail({
-        directorName: adminName.trim(),
-        directorEmail: email.trim().toLowerCase(),
-        institutionName: schoolName.trim(),
-        subdomain: cleanSubdomain,
-        loginUrl: portalUrl,
-      });
+      revalidateTag("tenant-branding", "max");
 
-      return NextResponse.json({
-        message: "Multi-Campus Institutional Portal successfully provisioned!",
-        portalUrl,
-        adminEmail: email.trim().toLowerCase(),
-        campusType: "MULTI",
-      }, { status: 201 });
+      // Dispatch welcome email without failing an already-committed school provisioning
+      try {
+        await sendDirectorWelcomeEmail({
+          directorName: adminName.trim(),
+          directorEmail: cleanEmail,
+          institutionName: schoolName.trim(),
+          subdomain: cleanSubdomain,
+          loginUrl: portalUrl,
+        });
+      } catch (mailErr) {
+        console.error("[register] Failed to dispatch director welcome email:", mailErr);
+      }
 
+      return NextResponse.json(
+        {
+          message: "Multi-Campus Institutional Portal successfully provisioned!",
+          portalUrl,
+          adminEmail: cleanEmail,
+          campusType: "MULTI",
+        },
+        { status: 201 }
+      );
     } else {
       // ── Single-Campus School Provisioning ───────────────────────────────────
       await prisma.$transaction(async (tx: any) => {
@@ -116,9 +131,9 @@ export async function POST(req: NextRequest) {
             users: {
               create: {
                 name: adminName.trim(),
-                email: email.trim().toLowerCase(),
+                email: cleanEmail,
                 hashedPassword,
-            encryptedPassword,
+                encryptedPassword,
                 role: "ADMIN",
               },
             },
@@ -141,26 +156,33 @@ export async function POST(req: NextRequest) {
         }
       });
 
-      // Fire welcome email to School Admin
-      await sendSchoolWelcomeEmail({
-        adminName: adminName.trim(),
-        adminEmail: email.trim().toLowerCase(),
-        schoolName: schoolName.trim(),
-        subdomain: cleanSubdomain,
-        loginUrl: portalUrl,
-      });
+      revalidateTag("tenant-branding", "max");
 
-      return NextResponse.json({
-        message: "School Portal successfully provisioned!",
-        portalUrl,
-        adminEmail: email.trim().toLowerCase(),
-        campusType: "SINGLE",
-      }, { status: 201 });
+      // Dispatch welcome email without failing an already-committed school provisioning
+      try {
+        await sendSchoolWelcomeEmail({
+          adminName: adminName.trim(),
+          adminEmail: cleanEmail,
+          schoolName: schoolName.trim(),
+          subdomain: cleanSubdomain,
+          loginUrl: portalUrl,
+        });
+      } catch (mailErr) {
+        console.error("[register] Failed to dispatch school welcome email:", mailErr);
+      }
+
+      return NextResponse.json(
+        {
+          message: "School Portal successfully provisioned!",
+          portalUrl,
+          adminEmail: cleanEmail,
+          campusType: "SINGLE",
+        },
+        { status: 201 }
+      );
     }
-
   } catch (error) {
     console.error("Registration Setup Error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
-

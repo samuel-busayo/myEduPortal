@@ -28,21 +28,20 @@ import {
 import Link from "next/link";
 import { prisma as db } from "@/lib/db";
 import { formatStudentListName } from "@/lib/utils";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { getCachedSession } from "@/lib/server-session";
 import { redirect } from "next/navigation";
 
 export default async function AdminDashboardPage() {
-    const session = await getServerSession(authOptions);
+    const session = await getCachedSession();
     if (!session || !session.user) {
         redirect("/login");
     }
     const user = session.user as any;
-    
+
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") {
         redirect("/login");
     }
-    
+
     if (!user.schoolId) {
         return (
             <div className="p-10 font-bold text-rose-500 bg-rose-50 rounded-2xl border border-rose-200">
@@ -182,7 +181,7 @@ export default async function AdminDashboardPage() {
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-12">
             {/* ── EXECUTIVE HERO COMMAND BANNER (WITH SCHOOL OUTLINE COLOR) ──── */}
-            <div 
+            <div
                 className="relative overflow-hidden rounded-3xl bg-white shadow-sm p-6 md:p-8"
                 style={{
                     border: `2px solid ${schoolThemeColor}`,
@@ -230,7 +229,7 @@ export default async function AdminDashboardPage() {
 
                     {/* Quick CTA Actions */}
                     <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
-                        <Button 
+                        <Button
                             className="text-white font-bold text-xs uppercase tracking-wider px-5 h-11 rounded-xl shadow-sm transition-all hover:-translate-y-0.5 active:translate-y-0"
                             style={{ backgroundColor: schoolThemeColor }}
                             asChild
@@ -323,21 +322,18 @@ export default async function AdminDashboardPage() {
                 </Card>
 
                 {/* 5. Score Approvals */}
-                <Card className={`border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-1 bg-white group rounded-2xl ${
-                    pendingSubmissions.length > 0 ? "ring-2 ring-amber-400/40 bg-amber-50/20" : ""
-                }`}>
+                <Card className={`border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-1 bg-white group rounded-2xl ${pendingSubmissions.length > 0 ? "ring-2 ring-amber-400/40 bg-amber-50/20" : ""
+                    }`}>
                     <CardContent className="p-4 sm:p-5">
                         <div className="flex items-center justify-between pb-3">
                             <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">Score Approvals</span>
-                            <div className={`p-2 rounded-xl transition-colors ${
-                                pendingSubmissions.length > 0 ? "bg-amber-100 text-amber-700" : "bg-emerald-50 text-emerald-600"
-                            }`}>
+                            <div className={`p-2 rounded-xl transition-colors ${pendingSubmissions.length > 0 ? "bg-amber-100 text-amber-700" : "bg-emerald-50 text-emerald-600"
+                                }`}>
                                 <FileCheck2 className="h-4 w-4" />
                             </div>
                         </div>
-                        <div className={`text-2xl sm:text-3xl font-black tracking-tight ${
-                            pendingSubmissions.length > 0 ? "text-amber-700" : "text-slate-900"
-                        }`}>
+                        <div className={`text-2xl sm:text-3xl font-black tracking-tight ${pendingSubmissions.length > 0 ? "text-amber-700" : "text-slate-900"
+                            }`}>
                             {pendingSubmissions.length}
                         </div>
                         <div className="flex items-center gap-1 mt-2.5 text-[10px] sm:text-[11px] font-semibold">
@@ -556,8 +552,8 @@ export default async function AdminDashboardPage() {
                         {pendingSubmissions.length > 0 ? (
                             <div className="divide-y divide-slate-100">
                                 {pendingSubmissions.map((sub: any) => {
-                                    const teacherName = sub.teacher?.user?.name || 
-                                        `${sub.teacher?.firstName || ""} ${sub.teacher?.lastName || ""}`.trim() || 
+                                    const teacherName = sub.teacher?.user?.name ||
+                                        `${sub.teacher?.firstName || ""} ${sub.teacher?.lastName || ""}`.trim() ||
                                         "Faculty Instructor";
                                     return (
                                         <div key={sub.id} className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-slate-50/80 transition-colors">
@@ -751,15 +747,14 @@ export default async function AdminDashboardPage() {
                                                     <span className="text-[10px] text-slate-400 font-medium block">Completed</span>
                                                 </TableCell>
                                                 <TableCell className="px-4 py-3.5">
-                                                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                                                        exam.status === "ACTIVE"
+                                                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${exam.status === "ACTIVE"
                                                             ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
                                                             : exam.status === "PUBLISHED"
-                                                            ? "bg-blue-100 text-blue-800 border border-blue-200"
-                                                            : exam.status === "CLOSED"
-                                                            ? "bg-slate-100 text-slate-700 border border-slate-200"
-                                                            : "bg-amber-100 text-amber-800 border border-amber-200"
-                                                    }`}>
+                                                                ? "bg-blue-100 text-blue-800 border border-blue-200"
+                                                                : exam.status === "CLOSED"
+                                                                    ? "bg-slate-100 text-slate-700 border border-slate-200"
+                                                                    : "bg-amber-100 text-amber-800 border border-amber-200"
+                                                        }`}>
                                                         {exam.status}
                                                     </span>
                                                 </TableCell>

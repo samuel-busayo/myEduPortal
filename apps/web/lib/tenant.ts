@@ -69,36 +69,36 @@ export async function isSubdomainAvailable(subdomain: string): Promise<{ availab
 
 export type TenantResolution =
   | {
-      type: "GROUP";
-      group: {
-        id: string;
-        name: string;
-        subdomain: string;
-        email: string | null;
-        logoUrl: string | null;
-        themePrimary: string | null;
-        themeSecondary: string | null;
-        status: string;
-        suspensionReason: string | null;
-        maxCampuses: number;
-      };
-      campuses: Array<{
-        id: string;
-        name: string;
-        campusName: string | null;
-        subdomain: string;
-        status: string;
-      }>;
-    }
+    type: "GROUP";
+    group: {
+      id: string;
+      name: string;
+      subdomain: string;
+      email: string | null;
+      logoUrl: string | null;
+      themePrimary: string | null;
+      themeSecondary: string | null;
+      status: string;
+      suspensionReason: string | null;
+      maxCampuses: number;
+    };
+    campuses: Array<{
+      id: string;
+      name: string;
+      campusName: string | null;
+      subdomain: string;
+      status: string;
+    }>;
+  }
   | {
-      type: "CAMPUS_DIRECT";
-      school: any;
-      group: any;
-    }
+    type: "CAMPUS_DIRECT";
+    school: any;
+    group: any;
+  }
   | {
-      type: "SINGLE_SCHOOL";
-      school: any;
-    }
+    type: "SINGLE_SCHOOL";
+    school: any;
+  }
   | null;
 
 /**
@@ -170,8 +170,10 @@ export async function resolveTenant(subdomain: string): Promise<TenantResolution
   return null;
 }
 
+const TENANT_NOT_FOUND = "__TENANT_NOT_FOUND__";
+
 const fetchTenantCachedInner = unstable_cache(
-  async (clean: string): Promise<TenantResolution> => {
+  async (clean: string): Promise<Exclude<TenantResolution, null>> => {
     const group = await (prisma as any).schoolGroup.findFirst({
       where: { subdomain: { equals: clean, mode: "insensitive" } },
       select: {
@@ -261,7 +263,8 @@ const fetchTenantCachedInner = unstable_cache(
       };
     }
 
-    return null;
+    // Do not cache missing tenants so newly onboarded schools work immediately without a 120s negative-cache window.
+    throw new Error(TENANT_NOT_FOUND);
   },
   ["tenant-resolution"],
   { revalidate: 120, tags: ["tenant-branding"] }
@@ -269,11 +272,17 @@ const fetchTenantCachedInner = unstable_cache(
 
 /**
  * Cached tenant resolution for public login/branding routes (reduces cross-region DB TTFB).
+ * Never caches negative (not-found) lookups.
  */
 export async function resolveTenantCached(subdomain: string): Promise<TenantResolution> {
   const clean = (subdomain || "").trim().toLowerCase();
   if (!clean) return null;
-  return fetchTenantCachedInner(clean);
+  try {
+    return await fetchTenantCachedInner(clean);
+  } catch (err: any) {
+    if (err?.message === TENANT_NOT_FOUND) return null;
+    throw err;
+  }
 }
 
 export interface UnifiedTenantInfo {
