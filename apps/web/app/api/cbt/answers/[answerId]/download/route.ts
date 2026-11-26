@@ -163,8 +163,11 @@ export async function GET(
 
     // 3. Local dev `/uploads/...` disk file (no self-HTTP roundtrip)
     if (rawUrl.startsWith("/uploads/")) {
+        if (process.env.NODE_ENV === "production") {
+            return NextResponse.json({ error: "Local attachment file missing" }, { status: 404 });
+        }
         const uploadsRoot = path.resolve(process.cwd(), "public", "uploads");
-        const resolved = path.resolve(process.cwd(), "public", rawUrl.slice(1));
+        const resolved = path.resolve(uploadsRoot, rawUrl.slice("/uploads/".length));
         if (!resolved.startsWith(uploadsRoot + path.sep)) {
             return NextResponse.json({ error: "Invalid attachment path" }, { status: 400 });
         }

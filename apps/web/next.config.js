@@ -8,6 +8,9 @@ const rootNodeModules = path.resolve(__dirname, "../../node_modules");
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  outputFileTracingExcludes: {
+    '**/*': ['./public/downloads/**/*', './public/videos/**/*'],
+  },
   turbopack: {
     root: "../../",
     resolveAlias: {

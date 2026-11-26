@@ -118,8 +118,10 @@ export async function deleteENote(fileUrl: string): Promise<void> {
     const storagePath = fileUrl.slice(idx + marker.length);
     await supabase.storage.from(BUCKET).remove([storagePath]);
   } else {
-    const relativePath = fileUrl.startsWith("/") ? fileUrl.slice(1) : fileUrl;
-    const absolutePath = path.join(process.cwd(), "public", relativePath);
+    if (!fileUrl.startsWith("/uploads/")) return;
+    const uploadsRoot = path.resolve(process.cwd(), "public", "uploads");
+    const absolutePath = path.resolve(uploadsRoot, fileUrl.slice("/uploads/".length));
+    if (!absolutePath.startsWith(uploadsRoot + path.sep)) return;
     try {
       await fs.unlink(absolutePath);
     } catch {
