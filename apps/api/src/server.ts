@@ -20,7 +20,8 @@ import { prisma } from "@repo/db";
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 
-const PORTAL_BASE_URL = (process.env.PORTAL_BASE_URL || "https://schmgtportal.app").replace(/\/+$/, "");
+const RAW_PORTAL_URL = process.env.PORTAL_BASE_URL || "https://schmgtportal.com";
+const PORTAL_BASE_URL = RAW_PORTAL_URL.replace(/schmgtportal\.app/gi, "schmgtportal.com").replace(/\/+$/, "");
 
 function parseInlineDataUrl(dataUrl: string): { mimeType: string; buffer: Buffer } | null {
     if (!dataUrl || !dataUrl.startsWith("data:")) return null;
@@ -940,15 +941,14 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  * The cbt-app polls this on startup (when online) to detect available updates.
  */
 app.get("/api/cbt/version", (req: Request, res: Response) => {
-    const portalBase = process.env.PORTAL_BASE_URL || "https://schmgtportal.app";
     res.json({
         version: "2.0.4",
         releaseNotes: "Release v2.0.4: Fixes missing MCQ options during offline exam sync & web parsing, adds atomic option-integrity verification and serialized lab sync locking, and updates Desktop & Android builds.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-2.0.4.exe`,
-            x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-2.0.4.exe`,
-            android: `${portalBase}/downloads/schmgtportal-cbt-android-2.0.4.apk`,
+            x64: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-setup-x64-2.0.4.exe`,
+            x86: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-setup-x86-2.0.4.exe`,
+            android: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-android-2.0.4.apk`,
         }
     });
 });

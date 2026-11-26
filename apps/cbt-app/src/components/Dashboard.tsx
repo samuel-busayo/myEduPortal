@@ -20,6 +20,7 @@ import {
 import { useNetwork } from "../hooks/useNetwork";
 import { logSecurityEvent } from "../lib/auth";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { resolvePortalAssetUrl } from "../lib/config";
 
 interface DashboardProps {
   student: any;
@@ -71,14 +72,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
     setActiveToasts((prev) => prev.filter((t) => (t.id || `${t.type}_${t.examId}`) !== id));
   };
 
-  const getFullLogoUrl = (url?: string) => {
-    if (!url) return null;
-    if (url.startsWith("http")) return url;
-    const baseUrl = (window.location.hostname === "localhost" || window.location.hostname === "tauri.localhost")
-      ? "http://localhost:3000"
-      : "https://schmgtportal.app";
-    return `${baseUrl}${url}`;
-  };
+  const getFullLogoUrl = (url?: string) => resolvePortalAssetUrl(url);
 
   const loadDashboardData = async () => {
     try {

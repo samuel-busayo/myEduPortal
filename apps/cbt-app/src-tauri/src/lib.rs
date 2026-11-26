@@ -10,8 +10,12 @@ async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Resu
     {
         use std::process::Command;
 
-        // 1. Download installer
-        let response = reqwest::get(&url).await.map_err(|e| e.to_string())?;
+        // 1. Download installer (fail loudly on non-200 HTTP responses)
+        let response = reqwest::get(&url)
+            .await
+            .map_err(|e| e.to_string())?
+            .error_for_status()
+            .map_err(|e| e.to_string())?;
         let bytes = response.bytes().await.map_err(|e| e.to_string())?;
 
         let temp_dir = std::env::temp_dir();

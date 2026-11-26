@@ -80,11 +80,13 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
                 // Fallback to state version
             }
 
-            const endpointsToTry = [
-                ENDPOINTS.version,
-                `${PORTAL_BASE_URL}/api/cbt/version`,
-                `https://schmgtportal.app/api/cbt/version`,
-            ];
+            const endpointsToTry = Array.from(
+                new Set([
+                    ENDPOINTS.version,
+                    `${PORTAL_BASE_URL}/api/cbt/version`,
+                    "https://schmgtportal.com/api/cbt/version",
+                ])
+            );
 
             const fetchWithTimeout = async (url: string): Promise<VersionInfo> => {
                 const controller = new AbortController();

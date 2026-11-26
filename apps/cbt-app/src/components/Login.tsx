@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Lock, User, Globe, Loader2, ArrowRight, Building2, RefreshCw } from "lucide-react";
 import { loginStudent, Student, SchoolConfig, getSchoolConfig, saveSchoolConfig, fetchSchoolMetadata, mergeSchoolConfig } from "../lib/auth";
 import { triggerAppUpdateCheck } from "./UpdateChecker";
+import { resolvePortalAssetUrl } from "../lib/config";
 
 interface LoginProps {
   onLoginSuccess: (student: Student) => void;
@@ -107,16 +108,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
     }
   };
 
-  const getFullLogoUrl = (url?: string) => {
-    if (!url) return null;
-    if (url.startsWith("http")) return url;
-    const baseUrl = (window.location.hostname === "localhost" || window.location.hostname === "tauri.localhost")
-      ? "http://localhost:3000"
-      : "https://schmgtportal.app";
-    const full = `${baseUrl}${url}`;
-    console.log(`[CBT] Resolving Logo: ${url} -> ${full} (Hostname: ${window.location.hostname})`);
-    return full;
-  };
+  const getFullLogoUrl = (url?: string) => resolvePortalAssetUrl(url);
 
   return (
     <div className="h-screen w-full bg-white overflow-hidden flex font-sans">
