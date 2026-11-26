@@ -5,6 +5,7 @@ import { supabase } from "./supabase";
 import { isProd } from "./enotes-storage";
 
 export const CBT_BUCKET = "cbt-attachments";
+export const QUESTION_ASSETS_BUCKET = "institutional-assets";
 const LEGACY_CBT_BUCKET = "e-notes";
 const KNOWN_CBT_BUCKETS = new Set([CBT_BUCKET, "cbt-attachments", LEGACY_CBT_BUCKET]);
 export const MAX_CBT_ATTACHMENT_BYTES = 15 * 1024 * 1024; // 15 MB ceiling for 10 MB client limit
@@ -32,8 +33,10 @@ const MIME_TO_EXT: Record<string, string> = {
     "text/csv": ".csv",
     "image/png": ".png",
     "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
     "image/webp": ".webp",
     "image/gif": ".gif",
+    "image/svg+xml": ".svg",
     "application/zip": ".zip",
     "application/x-zip-compressed": ".zip",
 };
@@ -501,5 +504,56 @@ export async function sanitizeIncomingCbtAnswer(
         fileUploadUrl: finalFileUrl,
         fileUploadName: finalFileName,
     };
+}
+
+/**
+ * Offloads `<img src="data:image/...">` payloads embedded in Question/Option rich HTML
+ * into the public `institutional-assets` bucket so browsers and CBT clients cache them via CDN
+ * instead of transferring Base64 blobs out of PostgreSQL on every exam fetch.
+ */
+export async function offloadInlineHtmlImages(
+    html: string | null | undefined,
+    context: { schoolId: string; examId: string }
+): Promise<string> {
+    if (!html || !html.includes("data:image/")) return html || "";
+    if (!hasSupabaseStorageConfig()) return html;
+
+    const imgRegex = /\bsrc\s*=\s*(["'])(data:image\/[^"']+)\1/gi;
+    const matches = [...html.matchAll(imgRegex)];
+    if (!matches.length) return html;
+
+    const uploadedMap = new Map<string, string>();
+    for (const match of matches) {
+        const dataUri = match[2];
+        if (!dataUri || uploadedMap.has(dataUri)) continue;
+        const decoded = parseDataUrl(dataUri);
+        if (!decoded || decoded.buffer.byteLength === 0) continue;
+
+        const ext = MIME_TO_EXT[decoded.mimeType.toLowerCase()] || ".png";
+        const storagePath = `cbt-questions/${context.schoolId}/exam-${context.examId}/${randomUUID()}${ext}`;
+        const { error } = await supabase.storage
+            .from(QUESTION_ASSETS_BUCKET)
+            .upload(storagePath, decoded.buffer, {
+                contentType: decoded.mimeType || "image/png",
+                cacheControl: "31536000",
+                upsert: false,
+            });
+        if (error) {
+            console.error("[cbt-storage] Inline question image upload error:", error.message);
+            continue;
+        }
+        const { data } = supabase.storage
+            .from(QUESTION_ASSETS_BUCKET)
+            .getPublicUrl(storagePath);
+        if (data?.publicUrl) {
+            uploadedMap.set(dataUri, data.publicUrl);
+        }
+    }
+
+    if (!uploadedMap.size) return html;
+    return html.replace(imgRegex, (full, quote: string, dataUri: string) => {
+        const publicUrl = uploadedMap.get(dataUri);
+        return publicUrl ? `src=${quote}${publicUrl}${quote}` : full;
+    });
 }
 

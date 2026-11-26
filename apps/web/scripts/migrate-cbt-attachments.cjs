@@ -18,17 +18,17 @@ const useProdEnvFirst = process.argv.includes("--prod");
 // 1. Load env files (.env.local overrides .env unless --prod is passed)
 const envCandidates = useProdEnvFirst
   ? [
-      path.resolve(__dirname, "../.env"),
-      path.resolve(__dirname, "../.env.local"),
-      path.resolve(__dirname, "../../../.env"),
-      path.resolve(__dirname, "../../../.env.local"),
-    ]
+    path.resolve(__dirname, "../.env"),
+    path.resolve(__dirname, "../.env.local"),
+    path.resolve(__dirname, "../../../.env"),
+    path.resolve(__dirname, "../../../.env.local"),
+  ]
   : [
-      path.resolve(__dirname, "../.env.local"),
-      path.resolve(__dirname, "../.env"),
-      path.resolve(__dirname, "../../../.env.local"),
-      path.resolve(__dirname, "../../../.env"),
-    ];
+    path.resolve(__dirname, "../.env.local"),
+    path.resolve(__dirname, "../.env"),
+    path.resolve(__dirname, "../../../.env.local"),
+    path.resolve(__dirname, "../../../.env"),
+  ];
 for (const envFile of envCandidates) {
   if (!fs.existsSync(envFile)) continue;
   for (const line of fs.readFileSync(envFile, "utf8").split(/\r?\n/)) {
@@ -47,6 +47,7 @@ try {
 }
 
 const CBT_BUCKET = process.env.SUPABASE_CBT_BUCKET || "cbt-attachments";
+const QUESTION_ASSETS_BUCKET = "institutional-assets";
 const rawUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "")
   .replace(/\/+$/, "")
   .replace(/\/rest\/v1$/, "");
@@ -61,8 +62,8 @@ if (
 ) {
   console.error(
     "\n[ERROR] Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local / .env.\n" +
-      "Add both keys to apps/web/.env.local first, then re-run:\n" +
-      "  node scripts/migrate-cbt-attachments.cjs\n"
+    "Add both keys to apps/web/.env.local first, then re-run:\n" +
+    "  node scripts/migrate-cbt-attachments.cjs\n"
   );
   process.exit(1);
 }
@@ -85,8 +86,10 @@ const MIME_TO_EXT = {
   "text/csv": ".csv",
   "image/png": ".png",
   "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
   "image/webp": ".webp",
   "image/gif": ".gif",
+  "image/svg+xml": ".svg",
   "application/zip": ".zip",
   "application/x-zip-compressed": ".zip",
 };
@@ -233,6 +236,44 @@ async function offloadPresentationImages(openAnswer, { schoolId, examId }) {
   return openAnswer;
 }
 
+async function offloadHtmlImages(html, { schoolId, examId }) {
+  if (!html || !html.includes("data:image/")) return html;
+  const imgRegex = /\bsrc\s*=\s*(["'])(data:image\/[^"']+)\1/gi;
+  const matches = [...html.matchAll(imgRegex)];
+  if (!matches.length) return html;
+
+  const uploaded = new Map();
+  for (const m of matches) {
+    const dataUri = m[2];
+    if (!dataUri || uploaded.has(dataUri)) continue;
+    const decoded = parseDataUrl(dataUri);
+    if (!decoded || decoded.buffer.byteLength === 0) continue;
+
+    const ext = MIME_TO_EXT[decoded.mimeType.toLowerCase()] || ".png";
+    const storagePath = `cbt-questions/${schoolId}/exam-${examId}/${randomUUID()}${ext}`;
+    const { error } = await supabase.storage
+      .from(QUESTION_ASSETS_BUCKET)
+      .upload(storagePath, decoded.buffer, {
+        contentType: decoded.mimeType || "image/png",
+        cacheControl: "31536000",
+        upsert: false,
+      });
+    if (error) {
+      throw new Error(`Upload failed (${QUESTION_ASSETS_BUCKET}/${storagePath}): ${error.message}`);
+    }
+    const { data } = supabase.storage.from(QUESTION_ASSETS_BUCKET).getPublicUrl(storagePath);
+    if (data?.publicUrl) {
+      uploaded.set(dataUri, data.publicUrl);
+    }
+  }
+
+  if (!uploaded.size) return html;
+  return html.replace(imgRegex, (full, quote, dataUri) => {
+    const publicUrl = uploaded.get(dataUri);
+    return publicUrl ? `src=${quote}${publicUrl}${quote}` : full;
+  });
+}
+
 async function getExamAnswerSizes() {
   const rows = await prisma.$queryRawUnsafe(`
     SELECT
@@ -248,56 +289,64 @@ async function getExamAnswerSizes() {
   return rows[0] || null;
 }
 
+async function withDbRetry(fn, label = "DB call") {
+  let lastErr;
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      const msg = err?.message || "";
+      const isTransient =
+        err?.code === "P1001" ||
+        err?.code === "P1017" ||
+        /Can't reach database server|Connection|ECONNRESET|ETIMEDOUT|Server has closed/i.test(msg);
+      if (!isTransient || attempt === 6) throw err;
+      console.warn(`[WARN] ${label} attempt ${attempt} hit transient connection error; reconnecting in ${attempt * 2}s...`);
+      await prisma.$disconnect().catch(() => { });
+      await new Promise((r) => setTimeout(r, attempt * 2000));
+      await prisma.$connect().catch(() => { });
+    }
+  }
+  throw lastErr;
+}
+
 async function main() {
-  const buckets = await prisma.$queryRawUnsafe(
-    `SELECT id, public FROM storage.buckets WHERE id = $1`,
-    CBT_BUCKET
+  const buckets = await withDbRetry(
+    () =>
+      prisma.$queryRawUnsafe(
+        `SELECT id, public FROM storage.buckets WHERE id = $1`,
+        CBT_BUCKET
+      ),
+    "checkBucket"
   );
   if (!buckets.length) {
     throw new Error(`Bucket '${CBT_BUCKET}' does not exist in storage.buckets.`);
   }
   console.log(`Target Supabase bucket '${CBT_BUCKET}' (public=${buckets[0].public}).`);
 
-  const beforeSize = await getExamAnswerSizes();
+  const beforeSize = await withDbRetry(() => getExamAnswerSizes(), "beforeSize");
   console.log("Before migration ExamAnswer size:", JSON.stringify(beforeSize, (_, v) => typeof v === "bigint" ? v.toString() : v));
 
-  const candidateRows = await prisma.$queryRawUnsafe(`
-    SELECT id
-    FROM "ExamAnswer"
-    WHERE left("fileUploadUrl", 5) = 'data:'
-       OR (
-         "openAnswer" IS NOT NULL
-         AND (
-           "openAnswer" LIKE '%"dataUrl":"data:%'
-           OR (length("openAnswer") > 8192 AND "openAnswer" LIKE '%data:image/%')
-         )
-       )
-    ORDER BY id ASC;
-  `);
+  const candidateRows = await withDbRetry(
+    () =>
+      prisma.$queryRawUnsafe(`
+        SELECT id
+        FROM "ExamAnswer"
+        WHERE left("fileUploadUrl", 5) = 'data:'
+           OR (
+             "openAnswer" IS NOT NULL
+             AND (
+               "openAnswer" LIKE '%"dataUrl":"data:%'
+               OR (length("openAnswer") > 8192 AND "openAnswer" LIKE '%data:image/%')
+             )
+           )
+        ORDER BY id ASC;
+      `),
+    "selectExamAnswerCandidates"
+  );
 
   console.log(`Found ${candidateRows.length} ExamAnswer row(s) with inline Base64 data.`);
-
-  async function withDbRetry(fn, label = "DB call") {
-    let lastErr;
-    for (let attempt = 1; attempt <= 4; attempt++) {
-      try {
-        return await fn();
-      } catch (err) {
-        lastErr = err;
-        const msg = err?.message || "";
-        const isTransient =
-          err?.code === "P1001" ||
-          err?.code === "P1017" ||
-          /Can't reach database server|Connection|ECONNRESET|ETIMEDOUT|Server has closed/i.test(msg);
-        if (!isTransient || attempt === 4) throw err;
-        console.warn(`[WARN] ${label} attempt ${attempt} hit transient connection error; reconnecting in ${attempt * 2}s...`);
-        await prisma.$disconnect().catch(() => {});
-        await new Promise((r) => setTimeout(r, attempt * 2000));
-        await prisma.$connect().catch(() => {});
-      }
-    }
-    throw lastErr;
-  }
 
   let migrated = 0;
   let uploadedFiles = 0;
@@ -401,17 +450,97 @@ async function main() {
   const remaining = Number(remainingRows[0]?.count ?? 0);
 
   console.log(
-    `\nSummary: migrated=${migrated}, uploadedFiles=${uploadedFiles}, failed=${failed}, remaining=${remaining}`
+    `\nSummary (ExamAnswer): migrated=${migrated}, uploadedFiles=${uploadedFiles}, failed=${failed}, remaining=${remaining}`
+  );
+
+  // Offload inline data:image/... tags from Question.body and Option.body to public `institutional-assets`
+  const qCandidates = await withDbRetry(
+    () =>
+      prisma.$queryRawUnsafe(`
+        SELECT q.id, q.body, q."examId", e."schoolId"
+        FROM "Question" q
+        JOIN "Exam" e ON e.id = q."examId"
+        WHERE q.body LIKE '%data:image/%'
+        ORDER BY q.id ASC;
+      `),
+    "selectQuestionCandidates"
+  );
+  let qMigrated = 0;
+  let qFailed = 0;
+  for (const q of qCandidates) {
+    try {
+      const nextBody = await offloadHtmlImages(q.body, {
+        schoolId: q.schoolId,
+        examId: q.examId,
+      });
+      if (nextBody !== q.body) {
+        await withDbRetry(
+          () =>
+            prisma.question.update({
+              where: { id: q.id },
+              data: { body: nextBody },
+            }),
+          `updateQuestion(${q.id})`
+        );
+        qMigrated++;
+      }
+    } catch (err) {
+      qFailed++;
+      console.error(`[ERROR] Question ${q.id}:`, err.message);
+    }
+  }
+
+  const oCandidates = await withDbRetry(
+    () =>
+      prisma.$queryRawUnsafe(`
+        SELECT o.id, o.body, q."examId", e."schoolId"
+        FROM "Option" o
+        JOIN "Question" q ON q.id = o."questionId"
+        JOIN "Exam" e ON e.id = q."examId"
+        WHERE o.body LIKE '%data:image/%'
+        ORDER BY o.id ASC;
+      `),
+    "selectOptionCandidates"
+  );
+  let oMigrated = 0;
+  let oFailed = 0;
+  for (const opt of oCandidates) {
+    try {
+      const nextBody = await offloadHtmlImages(opt.body, {
+        schoolId: opt.schoolId,
+        examId: opt.examId,
+      });
+      if (nextBody !== opt.body) {
+        await withDbRetry(
+          () =>
+            prisma.option.update({
+              where: { id: opt.id },
+              data: { body: nextBody },
+            }),
+          `updateOption(${opt.id})`
+        );
+        oMigrated++;
+      }
+    } catch (err) {
+      oFailed++;
+      console.error(`[ERROR] Option ${opt.id}:`, err.message);
+    }
+  }
+
+  console.log(
+    `Summary (Questions/Options): questionsMigrated=${qMigrated}/${qCandidates.length} (failed=${qFailed}), optionsMigrated=${oMigrated}/${oCandidates.length} (failed=${oFailed})`
   );
 
   if (runVacuum) {
-    console.log('\nRunning VACUUM (FULL, ANALYZE) "ExamAnswer" to reclaim TOAST space...');
-    await prisma.$executeRawUnsafe(`VACUUM (FULL, ANALYZE) "ExamAnswer";`);
-    const afterSize = await getExamAnswerSizes();
+    console.log('\nRunning VACUUM (FULL, ANALYZE) on "ExamAnswer", "Question", and "Option"...');
+    await withDbRetry(() => prisma.$executeRawUnsafe(`VACUUM (FULL, ANALYZE) "ExamAnswer";`), "vacuumExamAnswer");
+    await withDbRetry(() => prisma.$executeRawUnsafe(`VACUUM (FULL, ANALYZE) "Question";`), "vacuumQuestion");
+    await withDbRetry(() => prisma.$executeRawUnsafe(`VACUUM (FULL, ANALYZE) "Option";`), "vacuumOption");
+    const afterSize = await withDbRetry(() => getExamAnswerSizes(), "afterSize");
     console.log("After VACUUM FULL ExamAnswer size:", JSON.stringify(afterSize, (_, v) => typeof v === "bigint" ? v.toString() : v));
   } else {
     console.log(
-      '\nNext step to reclaim Postgres TOAST disk space (run in Supabase SQL Editor or re-run with --vacuum during quiet hours):\n  VACUUM (FULL, ANALYZE) "ExamAnswer";'
+      '\nNext step to reclaim Postgres TOAST disk space (run in Supabase SQL Editor or re-run with --vacuum during quiet hours):\n  VACUUM (FULL, ANALYZE) "ExamAnswer"; VACUUM (FULL, ANALYZE) "Question"; VACUUM (FULL, ANALYZE) "Option";'
     );
   }
 }

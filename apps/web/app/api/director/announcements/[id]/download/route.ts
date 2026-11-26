@@ -85,7 +85,8 @@ export async function GET(
         headers: {
             "Content-Type": contentType,
             "Content-Disposition": `attachment; filename="${fileName}"; filename*=UTF-8''${safeFileName}`,
-            "Cache-Control": "no-store",
+            "Cache-Control": "private, max-age=3600",
+            "Vary": "Cookie",
         },
     });
 }

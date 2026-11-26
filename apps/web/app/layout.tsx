@@ -49,6 +49,7 @@ export const metadata: Metadata = {
 
 import { Suspense } from "react";
 import { Toaster } from "sonner";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { TopProgressBar } from "@/components/navigation-progress";
 
 export default function RootLayout({
@@ -74,6 +75,7 @@ export default function RootLayout({
         </Suspense>
         {children}
         <Toaster position="top-center" richColors />
+        <SpeedInsights />
       </body>
     </html>
   );

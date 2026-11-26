@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { resolveAssessmentCategory, extractCbeScores, injectCbeScores, stripCbeConfig } from "@/lib/cbt-category";
 import {
     deduplicateOpenAnswerAttachment,
+    offloadInlineHtmlImages,
     signEmbeddedCbtMediaUrls,
 } from "@/lib/cbt-storage";
 import { attachAnswerPresenceFlags, LIGHTWEIGHT_ANSWER_SELECT } from "@/lib/cbt-results-query";
@@ -363,18 +364,29 @@ export async function saveQuestion(data: {
     try {
         await enforceDraftOnEdit(data.examId);
 
+        const imgCtx = { schoolId: exam.schoolId || user.schoolId, examId: data.examId };
+        const [cleanBody, cleanOptions] = await Promise.all([
+            offloadInlineHtmlImages(data.body, imgCtx),
+            Promise.all(
+                (data.options ?? []).map(async (opt) => ({
+                    ...opt,
+                    body: await offloadInlineHtmlImages(opt.body, imgCtx),
+                }))
+            ),
+        ]);
+
         const question = await (prisma as any).question.create({
             data: {
                 examId: data.examId,
-                body: data.body,
+                body: cleanBody,
                 imageUrl: data.imageUrl ?? null,
                 orderIndex: data.orderIndex,
                 scoreValue,
                 questionType: resolvedQuestionType,
                 filePrompt: data.filePrompt ?? null,
-                ...(!isPractical && (data.options ?? []).length > 0 ? {
+                ...(!isPractical && cleanOptions.length > 0 ? {
                     options: {
-                        create: (data.options ?? []).map(opt => ({
+                        create: cleanOptions.map(opt => ({
                             label: opt.label,
                             body: opt.body,
                             isCorrect: opt.isCorrect,
@@ -435,10 +447,26 @@ export async function updateQuestion(questionId: string, data: {
     try {
         await enforceDraftOnEdit(question.examId);
 
+        const imgCtx = {
+            schoolId: question.exam?.schoolId || user.schoolId,
+            examId: question.examId,
+        };
+        const [cleanBody, cleanOptions] = await Promise.all([
+            data.body ? offloadInlineHtmlImages(data.body, imgCtx) : Promise.resolve(undefined),
+            data.options
+                ? Promise.all(
+                      data.options.map(async (opt) => ({
+                          ...opt,
+                          body: await offloadInlineHtmlImages(opt.body, imgCtx),
+                      }))
+                  )
+                : Promise.resolve(undefined),
+        ]);
+
         await (prisma as any).question.update({
             where: { id: questionId },
             data: {
-                ...(data.body && { body: data.body }),
+                ...(cleanBody !== undefined && { body: cleanBody }),
                 ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
                 ...(data.orderIndex !== undefined && { orderIndex: data.orderIndex }),
                 ...(data.questionType && { questionType: data.questionType }),
@@ -455,11 +483,11 @@ export async function updateQuestion(questionId: string, data: {
 
         if (isPractical) {
             await (prisma as any).option.deleteMany({ where: { questionId } });
-        } else if (data.options) {
+        } else if (cleanOptions) {
             // Replace all options
             await (prisma as any).option.deleteMany({ where: { questionId } });
             await (prisma as any).option.createMany({
-                data: data.options.map(opt => ({
+                data: cleanOptions.map(opt => ({
                     questionId,
                     label: opt.label,
                     body: opt.body,
@@ -546,6 +574,29 @@ export async function bulkCreateQuestions(
     try {
         await enforceDraftOnEdit(examId);
 
+        const imgCtx = { schoolId: exam.schoolId || user.schoolId, examId };
+        const cleanedQuestions = await Promise.all(
+            questions.map(async (q) => {
+                if (!q) return q;
+                const [cleanBody, cleanOpts] = await Promise.all([
+                    offloadInlineHtmlImages(q.body, imgCtx),
+                    q.options
+                        ? Promise.all(
+                              q.options.map(async (opt) => ({
+                                  ...opt,
+                                  body: await offloadInlineHtmlImages(opt.body, imgCtx),
+                              }))
+                          )
+                        : Promise.resolve(undefined),
+                ]);
+                return {
+                    ...q,
+                    body: cleanBody,
+                    options: cleanOpts,
+                };
+            })
+        );
+
         await (prisma as any).$transaction(async (tx: any) => {
             let startOrderIndex = 1;
             if (mode === "replace") {
@@ -555,8 +606,8 @@ export async function bulkCreateQuestions(
                 startOrderIndex = count + 1;
             }
 
-            for (let i = 0; i < questions.length; i++) {
-                const q = questions[i];
+            for (let i = 0; i < cleanedQuestions.length; i++) {
+                const q = cleanedQuestions[i];
                 if (!q) continue;
 
                 const resolvedQuestionType = q.questionType || (examCat === "CBP" ? "PRACTICAL" : "MCQ");
