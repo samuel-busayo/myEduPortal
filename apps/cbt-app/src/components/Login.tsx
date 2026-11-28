@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Lock, User, Globe, Loader2, ArrowRight, Building2, RefreshCw } from "lucide-react";
+import { Lock, User, Globe, Loader2, ArrowRight, Building2, RefreshCw, Eye, EyeOff } from "lucide-react";
 import { loginStudent, Student, SchoolConfig, getSchoolConfig, saveSchoolConfig, fetchSchoolMetadata, mergeSchoolConfig } from "../lib/auth";
 import { triggerAppUpdateCheck } from "./UpdateChecker";
 import { resolvePortalAssetUrl } from "../lib/config";
@@ -18,6 +18,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
   const [subdomainInput, setSubdomainInput] = useState("");
   const [admissionNumber, setAdmissionNumber] = useState("");
   const [pin, setPin] = useState("");
+  const [showPin, setShowPin] = useState(false);
   const [campusId, setCampusId] = useState("");
 
   useEffect(() => {
@@ -231,16 +232,27 @@ export function Login({ onLoginSuccess }: LoginProps) {
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Exam PIN / Password</label>
                   <div className="relative group">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors pointer-events-none" />
                     <input
-                      type="password"
+                      type={showPin ? "text" : "password"}
                       value={pin}
                       onChange={(e) => setPin(e.target.value)}
                       placeholder="••••••"
-                      className="input-field w-full pl-11 h-10 sm:h-11 text-xs sm:text-sm"
+                      className="input-field w-full pl-11 pr-11 h-10 sm:h-11 text-xs sm:text-sm"
                       required
                       disabled={isLoading}
                     />
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setShowPin((prev) => !prev)}
+                      disabled={isLoading}
+                      aria-label={showPin ? "Hide exam PIN or password" : "Reveal exam PIN or password"}
+                      title={showPin ? "Hide password" : "Reveal password"}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-primary hover:bg-slate-200/60 focus:outline-none transition-colors disabled:opacity-40"
+                    >
+                      {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
                 </div>
 
@@ -263,7 +275,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
           <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100 w-full flex flex-col items-center gap-2 sm:gap-3">
             <p className="text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
               <span className="h-px w-6 sm:w-8 bg-slate-200" />
-              SchMgtPortal Engine v2.0.4
+              SchMgtPortal Engine v2.0.5
             </p>
 
             <div className="flex items-center justify-center gap-4 flex-wrap">

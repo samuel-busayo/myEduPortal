@@ -3,8 +3,9 @@
 import * as React from "react";
 import { Input } from "./input";
 import { Eye, EyeOff } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-export interface PasswordInputProps extends React.InputHTMLAttributes<HTMLInputElement> {}
+export type PasswordInputProps = React.InputHTMLAttributes<HTMLInputElement>;
 
 export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
   ({ className, ...props }, ref) => {
@@ -13,16 +14,20 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
     return (
       <div className="relative">
         <Input
-          type={showPassword ? "text" : "password"}
-          className={className}
-          ref={ref}
           {...props}
+          type={showPassword ? "text" : "password"}
+          className={cn("pr-10", className)}
+          ref={ref}
         />
         <button
           type="button"
           tabIndex={-1}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none transition-colors"
-          onClick={() => setShowPassword(!showPassword)}
+          disabled={props.disabled}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setShowPassword((prev) => !prev)}
+          aria-label={showPassword ? "Hide password" : "Reveal password"}
+          title={showPassword ? "Hide password" : "Reveal password"}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-600 focus:outline-none transition-colors disabled:opacity-40"
         >
           {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>

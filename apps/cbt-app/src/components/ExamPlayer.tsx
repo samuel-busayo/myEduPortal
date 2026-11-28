@@ -11,6 +11,7 @@ import { logSecurityEvent } from "../lib/auth";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { RichContent } from "./RichContent";
 import { PracticalSuite } from "./practical/PracticalSuite";
+import { QuestionTileNavigator } from "./QuestionTileNavigator";
 
 interface ExamPlayerProps {
   exam: any;
@@ -1213,17 +1214,13 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
           <>
             <main className="flex-1 overflow-auto p-3 sm:p-6 lg:p-10 safe-area-pl safe-area-pr">
               <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 lg:space-y-8">
-                {/* Question Navigator — horizontally scrollable on mobile landscape */}
-                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-2 sm:pb-4 border-b border-slate-100 justify-start sm:justify-center px-1">
-                  {activeMcqQuestions.map((q, idx) => (
-                    <button key={idx} onClick={() => setCurrentIndex(idx)}
-                      className={`h-7 w-7 sm:h-8 sm:w-8 lg:h-9 lg:w-9 rounded-md sm:rounded-lg text-[10px] sm:text-[11px] font-black shrink-0 transition-all ${
-                        currentIndex === idx ? "bg-primary text-white scale-105 shadow-md"
-                        : answers[q.id] ? "bg-emerald-500 text-white"
-                        : "bg-white border text-slate-400 hover:border-primary"
-                      }`}>{idx + 1}</button>
-                  ))}
-                </div>
+                {/* Responsive Question Navigator — wraps all tiles so every number stays visible without side scrolling */}
+                <QuestionTileNavigator
+                  questions={activeMcqQuestions}
+                  currentIndex={currentIndex}
+                  answers={answers}
+                  onSelect={setCurrentIndex}
+                />
 
                 {currentQuestion ? (
                   <div className="space-y-4 sm:space-y-6 lg:space-y-8 animate-in fade-in slide-in-from-top-4 duration-500">
@@ -1303,16 +1300,13 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
                       </div>
                     )}
 
-                    <div className="flex flex-wrap gap-2 justify-center pb-6 border-b border-slate-100">
-                      {activeMcqQuestions.map((q, idx) => (
-                        <button key={idx} onClick={() => setCurrentIndex(idx)}
-                          className={`h-9 w-9 rounded-lg text-[11px] font-black transition-all ${
-                            currentIndex === idx ? "bg-primary text-white scale-110 shadow-lg"
-                            : answers[q.id] ? "bg-emerald-500 text-white"
-                            : "bg-white border text-slate-400 hover:border-primary"
-                          }`}>{idx + 1}</button>
-                      ))}
-                    </div>
+                    <QuestionTileNavigator
+                      questions={activeMcqQuestions}
+                      currentIndex={currentIndex}
+                      answers={answers}
+                      onSelect={setCurrentIndex}
+                      className="sm:pb-6"
+                    />
                     {currentQuestion ? (
                       <div className="space-y-10 animate-in fade-in duration-300">
                         <div className="space-y-4">

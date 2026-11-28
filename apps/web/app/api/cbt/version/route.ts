@@ -9,14 +9,14 @@ export async function GET() {
 
     return NextResponse.json(
         {
-            version: "2.0.4",
+            version: "2.0.5",
             releaseNotes:
-                "Release v2.0.4: Fixes missing MCQ options during offline exam sync & web parsing, adds atomic option-integrity verification and serialized lab sync locking, and updates Desktop & Android builds.",
+                "Release v2.0.5: Adds exam PIN/password reveal toggle, upgrades question number navigator to wrap responsively without horizontal scrolling, and polishes Desktop & Android builds.",
             pubDate: new Date().toISOString(),
             downloads: {
-                x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-2.0.4.exe`,
-                x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-2.0.4.exe`,
-                android: `${portalBase}/downloads/schmgtportal-cbt-android-2.0.4.apk`,
+                x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-2.0.5.exe`,
+                x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-2.0.5.exe`,
+                android: `${portalBase}/downloads/schmgtportal-cbt-android-2.0.5.apk`,
             },
         },
         {

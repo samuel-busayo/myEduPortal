@@ -121,3 +121,9 @@
 .ql-editor li {
   list-style-type: none !important;
 }
+
+/* Suppress browser native Edge reveal icon so custom PasswordInput toggles never conflict */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
