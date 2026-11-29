@@ -8,12 +8,15 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 60; // Vercel Pro: up to 60s; Hobby: 10s
 
-async function sanitizeReportsForPdf(reports: ReportSheetProps[]): Promise<ReportSheetProps[]> {
+async function sanitizeReportsForPdf(
+    reports: ReportSheetProps[],
+    origin: string
+): Promise<ReportSheetProps[]> {
     const cache = new Map<string, string | null>();
     const resolveCached = async (url?: string | null): Promise<string | null> => {
         if (!url) return null;
         if (cache.has(url)) return cache.get(url) ?? null;
-        const resolved = await resolveServerPdfImageSrc(url);
+        const resolved = await resolveServerPdfImageSrc(url, origin);
         cache.set(url, resolved);
         return resolved;
     };
@@ -70,7 +73,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Missing report data" }, { status: 400 });
         }
 
-        const reports = await sanitizeReportsForPdf(rawReports);
+        const reports = await sanitizeReportsForPdf(rawReports, req.nextUrl.origin);
         const filename: string = body.filename || "report.pdf";
 
         // Render the PDF document to a buffer
