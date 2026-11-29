@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma as db } from "@/lib/db";
+import { resolveActiveClassTeacher } from "@/lib/active-class";
 
 export async function GET() {
     const session = await getServerSession(authOptions);
@@ -22,38 +23,29 @@ export async function GET() {
         return NextResponse.json({ error: "No active session or term found" }, { status: 400 });
     }
 
-    // Find the teacher's profile and class teacher roles
-    const teacherProfile = await db.teacherProfile.findUnique({
-        where: { userId: teacherUserId },
-        include: {
-            classTeacherRoles: {
-                include: {
-                    classArm: { include: { class: true } }
-                }
-            }
-        }
-    });
+    // Find the teacher's active class teacher assignment (respecting multi-class switcher & All-Arms assignments)
+    const { active: role } = await resolveActiveClassTeacher(teacherUserId);
 
-    if (!teacherProfile || teacherProfile.classTeacherRoles.length === 0) {
-        return NextResponse.json({ 
+    if (!role) {
+        return NextResponse.json({
             isClassTeacher: false,
-            message: "You are not assigned as a Class Teacher to any class arm." 
+            message: "You are not assigned as a Class Teacher to any class arm."
         });
     }
 
-    // For now, take the first assigned class arm role
-    const role = teacherProfile.classTeacherRoles[0];
-    if (!role?.classArm) {
-        return NextResponse.json({ 
+    if (!role.class) {
+        return NextResponse.json({
             isClassTeacher: false,
-            message: "Class assignment is incomplete. Contact Admin." 
+            message: "Class assignment is incomplete. Contact Admin."
         });
     }
 
     const classId = role.classId;
-    const classArmId = role.classArmId;
+    const classArmId: string | null = role.classArmId ?? null;
     const classArm = role.classArm as any;
-    const className = `${classArm?.class?.name || "Class"} ${classArm?.name || ""}`.trim();
+    const className = classArm
+        ? `${role.class.name || "Class"} ${classArm.name || ""}`.trim()
+        : `${role.class.name || "Class"} (All Arms)`.trim();
 
     // Fetch all subjects for this class
     const classSubjects = await db.subject.findMany({
@@ -76,15 +68,14 @@ export async function GET() {
     });
 
     // Fetch the termly batch submission status (class-level)
-    const termlyBatch = await db.termlyReportSubmission.findUnique({
+    // classArmId is nullable — use findFirst to avoid Prisma null-in-unique-where error
+    const termlyBatch = await db.termlyReportSubmission.findFirst({
         where: {
-            classId_classArmId_termId_sessionId_schoolId: {
-                classId,
-                classArmId: classArmId || "",
-                termId: activeTerm.id,
-                sessionId: activeSession.id,
-                schoolId
-            }
+            classId,
+            classArmId: classArmId ?? null,
+            termId: activeTerm.id,
+            sessionId: activeSession.id,
+            schoolId
         }
     });
 
@@ -158,29 +149,32 @@ export async function POST(req: Request) {
     }
 
     // Upsert the termly batch submission as SUBMITTED
-    const submission = await db.termlyReportSubmission.upsert({
+    // classArmId is nullable — use findFirst + create/update to avoid Prisma null-in-unique-where error
+    const normalizedArmId: string | null = classArmId || null;
+    const existingBatch = await db.termlyReportSubmission.findFirst({
         where: {
-            classId_classArmId_termId_sessionId_schoolId: {
-                classId,
-                classArmId: classArmId || "",
-                termId: activeTerm.id,
-                sessionId: activeSession.id,
-                schoolId
-            }
-        },
-        create: {
             classId,
-            classArmId: classArmId || "",
+            classArmId: normalizedArmId,
             termId: activeTerm.id,
             sessionId: activeSession.id,
             schoolId,
-            status: "SUBMITTED"
         },
-        update: {
-            status: "SUBMITTED",
-            updatedAt: new Date()
-        }
     });
+    const submission = existingBatch
+        ? await db.termlyReportSubmission.update({
+            where: { id: existingBatch.id },
+            data: { status: "SUBMITTED", updatedAt: new Date() },
+          })
+        : await db.termlyReportSubmission.create({
+            data: {
+                classId,
+                classArmId: normalizedArmId,
+                termId: activeTerm.id,
+                sessionId: activeSession.id,
+                schoolId,
+                status: "SUBMITTED",
+            },
+          });
 
     return NextResponse.json({ success: true, submission });
 }

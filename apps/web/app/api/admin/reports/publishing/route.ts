@@ -55,7 +55,7 @@ export async function POST(req: Request) {
         const students = await db.studentProfile.findMany({
             where: {
                 classId: submission.classId,
-                classArmId: submission.classArmId,
+                ...(submission.classArmId ? { classArmId: submission.classArmId } : {}),
                 schoolId
             }
         });

@@ -81,10 +81,16 @@ export async function GET(request: Request) {
             where: { termId, sessionId, schoolId },
         });
 
-        // 5. Shared attendance (days opened)
-        const sharedAttendance = await (prisma as any).reportSheetSession.findFirst({
-            where: { classId, classArmId: classArmId ?? null, termId, sessionId, schoolId },
-        });
+        // 5. Shared attendance (days opened) — fall back to All-Arms (classArmId: null) if arm-specific row doesn't exist
+        const sharedAttendance =
+            (await (prisma as any).reportSheetSession.findFirst({
+                where: { classId, classArmId: classArmId ?? null, termId, sessionId, schoolId },
+            })) ??
+            (classArmId
+                ? await (prisma as any).reportSheetSession.findFirst({
+                      where: { classId, classArmId: null, termId, sessionId, schoolId },
+                  })
+                : null);
 
         // 6. Report settings (grading system + promotion threshold)
         const reportSettings = await (prisma as any).reportSettings.findUnique({
@@ -334,7 +340,7 @@ export async function GET(request: Request) {
                 attendance: {
                     daysOpened: sharedAttendance?.daysOpened ?? 0,
                     daysPresent: rd?.daysPresent ?? null,
-                    daysAbsent: sharedAttendance?.daysOpened && rd?.daysPresent !== null
+                    daysAbsent: sharedAttendance?.daysOpened && rd?.daysPresent !== null && rd?.daysPresent !== undefined
                         ? Math.max(0, (sharedAttendance?.daysOpened ?? 0) - (rd?.daysPresent ?? 0))
                         : null,
                 },

@@ -4,6 +4,7 @@ import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { resolveActiveClassTeacher } from "@/lib/active-class";
 
 // Nigerian secondary school defaults
 const DEFAULT_CLUBS = [
@@ -32,10 +33,7 @@ async function authenticateClassTeacher() {
     if (!session || !session.user) throw new Error("Unauthorized");
     const user = session.user as any;
 
-    const classAssignment = await (db as any).classTeacher.findFirst({
-        where: { teacher: { userId: user.id } },
-        include: { class: true, classArm: true },
-    });
+    const { active: classAssignment } = await resolveActiveClassTeacher(user.id);
     if (!classAssignment) throw new Error("No class assignment found");
     return { user, classAssignment };
 }
@@ -97,19 +95,27 @@ export async function upsertDaysOpened(
         const { user, classAssignment } = await authenticateClassTeacher();
         const { classId, classArmId } = classAssignment;
 
-        await (db as any).reportSheetSession.upsert({
+        // Prisma v6 does not allow null in composite unique `where` for upsert.
+        // Use findFirst + create/update instead when classArmId may be null.
+        const existing = await (db as any).reportSheetSession.findFirst({
             where: {
-                classId_classArmId_termId_sessionId_schoolId: {
-                    classId,
-                    classArmId: classArmId ?? null,
-                    termId,
-                    sessionId,
-                    schoolId: user.schoolId,
-                },
+                classId,
+                classArmId: classArmId ?? null,
+                termId,
+                sessionId,
+                schoolId: user.schoolId,
             },
-            update: { daysOpened },
-            create: { classId, classArmId: classArmId ?? null, termId, sessionId, schoolId: user.schoolId, daysOpened },
         });
+        if (existing) {
+            await (db as any).reportSheetSession.update({
+                where: { id: existing.id },
+                data: { daysOpened },
+            });
+        } else {
+            await (db as any).reportSheetSession.create({
+                data: { classId, classArmId: classArmId ?? null, termId, sessionId, schoolId: user.schoolId, daysOpened },
+            });
+        }
 
         revalidatePath("/class/report-sheet");
         return { success: true };

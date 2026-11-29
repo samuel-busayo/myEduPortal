@@ -85,10 +85,16 @@ export async function GET(req: Request) {
             where: { termId, sessionId, schoolId },
         });
 
-        // 6. Shared attendance (days opened)
-        const sharedAttendance = await db.reportSheetSession.findFirst({
-            where: { classId, classArmId: classArmId ?? null, termId, sessionId, schoolId },
-        });
+        // 6. Shared attendance (days opened) — fall back to All-Arms (classArmId: null) if arm-specific row doesn't exist
+        const sharedAttendance =
+            (await db.reportSheetSession.findFirst({
+                where: { classId, classArmId: classArmId ?? null, termId, sessionId, schoolId },
+            })) ??
+            (classArmId
+                ? await db.reportSheetSession.findFirst({
+                      where: { classId, classArmId: null, termId, sessionId, schoolId },
+                  })
+                : null);
 
         // 7. Report settings (grading + threshold)
         const reportSettings = await db.reportSettings.findUnique({
@@ -308,7 +314,7 @@ export async function GET(req: Request) {
             attendance: {
                 daysOpened: sharedAttendance?.daysOpened ?? 0,
                 daysPresent: rd?.daysPresent ?? null,
-                daysAbsent: sharedAttendance?.daysOpened && rd?.daysPresent !== null
+                daysAbsent: sharedAttendance?.daysOpened && rd?.daysPresent !== null && rd?.daysPresent !== undefined
                     ? Math.max(0, (sharedAttendance?.daysOpened ?? 0) - (rd?.daysPresent ?? 0))
                     : null,
             },
@@ -380,7 +386,7 @@ export async function GET(req: Request) {
             gradingSystem: { rules: gradingRules },
             reportStatus: {
                 daysPresent: rd?.daysPresent ?? null,
-                daysAbsent: sharedAttendance?.daysOpened && rd?.daysPresent !== null
+                daysAbsent: sharedAttendance?.daysOpened && rd?.daysPresent !== null && rd?.daysPresent !== undefined
                     ? Math.max(0, (sharedAttendance?.daysOpened ?? 0) - (rd?.daysPresent ?? 0))
                     : null,
                 teacherComment: rd?.teacherComment ?? null,
