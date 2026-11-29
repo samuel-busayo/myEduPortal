@@ -1,7 +1,7 @@
-/* eslint-disable @next/next/no-img-element -- Intentional <img> with onError fallback across arbitrary school asset domains */
+/* eslint-disable @next/next/no-img-element -- Intentional <img> with onError and post-hydration naturalWidth===0 fallback across arbitrary school asset domains */
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Building2, GraduationCap } from "lucide-react";
 
 export type SchoolLogoVariant =
@@ -46,23 +46,76 @@ export function SchoolLogo({
     primaryColor = "#141f52",
 }: SchoolLogoProps) {
     const [failedSrc, setFailedSrc] = useState<string | null>(null);
+    const imgRef = useRef<HTMLImageElement | null>(null);
     const normalizedSrc = normalizeLogoSrc(src);
     const canShowImage = Boolean(normalizedSrc && failedSrc !== normalizedSrc);
 
+    const markFailed = () => {
+        if (normalizedSrc) {
+            setFailedSrc((prev) => (prev === normalizedSrc ? prev : normalizedSrc));
+        }
+    };
+
+    // Catch images that already failed (e.g. HTTP 402/404) before React hydrated the onError listener
+    useEffect(() => {
+        const img = imgRef.current;
+        if (!normalizedSrc || !img) return;
+
+        if (img.complete && img.naturalWidth === 0) {
+            setFailedSrc(normalizedSrc);
+            return;
+        }
+
+        const handleNativeError = () => {
+            setFailedSrc(normalizedSrc);
+        };
+        img.addEventListener("error", handleNativeError);
+        return () => {
+            img.removeEventListener("error", handleNativeError);
+        };
+    }, [normalizedSrc]);
+
     const initial = (schoolName || "").trim().charAt(0).toUpperCase() || "S";
-    const resolvedAlt = alt || (schoolName ? `${schoolName} Logo` : "School Logo");
+    const resolvedAlt =
+        variant === "report-watermark"
+            ? "watermark"
+            : alt || (schoolName ? `${schoolName} Logo` : "School Logo");
 
     if (canShowImage && normalizedSrc) {
+        const imgStyle: React.CSSProperties | undefined =
+            variant === "report-watermark"
+                ? { width: "100%", height: "100%", objectFit: "contain" }
+                : variant === "report-header"
+                  ? { width: 78, height: 78, objectFit: "contain" }
+                  : undefined;
+
+        const defaultClassName =
+            variant === "sidebar" || variant === "settings" || variant === "report-preview"
+                ? "h-full w-full object-contain"
+                : variant === "parent"
+                  ? "h-10 w-auto object-contain"
+                  : variant === "login"
+                    ? "h-12 sm:h-16 w-auto object-contain drop-shadow-sm transition-transform duration-300"
+                    : undefined;
+
+        const imgEl = (
+            <img
+                ref={imgRef}
+                src={normalizedSrc}
+                alt={resolvedAlt}
+                width={variant === "login" ? 64 : undefined}
+                height={variant === "login" ? 64 : undefined}
+                onError={markFailed}
+                className={className || defaultClassName}
+                style={imgStyle}
+                decoding="async"
+            />
+        );
+
         if (variant === "sidebar") {
             return (
                 <div className="min-w-[28px] h-7 w-7 relative bg-white/10 rounded-lg overflow-hidden flex items-center justify-center p-0.5 shrink-0">
-                    <img
-                        src={normalizedSrc}
-                        alt={resolvedAlt}
-                        onError={() => setFailedSrc(normalizedSrc)}
-                        className={className || "h-full w-full object-contain"}
-                        decoding="async"
-                    />
+                    {imgEl}
                 </div>
             );
         }
@@ -92,12 +145,7 @@ export function SchoolLogo({
                             justifyContent: "center",
                         }}
                     >
-                        <img
-                            src={normalizedSrc}
-                            alt="watermark"
-                            onError={() => setFailedSrc(normalizedSrc)}
-                            style={{ width: "100%", height: "100%", objectFit: "contain" }}
-                        />
+                        {imgEl}
                     </div>
                 </div>
             );
@@ -105,55 +153,21 @@ export function SchoolLogo({
 
         if (variant === "report-header") {
             return (
-                <div style={{ width: 78, height: 78, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <img
-                        src={normalizedSrc}
-                        alt={resolvedAlt}
-                        onError={() => setFailedSrc(normalizedSrc)}
-                        style={{ width: 78, height: 78, objectFit: "contain" }}
-                    />
+                <div
+                    style={{
+                        width: 78,
+                        height: 78,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                    }}
+                >
+                    {imgEl}
                 </div>
             );
         }
 
-        if (variant === "settings" || variant === "report-preview") {
-            return (
-                <img
-                    src={normalizedSrc}
-                    alt={resolvedAlt}
-                    onError={() => setFailedSrc(normalizedSrc)}
-                    className={className || "h-full w-full object-contain"}
-                    decoding="async"
-                />
-            );
-        }
-
-        if (variant === "parent") {
-            return (
-                <img
-                    src={normalizedSrc}
-                    alt={resolvedAlt}
-                    onError={() => setFailedSrc(normalizedSrc)}
-                    className={className || "h-10 w-auto object-contain"}
-                    decoding="async"
-                />
-            );
-        }
-
-        return (
-            <img
-                src={normalizedSrc}
-                alt={resolvedAlt}
-                width={64}
-                height={64}
-                onError={() => setFailedSrc(normalizedSrc)}
-                className={
-                    className ||
-                    "h-12 sm:h-16 w-auto object-contain drop-shadow-sm transition-transform duration-300"
-                }
-                decoding="async"
-            />
-        );
+        return imgEl;
     }
 
     if (variant === "sidebar") {

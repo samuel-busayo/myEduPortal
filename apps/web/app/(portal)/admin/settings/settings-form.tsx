@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { SchoolLogo } from "@/components/school-logo";
 import { Input } from "@/components/ui/input";
@@ -57,6 +58,7 @@ const SECONDARY_COLORS = [
 ];
 
 export function SettingsForm({ school }: { school: { name: string; subdomain: string; logoUrl?: string | null; themePrimary?: string | null; themeSecondary?: string | null } }) {
+    const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const [success, setSuccess] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -72,7 +74,10 @@ export function SettingsForm({ school }: { school: { name: string; subdomain: st
         startTransition(async () => {
             const res = await updateSchoolName(formData);
             if (res?.error) setError(res.error);
-            else setSuccess(true);
+            else {
+                setSuccess(true);
+                router.refresh();
+            }
         });
     };
 
@@ -91,6 +96,7 @@ export function SettingsForm({ school }: { school: { name: string; subdomain: st
             setError(res.error);
         } else if (res.url) {
             setCurrentLogo(res.url);
+            router.refresh();
         }
         setIsUploadingLogo(false);
     };
