@@ -28,10 +28,18 @@ export const PORTAL_BASE_URL: string =
     (import.meta.env.DEV ? DEV_PORTAL : PROD_PORTAL);
 
 /** Resolve a portal-relative or absolute asset path safely */
-export function resolvePortalAssetUrl(url?: string): string | null {
-    if (!url) return null;
-    if (url.startsWith("http")) return url;
-    return `${PORTAL_BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+export function resolvePortalAssetUrl(url?: string | null): string | null {
+    if (!url || typeof url !== "string") return null;
+    const trimmed = url.trim();
+    if (!trimmed) return null;
+    if (
+        trimmed.startsWith("http://") ||
+        trimmed.startsWith("https://") ||
+        trimmed.startsWith("data:")
+    ) {
+        return trimmed;
+    }
+    return `${PORTAL_BASE_URL}${trimmed.startsWith("/") ? "" : "/"}${trimmed}`;
 }
 
 /** Pre-built endpoint constants */

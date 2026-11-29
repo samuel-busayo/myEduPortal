@@ -983,3 +983,12 @@ model DirectorAnnouncement {
   @@index([groupId, createdAt])
 }
 
+model StoredAsset {
+  id        String   @id @default(cuid())
+  mimeType  String
+  data      Bytes
+  size      Int
+  createdAt DateTime @default(now())
+}
+
+

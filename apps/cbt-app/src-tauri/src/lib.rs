@@ -1,3 +1,35 @@
+#[derive(Clone, serde::Serialize)]
+struct UpdateProgressPayload {
+    stage: &'static str,
+    #[serde(rename = "downloadedBytes")]
+    downloaded_bytes: u64,
+    #[serde(rename = "totalBytes")]
+    total_bytes: u64,
+    percent: u8,
+    message: String,
+}
+
+fn emit_update_progress(
+    app: &tauri::AppHandle,
+    stage: &'static str,
+    downloaded_bytes: u64,
+    total_bytes: u64,
+    percent: u8,
+    message: impl Into<String>,
+) {
+    use tauri::Emitter;
+    let _ = app.emit(
+        "cbt-update-progress",
+        UpdateProgressPayload {
+            stage,
+            downloaded_bytes,
+            total_bytes,
+            percent,
+            message: message.into(),
+        },
+    );
+}
+
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -8,45 +40,193 @@ fn greet(name: &str) -> String {
 async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
+        use std::io::{BufWriter, Read, Write};
+        use std::os::windows::process::CommandExt;
         use std::process::Command;
 
-        // 1. Download installer (fail loudly on non-200 HTTP responses)
-        let response = reqwest::get(&url)
-            .await
-            .map_err(|e| e.to_string())?
-            .error_for_status()
-            .map_err(|e| e.to_string())?;
-        let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
 
+        emit_update_progress(
+            &app,
+            "downloading",
+            0,
+            0,
+            0,
+            "Connecting to SchMgtPortal update server...",
+        );
+
+        // 1. Stream installer package directly to temp with live progress events
+        let mut response = reqwest::get(&url)
+            .await
+            .map_err(|e| format!("Failed to reach update server: {}", e))?
+            .error_for_status()
+            .map_err(|e| format!("Update package unavailable: {}", e))?;
+
+        let total_bytes = response.content_length().unwrap_or(0);
         let temp_dir = std::env::temp_dir();
         let installer_path = temp_dir.join("schmgtportal-cbt-update.exe");
-        std::fs::write(&installer_path, bytes).map_err(|e| e.to_string())?;
+        let _ = std::fs::remove_file(&installer_path);
+        let _ = std::fs::remove_file(temp_dir.join("schmgtportal-cbt-updater.bat"));
 
-        // 2. Get current executable path
-        let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        
-        // 3. Create a batch script
-        let bat_path = temp_dir.join("schmgtportal-cbt-updater.bat");
-        let bat_content = format!(
-            "@echo off\r\n\
-            echo Updating SchMgtPortal CBT...\r\n\
-            timeout /t 3 /nobreak > nul\r\n\
-            \"{}\" /S\r\n\
-            start \"\" \"{}\"\r\n\
-            del \"%~f0\"\r\n",
-            installer_path.display(),
-            current_exe.display()
+        emit_update_progress(
+            &app,
+            "downloading",
+            0,
+            total_bytes,
+            0,
+            "Downloading SchMgtPortal CBT update...",
         );
-        std::fs::write(&bat_path, bat_content).map_err(|e| e.to_string())?;
 
-        // 4. Execute the batch script detached
-        Command::new("cmd")
-            .args(["/C", bat_path.to_str().unwrap()])
+        let (downloaded_bytes, reported_total) = {
+            let file = std::fs::File::create(&installer_path)
+                .map_err(|e| format!("Unable to create temporary installer: {}", e))?;
+            let mut writer = BufWriter::new(file);
+            let mut downloaded: u64 = 0;
+            let mut last_percent: u8 = 0;
+            let mut last_emitted_bytes: u64 = 0;
+
+            while let Some(chunk) = response
+                .chunk()
+                .await
+                .map_err(|e| format!("Download interrupted: {}", e))?
+            {
+                writer
+                    .write_all(&chunk)
+                    .map_err(|e| format!("Failed writing update file: {}", e))?;
+                downloaded += chunk.len() as u64;
+
+                let percent = if total_bytes > 0 {
+                    ((downloaded.saturating_mul(100) / total_bytes).min(99)) as u8
+                } else {
+                    (downloaded / 262_144).min(95) as u8
+                };
+
+                if percent > last_percent || downloaded.saturating_sub(last_emitted_bytes) >= 131_072 {
+                    last_percent = percent;
+                    last_emitted_bytes = downloaded;
+                    emit_update_progress(
+                        &app,
+                        "downloading",
+                        downloaded,
+                        total_bytes,
+                        percent,
+                        "Downloading SchMgtPortal CBT update...",
+                    );
+                }
+            }
+
+            writer
+                .flush()
+                .map_err(|e| format!("Failed to finalize installer file: {}", e))?;
+
+            let reported = if total_bytes > 0 { total_bytes } else { downloaded };
+            emit_update_progress(
+                &app,
+                "verifying",
+                downloaded,
+                reported,
+                99,
+                "Verifying downloaded installer package...",
+            );
+
+            if downloaded < 1_000_000 {
+                drop(writer);
+                let _ = std::fs::remove_file(&installer_path);
+                return Err("Downloaded update package appears incomplete. Please try again.".to_string());
+            }
+
+            (downloaded, reported)
+        };
+
+        // Verify Windows PE header ("MZ") before executing
+        {
+            let mut f = std::fs::File::open(&installer_path)
+                .map_err(|e| format!("Unable to verify downloaded installer: {}", e))?;
+            let mut magic = [0u8; 2];
+            if f.read_exact(&mut magic).is_err() || magic != *b"MZ" {
+                drop(f);
+                let _ = std::fs::remove_file(&installer_path);
+                return Err("Downloaded file is not a valid Windows installer.".to_string());
+            }
+        }
+
+        // 2. Prepare completely hidden background PowerShell updater (zero visible CMD window)
+        let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let pid = std::process::id();
+        let ps_escape = |s: &str| s.replace('\'', "''");
+        let installer_escaped = ps_escape(&installer_path.to_string_lossy());
+        let exe_escaped = ps_escape(&current_exe.to_string_lossy());
+
+        let ps_path = temp_dir.join("schmgtportal-cbt-updater.ps1");
+        let ps_content = format!(
+            "$ErrorActionPreference = 'SilentlyContinue'\r\n\
+            $installer = '{installer}'\r\n\
+            $targetExe = '{exe}'\r\n\
+            Wait-Process -Id {pid} -Timeout 25 -ErrorAction SilentlyContinue\r\n\
+            Start-Sleep -Milliseconds 500\r\n\
+            if (Test-Path -LiteralPath $installer) {{\r\n\
+                try {{\r\n\
+                    $proc = Start-Process -FilePath $installer -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru\r\n\
+                    if ($null -eq $proc -or $proc.ExitCode -ne 0) {{\r\n\
+                        Start-Process -FilePath $installer -Wait\r\n\
+                    }}\r\n\
+                }} catch {{\r\n\
+                    Start-Process -FilePath $installer -Wait\r\n\
+                }}\r\n\
+            }}\r\n\
+            if (Test-Path -LiteralPath $targetExe) {{\r\n\
+                Start-Process -FilePath $targetExe\r\n\
+            }}\r\n\
+            Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue\r\n\
+            Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue\r\n",
+            installer = installer_escaped,
+            exe = exe_escaped,
+            pid = pid
+        );
+        std::fs::write(&ps_path, ps_content).map_err(|e| e.to_string())?;
+
+        let powershell_bin = std::env::var("SystemRoot")
+            .ok()
+            .map(|root| {
+                std::path::PathBuf::from(root)
+                    .join("System32")
+                    .join("WindowsPowerShell")
+                    .join("v1.0")
+                    .join("powershell.exe")
+            })
+            .filter(|p| p.exists())
+            .unwrap_or_else(|| std::path::PathBuf::from("powershell.exe"));
+
+        emit_update_progress(
+            &app,
+            "installing",
+            downloaded_bytes,
+            reported_total,
+            100,
+            "Installing update & restarting SchMgtPortal CBT...",
+        );
+
+        Command::new(powershell_bin)
+            .creation_flags(CREATE_NO_WINDOW)
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-WindowStyle",
+                "Hidden",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                ps_path.to_str().ok_or("Invalid updater script path")?,
+            ])
             .spawn()
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| format!("Unable to start background installer: {}", e))?;
 
-        // 5. Exit current app cleanly
-        app.exit(0);
+        // Give the webview ~850ms to render the Installing/Restarting stage cleanly before exit
+        let app_handle = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(850));
+            app_handle.exit(0);
+        });
 
         Ok(())
     }

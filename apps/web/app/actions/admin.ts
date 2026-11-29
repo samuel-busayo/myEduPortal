@@ -5,11 +5,9 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
-import { mkdir, writeFile } from "fs/promises";
-import { existsSync } from "fs";
-import path from "path";
 import { sendTeacherWelcomeEmail, sendAdminWelcomeEmail } from "@/lib/email";
 import { encryptPassword } from "@/lib/password-vault";
+import { uploadBrandingLogoAsset } from "@/lib/logo-storage";
 
 /**
  * Validates the current user is an Admin/SuperAdmin and returns their associated schoolId.
@@ -708,7 +706,7 @@ export async function updateSchoolName(formData: FormData) {
 }
 
 /**
- * Uploads a school-specific logo (handles both local dev & Vercel Blob)
+ * Uploads a school-specific logo using database/blob storage (works reliably in all environments).
  */
 export async function uploadSchoolLogo(file: File) {
     try {
@@ -723,55 +721,12 @@ export async function uploadSchoolLogo(file: File) {
             return { error: "Institutional branding and logo are managed centrally by the School Director." };
         }
 
-        if (!file.type.startsWith("image/")) {
-            return { error: "Logo must be an image file" };
+        const uploaded = await uploadBrandingLogoAsset(file, schoolId);
+        if (uploaded.error || !uploaded.url) {
+            return { error: uploaded.error || "Failed to upload logo" };
         }
 
-        if (file.size > 2 * 1024 * 1024) {
-            return { error: "Logo size cannot exceed 2MB" };
-        }
-
-        let logoUrl = "";
-
-        if (process.env.NODE_ENV === "development" && !process.env.USE_SUPABASE_IN_DEV) {
-            const buffer = Buffer.from(await file.arrayBuffer());
-            const fileName = `${schoolId}-logo-${file.name.replace(/[^a-zA-Z0-9.\-_]/g, '')}`;
-
-            const baseDir = existsSync(path.join(process.cwd(), "public"))
-                ? process.cwd()
-                : path.join(process.cwd(), "apps", "web");
-
-            const publicDir = path.join(baseDir, "public", "uploads", "logos");
-            await mkdir(publicDir, { recursive: true });
-
-            const filePath = path.join(publicDir, fileName);
-            await writeFile(filePath, buffer);
-
-            logoUrl = `/uploads/logos/${fileName}`;
-        } else {
-            const { supabase } = await import("@/lib/supabase");
-            const fileExt = file.name.split('.').pop() || 'png';
-            const cleanId = schoolId.replace(/[^a-zA-Z0-9]/g, '');
-            const fileName = `${cleanId}-${Date.now()}.${fileExt}`;
-
-            const fileBuffer = await file.arrayBuffer();
-            const { data, error } = await supabase.storage
-                .from('institutional-assets')
-                .upload(fileName, fileBuffer, {
-                    contentType: file.type,
-                    cacheControl: '3600',
-                    upsert: true
-                });
-
-            if (error) throw new Error(`Supabase upload failed: ${error.message}`);
-
-            // Get public URL
-            const { data: { publicUrl } } = supabase.storage
-                .from('institutional-assets')
-                .getPublicUrl(fileName);
-
-            logoUrl = publicUrl;
-        }
+        const logoUrl = uploaded.url;
 
         await db.school.update({
             where: { id: schoolId },
@@ -780,7 +735,10 @@ export async function uploadSchoolLogo(file: File) {
 
         const { updateTag } = await import("next/cache");
         updateTag("tenant-branding");
-        revalidatePath("/"); // aggressive revalidation across layouts
+        revalidatePath("/login");
+        revalidatePath("/admin/settings");
+        revalidatePath("/admin");
+        revalidatePath("/");
         return { success: true, url: logoUrl };
     } catch (e: any) {
         return { error: e.message || "Failed to upload logo" };

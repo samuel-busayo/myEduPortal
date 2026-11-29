@@ -148,6 +148,7 @@ async function toDataUrl(url: string): Promise<string | null> {
         const res = await fetch(url, { mode: "cors" });
         if (!res.ok) return null;
         const blob = await res.blob();
+        if (!blob.type.startsWith("image/")) return null;
         return await new Promise((resolve) => {
             const reader = new FileReader();
             reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : null);
@@ -203,7 +204,7 @@ export function ExamPdfExportModal({
         }
         toDataUrl(rawLogo).then((dataUrl) => {
             if (!cancelled) {
-                setResolvedLogoUrl(dataUrl || rawLogo);
+                setResolvedLogoUrl(dataUrl);
             }
         });
         return () => {

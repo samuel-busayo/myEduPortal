@@ -54,7 +54,9 @@ export function ExportBillPdf({ bill }: ExportBillPdfProps) {
     const getBase64Image = async (url: string): Promise<string | null> => {
         try {
             const res = await fetch(url);
+            if (!res.ok) return null;
             const blob = await res.blob();
+            if (!blob.type.startsWith("image/")) return null;
             return new Promise((resolve) => {
                 const reader = new FileReader();
                 reader.onloadend = () => resolve(reader.result as string);

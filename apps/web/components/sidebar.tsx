@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { SchoolLogo } from "./school-logo";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import {
@@ -195,11 +196,11 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     ]
 };
 
-export function Sidebar({ 
-    role = "admin", 
-    schoolLogoUrl = null 
-}: { 
-    role?: "admin" | "director" | "teacher" | "student" | "super" | "class-teacher" | "guest" | "parent" | string; 
+export function Sidebar({
+    role = "admin",
+    schoolLogoUrl = null
+}: {
+    role?: "admin" | "director" | "teacher" | "student" | "super" | "class-teacher" | "guest" | "parent" | string;
     schoolLogoUrl?: string | null;
 }) {
     const pathname = usePathname();
@@ -225,7 +226,7 @@ export function Sidebar({
         if (!pathname) return;
         for (const item of currentNav) {
             if (item.children) {
-                const hasActiveChild = item.children.some((child) => 
+                const hasActiveChild = item.children.some((child) =>
                     pathname === child.href || pathname.startsWith(`${child.href}/`)
                 );
                 if (hasActiveChild) {
@@ -248,7 +249,7 @@ export function Sidebar({
             isCollapsed ? "w-[70px]" : "w-[260px]"
         )}>
             {/* Collapse Toggle Button */}
-            <button 
+            <button
                 type="button"
                 onClick={() => setIsCollapsed(!isCollapsed)}
                 className="absolute -right-3 top-5 flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-secondary-foreground shadow-md hover:bg-secondary/90 z-30 ring-2 ring-primary"
@@ -265,27 +266,19 @@ export function Sidebar({
                 >
                     {role === "super" ? (
                         <>
-                            <Image 
-                                src="/schmgt_logo.png" 
-                                alt="SchMgtPortal Logo" 
-                                width={32} 
-                                height={32} 
-                                className="min-w-[32px] object-contain" 
-                                style={{ height: "32px", width: "auto" }} 
+                            <Image
+                                src="/schmgt_logo.png"
+                                alt="SchMgtPortal Logo"
+                                width={32}
+                                height={32}
+                                className="min-w-[32px] object-contain"
+                                style={{ height: "32px", width: "auto" }}
                             />
                             {!isCollapsed && <span className="truncate text-lg font-black tracking-tight">SchMgtPortal</span>}
                         </>
                     ) : (
                         <>
-                            {schoolLogoUrl ? (
-                                <div className="min-w-[28px] h-7 w-7 relative bg-white/10 rounded-lg overflow-hidden flex items-center justify-center p-0.5 shrink-0">
-                                    <Image src={schoolLogoUrl} alt="School Logo" fill className="object-contain" sizes="28px" />
-                                </div>
-                            ) : (
-                                <div className="min-w-[28px] h-7 w-7 flex items-center justify-center bg-white/10 rounded-lg shrink-0">
-                                    <GraduationCap className="h-4 w-4 text-secondary" />
-                                </div>
-                            )}
+                            <SchoolLogo src={schoolLogoUrl} variant="sidebar" />
                             {!isCollapsed && <span className="truncate text-sm ml-1.5 font-black tracking-wide">SchMgtPortal</span>}
                         </>
                     )}
@@ -300,7 +293,7 @@ export function Sidebar({
 
                         // Case 1: Item has sub-menus (accordion group)
                         if (item.children && item.children.length > 0) {
-                            const isChildActive = item.children.some((child) => 
+                            const isChildActive = item.children.some((child) =>
                                 pathname === child.href || pathname?.startsWith(`${child.href}/`)
                             );
                             const isOpen = !!openSubmenus[item.name];
@@ -319,8 +312,8 @@ export function Sidebar({
                                         }}
                                         className={cn(
                                             "w-full flex items-center justify-between rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors",
-                                            isChildActive 
-                                                ? "bg-white/15 text-white" 
+                                            isChildActive
+                                                ? "bg-white/15 text-white"
                                                 : "text-slate-200 hover:bg-white/10 hover:text-white"
                                         )}
                                         title={isCollapsed ? item.name : undefined}
@@ -346,8 +339,8 @@ export function Sidebar({
                                                         prefetch={false}
                                                         className={cn(
                                                             "flex items-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
-                                                            isActive 
-                                                                ? "bg-secondary text-secondary-foreground font-bold shadow-xs" 
+                                                            isActive
+                                                                ? "bg-secondary text-secondary-foreground font-bold shadow-xs"
                                                                 : "text-slate-300 hover:bg-white/10 hover:text-white"
                                                         )}
                                                     >
@@ -363,7 +356,7 @@ export function Sidebar({
 
                         // Case 2: Standalone direct link
                         const isDirectActive = item.href === `/${role}` || item.href === "/class" || item.href === "/teacher" || item.href === "/admin" || item.href === "/student" || item.href === "/control-room/dashboard" || item.href === "/parent/dashboard"
-                            ? pathname === item.href 
+                            ? pathname === item.href
                             : pathname === item.href || (item.href && pathname?.startsWith(`${item.href}/`));
 
                         return (
@@ -373,8 +366,8 @@ export function Sidebar({
                                 prefetch={role === "super" ? undefined : false}
                                 className={cn(
                                     "flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors",
-                                    isDirectActive 
-                                        ? "bg-secondary text-secondary-foreground shadow-xs font-bold" 
+                                    isDirectActive
+                                        ? "bg-secondary text-secondary-foreground shadow-xs font-bold"
                                         : "text-slate-200 hover:bg-white/10 hover:text-white"
                                 )}
                                 title={isCollapsed ? item.name : undefined}
@@ -389,13 +382,13 @@ export function Sidebar({
 
             {/* Logout Footer */}
             <div className="p-3 border-t border-white/10 mb-1">
-                <button 
+                <button
                     type="button"
                     onClick={async () => {
                         await signOut({ redirect: false });
                         window.location.href = role === "super" ? "/control-room" : "/login";
                     }}
-                    className="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-white" 
+                    className="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
                     title={isCollapsed ? "Log out" : undefined}
                 >
                     <LogOut className="h-[18px] w-[18px] min-w-[18px]" />

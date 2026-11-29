@@ -6,6 +6,7 @@ import { resolveTenantCached } from "@/lib/tenant";
 import { hexToHsl } from "@/lib/utils";
 import { LoginClientForm } from "./client-form";
 import { DemoCredentialsModal } from "./demo-credentials-modal";
+import { SchoolLogo } from "@/components/school-logo";
 
 import { Metadata } from "next";
 
@@ -187,21 +188,7 @@ export default async function LoginPage() {
                 <div className="mx-auto w-full max-w-sm sm:max-w-md flex flex-col items-center text-center">
                     <div className="flex flex-col items-center group mt-6 sm:mt-8 transition-transform duration-300 hover:scale-105">
                         <Link href="/" className="inline-flex items-center gap-3">
-                            {schoolLogoUrl ? (
-                                <img src={schoolLogoUrl} alt={`${schoolName} Logo`} width={64} height={64} className="h-12 sm:h-16 w-auto object-contain drop-shadow-sm transition-transform duration-300" decoding="async" />
-                            ) : schoolName ? (
-                                <div className="flex items-center gap-3">
-                                    <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-primary text-white flex items-center justify-center font-black text-xl sm:text-2xl shadow-sm">
-                                        {schoolName.substring(0, 1).toUpperCase()}
-                                    </div>
-                                    <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">{schoolName}</span>
-                                </div>
-                            ) : (
-                                <div className="flex items-center gap-2">
-                                    <Image src="/schmgt_logo.png" alt="SchMgtPortal Logo" width={40} height={40} priority className="h-8 sm:h-10 w-auto object-contain" />
-                                    <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">SchMgtPortal</span>
-                                </div>
-                            )}
+                            <SchoolLogo src={schoolLogoUrl} schoolName={schoolName} variant="login" />
                         </Link>
                     </div>
                     

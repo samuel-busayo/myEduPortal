@@ -13,53 +13,144 @@ export interface Student {
 }
 
 export interface CampusOption {
-    id: string;
-    name: string;
-    campusName: string;
+  id: string;
+  name: string;
+  campusName: string;
 }
 
 export interface SchoolConfig {
-    subdomain: string;
-    name: string;
-    logoUrl?: string;
-    themePrimary?: string;
-    /** True when the subdomain belongs to a multi-campus School Group. */
-    isMultiCampus?: boolean;
-    /** Active campuses of the group (multi-campus only). */
-    campuses?: CampusOption[];
-    /** Campus last used to sign in on this device (multi-campus only). */
-    campusId?: string;
+  subdomain: string;
+  name: string;
+  logoUrl?: string;
+  logoDataUrl?: string;
+  themePrimary?: string;
+  /** True when the subdomain belongs to a multi-campus School Group. */
+  isMultiCampus?: boolean;
+  /** Active campuses of the group (multi-campus only). */
+  campuses?: CampusOption[];
+  /** Campus last used to sign in on this device (multi-campus only). */
+  campusId?: string;
+}
+
+export interface SavedLoginCredentials {
+  admissionNumber: string;
+  pin: string;
+  campusId?: string;
+  rememberMe: boolean;
+}
+
+const savedCredentialsKey = (subdomain: string) =>
+  `savedCredentials:${(subdomain || "").trim().toLowerCase()}`;
+
+export async function getRememberedCredentials(
+  subdomain: string
+): Promise<SavedLoginCredentials | null> {
+  const key = savedCredentialsKey(subdomain);
+  if (!subdomain) return null;
+  try {
+    const { Store } = await import("@tauri-apps/plugin-store");
+    const store = await Store.load("settings.json");
+    const creds = await store.get<SavedLoginCredentials>(key);
+    if (creds?.rememberMe && creds.admissionNumber) {
+      return creds;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveRememberedCredentials(
+  subdomain: string,
+  creds: SavedLoginCredentials
+): Promise<void> {
+  if (!subdomain) return;
+  const { Store } = await import("@tauri-apps/plugin-store");
+  const store = await Store.load("settings.json");
+  await store.set(savedCredentialsKey(subdomain), creds);
+  await store.save();
+}
+
+export async function clearRememberedCredentials(subdomain: string): Promise<void> {
+  if (!subdomain) return;
+  try {
+    const { Store } = await import("@tauri-apps/plugin-store");
+    const store = await Store.load("settings.json");
+    await store.delete(savedCredentialsKey(subdomain));
+    await store.save();
+  } catch {
+    // Ignore cleanup failures
+  }
+}
+
+/**
+ * Download and cache a compact base64 data URI for the school logo so it stays crisp offline
+ * and never triggers broken-image fallbacks when offline. Rejects non-image/error responses (e.g. HTTP 402/404).
+ */
+export async function cacheLogoDataUrl(resolvedUrl?: string | null): Promise<string | undefined> {
+  if (!resolvedUrl) return undefined;
+  if (resolvedUrl.startsWith("data:image/")) return resolvedUrl;
+  try {
+    const response = await fetch(resolvedUrl, {
+      method: "GET",
+      connectTimeout: 6000,
+    } as any);
+    if (!response.ok) return undefined;
+    const contentType = (response.headers.get("content-type") || "").split(";")[0]?.trim().toLowerCase() || "";
+    if (!contentType.startsWith("image/")) return undefined;
+
+    const buf = await response.arrayBuffer();
+    if (!buf.byteLength || buf.byteLength > 512 * 1024) return undefined;
+
+    const bytes = new Uint8Array(buf);
+    let binary = "";
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    return `data:${contentType};base64,${btoa(binary)}`;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
  * Merge a freshly fetched school config over the stored one, keeping the
- * device's remembered campus only if that campus still exists and is active.
+ * device's remembered campus and matching cached logo only if still valid.
  */
 export function mergeSchoolConfig(previous: SchoolConfig | null, fresh: SchoolConfig): SchoolConfig {
-    if (!fresh.isMultiCampus) {
-        const { campusId: _drop, ...rest } = fresh;
-        return rest;
-    }
-    const keep = previous?.campusId && fresh.campuses?.some((c) => c.id === previous.campusId);
-    return keep ? { ...fresh, campusId: previous!.campusId } : { ...fresh, campusId: undefined };
+  const preservedLogoDataUrl =
+    previous?.logoDataUrl && previous?.logoUrl && previous.logoUrl === fresh.logoUrl
+      ? previous.logoDataUrl
+      : fresh.logoDataUrl;
+
+  if (!fresh.isMultiCampus) {
+    const { campusId: _drop, ...rest } = fresh;
+    return preservedLogoDataUrl ? { ...rest, logoDataUrl: preservedLogoDataUrl } : rest;
+  }
+  const keep = previous?.campusId && fresh.campuses?.some((c) => c.id === previous.campusId);
+  const merged: SchoolConfig = keep
+    ? { ...fresh, campusId: previous!.campusId }
+    : { ...fresh, campusId: undefined };
+  return preservedLogoDataUrl ? { ...merged, logoDataUrl: preservedLogoDataUrl } : merged;
 }
 
 export async function getSchoolConfig(): Promise<SchoolConfig | null> {
-    try {
-        const { Store } = await import("@tauri-apps/plugin-store");
-        const store = await Store.load("settings.json");
-        const config = await store.get<SchoolConfig>("schoolConfig");
-        return config || null;
-    } catch {
-        return null;
-    }
+  try {
+    const { Store } = await import("@tauri-apps/plugin-store");
+    const store = await Store.load("settings.json");
+    const config = await store.get<SchoolConfig>("schoolConfig");
+    return config || null;
+  } catch {
+    return null;
+  }
 }
 
 export async function saveSchoolConfig(config: SchoolConfig) {
-    const { Store } = await import("@tauri-apps/plugin-store");
-    const store = await Store.load("settings.json");
-    await store.set("schoolConfig", config);
-    await store.save();
+  const { Store } = await import("@tauri-apps/plugin-store");
+  const store = await Store.load("settings.json");
+  await store.set("schoolConfig", config);
+  await store.save();
 }
 
 export async function getStoredAuth(): Promise<{ student: Student; token: string } | null> {
@@ -212,20 +303,20 @@ export async function fetchSchoolMetadata(
 }
 
 export async function logSecurityEvent(student: Student, action: string, details: Record<string, any> = {}) {
-    try {
-        await fetch(ENDPOINTS.logs, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                studentId: student.id,
-                studentName: student.name,
-                action,
-                details,
-            }),
-            connectTimeout: 5000,
-        } as any);
-    } catch (e) {
-        // Fail silently so it doesn't block the actual exit action
-        console.warn("Could not push security log to cloud:", e);
-    }
+  try {
+    await fetch(ENDPOINTS.logs, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        studentId: student.id,
+        studentName: student.name,
+        action,
+        details,
+      }),
+      connectTimeout: 5000,
+    } as any);
+  } catch (e) {
+    // Fail silently so it doesn't block the actual exit action
+    console.warn("Could not push security log to cloud:", e);
+  }
 }

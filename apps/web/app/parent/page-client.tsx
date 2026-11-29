@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { SchoolLogo } from "@/components/school-logo";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
@@ -179,18 +180,7 @@ export default function ParentRegisterPageClient({
                 {/* Header */}
                 <div className="p-8 border-b bg-white shrink-0 flex flex-col items-center text-center space-y-4">
                     <Link href="/" className="inline-flex items-center gap-2">
-                        {schoolLogoUrl ? (
-                            <img src={schoolLogoUrl} alt={`${schoolName} Logo`} className="h-10 w-auto object-contain" />
-                        ) : schoolName ? (
-                            <div className="h-10 w-10 rounded-xl bg-primary text-white flex items-center justify-center font-black text-lg shadow-sm">
-                                {schoolName.substring(0, 1).toUpperCase()}
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-2">
-                                <img src="/schmgt_logo.png" alt="SchMgtPortal Logo" className="h-8 w-auto object-contain" />
-                                <span className="text-lg font-bold tracking-tight text-primary">SchMgtPortal</span>
-                            </div>
-                        )}
+                        <SchoolLogo src={schoolLogoUrl} schoolName={schoolName} variant="parent" />
                     </Link>
                     <div>
                         <h2 className="text-xl font-black text-slate-800 tracking-tight leading-tight">

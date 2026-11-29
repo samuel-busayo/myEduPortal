@@ -9,14 +9,14 @@ export async function GET() {
 
     return NextResponse.json(
         {
-            version: "2.0.5",
+            version: "2.0.6",
             releaseNotes:
-                "Release v2.0.5: Adds exam PIN/password reveal toggle, upgrades question number navigator to wrap responsively without horizontal scrolling, and polishes Desktop & Android builds.",
+                "Release v2.0.6: Adds seamless in-app auto-updater with live progress (no CMD popup), Save Password / Remember Me for faster student sign-in, and fixes school logo rendering across portal and CBT.",
             pubDate: new Date().toISOString(),
             downloads: {
-                x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-2.0.5.exe`,
-                x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-2.0.5.exe`,
-                android: `${portalBase}/downloads/schmgtportal-cbt-android-2.0.5.apk`,
+                x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-2.0.6.exe`,
+                x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-2.0.6.exe`,
+                android: `${portalBase}/downloads/schmgtportal-cbt-android-2.0.6.apk`,
             },
         },
         {

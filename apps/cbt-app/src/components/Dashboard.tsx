@@ -48,6 +48,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
   const [historyFilter, setHistoryFilter] = useState<"ALL" | "TESTS" | "ASSIGNMENTS">("ALL");
   const [showExitModal, setShowExitModal] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
+  const [failedLogoSrc, setFailedLogoSrc] = useState<string | null>(null);
 
   const unreadCount = useMemo(() => {
     return notifications.filter((n) => !n.isRead).length;
@@ -435,13 +436,24 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
         className="h-16 sm:h-20 lg:h-24 bg-white border-b px-3 sm:px-6 lg:px-10 flex items-center justify-between shrink-0 gap-3 safe-area-pl safe-area-pr safe-area-pt"
       >
         <div className="flex items-center gap-2.5 sm:gap-4 lg:gap-5 min-w-0">
-          <div className="h-10 w-10 sm:h-12 sm:w-12 lg:h-14 lg:w-14 bg-primary/5 rounded-xl sm:rounded-2xl flex items-center justify-center p-1.5 sm:p-2.5 lg:p-3 border border-primary/10 overflow-hidden shrink-0">
-            <img
-              src={getFullLogoUrl(schoolLogoUrl) || "/schmgt_logo.png"}
-              alt="Logo"
-              className={`h-full w-full object-contain ${!schoolLogoUrl ? "grayscale opacity-60" : ""}`}
-            />
-          </div>
+          {(() => {
+            const candidateLogo = getFullLogoUrl(schoolLogoUrl);
+            const showSchoolLogo = Boolean(candidateLogo && failedLogoSrc !== candidateLogo);
+            return (
+              <div className="h-10 w-10 sm:h-12 sm:w-12 lg:h-14 lg:w-14 bg-primary/5 rounded-xl sm:rounded-2xl flex items-center justify-center p-1.5 sm:p-2.5 lg:p-3 border border-primary/10 overflow-hidden shrink-0">
+                <img
+                  src={showSchoolLogo && candidateLogo ? candidateLogo : "/schmgt_logo.png"}
+                  alt={showSchoolLogo ? `${student.schoolName} Logo` : "SchMgtPortal Logo"}
+                  onError={() => {
+                    if (candidateLogo && failedLogoSrc !== candidateLogo) {
+                      setFailedLogoSrc(candidateLogo);
+                    }
+                  }}
+                  className={`h-full w-full object-contain ${!showSchoolLogo ? "grayscale opacity-60" : ""}`}
+                />
+              </div>
+            );
+          })()}
           <div className="min-w-0">
             <h1 className="text-sm sm:text-lg lg:text-xl font-black text-primary leading-tight truncate">Assessment Hub</h1>
             <div className="flex items-center gap-2 sm:gap-3 mt-0.5 sm:mt-1">

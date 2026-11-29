@@ -60,8 +60,8 @@ function deduplicateOpenAnswerJson(
                 replacementUrl && !replacementUrl.startsWith("data:")
                     ? replacementUrl
                     : !rawDataUrl.startsWith("data:")
-                      ? rawDataUrl
-                      : "";
+                        ? rawDataUrl
+                        : "";
             return {
                 cleanedOpenAnswer: JSON.stringify({
                     ...parsed,
@@ -153,8 +153,8 @@ async function sanitizeAnswerForApi(
 }
 
 app.get("/health", (req: Request, res: Response) => {
-    res.json({ 
-        status: "ok", 
+    res.json({
+        status: "ok",
         service: "SchMgtPortal-Heavy-Backend"
     });
 });
@@ -399,16 +399,28 @@ app.get("/api/cbt/provision/:subdomain", async (req: Request, res: Response) => 
             });
         }
 
-        // 2. Fallback to single School lookup
+        // 2. Fallback to single School lookup (inheriting Group logo/theme when part of a SchoolGroup)
         let school = await prisma.school.findUnique({
             where: { subdomain: cleanSub },
-            select: { subdomain: true, name: true, logoUrl: true, themePrimary: true }
+            select: {
+                subdomain: true,
+                name: true,
+                logoUrl: true,
+                themePrimary: true,
+                group: { select: { logoUrl: true, themePrimary: true } },
+            }
         });
 
         if (!school) {
             school = await prisma.school.findFirst({
                 where: { subdomain: { equals: cleanSub, mode: "insensitive" } },
-                select: { subdomain: true, name: true, logoUrl: true, themePrimary: true }
+                select: {
+                    subdomain: true,
+                    name: true,
+                    logoUrl: true,
+                    themePrimary: true,
+                    group: { select: { logoUrl: true, themePrimary: true } },
+                }
             });
         }
 
@@ -418,8 +430,13 @@ app.get("/api/cbt/provision/:subdomain", async (req: Request, res: Response) => 
         }
 
         console.log(`[CBT] Single School found: ${school.name}`);
-        res.setHeader("Cache-Control", "public, max-age=300");
-        return res.json(school);
+        res.setHeader("Cache-Control", "no-store");
+        return res.json({
+            subdomain: school.subdomain,
+            name: school.name,
+            logoUrl: school.logoUrl || school.group?.logoUrl || null,
+            themePrimary: school.themePrimary || school.group?.themePrimary || null,
+        });
     } catch (error) {
         console.error(`[CBT] Provisioning error:`, error);
         return res.status(500).json({ error: "Server error during provisioning." });
@@ -647,10 +664,10 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
                     { targetArmIds: { has: student.classArmId } },
                     ...classWideArmConditions
                 ]
-              }
+            }
             : {
                 OR: classWideArmConditions
-              };
+            };
 
         const now = new Date();
         const examHeaders = await prisma.exam.findMany({
@@ -942,13 +959,13 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/version", (req: Request, res: Response) => {
     res.json({
-        version: "2.0.5",
-        releaseNotes: "Release v2.0.5: Adds exam PIN/password reveal toggle, upgrades question number navigator to wrap responsively without horizontal scrolling, and polishes Desktop & Android builds.",
+        version: "2.0.6",
+        releaseNotes: "Release v2.0.6: Adds seamless in-app auto-updater with live progress (no CMD popup), Save Password / Remember Me for faster student sign-in, and fixes school logo rendering across portal and CBT.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-setup-x64-2.0.5.exe`,
-            x86: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-setup-x86-2.0.5.exe`,
-            android: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-android-2.0.5.apk`,
+            x64: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-setup-x64-2.0.6.exe`,
+            x86: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-setup-x86-2.0.6.exe`,
+            android: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-android-2.0.6.apk`,
         }
     });
 });

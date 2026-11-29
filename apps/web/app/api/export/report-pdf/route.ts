@@ -1,11 +1,54 @@
 import { NextRequest, NextResponse } from "next/server";
 import React from "react";
 import type { ReportSheetProps } from "@/components/pdf/ReportSheetPDF";
+import { resolveServerPdfImageSrc } from "@/lib/logo-storage";
 
 // Force Node.js runtime and dynamic execution — react-pdf cannot run at build-time or on Edge runtime
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 60; // Vercel Pro: up to 60s; Hobby: 10s
+
+async function sanitizeReportsForPdf(reports: ReportSheetProps[]): Promise<ReportSheetProps[]> {
+    const cache = new Map<string, string | null>();
+    const resolveCached = async (url?: string | null): Promise<string | null> => {
+        if (!url) return null;
+        if (cache.has(url)) return cache.get(url) ?? null;
+        const resolved = await resolveServerPdfImageSrc(url);
+        cache.set(url, resolved);
+        return resolved;
+    };
+
+    return Promise.all(
+        reports.map(async (report) => {
+            const [safeLogo, safePassport] = await Promise.all([
+                resolveCached(report.school?.logoUrl),
+                resolveCached(report.student?.passportPhoto),
+            ]);
+
+            const safeComments = report.managementComments
+                ? await Promise.all(
+                      report.managementComments.map(async (c) => ({
+                          ...c,
+                          signatureUrl: await resolveCached(c.signatureUrl),
+                      }))
+                  )
+                : report.managementComments;
+
+            return {
+                ...report,
+                school: {
+                    ...report.school,
+                    logoUrl: safeLogo,
+                },
+                student: {
+                    ...report.student,
+                    passportPhoto: safePassport,
+                },
+                managementComments: safeComments,
+            };
+        })
+    );
+}
 
 export async function POST(req: NextRequest) {
     try {
@@ -17,16 +60,17 @@ export async function POST(req: NextRequest) {
         const body = await req.json();
 
         // Accept either a single report or an array (for bulk export)
-        const reports: ReportSheetProps[] = Array.isArray(body.reports)
+        const rawReports: ReportSheetProps[] = Array.isArray(body.reports)
             ? body.reports
             : body.report
                 ? [body.report]
                 : null;
 
-        if (!reports || reports.length === 0) {
+        if (!rawReports || rawReports.length === 0) {
             return NextResponse.json({ error: "Missing report data" }, { status: 400 });
         }
 
+        const reports = await sanitizeReportsForPdf(rawReports);
         const filename: string = body.filename || "report.pdf";
 
         // Render the PDF document to a buffer

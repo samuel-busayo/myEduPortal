@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { SchoolLogo } from "@/components/school-logo";
 
 interface SubjectScore {
     subjectId: string;
@@ -167,15 +168,7 @@ export function ReportSheetTemplate({
         >
             {/* ── Logo Watermark ── */}
             {school.logoUrl && (
-                <div style={{
-                    position: "absolute", inset: 0, display: "flex",
-                    alignItems: "center", justifyContent: "center",
-                    pointerEvents: "none", zIndex: 0, overflow: "hidden",
-                }}>
-                    <div style={{ position: "relative", width: "55%", height: "55%", opacity: 0.15 }}>
-                        <Image src={school.logoUrl} alt="watermark" fill style={{ objectFit: "contain" }} />
-                    </div>
-                </div>
+                <SchoolLogo src={school.logoUrl} schoolName={school.name} variant="report-watermark" />
             )}
 
             {/* ── All content above watermark ── */}
@@ -185,13 +178,12 @@ export function ReportSheetTemplate({
                 <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 4 }}>
                     <tbody><tr>
                         <td style={{ width: 88, verticalAlign: "middle" }}>
-                            {school.logoUrl ? (
-                                <div style={{ position: "relative", width: 78, height: 78 }}>
-                                    <Image src={school.logoUrl} alt="Logo" fill style={{ objectFit: "contain" }} />
-                                </div>
-                            ) : (
-                                <div style={{ width: 78, height: 78, background: primaryLight, border: `1px solid ${primary}33`, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 7, color: primary }}>LOGO</div>
-                            )}
+                            <SchoolLogo
+                                src={school.logoUrl}
+                                schoolName={school.name}
+                                variant="report-header"
+                                primaryColor={primary}
+                            />
                         </td>
                         <td style={{ textAlign: "center", verticalAlign: "middle" }}>
                             <div style={{ fontSize: 18, fontWeight: 900, textTransform: "uppercase", color: primary, letterSpacing: 1 }}>{school.name}</div>

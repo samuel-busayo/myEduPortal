@@ -387,7 +387,7 @@ export function StudentDashboardClient({
                                 CBT Offline Examination App
                             </h3>
                             <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                                v2.0.5 Active
+                                v2.0.6 Active
                             </span>
                         </div>
                         <p className="text-xs text-slate-300 font-medium leading-relaxed max-w-xl">
@@ -398,7 +398,7 @@ export function StudentDashboardClient({
 
                 <div className="flex items-center gap-2 flex-wrap relative z-10 shrink-0">
                     <a
-                        href="/downloads/schmgtportal-cbt-setup-x64-2.0.5.exe"
+                        href="/downloads/schmgtportal-cbt-setup-x64-2.0.6.exe"
                         download
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs uppercase tracking-wider transition-colors shadow-sm"
                     >
@@ -407,7 +407,7 @@ export function StudentDashboardClient({
                     </a>
 
                     <a
-                        href="/downloads/schmgtportal-cbt-android-2.0.5.apk"
+                        href="/downloads/schmgtportal-cbt-android-2.0.6.apk"
                         download
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider transition-colors shadow-sm"
                     >

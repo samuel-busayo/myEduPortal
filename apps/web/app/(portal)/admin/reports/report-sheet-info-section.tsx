@@ -9,9 +9,9 @@ import {
     updateReportSettingToggle,
 } from "@/app/actions/admin-academics";
 import { Loader2 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
+import { SchoolLogo } from "@/components/school-logo";
 
 interface ReportSettingsProps {
     reportSchoolName?: string | null;
@@ -111,20 +111,12 @@ export function ReportSheetInfoSection({
                     <div className="p-5">
                         <div className="border border-slate-200 rounded-lg p-4 bg-slate-50/50 flex items-start gap-3.5">
                             <div className="h-14 w-14 rounded-lg border border-slate-200 bg-white overflow-hidden shrink-0 flex items-center justify-center p-1">
-                                {school.logoUrl ? (
-                                    <div className="relative w-full h-full">
-                                        <Image
-                                            src={school.logoUrl}
-                                            alt="School Logo"
-                                            fill
-                                            className="object-contain"
-                                        />
-                                    </div>
-                                ) : (
-                                    <span className="text-xs font-bold text-slate-400">
-                                        LOGO
-                                    </span>
-                                )}
+                                <SchoolLogo
+                                    src={school.logoUrl}
+                                    schoolName={reportSchoolName.trim() || school.name}
+                                    variant="report-preview"
+                                    className="w-full h-full object-contain"
+                                />
                             </div>
                             <div className="min-w-0 flex-1 space-y-0.5">
                                 <p className="text-sm font-bold text-slate-900 uppercase leading-snug break-words">

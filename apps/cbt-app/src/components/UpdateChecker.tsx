@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ENDPOINTS, PORTAL_BASE_URL } from "../lib/config";
 
@@ -28,14 +29,29 @@ interface UpdateCheckerProps {
 }
 
 type CheckStatus = "idle" | "checking" | "available" | "up-to-date" | "error";
+type UpdateStage = "downloading" | "verifying" | "installing";
+
+interface UpdateProgressPayload {
+    stage: UpdateStage;
+    downloadedBytes: number;
+    totalBytes: number;
+    percent: number;
+    message: string;
+}
+
+function formatMb(bytes: number): string {
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [status, setStatus] = useState<CheckStatus>("idle");
     const [errorMessage, setErrorMessage] = useState<string>("");
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
-    const [currentVersion, setCurrentVersion] = useState<string>("2.0.5");
+    const [currentVersion, setCurrentVersion] = useState<string>("2.0.6");
     const [isDownloading, setIsDownloading] = useState(false);
+    const [updateProgress, setUpdateProgress] = useState<UpdateProgressPayload | null>(null);
+    const [installError, setInstallError] = useState<string | null>(null);
     const [arch, setArch] = useState<"x64" | "x86">("x64");
 
     const isAndroid =
@@ -50,7 +66,7 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
                 if (isMounted && v) setCurrentVersion(v);
             })
             .catch(() => {
-                // Keep default 2.0.5 fallback
+                // Keep default 2.0.6 fallback
             });
         return () => {
             isMounted = false;
@@ -70,9 +86,11 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
 
         setStatus("checking");
         setErrorMessage("");
+        setInstallError(null);
+        setUpdateProgress(null);
 
         try {
-            let current = currentVersion || "2.0.5";
+            let current = currentVersion || "2.0.6";
             try {
                 current = await getVersion();
                 setCurrentVersion(current);
@@ -154,34 +172,73 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
                 ? versionInfo.downloads.x64
                 : versionInfo.downloads.x86);
 
+    const openDownloadInBrowser = async () => {
+        if (!downloadUrl) return;
+        try {
+            await openUrl(downloadUrl);
+        } catch (openErr) {
+            console.warn("[CBT] plugin-opener openUrl failed:", openErr);
+            window.open(downloadUrl, "_blank");
+        }
+    };
+
     const handleDownload = async () => {
         if (!downloadUrl) return;
         setIsDownloading(true);
+        setInstallError(null);
 
         if (isAndroid) {
-            try {
-                await openUrl(downloadUrl);
-            } catch (openErr) {
-                console.warn("[CBT] plugin-opener openUrl failed on Android:", openErr);
-                window.open(downloadUrl, "_blank");
-            }
+            await openDownloadInBrowser();
             setTimeout(() => setIsDownloading(false), 2000);
             return;
         }
 
+        setUpdateProgress({
+            stage: "downloading",
+            downloadedBytes: 0,
+            totalBytes: 0,
+            percent: 0,
+            message: "Connecting to SchMgtPortal update server...",
+        });
+
+        let unlisten: UnlistenFn | null = null;
         try {
-            await invoke("download_and_install_update", { url: downloadUrl });
-        } catch (e) {
-            console.warn(
-                "[CBT] Native auto-updater failed, falling back to direct download:",
-                e
-            );
             try {
-                await openUrl(downloadUrl);
-            } catch {
-                window.open(downloadUrl, "_blank");
+                unlisten = await listen<UpdateProgressPayload>(
+                    "cbt-update-progress",
+                    (event) => {
+                        setUpdateProgress(event.payload);
+                    }
+                );
+            } catch (listenErr) {
+                console.warn("[CBT] Unable to subscribe to progress events:", listenErr);
             }
+
+            await invoke("download_and_install_update", { url: downloadUrl });
+            setUpdateProgress((prev) =>
+                prev?.stage === "installing"
+                    ? prev
+                    : {
+                          stage: "installing",
+                          downloadedBytes: prev?.downloadedBytes ?? 0,
+                          totalBytes: prev?.totalBytes ?? 0,
+                          percent: 100,
+                          message: "Installing update & restarting SchMgtPortal CBT...",
+                      }
+            );
+        } catch (e: any) {
+            console.warn("[CBT] In-app update failed:", e);
+            const msg =
+                typeof e === "string"
+                    ? e
+                    : e?.message || "Unable to complete in-app update. Please retry or download manually.";
+            setInstallError(msg);
+            setUpdateProgress(null);
             setIsDownloading(false);
+        } finally {
+            if (unlisten) {
+                unlisten();
+            }
         }
     };
 
@@ -366,111 +423,220 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
                                 </span>
                             </div>
 
-                            {isAndroid ? (
-                                <div className="flex items-center gap-2 p-2.5 bg-purple-50 rounded-2xl border border-purple-200/80 text-purple-900 text-xs">
-                                    <span className="font-black uppercase tracking-wider text-[10px] bg-purple-200 text-purple-800 px-2 py-0.5 rounded-lg">
-                                        Android
-                                    </span>
-                                    <span className="font-semibold text-xs truncate">
-                                        SchMgtPortal CBT Android APK (v{versionInfo.version})
-                                    </span>
-                                </div>
-                            ) : (
-                                <div className="space-y-1.5">
-                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                                        Select System Architecture
-                                    </span>
-                                    <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl">
-                                        {(["x64", "x86"] as const).map((a) => (
-                                            <button
-                                                key={a}
-                                                type="button"
-                                                onClick={() => setArch(a)}
-                                                className={`flex-1 h-8 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${arch === a
-                                                        ? "bg-white text-slate-900 shadow-sm"
-                                                        : "text-slate-600 hover:text-slate-900"
-                                                    }`}
-                                            >
-                                                {a === "x64" ? "Windows 64-bit" : "Windows 32-bit"}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
+                            {isDownloading && !isAndroid && updateProgress ? (
+                                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5">
+                                    {/* Stage Indicators */}
+                                    <div className="grid grid-cols-3 gap-1.5">
+                                        {(
+                                            [
+                                                { key: "downloading", label: "1. Download" },
+                                                { key: "verifying", label: "2. Verify" },
+                                                { key: "installing", label: "3. Install" },
+                                            ] as const
+                                        ).map((step) => {
+                                            const order = { downloading: 0, verifying: 1, installing: 2 };
+                                            const currentIdx = order[updateProgress.stage];
+                                            const stepIdx = order[step.key];
+                                            const isDone = stepIdx < currentIdx;
+                                            const isActive = stepIdx === currentIdx;
 
-                            {versionInfo.releaseNotes && (
-                                <div className="space-y-1">
-                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                                        What&apos;s New
-                                    </span>
-                                    <p className="text-xs text-slate-700 font-medium leading-relaxed bg-slate-50 p-3 rounded-2xl border border-slate-200 max-h-28 overflow-y-auto">
-                                        {versionInfo.releaseNotes}
+                                            return (
+                                                <div
+                                                    key={step.key}
+                                                    className={`px-2 py-1.5 rounded-xl text-center text-[10px] font-black uppercase tracking-wider border transition-colors ${
+                                                        isDone
+                                                            ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                                            : isActive
+                                                              ? "bg-indigo-50 border-indigo-300 text-indigo-700"
+                                                              : "bg-white border-slate-200 text-slate-400"
+                                                    }`}
+                                                >
+                                                    {isDone ? `✓ ${step.label.slice(3)}` : step.label}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Percentage + Stage Title */}
+                                    <div className="space-y-1.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-xs font-black text-slate-900">
+                                                {updateProgress.stage === "downloading"
+                                                    ? "Downloading Update..."
+                                                    : updateProgress.stage === "verifying"
+                                                      ? "Verifying Package..."
+                                                      : "Installing & Restarting..."}
+                                            </span>
+                                            <span className="text-xs font-black tabular-nums text-indigo-700">
+                                                {updateProgress.percent}%
+                                            </span>
+                                        </div>
+
+                                        <div className="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                                            <div
+                                                className={`h-full rounded-full transition-all duration-300 ${
+                                                    updateProgress.stage === "installing"
+                                                        ? "bg-emerald-500 animate-pulse"
+                                                        : updateProgress.totalBytes === 0 &&
+                                                            updateProgress.percent === 0
+                                                          ? "bg-primary animate-pulse"
+                                                          : "bg-gradient-to-r from-indigo-600 via-primary to-emerald-500"
+                                                }`}
+                                                style={{
+                                                    width: `${
+                                                        updateProgress.totalBytes === 0 &&
+                                                        updateProgress.percent === 0
+                                                            ? 25
+                                                            : Math.max(4, updateProgress.percent)
+                                                    }%`,
+                                                }}
+                                            />
+                                        </div>
+
+                                        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-600">
+                                            <span className="truncate">{updateProgress.message}</span>
+                                            <span className="shrink-0 tabular-nums text-slate-700">
+                                                {updateProgress.downloadedBytes > 0
+                                                    ? updateProgress.totalBytes > 0
+                                                        ? `${formatMb(updateProgress.downloadedBytes)} / ${formatMb(updateProgress.totalBytes)}`
+                                                        : formatMb(updateProgress.downloadedBytes)
+                                                    : "Preparing..."}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <p className="text-[11px] font-medium text-slate-600 leading-relaxed bg-white px-3 py-2 rounded-xl border border-slate-200/80">
+                                        {updateProgress.stage === "installing"
+                                            ? "Applying the update silently in the background. SchMgtPortal CBT will reopen automatically once complete."
+                                            : "Downloading and installing inside the app — please keep this window open."}
                                     </p>
                                 </div>
-                            )}
-
-                            <div className="flex items-center gap-2.5 pt-1">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsOpen(false)}
-                                    disabled={isDownloading}
-                                    className="h-11 px-4 rounded-2xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs uppercase tracking-wider transition-colors"
-                                >
-                                    Later
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleDownload}
-                                    disabled={isDownloading}
-                                    className="flex-1 h-11 bg-primary hover:bg-primary/90 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-primary/25 transition-all disabled:opacity-60 cursor-pointer"
-                                >
-                                    {isDownloading ? (
-                                        <>
-                                            <svg
-                                                className="h-4 w-4 animate-spin text-white"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <circle
-                                                    className="opacity-25"
-                                                    cx="12"
-                                                    cy="12"
-                                                    r="10"
-                                                    stroke="currentColor"
-                                                    strokeWidth="4"
-                                                />
-                                                <path
-                                                    className="opacity-75"
-                                                    fill="currentColor"
-                                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                                                />
-                                            </svg>
-                                            <span>Downloading &amp; Installing...</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <svg
-                                                className="h-4 w-4"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                            >
-                                                <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    strokeWidth={2.5}
-                                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                                                />
-                                            </svg>
-                                            <span>
-                                                {isAndroid
-                                                    ? "Download & Install APK"
-                                                    : "Download & Install Now"}
+                            ) : (
+                                <>
+                                    {isAndroid ? (
+                                        <div className="flex items-center gap-2 p-2.5 bg-purple-50 rounded-2xl border border-purple-200/80 text-purple-900 text-xs">
+                                            <span className="font-black uppercase tracking-wider text-[10px] bg-purple-200 text-purple-800 px-2 py-0.5 rounded-lg">
+                                                Android
                                             </span>
-                                        </>
+                                            <span className="font-semibold text-xs truncate">
+                                                SchMgtPortal CBT Android APK (v{versionInfo.version})
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-1.5">
+                                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                                                Select System Architecture
+                                            </span>
+                                            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl">
+                                                {(["x64", "x86"] as const).map((a) => (
+                                                    <button
+                                                        key={a}
+                                                        type="button"
+                                                        onClick={() => setArch(a)}
+                                                        className={`flex-1 h-8 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${arch === a
+                                                                ? "bg-white text-slate-900 shadow-sm"
+                                                                : "text-slate-600 hover:text-slate-900"
+                                                            }`}
+                                                    >
+                                                        {a === "x64" ? "Windows 64-bit" : "Windows 32-bit"}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
                                     )}
-                                </button>
-                            </div>
+
+                                    {versionInfo.releaseNotes && (
+                                        <div className="space-y-1">
+                                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                                                What&apos;s New
+                                            </span>
+                                            <p className="text-xs text-slate-700 font-medium leading-relaxed bg-slate-50 p-3 rounded-2xl border border-slate-200 max-h-28 overflow-y-auto">
+                                                {versionInfo.releaseNotes}
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {installError && (
+                                        <div className="p-3 rounded-2xl bg-red-50 border border-red-200 space-y-2">
+                                            <p className="text-xs font-semibold text-red-700">
+                                                {installError}
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={openDownloadInBrowser}
+                                                className="text-[11px] font-black uppercase tracking-wider text-indigo-700 hover:underline cursor-pointer"
+                                            >
+                                                Download Installer in Browser Instead →
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    <div className="flex items-center gap-2.5 pt-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsOpen(false)}
+                                            disabled={isDownloading}
+                                            className="h-11 px-4 rounded-2xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs uppercase tracking-wider transition-colors"
+                                        >
+                                            Later
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleDownload}
+                                            disabled={isDownloading}
+                                            className="flex-1 h-11 bg-primary hover:bg-primary/90 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-primary/25 transition-all disabled:opacity-60 cursor-pointer"
+                                        >
+                                            {isDownloading ? (
+                                                <>
+                                                    <svg
+                                                        className="h-4 w-4 animate-spin text-white"
+                                                        fill="none"
+                                                        viewBox="0 0 24 24"
+                                                    >
+                                                        <circle
+                                                            className="opacity-25"
+                                                            cx="12"
+                                                            cy="12"
+                                                            r="10"
+                                                            stroke="currentColor"
+                                                            strokeWidth="4"
+                                                        />
+                                                        <path
+                                                            className="opacity-75"
+                                                            fill="currentColor"
+                                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                                                        />
+                                                    </svg>
+                                                    <span>Opening Download...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <svg
+                                                        className="h-4 w-4"
+                                                        fill="none"
+                                                        viewBox="0 0 24 24"
+                                                        stroke="currentColor"
+                                                    >
+                                                        <path
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            strokeWidth={2.5}
+                                                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                                                        />
+                                                    </svg>
+                                                    <span>
+                                                        {installError
+                                                            ? "Retry In-App Update"
+                                                            : isAndroid
+                                                              ? "Download & Install APK"
+                                                              : "Download & Install Now"}
+                                                    </span>
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
+                                </>
+                            )}
                         </div>
                     )}
                 </div>

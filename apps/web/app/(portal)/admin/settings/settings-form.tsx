@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
+import { SchoolLogo } from "@/components/school-logo";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateSchoolName, uploadSchoolLogo } from "@/app/actions/admin";
-import { CheckCircle2, Loader2, AlertCircle, UploadCloud, Trash2, Building2 } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, UploadCloud, Trash2 } from "lucide-react";
 
 import { Palette, Pipette } from "lucide-react";
 
@@ -114,13 +114,7 @@ export function SettingsForm({ school }: { school: { name: string; subdomain: st
                 <Label className="font-semibold text-slate-700">Institution Logo</Label>
                 <div className="flex items-center gap-6">
                     <div className="h-20 w-20 rounded-2xl border-2 border-slate-100 bg-white overflow-hidden flex items-center justify-center p-2 shadow-sm shrink-0">
-                        {currentLogo ? (
-                            <div className="relative w-full h-full">
-                                <Image src={currentLogo} alt="School Logo" fill className="object-contain" />
-                            </div>
-                        ) : (
-                            <Building2 className="h-8 w-8 text-slate-300" />
-                        )}
+                        <SchoolLogo src={currentLogo} schoolName={school.name} variant="settings" className="h-full w-full object-contain" />
                     </div>
                     <div className="flex-1 space-y-2">
                         <div className="relative inline-block">

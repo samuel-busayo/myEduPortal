@@ -1,6 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { Lock, User, Globe, Loader2, ArrowRight, Building2, RefreshCw, Eye, EyeOff } from "lucide-react";
-import { loginStudent, Student, SchoolConfig, getSchoolConfig, saveSchoolConfig, fetchSchoolMetadata, mergeSchoolConfig } from "../lib/auth";
+import {
+  loginStudent,
+  Student,
+  SchoolConfig,
+  getSchoolConfig,
+  saveSchoolConfig,
+  fetchSchoolMetadata,
+  mergeSchoolConfig,
+  getRememberedCredentials,
+  saveRememberedCredentials,
+  clearRememberedCredentials,
+  cacheLogoDataUrl,
+} from "../lib/auth";
 import { triggerAppUpdateCheck } from "./UpdateChecker";
 import { resolvePortalAssetUrl } from "../lib/config";
 
@@ -19,16 +31,30 @@ export function Login({ onLoginSuccess }: LoginProps) {
   const [admissionNumber, setAdmissionNumber] = useState("");
   const [pin, setPin] = useState("");
   const [showPin, setShowPin] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
+  const [hasSavedCredentials, setHasSavedCredentials] = useState(false);
   const [campusId, setCampusId] = useState("");
+  const [failedLogoSrc, setFailedLogoSrc] = useState<string | null>(null);
 
   useEffect(() => {
-    // Check if app is already bound to a school
+    // Check if app is already bound to a school and hydrate any saved login credentials
     const checkConfig = async () => {
       const config = await getSchoolConfig();
       if (config) {
         setSchoolConfig(config);
         // Pre-select the campus last used on this device (multi-campus schools)
         if (config.isMultiCampus && config.campusId) setCampusId(config.campusId);
+
+        const saved = await getRememberedCredentials(config.subdomain);
+        if (saved) {
+          setAdmissionNumber(saved.admissionNumber);
+          setPin(saved.pin || "");
+          setRememberMe(true);
+          setHasSavedCredentials(true);
+          if (config.isMultiCampus && saved.campusId && config.campuses?.some((c) => c.id === saved.campusId)) {
+            setCampusId(saved.campusId);
+          }
+        }
       }
     };
     checkConfig();
@@ -50,6 +76,11 @@ export function Login({ onLoginSuccess }: LoginProps) {
     const result = await fetchSchoolMetadata(cleanSub, (msg) => setStatusMessage(msg));
     if (result.success && result.config) {
       const cfg = mergeSchoolConfig(null, result.config);
+      const resolvedUrl = resolvePortalAssetUrl(cfg.logoUrl);
+      if (resolvedUrl) {
+        const dataUrl = await cacheLogoDataUrl(resolvedUrl);
+        if (dataUrl) cfg.logoDataUrl = dataUrl;
+      }
       await saveSchoolConfig(cfg);
       setSchoolConfig(cfg);
       setCampusId("");
@@ -89,6 +120,18 @@ export function Login({ onLoginSuccess }: LoginProps) {
         await saveSchoolConfig(remembered).catch(() => { });
         setSchoolConfig(remembered);
       }
+
+      if (rememberMe) {
+        await saveRememberedCredentials(schoolConfig.subdomain, {
+          admissionNumber: admissionNumber.trim(),
+          pin,
+          campusId: schoolConfig.isMultiCampus ? campusId : undefined,
+          rememberMe: true,
+        }).catch(() => { });
+      } else {
+        await clearRememberedCredentials(schoolConfig.subdomain).catch(() => { });
+      }
+
       setStatusMessage(null);
       onLoginSuccess(result.student);
     } else {
@@ -109,7 +152,21 @@ export function Login({ onLoginSuccess }: LoginProps) {
     }
   };
 
+  const handleClearSavedCredentials = async () => {
+    if (schoolConfig) {
+      await clearRememberedCredentials(schoolConfig.subdomain);
+    }
+    setAdmissionNumber("");
+    setPin("");
+    setRememberMe(false);
+    setHasSavedCredentials(false);
+    setShowPin(false);
+    setError(null);
+  };
+
   const getFullLogoUrl = (url?: string) => resolvePortalAssetUrl(url);
+  const resolvedLogoSrc = schoolConfig?.logoDataUrl || getFullLogoUrl(schoolConfig?.logoUrl);
+  const showSchoolLogo = Boolean(resolvedLogoSrc && failedLogoSrc !== resolvedLogoSrc);
 
   return (
     <div className="h-screen w-full bg-white overflow-hidden flex font-sans">
@@ -119,12 +176,21 @@ export function Login({ onLoginSuccess }: LoginProps) {
 
           {/* Logo Section */}
           <div className="flex flex-col items-center group transition-all duration-500 hover:scale-105 mb-2 sm:mb-4">
-            {schoolConfig?.logoUrl ? (
+            {showSchoolLogo && resolvedLogoSrc ? (
               <img
-                src={getFullLogoUrl(schoolConfig.logoUrl) || ""}
-                alt="Logo"
+                src={resolvedLogoSrc}
+                alt={`${schoolConfig?.name || "School"} Logo`}
+                onError={() => {
+                  if (resolvedLogoSrc && failedLogoSrc !== resolvedLogoSrc) {
+                    setFailedLogoSrc(resolvedLogoSrc);
+                  }
+                }}
                 className="h-12 sm:h-16 lg:h-20 w-auto object-contain drop-shadow-sm transition-transform duration-300"
               />
+            ) : schoolConfig ? (
+              <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-xl sm:text-2xl shadow-md">
+                {schoolConfig.name.trim().charAt(0).toUpperCase() || "S"}
+              </div>
             ) : (
               <div className="flex items-center gap-2">
                 <img src="/schmgt_logo.png" alt="Portal Logo" className="h-8 sm:h-10 w-auto object-contain" />
@@ -256,10 +322,41 @@ export function Login({ onLoginSuccess }: LoginProps) {
                   </div>
                 </div>
 
+                <div className="flex items-center justify-between pt-0.5 px-0.5">
+                  <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setRememberMe(checked);
+                        if (!checked && schoolConfig) {
+                          void clearRememberedCredentials(schoolConfig.subdomain);
+                          setHasSavedCredentials(false);
+                        }
+                      }}
+                      disabled={isLoading}
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-primary focus:ring-primary/30 cursor-pointer accent-primary"
+                    />
+                    <span>Remember me (save PIN)</span>
+                  </label>
+
+                  {(hasSavedCredentials || (rememberMe && (admissionNumber || pin))) && (
+                    <button
+                      type="button"
+                      onClick={handleClearSavedCredentials}
+                      disabled={isLoading}
+                      className="text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                    >
+                      Clear saved
+                    </button>
+                  )}
+                </div>
+
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="btn-primary w-full flex items-center justify-center gap-2 sm:gap-3 mt-3 h-10 sm:h-11"
+                  className="btn-primary w-full flex items-center justify-center gap-2 sm:gap-3 mt-2 h-10 sm:h-11"
                 >
                   {isLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin text-white" />
@@ -275,7 +372,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
           <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100 w-full flex flex-col items-center gap-2 sm:gap-3">
             <p className="text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
               <span className="h-px w-6 sm:w-8 bg-slate-200" />
-              SchMgtPortal Engine v2.0.5
+              SchMgtPortal Engine v2.0.6
             </p>
 
             <div className="flex items-center justify-center gap-4 flex-wrap">

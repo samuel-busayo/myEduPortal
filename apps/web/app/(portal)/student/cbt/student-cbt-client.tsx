@@ -1936,7 +1936,7 @@ export function StudentCBTClient({
                                     <Monitor className="h-4 w-4" /> Official Examination Client
                                 </div>
                                 <h2 className="text-lg sm:text-xl font-black tracking-tight">
-                                    Requires CBT Offline Application (v2.0.5)
+                                    Requires CBT Offline Application (v2.0.6)
                                 </h2>
                                 <p className="text-slate-300 text-xs sm:text-sm max-w-xl leading-relaxed">
                                     To sit scheduled exams offline and sync your grades securely,
@@ -1951,11 +1951,11 @@ export function StudentCBTClient({
                                     className="bg-white text-slate-900 hover:bg-slate-100 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-sm"
                                 >
                                     <a
-                                        href="/downloads/schmgtportal-cbt-setup-x64-2.0.5.exe"
+                                        href="/downloads/schmgtportal-cbt-setup-x64-2.0.6.exe"
                                         download
                                     >
                                         <Download className="h-3.5 w-3.5 mr-2" /> Windows x64
-                                        (v2.0.5)
+                                        (v2.0.6)
                                     </a>
                                 </Button>
                                 <Button
@@ -1964,11 +1964,11 @@ export function StudentCBTClient({
                                     className="bg-indigo-900/80 text-white hover:bg-indigo-800 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl border border-indigo-700/60 shadow-sm"
                                 >
                                     <a
-                                        href="/downloads/schmgtportal-cbt-setup-x86-2.0.5.exe"
+                                        href="/downloads/schmgtportal-cbt-setup-x86-2.0.6.exe"
                                         download
                                     >
                                         <Download className="h-3.5 w-3.5 mr-2" /> Windows x86
-                                        (v2.0.5)
+                                        (v2.0.6)
                                     </a>
                                 </Button>
                                 <Button
@@ -1977,7 +1977,7 @@ export function StudentCBTClient({
                                     className="bg-emerald-600 text-white hover:bg-emerald-700 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-sm"
                                 >
                                     <a
-                                        href="/downloads/schmgtportal-cbt-android-2.0.5.apk"
+                                        href="/downloads/schmgtportal-cbt-android-2.0.6.apk"
                                         download
                                     >
                                         <Smartphone className="h-3.5 w-3.5 mr-2" /> Android APK

@@ -3,7 +3,8 @@ import { Login } from "./components/Login";
 import { Dashboard } from "./components/Dashboard";
 import { ExamPlayer } from "./components/ExamPlayer";
 import { Settings } from "./components/Settings";
-import { Student, SchoolConfig, getStoredAuth, getSchoolConfig, fetchSchoolMetadata, saveSchoolConfig, mergeSchoolConfig } from "./lib/auth";
+import { Student, SchoolConfig, getStoredAuth, getSchoolConfig, fetchSchoolMetadata, saveSchoolConfig, mergeSchoolConfig, cacheLogoDataUrl } from "./lib/auth";
+import { resolvePortalAssetUrl } from "./lib/config";
 import { cbtDb, isExamWindowClosed } from "./lib/db";
 import { SyncQueue } from "./lib/syncQueue";
 import { syncAvailableExams, syncStudentHistory } from "./lib/sync";
@@ -29,17 +30,29 @@ function App() {
       // 1. Check for school configuration (One-time provisioning)
       let config = await getSchoolConfig();
       
-      // Proactively refresh config if online to catch logo changes
+      // Proactively refresh config if online to catch logo/campus changes and cache offline logo
       if (config && navigator.onLine) {
         try {
           const fresh = await fetchSchoolMetadata(config.subdomain);
           if (fresh.success && fresh.config) {
               const merged = mergeSchoolConfig(config, fresh.config);
+              const resolvedUrl = resolvePortalAssetUrl(merged.logoUrl);
+              if (resolvedUrl && !merged.logoDataUrl) {
+                const dataUrl = await cacheLogoDataUrl(resolvedUrl);
+                if (dataUrl) merged.logoDataUrl = dataUrl;
+              }
               await saveSchoolConfig(merged);
               config = merged;
           }
         } catch (e) {
           // ignore network errors on refresh
+        }
+      } else if (config && config.logoUrl && !config.logoDataUrl && navigator.onLine) {
+        const resolvedUrl = resolvePortalAssetUrl(config.logoUrl);
+        const dataUrl = await cacheLogoDataUrl(resolvedUrl);
+        if (dataUrl) {
+          config = { ...config, logoDataUrl: dataUrl };
+          await saveSchoolConfig(config).catch(() => {});
         }
       }
       
@@ -300,7 +313,7 @@ function App() {
       {appState === "dashboard" && student && (
         <Dashboard 
           student={student} 
-          schoolLogoUrl={schoolConfig?.logoUrl}
+          schoolLogoUrl={schoolConfig?.logoDataUrl || schoolConfig?.logoUrl}
           onStartExam={handleStartExam}
           onSignOut={handleLogout}
         />

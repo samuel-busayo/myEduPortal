@@ -5,12 +5,10 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
-import { mkdir, writeFile } from "fs/promises";
-import { existsSync } from "fs";
-import path from "path";
 import { sendAdminWelcomeEmail } from "@/lib/email";
 import { encryptPassword, decryptPassword } from "@/lib/password-vault";
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { uploadBrandingLogoAsset } from "@/lib/logo-storage";
 
 /**
  * Validates the current user is a DIRECTOR (or SUPERADMIN)
@@ -472,20 +470,12 @@ export async function uploadDirectorLogo(formData: FormData) {
         const file = formData.get("file") as File | null;
         if (!file) return { success: false, error: "No file uploaded" };
 
-        const bytes = await file.arrayBuffer();
-        const buffer = Buffer.from(bytes);
-
-        const uploadDir = path.join(process.cwd(), "public", "uploads", "logos");
-        if (!existsSync(uploadDir)) {
-            await mkdir(uploadDir, { recursive: true });
+        const uploaded = await uploadBrandingLogoAsset(file, `group-${group.id}`);
+        if (uploaded.error || !uploaded.url) {
+            return { success: false, error: uploaded.error || "Failed to upload logo" };
         }
 
-        const ext = file.name.split(".").pop() || "png";
-        const filename = `group_${group.id}_${Date.now()}.${ext}`;
-        const filePath = path.join(uploadDir, filename);
-
-        await writeFile(filePath, buffer);
-        const logoUrl = `/uploads/logos/${filename}`;
+        const logoUrl = uploaded.url;
 
         // Cascade logo to group and all schools
         await db.$transaction([
@@ -499,10 +489,12 @@ export async function uploadDirectorLogo(formData: FormData) {
             })
         ]);
 
-        revalidatePath("/director");
         const { updateTag } = await import("next/cache");
         updateTag("tenant-branding");
+        revalidatePath("/login");
+        revalidatePath("/director");
         revalidatePath("/director/settings");
+        revalidatePath("/");
         return { success: true, logoUrl };
     } catch (error: any) {
         return { success: false, error: error.message };
