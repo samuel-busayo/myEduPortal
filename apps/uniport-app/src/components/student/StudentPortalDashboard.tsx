@@ -65,18 +65,14 @@ export function StudentPortalDashboard({
                 (fresh) => setData(fresh)
             );
             setData(res.data);
-            if (!selectedSessionId && res.data?.activeSession?.id) {
-                setSelectedSessionId(res.data.activeSession.id);
-            }
-            if (!selectedTermId && res.data?.activeTerm?.id) {
-                setSelectedTermId(res.data.activeTerm.id);
-            }
+            setSelectedSessionId((prev) => prev || res.data?.activeSession?.id || "");
+            setSelectedTermId((prev) => prev || res.data?.activeTerm?.id || "");
         } catch (err: any) {
             setError(err?.message || "Failed to load student workspace");
         } finally {
             setLoading(false);
         }
-    }, [scope, selectedSessionId, selectedTermId, session.token]);
+    }, [scope, session.token]);
 
     useEffect(() => {
         void loadBootstrap();

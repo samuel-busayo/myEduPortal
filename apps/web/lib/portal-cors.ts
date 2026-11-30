@@ -4,7 +4,7 @@ export const PORTAL_CORS_HEADERS: Record<string, string> = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers":
-        "Content-Type, Authorization, X-Portal-Token, X-Portal-Campus-Id, X-Active-Class-Id",
+        "Content-Type, Authorization, X-Portal-Token, X-Portal-Campus-Id, X-Campus-Id, X-Active-Class-Id",
     "Access-Control-Max-Age": "86400",
 };
 

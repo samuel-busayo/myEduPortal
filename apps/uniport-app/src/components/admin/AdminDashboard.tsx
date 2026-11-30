@@ -26,6 +26,7 @@ import { portalFetch, portalFetchBlob, portalFetchWithVault } from "../../lib/po
 import { unifiedDb } from "../../lib/unifiedDb";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
+import { WorkspaceErrorState } from "../WorkspaceErrorState";
 
 interface AdminDashboardProps {
     session: PortalSessionState;
@@ -123,12 +124,12 @@ export function AdminDashboard({
                 (fresh) => setData(fresh)
             );
             setData(res.data);
-            if (!reportClassId && res.data?.classes?.[0]?.id) {
-                setReportClassId(res.data.classes[0].id);
-            }
-            if (!billForm.classId && res.data?.classes?.[0]?.id) {
-                setBillForm((prev) => ({ ...prev, classId: res.data.classes[0].id }));
-            }
+            setReportClassId((prev) => prev || res.data?.classes?.[0]?.id || "");
+            setBillForm((prev) =>
+                prev.classId
+                    ? prev
+                    : { ...prev, classId: res.data?.classes?.[0]?.id || "" }
+            );
             if (res.data?.school) {
                 setSchoolNameDraft(res.data.school.name || "");
                 setThemePrimaryDraft(res.data.school.themePrimary || "#1e3a5f");
@@ -142,7 +143,7 @@ export function AdminDashboard({
         } finally {
             setLoading(false);
         }
-    }, [billForm.classId, effectiveCampusId, reportClassId, scope, session.token]);
+    }, [effectiveCampusId, scope, session.token]);
 
     useEffect(() => {
         void loadBootstrap();
@@ -499,9 +500,11 @@ export function AdminDashboard({
                     <span>Loading School Administration...</span>
                 </div>
             ) : error && !data ? (
-                <div className="rounded-2xl border border-rose-200 p-6 text-sm text-rose-700">
-                    {error}
-                </div>
+                <WorkspaceErrorState
+                    message={error}
+                    onRetry={() => void loadBootstrap()}
+                    onSwitchAccount={onSwitchAccount}
+                />
             ) : (
                 <div className="space-y-6">
                     {activeTab === "overview" && (

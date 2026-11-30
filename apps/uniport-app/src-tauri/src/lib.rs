@@ -191,7 +191,7 @@ async fn download_and_install_update(app: AppHandle, url: String) -> Result<(), 
         );
 
         let client = reqwest::Client::builder()
-            .user_agent("SchMgt-UniPort-Updater/0.0.1")
+            .user_agent(concat!("SchMgt-UniPort-Updater/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|e| format!("HTTP client error: {}", e))?;
 

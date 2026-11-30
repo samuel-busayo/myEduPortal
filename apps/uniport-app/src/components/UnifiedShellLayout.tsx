@@ -240,9 +240,9 @@ export function UnifiedShellLayout({
             </aside>
 
             {/* Main Viewport */}
-            <div className="flex-1 flex flex-col min-w-0 min-h-screen pb-16 md:pb-0">
+            <div className="flex-1 flex flex-col min-w-0 min-h-screen pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
                 {/* Top Utility Bar */}
-                <header className="sticky top-0 z-30 h-14 px-3 sm:px-5 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur flex items-center justify-between gap-2">
+                <header className="sticky top-0 z-30 min-h-14 py-2 px-3 sm:px-5 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                         <img
                             src={logoSrc}
@@ -363,7 +363,7 @@ export function UnifiedShellLayout({
             </div>
 
             {/* Mobile Portrait Bottom Tab Navigation */}
-            <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-around px-1">
+            <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 min-h-16 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-around px-1">
                 {navItems.slice(0, 5).map((item) => {
                     const active = item.id === activeTab;
                     return (

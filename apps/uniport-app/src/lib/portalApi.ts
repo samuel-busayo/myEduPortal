@@ -1,7 +1,79 @@
 import { readPortalCache, writePortalCache } from "./portalCache";
+import { isTauriRuntime } from "./runtimePlatform";
 import { unifiedDb } from "./unifiedDb";
 
 const inflightGets = new Map<string, Promise<any>>();
+
+type FetchFn = typeof globalThis.fetch;
+let cachedTauriFetch: FetchFn | null = null;
+
+/**
+ * Resolves Tauri native HTTP (Rust reqwest via @tauri-apps/plugin-http) when running inside
+ * Windows desktop or Android app shells, bypassing WebView CORS/origin blocks.
+ * Falls back cleanly to globalThis.fetch in browser dev mode and Vitest unit tests.
+ */
+export async function runtimeFetch(
+    url: string,
+    init: RequestInit & { connectTimeout?: number } = {}
+): Promise<Response> {
+    if (isTauriRuntime()) {
+        try {
+            if (!cachedTauriFetch) {
+                const mod = await import("@tauri-apps/plugin-http");
+                cachedTauriFetch = mod.fetch as unknown as FetchFn;
+            }
+            if (cachedTauriFetch) {
+                const { connectTimeout, ...rest } = init;
+                return await cachedTauriFetch(url, {
+                    ...rest,
+                    connectTimeout: connectTimeout ?? 25000,
+                } as any);
+            }
+        } catch (pluginErr) {
+            console.warn("[runtimeFetch] Tauri HTTP plugin unavailable, falling back to browser fetch:", pluginErr);
+        }
+    }
+    const { connectTimeout: _ignored, ...browserInit } = init;
+    return globalThis.fetch(url, browserInit);
+}
+
+function normalizeNetworkError(err: any): Error {
+    const rawMsg = String(err?.message || "");
+    if (
+        !rawMsg ||
+        /failed to fetch|load failed|networkerror|error sending request/i.test(rawMsg)
+    ) {
+        return new Error(
+            "Unable to reach the SchMgtPortal server. Check your internet connection and tap Retry."
+        );
+    }
+    return err instanceof Error ? err : new Error(rawMsg);
+}
+
+function buildPortalHeaders(options: PortalFetchOptions): {
+    headers: Headers;
+    method: string;
+    rest: Omit<PortalFetchOptions, "token" | "campusId" | "activeClassId" | "headers">;
+} {
+    const method = (options.method || "GET").toUpperCase();
+    const { token, campusId, activeClassId, headers: rawHeaders, ...rest } = options;
+
+    const headers = new Headers(rawHeaders || {});
+    if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
+    }
+    if (campusId) {
+        headers.set("X-Portal-Campus-Id", campusId);
+    }
+    if (activeClassId) {
+        headers.set("X-Active-Class-Id", activeClassId);
+    }
+    if (rest.body && typeof rest.body === "string" && !headers.has("Content-Type")) {
+        headers.set("Content-Type", "application/json");
+    }
+
+    return { headers, method, rest };
+}
 
 export interface PortalFetchOptions extends RequestInit {
     token?: string | null;
@@ -13,26 +85,11 @@ export async function portalFetch<T = any>(
     url: string,
     options: PortalFetchOptions = {}
 ): Promise<T> {
-    const method = (options.method || "GET").toUpperCase();
-    const { token, campusId, activeClassId, headers: rawHeaders, ...rest } = options;
-
-    const headers = new Headers(rawHeaders || {});
-    if (token) {
-        headers.set("Authorization", `Bearer ${token}`);
-    }
-    if (campusId) {
-        headers.set("X-Campus-Id", campusId);
-    }
-    if (activeClassId) {
-        headers.set("X-Active-Class-Id", activeClassId);
-    }
-    if (rest.body && typeof rest.body === "string" && !headers.has("Content-Type")) {
-        headers.set("Content-Type", "application/json");
-    }
+    const { headers, method, rest } = buildPortalHeaders(options);
 
     const dedupKey =
         method === "GET"
-            ? `${url}::${token || ""}::${campusId || ""}::${activeClassId || ""}`
+            ? `${url}::${options.token || ""}::${options.campusId || ""}::${options.activeClassId || ""}`
             : null;
 
     if (dedupKey && inflightGets.has(dedupKey)) {
@@ -40,11 +97,16 @@ export async function portalFetch<T = any>(
     }
 
     const promise = (async () => {
-        const res = await fetch(url, {
-            ...rest,
-            method,
-            headers,
-        });
+        let res: Response;
+        try {
+            res = await runtimeFetch(url, {
+                ...rest,
+                method,
+                headers,
+            });
+        } catch (netErr: any) {
+            throw normalizeNetworkError(netErr);
+        }
 
         const text = await res.text();
         let data: any = null;
@@ -79,16 +141,15 @@ export async function portalFetchBlob(
     url: string,
     options: PortalFetchOptions = {}
 ): Promise<Blob> {
-    const { token, campusId, activeClassId, headers: rawHeaders, ...rest } = options;
-    const headers = new Headers(rawHeaders || {});
-    if (token) headers.set("Authorization", `Bearer ${token}`);
-    if (campusId) headers.set("X-Campus-Id", campusId);
-    if (activeClassId) headers.set("X-Active-Class-Id", activeClassId);
-    if (rest.body && typeof rest.body === "string" && !headers.has("Content-Type")) {
-        headers.set("Content-Type", "application/json");
+    const { headers, method, rest } = buildPortalHeaders(options);
+
+    let res: Response;
+    try {
+        res = await runtimeFetch(url, { ...rest, method, headers });
+    } catch (netErr: any) {
+        throw normalizeNetworkError(netErr);
     }
 
-    const res = await fetch(url, { ...rest, headers });
     if (!res.ok) {
         let errText = `Download failed (HTTP ${res.status})`;
         try {
@@ -99,7 +160,10 @@ export async function portalFetchBlob(
         }
         throw new Error(errText);
     }
-    return res.blob();
+
+    const buf = await res.arrayBuffer();
+    const mimeType = res.headers.get("content-type") || "application/octet-stream";
+    return new Blob([buf], { type: mimeType });
 }
 
 export interface StaleWhileRevalidateResult<T> {
@@ -120,7 +184,14 @@ export async function portalFetchWithVault<T>(
 ): Promise<StaleWhileRevalidateResult<T>> {
     const snapshotKey = `${scope}:${key}`;
     const hot = readPortalCache<T>(scope, key);
-    const snap = hot ? null : await unifiedDb.getSnapshot<T>(snapshotKey);
+    let snap: { data: T; updatedAt: number } | null = null;
+    if (!hot) {
+        try {
+            snap = await unifiedDb.getSnapshot<T>(snapshotKey);
+        } catch {
+            snap = null;
+        }
+    }
     const initial = hot || snap;
 
     if (initial) {
@@ -129,7 +200,11 @@ export async function portalFetchWithVault<T>(
             portalFetch<T>(url, options)
                 .then(async (fresh) => {
                     writePortalCache(scope, key, fresh);
-                    await unifiedDb.saveSnapshot(snapshotKey, fresh);
+                    try {
+                        await unifiedDb.saveSnapshot(snapshotKey, fresh);
+                    } catch {
+                        // Best-effort offline snapshot write
+                    }
                     onBackgroundRefresh?.(fresh);
                 })
                 .catch(() => {
@@ -145,11 +220,15 @@ export async function portalFetchWithVault<T>(
 
     const fresh = await portalFetch<T>(url, options);
     writePortalCache(scope, key, fresh);
-    const updatedAt = await unifiedDb.saveSnapshot(snapshotKey, fresh);
+    let updatedAt = Date.now();
+    try {
+        updatedAt = await unifiedDb.saveSnapshot(snapshotKey, fresh);
+    } catch {
+        // Best-effort offline snapshot write
+    }
     return {
         data: fresh,
         source: "network",
         updatedAt,
     };
 }
-

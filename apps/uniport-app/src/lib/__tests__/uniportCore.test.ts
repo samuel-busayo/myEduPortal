@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+    getStoredAuth,
     getStudentEcosystem,
+    loginUnifiedPortal,
     logoutPortalSession,
     normalizeSubdomainInput,
+    requestPortalPasswordReset,
     savePortalSession,
     setStudentEcosystem,
     type PortalSessionState,
@@ -269,6 +272,82 @@ describe("SchMgt UniPort Core Ecosystem", () => {
         expect(readSavedThemeMode()).toBe("neon-dark");
 
         delete (globalThis as any).document;
+    });
+
+    it("sends canonical X-Portal-Campus-Id header, normalizes student auth, and exposes reset endpoints", async () => {
+        const captured: Array<{ url: string; headers: Headers; body?: string }> = [];
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (url: string, init?: RequestInit) => {
+                captured.push({
+                    url,
+                    headers: new Headers(init?.headers || {}),
+                    body: init?.body ? String(init.body) : undefined,
+                });
+                if (url === ENDPOINTS.PORTAL_AUTH()) {
+                    return new Response(
+                        JSON.stringify({
+                            token: "jwt-stu",
+                            user: {
+                                id: "user-123",
+                                name: "Ada Student",
+                                email: "ada@itgen.edu.ng",
+                                role: "STUDENT",
+                                schoolId: "camp-1",
+                                groupId: "grp-1",
+                                schoolName: "ITGEN Solutions Global",
+                                subdomain: "itgen",
+                                studentProfile: {
+                                    id: "stu-prof-999",
+                                    admissionNumber: "STD/26/0009",
+                                    classId: "cls-1",
+                                    class: "JSS 1 Gold",
+                                },
+                            },
+                        }),
+                        { status: 200 }
+                    );
+                }
+                return new Response(
+                    JSON.stringify({ success: true, message: "Reset link sent" }),
+                    { status: 200 }
+                );
+            })
+        );
+
+        await portalFetch(ENDPOINTS.ADMIN_BOOTSTRAP("camp-1"), {
+            token: "tok-admin",
+            campusId: "camp-1",
+            activeClassId: "ct-9",
+        });
+
+        expect(captured[0].headers.get("X-Portal-Campus-Id")).toBe("camp-1");
+        expect(captured[0].headers.get("X-Campus-Id")).toBeNull();
+        expect(captured[0].headers.get("X-Active-Class-Id")).toBe("ct-9");
+
+        const session = await loginUnifiedPortal({
+            subdomain: "itgen",
+            identifier: "STD/26/0009",
+            password: "secret",
+        });
+        expect(session.school.schoolName).toBe("ITGEN Solutions Global");
+        expect(session.user.studentProfileId).toBe("stu-prof-999");
+
+        const cbtAuth = await getStoredAuth();
+        expect(cbtAuth?.student.id).toBe("stu-prof-999");
+        expect(cbtAuth?.student.classId).toBe("cls-1");
+
+        expect(ENDPOINTS.exams).toBe("https://my-edu-portal-api.onrender.com/api/cbt/exams");
+        expect(ENDPOINTS.studentHistory("stu-prof-999")).toBe(
+            "https://my-edu-portal-api.onrender.com/api/cbt/students/stu-prof-999/history"
+        );
+        expect(ENDPOINTS.FORGOT_PASSWORD()).toBe(
+            "https://schmgtportal.com/api/portal/forgot-password"
+        );
+
+        const resetRes = await requestPortalPasswordReset("admin@itgen.edu.ng", "itgen");
+        expect(resetRes.success).toBe(true);
+        expect(captured.some((c) => c.url === ENDPOINTS.FORGOT_PASSWORD())).toBe(true);
     });
 });
 

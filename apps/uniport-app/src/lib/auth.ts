@@ -1,6 +1,6 @@
 import { ENDPOINTS, resolvePortalAssetUrl } from "./config";
 import { cbtDb } from "./db";
-import { portalFetch } from "./portalApi";
+import { portalFetch, runtimeFetch } from "./portalApi";
 import { isTauriRuntime, type StudentEcosystem } from "./runtimePlatform";
 import { unifiedDb } from "./unifiedDb";
 
@@ -152,10 +152,12 @@ export async function cacheLogoDataUrl(resolvedUrl?: string | null): Promise<str
     if (!abs) return undefined;
     if (abs.startsWith("data:")) return abs;
     try {
-        const res = await fetch(abs);
+        const res = await runtimeFetch(abs);
         if (!res.ok) return undefined;
-        const blob = await res.blob();
-        if (blob.size > 350 * 1024) return undefined;
+        const buf = await res.arrayBuffer();
+        if (buf.byteLength > 350 * 1024) return undefined;
+        const mime = res.headers.get("content-type") || "image/png";
+        const blob = new Blob([buf], { type: mime });
         return await new Promise<string | undefined>((resolve) => {
             const reader = new FileReader();
             reader.onloadend = () =>
@@ -429,31 +431,99 @@ export async function loginUnifiedPortal(params: {
         throw new Error(res?.error || "Authentication failed");
     }
 
+    const existingSchool = await getSchoolConfig();
+    const rawUser = res.user || {};
+    const rawSchool = res.school || {};
+    const fallbackCampuses: CampusOption[] =
+        Array.isArray(rawSchool.campuses) && rawSchool.campuses.length > 0
+            ? rawSchool.campuses
+            : Array.isArray(rawUser.campuses) && rawUser.campuses.length > 0
+              ? rawUser.campuses
+              : existingSchool?.campuses || [];
+
     const schoolCfg: SchoolConfig = {
-        schoolId: res.school?.id || res.user?.schoolId || "",
-        schoolName: res.school?.name || cleanSubdomain,
-        subdomain: res.school?.subdomain || cleanSubdomain,
-        groupId: res.school?.groupId || res.user?.groupId || null,
-        groupName: res.school?.groupName || null,
-        isMultiCampus: Boolean(res.school?.isMultiCampus),
-        campuses: Array.isArray(res.school?.campuses) ? res.school.campuses : [],
-        themePrimary: res.school?.themePrimary || "#1e3a5f",
-        themeSecondary: res.school?.themeSecondary || "#c8a84b",
-        logoUrl: resolvePortalAssetUrl(res.school?.logoUrl),
+        schoolId:
+            rawSchool.id ||
+            rawUser.schoolId ||
+            fallbackCampuses[0]?.id ||
+            existingSchool?.schoolId ||
+            "",
+        schoolName:
+            rawSchool.name ||
+            rawUser.schoolName ||
+            existingSchool?.schoolName ||
+            cleanSubdomain,
+        subdomain:
+            rawSchool.subdomain ||
+            rawUser.subdomain ||
+            existingSchool?.subdomain ||
+            cleanSubdomain,
+        groupId:
+            rawSchool.groupId ??
+            rawUser.groupId ??
+            existingSchool?.groupId ??
+            null,
+        groupName: rawSchool.groupName ?? existingSchool?.groupName ?? null,
+        isMultiCampus: Boolean(
+            rawSchool.isMultiCampus ??
+                existingSchool?.isMultiCampus ??
+                fallbackCampuses.length > 1
+        ),
+        campuses: fallbackCampuses,
+        themePrimary:
+            rawSchool.themePrimary ||
+            rawUser.themePrimary ||
+            existingSchool?.themePrimary ||
+            "#1e3a5f",
+        themeSecondary:
+            rawSchool.themeSecondary ||
+            rawUser.themeSecondary ||
+            existingSchool?.themeSecondary ||
+            "#c8a84b",
+        logoUrl: resolvePortalAssetUrl(
+            rawSchool.logoUrl || rawUser.schoolLogoUrl || existingSchool?.logoUrl
+        ),
+        cachedLogoDataUrl: existingSchool?.cachedLogoDataUrl || null,
     };
 
     const classTeacherAssignments: ClassTeacherAssignmentOption[] = Array.isArray(
-        res.user.classTeacherAssignments
+        rawUser.classTeacherAssignments
     )
-        ? res.user.classTeacherAssignments
-        : [];
+        ? rawUser.classTeacherAssignments
+        : Array.isArray(rawUser.classTeacherRoles)
+          ? rawUser.classTeacherRoles
+          : [];
+
+    const studentProfile = rawUser.studentProfile || null;
+    const normalizedUser: PortalUser = {
+        ...rawUser,
+        schoolId: rawUser.schoolId || null,
+        groupId: rawUser.groupId || schoolCfg.groupId || null,
+        studentProfileId: rawUser.studentProfileId || studentProfile?.id || null,
+        admissionNumber:
+            rawUser.admissionNumber || studentProfile?.admissionNumber || null,
+        classId: rawUser.classId || studentProfile?.classId || null,
+        classArmId: rawUser.classArmId ?? studentProfile?.classArmId ?? null,
+        className: rawUser.className || studentProfile?.class || null,
+        passportPhoto: rawUser.passportPhoto || studentProfile?.passportPhoto || null,
+        classTeacherAssignments,
+        children: Array.isArray(rawUser.children)
+            ? rawUser.children
+            : Array.isArray(rawUser.parentChildren)
+              ? rawUser.parentChildren
+              : [],
+    };
 
     const sessionState: PortalSessionState = {
         token: res.token,
-        user: res.user,
+        user: normalizedUser,
         school: schoolCfg,
         activeCampusId:
-            res.user.schoolId || res.school?.campuses?.[0]?.id || schoolCfg.schoolId || null,
+            normalizedUser.schoolId ||
+            params.campusId ||
+            schoolCfg.campuses?.[0]?.id ||
+            schoolCfg.schoolId ||
+            null,
         activeClassId: classTeacherAssignments[0]?.id || null,
         signedInAt: Date.now(),
     };
@@ -474,6 +544,47 @@ export async function loginUnifiedPortal(params: {
     return saved;
 }
 
+export async function requestPortalPasswordReset(
+    emailOrIdentifier: string,
+    subdomain?: string
+): Promise<{ success: boolean; message: string }> {
+    return portalFetch<{ success: boolean; message: string }>(
+        ENDPOINTS.FORGOT_PASSWORD(),
+        {
+            method: "POST",
+            body: JSON.stringify({
+                email: emailOrIdentifier.trim(),
+                subdomain: subdomain?.trim().toLowerCase() || undefined,
+            }),
+        }
+    );
+}
+
+export async function validatePortalResetToken(
+    token: string
+): Promise<{ valid: boolean; email?: string }> {
+    const q = new URLSearchParams({ token: token.trim() });
+    return portalFetch<{ valid: boolean; email?: string }>(
+        `${ENDPOINTS.RESET_PASSWORD()}?${q.toString()}`
+    );
+}
+
+export async function completePortalPasswordReset(
+    token: string,
+    newPassword: string
+): Promise<{ success: boolean; email?: string | null; message: string }> {
+    return portalFetch<{ success: boolean; email?: string | null; message: string }>(
+        ENDPOINTS.RESET_PASSWORD(),
+        {
+            method: "POST",
+            body: JSON.stringify({
+                token: token.trim(),
+                newPassword,
+            }),
+        }
+    );
+}
+
 /**
  * Compatibility bridge for pre-existing CBT Exam Engine (Dashboard / ExamPlayer / SyncQueue).
  */
@@ -482,22 +593,26 @@ export async function getStoredAuth(): Promise<{ student: Student; token: string
     if (!active || active.user.role !== "STUDENT") {
         return null;
     }
+    const rawStudent = (active.user as any).studentProfile || null;
     const student: Student = {
-        id: active.user.studentProfileId || active.user.id,
+        id: active.user.studentProfileId || rawStudent?.id || active.user.id,
         userId: active.user.id,
-        name: active.user.name,
-        admissionNumber: active.user.admissionNumber || active.user.email,
-        classId: active.user.classId || "",
-        className: active.user.className || "",
-        classArmId: active.user.classArmId || null,
-        classArmName: active.user.classArmName || null,
-        schoolId: active.user.schoolId || active.school.schoolId,
+        name: active.user.name || rawStudent?.name || "",
+        admissionNumber:
+            active.user.admissionNumber ||
+            rawStudent?.admissionNumber ||
+            active.user.email,
+        classId: active.user.classId || rawStudent?.classId || "",
+        className: active.user.className || rawStudent?.class || "",
+        classArmId: active.user.classArmId ?? rawStudent?.classArmId ?? null,
+        classArmName: active.user.classArmName ?? null,
+        schoolId: active.user.schoolId || rawStudent?.schoolId || active.school.schoolId,
         schoolName: active.school.schoolName,
         subdomain: active.school.subdomain,
         logoUrl: active.school.cachedLogoDataUrl || active.school.logoUrl || null,
         themePrimary: active.school.themePrimary,
         themeSecondary: active.school.themeSecondary,
-        passportPhoto: active.user.passportPhoto || null,
+        passportPhoto: active.user.passportPhoto || rawStudent?.passportPhoto || null,
     };
     return { student, token: active.token };
 }

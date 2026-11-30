@@ -1,9 +1,13 @@
 export const DEFAULT_PRODUCTION_API_URL = "https://schmgtportal.com";
+export const DEFAULT_CBT_API_URL = "https://my-edu-portal-api.onrender.com";
 const DEV_API_OVERRIDE_KEY = "schmgt_uniport_dev_api_url";
 
-function sanitizeBaseUrl(url: string | undefined | null): string {
+function sanitizeBaseUrl(
+    url: string | undefined | null,
+    fallback: string = DEFAULT_PRODUCTION_API_URL
+): string {
     const raw = (url || "").trim().replace(/\/+$/, "");
-    if (!raw) return DEFAULT_PRODUCTION_API_URL;
+    if (!raw) return fallback;
     return raw.replace(/schmgtportal\.app/gi, "schmgtportal.com");
 }
 
@@ -32,17 +36,31 @@ export function setDevApiBaseUrlOverride(url: string): void {
 
 export function getPortalBaseUrl(): string {
     const devOverride = import.meta.env.DEV ? getDevApiBaseUrlOverride() : "";
-    if (devOverride) return sanitizeBaseUrl(devOverride);
+    if (devOverride) return sanitizeBaseUrl(devOverride, DEFAULT_PRODUCTION_API_URL);
 
-    const envUrl = import.meta.env.VITE_PORTAL_API_URL || import.meta.env.VITE_CBT_API_URL;
+    const envUrl =
+        import.meta.env.VITE_PORTAL_API_URL || import.meta.env.VITE_PORTAL_BASE_URL;
     if (envUrl && envUrl.trim()) {
-        return sanitizeBaseUrl(envUrl);
+        return sanitizeBaseUrl(envUrl, DEFAULT_PRODUCTION_API_URL);
     }
     return DEFAULT_PRODUCTION_API_URL;
 }
 
+export function getCbtApiBaseUrl(): string {
+    const envUrl =
+        import.meta.env.VITE_CBT_API_URL || import.meta.env.VITE_API_BASE_URL;
+    if (envUrl && envUrl.trim()) {
+        return sanitizeBaseUrl(envUrl, DEFAULT_CBT_API_URL);
+    }
+    const portalOverride = import.meta.env.DEV ? getDevApiBaseUrlOverride() : "";
+    if (portalOverride && portalOverride.includes(":3000")) {
+        return portalOverride.replace(":3000", ":3001");
+    }
+    return DEFAULT_CBT_API_URL;
+}
+
 export function getApiBaseUrl(): string {
-    return getPortalBaseUrl();
+    return getCbtApiBaseUrl();
 }
 
 export const PORTAL_BASE_URL = getPortalBaseUrl();
@@ -80,8 +98,10 @@ export const ENDPOINTS = {
     CHECK_SUBDOMAIN: (subdomain: string) =>
         `${getPortalBaseUrl()}/api/auth/register?subdomain=${encodeURIComponent(subdomain.trim().toLowerCase())}`,
 
-    // Unified Auth, WebView Handoff & Offline Mutation Sync
+    // Unified Auth, Password Reset, WebView Handoff & Offline Mutation Sync
     PORTAL_AUTH: () => `${getPortalBaseUrl()}/api/portal/auth`,
+    FORGOT_PASSWORD: () => `${getPortalBaseUrl()}/api/portal/forgot-password`,
+    RESET_PASSWORD: () => `${getPortalBaseUrl()}/api/portal/reset-password`,
     PORTAL_HANDOFF: () => `${getPortalBaseUrl()}/api/portal/handoff`,
     PORTAL_SYNC: () => `${getPortalBaseUrl()}/api/portal/sync`,
 
@@ -157,37 +177,37 @@ export const ENDPOINTS = {
     ENOTE_DOWNLOAD: (noteId: string) =>
         `${getPortalBaseUrl()}/api/enotes/${encodeURIComponent(noteId)}/download`,
 
-    // Pre-Existing CBT Exam Engine Endpoints (isolated & compatible with cbt-app components)
-    CBT_AUTH: () => `${getPortalBaseUrl()}/api/cbt/auth`,
+    // Pre-Existing CBT Exam Engine Endpoints (isolated & aligned with Render heavy backend / cbt-app)
+    CBT_AUTH: () => `${getCbtApiBaseUrl()}/api/cbt/auth`,
     EXAMS: (classId?: string, schoolId?: string) => {
         const q = new URLSearchParams();
         if (classId) q.set("classId", classId);
         if (schoolId) q.set("schoolId", schoolId);
         const qs = q.toString();
-        return `${getPortalBaseUrl()}/api/cbt/exams${qs ? `?${qs}` : ""}`;
+        return `${getCbtApiBaseUrl()}/api/cbt/exams${qs ? `?${qs}` : ""}`;
     },
     EXAM_PAPER: (examId: string) =>
-        `${getPortalBaseUrl()}/api/cbt/exams/${encodeURIComponent(examId)}/paper`,
-    SUBMIT: () => `${getPortalBaseUrl()}/api/cbt/submit`,
-    CBT_EXPORT: () => `${getPortalBaseUrl()}/api/cbt/export`,
+        `${getCbtApiBaseUrl()}/api/cbt/exams/${encodeURIComponent(examId)}/full`,
+    SUBMIT: () => `${getCbtApiBaseUrl()}/api/cbt/submissions`,
+    CBT_EXPORT: () => `${getCbtApiBaseUrl()}/api/cbt/export`,
     get auth() {
-        return `${getPortalBaseUrl()}/api/cbt/auth`;
+        return `${getCbtApiBaseUrl()}/api/cbt/auth`;
     },
     get exams() {
-        return `${getPortalBaseUrl()}/api/cbt/exams`;
+        return `${getCbtApiBaseUrl()}/api/cbt/exams`;
     },
     examDetail: (examId: string) =>
-        `${getPortalBaseUrl()}/api/cbt/exams/${encodeURIComponent(examId)}/paper`,
+        `${getCbtApiBaseUrl()}/api/cbt/exams/${encodeURIComponent(examId)}/full`,
     get submissions() {
-        return `${getPortalBaseUrl()}/api/cbt/submissions`;
+        return `${getCbtApiBaseUrl()}/api/cbt/submissions`;
     },
     get attachmentPresign() {
         return `${getPortalBaseUrl()}/api/cbt/attachments/presigned`;
     },
     studentHistory: (studentId: string) =>
-        `${getPortalBaseUrl()}/api/cbt/submissions?studentId=${encodeURIComponent(studentId)}`,
+        `${getCbtApiBaseUrl()}/api/cbt/students/${encodeURIComponent(studentId)}/history`,
     get logs() {
-        return `${getPortalBaseUrl()}/api/cbt/submit`;
+        return `${getCbtApiBaseUrl()}/api/cbt/logs`;
     },
 
     // Dedicated UniPort Auto-Update Manifest

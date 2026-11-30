@@ -36,8 +36,13 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
 import java.io.FileOutputStream
 
@@ -51,10 +56,49 @@ class MainActivity : TauriActivity() {
   private val notificationChannelId = "schmgt_uniport_alerts"
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      window.attributes.layoutInDisplayCutoutMode =
+        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+    }
+    window.decorView.setBackgroundColor(Color.parseColor("#0F172A"))
+    applyImmersiveMode()
+
+    findViewById<View>(android.R.id.content)?.let { contentView ->
+      ViewCompat.setOnApplyWindowInsetsListener(contentView) { view, insets ->
+        val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+        val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+        view.setPadding(cutout.left, cutout.top, cutout.right, ime.bottom)
+        insets
+      }
+      ViewCompat.requestApplyInsets(contentView)
+    }
+
     createNotificationChannel()
     // Mobile app boots in Portrait for Onboarding / Unified Portal / Staff / Parent
     requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+  }
+
+  private fun applyImmersiveMode() {
+    try {
+      val controller = WindowCompat.getInsetsController(window, window.decorView)
+      controller.systemBarsBehavior =
+        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+      controller.hide(WindowInsetsCompat.Type.systemBars())
+    } catch (_: Exception) {}
+  }
+
+  override fun onResume() {
+    super.onResume()
+    applyImmersiveMode()
+  }
+
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus || isExamActive) {
+      applyImmersiveMode()
+    }
   }
 
   private fun createNotificationChannel() {
@@ -154,6 +198,7 @@ class MainActivity : TauriActivity() {
           if (active) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            applyImmersiveMode()
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
               try {
@@ -364,6 +409,22 @@ class MainActivity : TauriActivity() {
     root.addView(webView)
 
     dialog.setContentView(root)
+    dialog.window?.let { dWin ->
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        dWin.attributes.layoutInDisplayCutoutMode =
+          WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+      }
+      val controller = WindowCompat.getInsetsController(dWin, dWin.decorView)
+      controller.systemBarsBehavior =
+        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+      controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+    ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+      val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+      val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+      view.setPadding(cutout.left, cutout.top, cutout.right, ime.bottom)
+      insets
+    }
     dialog.setOnDismissListener {
       webView.destroy()
     }

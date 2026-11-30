@@ -166,15 +166,15 @@ export async function POST(req: Request) {
 
             const emailUser = isEmail
                 ? await (prisma as any).user.findFirst({
-                      where: { email: { equals: cleanIdentifier, mode: "insensitive" } },
-                      select: PORTAL_USER_SELECT,
-                  })
+                    where: { email: { equals: cleanIdentifier, mode: "insensitive" } },
+                    select: PORTAL_USER_SELECT,
+                })
                 : null;
 
             const directorCandidate =
                 isEmail &&
-                emailUser?.role === "DIRECTOR" &&
-                emailUser.directorProfile?.groupId === group.id
+                    emailUser?.role === "DIRECTOR" &&
+                    emailUser.directorProfile?.groupId === group.id
                     ? emailUser
                     : null;
 
@@ -206,13 +206,13 @@ export async function POST(req: Request) {
                             error: directorCandidate
                                 ? "This is a School Director account. Leave campus unselected or choose Director mode."
                                 : isEmail
-                                  ? "No matching account found for that email on this institution."
-                                  : "Please select your campus before signing in.",
+                                    ? "No matching account found for that email on this institution."
+                                    : "Please select your campus before signing in.",
                             code: directorCandidate
                                 ? "DIRECTOR_MODE_REQUIRED"
                                 : isEmail
-                                  ? "ACCOUNT_NOT_FOUND"
-                                  : "CAMPUS_REQUIRED",
+                                    ? "ACCOUNT_NOT_FOUND"
+                                    : "CAMPUS_REQUIRED",
                         },
                         { status: isEmail && !directorCandidate ? 401 : 400 }
                     );
@@ -349,8 +349,27 @@ export async function POST(req: Request) {
                 groupId: directorGroup?.id || user.directorProfile?.groupId || null,
             });
 
+            const mappedCampuses = (directorGroup?.campuses || []).map((c: any) => ({
+                id: c.id,
+                name: c.name,
+                campusName: c.campusName || c.name || "Campus",
+                subdomain: c.subdomain,
+            }));
+
             return portalJson({
                 token,
+                school: {
+                    id: mappedCampuses[0]?.id || "",
+                    name: directorGroup?.name || targetSchool?.name || "School Network",
+                    subdomain: directorGroup?.subdomain || cleanSubdomain,
+                    groupId: directorGroup?.id || null,
+                    groupName: directorGroup?.name || null,
+                    isMultiCampus: true,
+                    campuses: mappedCampuses,
+                    themePrimary: directorGroup?.themePrimary || "#1e3a5f",
+                    themeSecondary: directorGroup?.themeSecondary || "#c8a84b",
+                    logoUrl: directorGroup?.logoUrl || null,
+                },
                 user: {
                     id: user.id,
                     userId: user.id,
@@ -359,20 +378,16 @@ export async function POST(req: Request) {
                     role: "DIRECTOR",
                     roleTitle: "School Director",
                     schoolName: directorGroup?.name || targetSchool?.name || "School Network",
-                    schoolId: "",
+                    schoolId: null,
                     groupId: directorGroup?.id || null,
+                    directorProfileId: user.directorProfile?.id || null,
                     subdomain: directorGroup?.subdomain || cleanSubdomain,
                     campusName: "Executive Network",
                     schoolLogoUrl: directorGroup?.logoUrl || null,
                     themePrimary: directorGroup?.themePrimary || null,
                     themeSecondary: directorGroup?.themeSecondary || null,
                     mustChangePassword: Boolean(user.mustChangePassword),
-                    campuses: (directorGroup?.campuses || []).map((c: any) => ({
-                        id: c.id,
-                        name: c.name,
-                        campusName: c.campusName || c.name || "Campus",
-                        subdomain: c.subdomain,
-                    })),
+                    campuses: mappedCampuses,
                 },
             });
         }
@@ -397,8 +412,56 @@ export async function POST(req: Request) {
                 : user.studentProfile.class?.name || "Unassigned"
             : null;
 
+        const mappedClassTeacherRoles = (user.teacherProfile?.classTeacherRoles || []).map((r: any) => ({
+            id: r.id,
+            classId: r.classId,
+            className: r.class?.name || "",
+            classArmId: r.classArmId ?? null,
+            classArmName: r.classArm?.name || null,
+        }));
+
+        const mappedParentChildren = (user.parentProfile?.students || []).map((s: any) => ({
+            id: s.id,
+            name: `${s.firstName} ${s.lastName}`.trim(),
+            firstName: s.firstName,
+            lastName: s.lastName,
+            admissionNumber: s.admissionNumber,
+            classId: s.classId,
+            classArmId: s.classArmId ?? null,
+            className: s.classArm
+                ? `${s.class?.name || ""} ${s.classArm.name}`
+                : s.class?.name || "",
+            classArmName: s.classArm?.name || null,
+        }));
+
+        const resolvedSubdomain =
+            group?.subdomain ||
+            targetSchool.group?.subdomain ||
+            targetSchool.subdomain ||
+            cleanSubdomain;
+
+        const resolvedCampuses = (group?.campuses || [targetSchool]).map((c: any) => ({
+            id: c.id,
+            name: c.name,
+            campusName: c.campusName || c.name || "Campus",
+            subdomain: c.subdomain,
+        }));
+
         return portalJson({
             token,
+            school: {
+                id: targetSchool.id,
+                name: group?.name || targetSchool.name,
+                campusName: targetSchool.campusName || null,
+                subdomain: resolvedSubdomain,
+                groupId: group?.id || targetSchool.group?.id || null,
+                groupName: group?.name || targetSchool.group?.name || null,
+                isMultiCampus: Boolean(group && resolvedCampuses.length > 1),
+                campuses: resolvedCampuses,
+                themePrimary: themePrimary || "#1e3a5f",
+                themeSecondary: themeSecondary || "#c8a84b",
+                logoUrl: schoolLogoUrl,
+            },
             user: {
                 id: user.id,
                 userId: user.id,
@@ -409,60 +472,50 @@ export async function POST(req: Request) {
                     roleUpper === "ADMIN"
                         ? user.adminProfile?.roleTitle || "School Admin"
                         : roleUpper === "TEACHER"
-                          ? user.teacherProfile?.classTeacherRoles?.length
-                              ? "Class Teacher & Educator"
-                              : "Subject Teacher"
-                          : roleUpper === "STUDENT"
-                            ? user.studentProfile?.admissionNumber || "Student"
-                            : "Parent / Guardian",
+                            ? user.teacherProfile?.classTeacherRoles?.length
+                                ? "Class Teacher & Educator"
+                                : "Subject Teacher"
+                            : roleUpper === "STUDENT"
+                                ? user.studentProfile?.admissionNumber || "Student"
+                                : "Parent / Guardian",
                 schoolName: targetSchool.name,
                 schoolId: targetSchool.id,
                 groupId: group?.id || targetSchool.group?.id || null,
-                subdomain:
-                    group?.subdomain ||
-                    targetSchool.group?.subdomain ||
-                    targetSchool.subdomain ||
-                    cleanSubdomain,
+                subdomain: resolvedSubdomain,
                 campusName: targetSchool.campusName || null,
                 schoolLogoUrl,
                 themePrimary,
                 themeSecondary,
                 mustChangePassword: Boolean(user.mustChangePassword),
-                hasClassTeacherRole: Boolean(
-                    user.teacherProfile?.classTeacherRoles &&
-                        user.teacherProfile.classTeacherRoles.length > 0
-                ),
-                classTeacherRoles: (user.teacherProfile?.classTeacherRoles || []).map((r: any) => ({
-                    id: r.id,
-                    classId: r.classId,
-                    className: r.class?.name || "",
-                    classArmId: r.classArmId ?? null,
-                    classArmName: r.classArm?.name || null,
-                })),
+                adminProfileId: user.adminProfile?.id || null,
+                directorProfileId: null,
+                teacherProfileId: user.teacherProfile?.id || null,
+                studentProfileId: user.studentProfile?.id || null,
+                parentProfileId: user.parentProfile?.id || null,
+                admissionNumber: user.studentProfile?.admissionNumber || null,
+                classId: user.studentProfile?.classId || null,
+                classArmId: user.studentProfile?.classArmId ?? null,
+                className: user.studentProfile?.class?.name || null,
+                classArmName: user.studentProfile?.classArm?.name || null,
+                passportPhoto: user.studentProfile?.passportPhoto || null,
+                hasClassTeacherRole: mappedClassTeacherRoles.length > 0,
+                classTeacherRoles: mappedClassTeacherRoles,
+                classTeacherAssignments: mappedClassTeacherRoles,
+                children: mappedParentChildren,
                 studentProfile: user.studentProfile
                     ? {
-                          id: user.studentProfile.id,
-                          name: user.name || `${user.studentProfile.firstName} ${user.studentProfile.lastName}`.trim(),
-                          admissionNumber: user.studentProfile.admissionNumber,
-                          schoolName: targetSchool.name,
-                          schoolId: targetSchool.id,
-                          classId: user.studentProfile.classId,
-                          classArmId: user.studentProfile.classArmId ?? null,
-                          class: studentClassName || "Unassigned",
-                          passportPhoto: user.studentProfile.passportPhoto || null,
-                      }
+                        id: user.studentProfile.id,
+                        name: user.name || `${user.studentProfile.firstName} ${user.studentProfile.lastName}`.trim(),
+                        admissionNumber: user.studentProfile.admissionNumber,
+                        schoolName: targetSchool.name,
+                        schoolId: targetSchool.id,
+                        classId: user.studentProfile.classId,
+                        classArmId: user.studentProfile.classArmId ?? null,
+                        class: studentClassName || "Unassigned",
+                        passportPhoto: user.studentProfile.passportPhoto || null,
+                    }
                     : null,
-                parentChildren: (user.parentProfile?.students || []).map((s: any) => ({
-                    id: s.id,
-                    firstName: s.firstName,
-                    lastName: s.lastName,
-                    admissionNumber: s.admissionNumber,
-                    classId: s.classId,
-                    classArmId: s.classArmId ?? null,
-                    className: s.classArm
-                        ? `${s.class?.name || ""} ${s.classArm.name}`
-                        : s.class?.name || "",
-                })),
+                parentChildren: mappedParentChildren,
             },
         });
     } catch (error) {

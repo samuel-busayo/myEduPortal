@@ -17,6 +17,7 @@ import { openPortalHandoffUrl } from "../../lib/inAppBrowser";
 import { portalFetch, portalFetchWithVault } from "../../lib/portalApi";
 import { AdminDashboard } from "../admin/AdminDashboard";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
+import { WorkspaceErrorState } from "../WorkspaceErrorState";
 
 interface DirectorDashboardProps {
     session: PortalSessionState;
@@ -216,9 +217,11 @@ export function DirectorDashboard({
                     <span>Loading Multi-Campus Directorate...</span>
                 </div>
             ) : error && !data ? (
-                <div className="rounded-2xl border border-rose-200 p-6 text-sm text-rose-700">
-                    {error}
-                </div>
+                <WorkspaceErrorState
+                    message={error}
+                    onRetry={() => void loadBootstrap()}
+                    onSwitchAccount={onSwitchAccount}
+                />
             ) : (
                 <div className="space-y-6">
                     {activeTab === "overview" && (
@@ -289,8 +292,8 @@ export function DirectorDashboard({
                                             </div>
                                             <span
                                                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${c.status === "ACTIVE"
-                                                        ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
-                                                        : "bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300"
+                                                    ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
+                                                    : "bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300"
                                                     }`}
                                             >
                                                 {c.status}
@@ -438,8 +441,8 @@ export function DirectorDashboard({
                                                         void handleApproveAdmin(a.id, !a.isApproved)
                                                     }
                                                     className={`px-3 py-1 rounded-lg font-semibold ${a.isApproved
-                                                            ? "bg-amber-100 text-amber-800"
-                                                            : "bg-emerald-600 text-white"
+                                                        ? "bg-amber-100 text-amber-800"
+                                                        : "bg-emerald-600 text-white"
                                                         }`}
                                                 >
                                                     {a.isApproved ? "Revoke" : "Approve"}

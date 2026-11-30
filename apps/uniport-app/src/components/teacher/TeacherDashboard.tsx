@@ -23,6 +23,7 @@ import { portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
 import { unifiedDb } from "../../lib/unifiedDb";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
+import { WorkspaceErrorState } from "../WorkspaceErrorState";
 
 interface TeacherDashboardProps {
     session: PortalSessionState;
@@ -105,18 +106,16 @@ export function TeacherDashboard({
                 (fresh) => setData(fresh)
             );
             setData(res.data);
-            if (!selectedAssignmentId && res.data?.subjectAssignments?.[0]?.id) {
-                setSelectedAssignmentId(res.data.subjectAssignments[0].id);
-            }
-            if (!selectedMockId && res.data?.mockExams?.[0]?.id) {
-                setSelectedMockId(res.data.mockExams[0].id);
-            }
+            setSelectedAssignmentId(
+                (prev) => prev || res.data?.subjectAssignments?.[0]?.id || ""
+            );
+            setSelectedMockId((prev) => prev || res.data?.mockExams?.[0]?.id || "");
         } catch (err: any) {
             setError(err?.message || "Failed to load teacher workspace");
         } finally {
             setLoading(false);
         }
-    }, [scope, selectedAssignmentId, selectedMockId, session.activeClassId, session.token]);
+    }, [scope, session.activeClassId, session.token]);
 
     useEffect(() => {
         void loadBootstrap();
@@ -628,9 +627,11 @@ export function TeacherDashboard({
                     <span>Loading Teacher Workspace...</span>
                 </div>
             ) : error && !data ? (
-                <div className="rounded-2xl border border-rose-200 p-6 text-sm text-rose-700">
-                    {error}
-                </div>
+                <WorkspaceErrorState
+                    message={error}
+                    onRetry={() => void loadBootstrap()}
+                    onSwitchAccount={onSwitchAccount}
+                />
             ) : (
                 <div className="space-y-6">
                     {activeTab === "overview" && (

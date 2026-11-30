@@ -19,6 +19,7 @@ import {
     type SchoolConfig,
 } from "../lib/auth";
 import { resolvePortalAssetUrl } from "../lib/config";
+import { ForgotPasswordModal } from "./onboarding/ForgotPasswordModal";
 import { ThemeModeSelector } from "./ThemeModeSelector";
 
 interface LoginProps {
@@ -52,6 +53,8 @@ export function Login({
     );
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const [showForgotModal, setShowForgotModal] = useState(false);
 
     useEffect(() => {
         if (initialIdentifier) {
@@ -268,8 +271,19 @@ export function Login({
                             </label>
 
                             <label className="space-y-1 block">
-                                <span className="text-xs text-slate-700 dark:text-slate-300">
-                                    Password / PIN
+                                <span className="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300">
+                                    <span>Password / PIN</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setError(null);
+                                            setNotice(null);
+                                            setShowForgotModal(true);
+                                        }}
+                                        className="font-semibold text-indigo-600 dark:text-cyan-400 hover:underline"
+                                    >
+                                        Forgot password?
+                                    </button>
                                 </span>
                                 <div className="relative">
                                     <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -305,6 +319,12 @@ export function Login({
                                 Remember account for quick switching &amp; offline entry
                             </label>
 
+                            {notice && (
+                                <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-3.5 py-2.5 text-xs text-emerald-700 dark:text-emerald-200">
+                                    {notice}
+                                </div>
+                            )}
+
                             {error && (
                                 <div className="rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-200">
                                     {error}
@@ -339,17 +359,46 @@ export function Login({
                         </form>
                     )}
 
-                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <button
                             type="button"
                             onClick={onOpenParentRegister}
-                            className="text-xs text-emerald-700 dark:text-emerald-300 hover:underline font-semibold"
+                            className="text-emerald-700 dark:text-emerald-300 hover:underline font-semibold"
                         >
-                            New Parent? Link your child with an Admission Number →
+                            New Parent? Link child →
                         </button>
+                        {!useNewAccountForm && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setError(null);
+                                    setNotice(null);
+                                    setShowForgotModal(true);
+                                }}
+                                className="text-indigo-600 dark:text-cyan-400 hover:underline font-semibold"
+                            >
+                                Forgot password?
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
+
+            {showForgotModal && (
+                <ForgotPasswordModal
+                    school={school}
+                    initialEmail={identifier}
+                    onClose={() => setShowForgotModal(false)}
+                    onResetCompleted={(resetEmail) => {
+                        setShowForgotModal(false);
+                        if (resetEmail) setIdentifier(resetEmail);
+                        setPassword("");
+                        setUseNewAccountForm(true);
+                        setError(null);
+                        setNotice("Password updated! Sign in with your new password.");
+                    }}
+                />
+            )}
         </div>
     );
 }

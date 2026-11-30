@@ -118,7 +118,7 @@ export default function MarketingPage() {
                   className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-amber-200 hover:text-white transition"
                 >
                   <Sparkles className="w-4 h-4 text-secondary" />
-                  New: Explore SchMgt UniPort v0.0.1 for Windows &amp; Android →
+                  New: Explore SchMgt UniPort v0.0.2 for Windows &amp; Android →
                 </Link>
               </div>
             </div>
@@ -314,123 +314,138 @@ export default function MarketingPage() {
         </section>
 
         {/* SchMgt UniPort Unified Native Suite Section */}
-        <section id="uniport" className="w-full py-20 sm:py-24 bg-slate-950 text-white border-t border-slate-800">
-          <div className="container px-4 md:px-6 mx-auto max-w-6xl space-y-12">
-            <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-10 shadow-xl">
-              <div className="grid lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-7 space-y-5">
-                  <div className="flex items-center gap-4">
-                    <Image
-                      src="/schmgt-uniport-logo.png"
-                      alt="SchMgt UniPort Logo Icon"
-                      width={80}
-                      height={80}
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-slate-700 bg-black p-1 shrink-0"
-                    />
-                    <div className="space-y-1.5">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-950 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold uppercase tracking-wider">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        SchMgt UniPort v0.0.1 • Now Live
-                      </span>
-                      <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                        One Unified App for Every School Role
-                      </h2>
-                    </div>
-                  </div>
-
-                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                    <strong className="text-white">SchMgt UniPort</strong> unites{" "}
-                    <strong className="text-white">Directors, Administrators, Teachers, Class Teachers, Parents, and Students</strong>{" "}
-                    inside a single native Windows and Android workspace — complete with a guided onboarding carousel, direct in-app school &amp; multi-ward parent registration, offline operations with automatic cloud sync, and Light or Neon Dark modes.
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                    <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-1">
-                      <div className="flex items-center gap-2 font-bold text-cyan-300">
-                        <WifiOff className="w-4 h-4 shrink-0" />
-                        Offline + Auto-Sync
-                      </div>
-                      <p className="text-slate-400 leading-relaxed">
-                        Admins and teachers grade scores, edit 6-stage report cards, and update bills offline; edits sync automatically once back online.
-                      </p>
-                    </div>
-                    <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-1">
-                      <div className="flex items-center gap-2 font-bold text-emerald-300">
-                        <Users className="w-4 h-4 shrink-0" />
-                        Multi-Ward Parent Hub
-                      </div>
-                      <p className="text-slate-400 leading-relaxed">
-                        Connect to a school domain, confirm unlinked Student IDs by name, save PDF reports, and review itemized fees cleanly.
-                      </p>
-                    </div>
-                    <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-1">
-                      <div className="flex items-center gap-2 font-bold text-amber-300">
-                        <ShieldCheck className="w-4 h-4 shrink-0" />
-                        Exam Room Bridge
-                      </div>
-                      <p className="text-slate-400 leading-relaxed">
-                        Students switch cleanly between Student Portal and the isolated offline CBT Exam Room, adapting orientation automatically on mobile.
-                      </p>
-                    </div>
-                  </div>
+        <section id="uniport" className="w-full py-20 lg:py-24 bg-primary text-white border-t border-white/10">
+          <div className="container px-4 md:px-6 mx-auto max-w-6xl">
+            <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+              <div className="lg:col-span-7 space-y-6">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-secondary">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>SchMgt UniPort v0.0.2 • Native Desktop &amp; Mobile Suite</span>
                 </div>
 
-                <div className="lg:col-span-5 rounded-2xl bg-slate-950 border border-slate-800 p-5 sm:p-6 space-y-4">
-                  <div className="space-y-1">
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                      Download SchMgt UniPort v0.0.1
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      Install on school PCs or Android phones &amp; tablets. Legacy CBT v2.0.6 stays available alongside UniPort.
+                <div className="flex items-center gap-4">
+                  <Image
+                    src="/schmgt-uniport-logo.png"
+                    alt="SchMgt UniPort Logo Icon"
+                    width={72}
+                    height={72}
+                    className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-xl object-contain border border-white/20 bg-white p-1 shadow-md shrink-0"
+                  />
+                  <h2 className="text-3xl font-bold tracking-tight sm:text-4xl text-white">
+                    One Unified App for Every School Role
+                  </h2>
+                </div>
+
+                <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
+                  <strong className="text-white">SchMgt UniPort</strong> brings{" "}
+                  <strong className="text-white">Directors, Administrators, Teachers, Class Teachers, Parents, and Students</strong>{" "}
+                  together in a single Windows and Android app — featuring a guided setup flow, direct school &amp; multi-ward parent registration, in-app password reset, offline-first sync, and Light or Neon Dark modes.
+                </p>
+
+                <div className="grid sm:grid-cols-3 gap-4 pt-1">
+                  <div className="flex flex-col items-start space-y-2.5 p-4 rounded-xl border border-white/15 bg-white/5">
+                    <div className="p-2 bg-secondary/15 rounded-lg text-secondary">
+                      <WifiOff className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-sm font-bold text-white">Offline + Auto-Sync</h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Grade scores, edit 6-stage report sheets, and manage bills offline; edits sync automatically when online.
                     </p>
                   </div>
 
-                  <div className="space-y-2.5">
-                    <a
-                      href="/downloads/schmgt-uniport-setup-x64-0.0.1.exe"
-                      download
-                      className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs sm:text-sm transition"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <Laptop className="w-4 h-4" />
-                        Windows 64-bit Installer (.exe)
-                      </span>
-                      <Download className="w-4 h-4" />
-                    </a>
-
-                    <a
-                      href="/downloads/schmgt-uniport-setup-x86-0.0.1.exe"
-                      download
-                      className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-semibold text-xs sm:text-sm transition"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <Laptop className="w-4 h-4 text-sky-400" />
-                        Windows 32-bit x86 (.exe)
-                      </span>
-                      <Download className="w-4 h-4 text-slate-400" />
-                    </a>
-
-                    <a
-                      href="/downloads/schmgt-uniport-android-0.0.1.apk"
-                      download
-                      className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <Smartphone className="w-4 h-4" />
-                        Android Universal APK (.apk)
-                      </span>
-                      <Download className="w-4 h-4" />
-                    </a>
+                  <div className="flex flex-col items-start space-y-2.5 p-4 rounded-xl border border-white/15 bg-white/5">
+                    <div className="p-2 bg-secondary/15 rounded-lg text-secondary">
+                      <Users className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-sm font-bold text-white">Multi-Ward Parent Hub</h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Connect to your school code, verify unlinked Student IDs by name, inspect fee bills, and save PDF reports.
+                    </p>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs">
-                    <span className="text-slate-400">Light &amp; Neon Dark Themes</span>
-                    <Link
-                      href="/uniport"
-                      className="font-bold text-cyan-300 hover:text-cyan-200 inline-flex items-center gap-1"
-                    >
-                      Full UniPort Guide <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                  <div className="flex flex-col items-start space-y-2.5 p-4 rounded-xl border border-white/15 bg-white/5">
+                    <div className="p-2 bg-secondary/15 rounded-lg text-secondary">
+                      <ShieldCheck className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-sm font-bold text-white">Exam Room Bridge</h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Students switch smoothly between the Student Portal and isolated offline CBT Exam Room with mobile orientation adaptation.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 relative">
+                <div className="rounded-xl border border-slate-200 bg-white text-slate-900 shadow-2xl overflow-hidden">
+                  <div className="h-10 bg-slate-100 border-b border-slate-200 flex items-center px-4 justify-between">
+                    <div className="flex gap-2">
+                      <div className="h-3 w-3 rounded-full bg-rose-400"></div>
+                      <div className="h-3 w-3 rounded-full bg-amber-400"></div>
+                      <div className="h-3 w-3 rounded-full bg-emerald-400"></div>
+                    </div>
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      SchMgt UniPort v0.0.2
+                    </span>
+                    <div className="w-8"></div>
+                  </div>
+
+                  <div className="p-6 space-y-4">
+                    <div className="space-y-1">
+                      <h3 className="text-lg font-bold text-slate-900">
+                        Download SchMgt UniPort
+                      </h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Available for Windows PCs and Android phones &amp; tablets. Existing CBT v2.0.6 exam installers remain supported.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <a
+                        href="/downloads/schmgt-uniport-setup-x64-0.0.2.exe"
+                        download
+                        className="w-full h-11 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm flex items-center justify-between shadow-sm transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Laptop className="w-4 h-4" />
+                          Windows 64-bit Installer (.exe)
+                        </span>
+                        <Download className="w-4 h-4" />
+                      </a>
+
+                      <a
+                        href="/downloads/schmgt-uniport-setup-x86-0.0.2.exe"
+                        download
+                        className="w-full h-11 px-4 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 font-semibold text-xs sm:text-sm flex items-center justify-between transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Laptop className="w-4 h-4 text-primary" />
+                          Windows 32-bit x86 (.exe)
+                        </span>
+                        <Download className="w-4 h-4 text-slate-500" />
+                      </a>
+
+                      <a
+                        href="/downloads/schmgt-uniport-android-0.0.2.apk"
+                        download
+                        className="w-full h-11 px-4 rounded-lg bg-secondary hover:bg-secondary/90 text-secondary-foreground font-bold text-xs sm:text-sm flex items-center justify-between shadow-sm transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Smartphone className="w-4 h-4" />
+                          Android Universal APK (.apk)
+                        </span>
+                        <Download className="w-4 h-4" />
+                      </a>
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                      <span className="text-slate-500">Light &amp; Neon Dark Modes</span>
+                      <Link
+                        href="/uniport"
+                        className="font-bold text-primary hover:underline inline-flex items-center gap-1"
+                      >
+                        Full UniPort Guide <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -491,7 +506,7 @@ export default function MarketingPage() {
             <ul className="space-y-3 text-sm">
               <li><Link href="#features" className="hover:text-white transition-colors">Features</Link></li>
               <li><Link href="#uniport" className="hover:text-white transition-colors">SchMgt UniPort</Link></li>
-              <li><Link href="/uniport" className="hover:text-white transition-colors">Download App (v0.0.1)</Link></li>
+              <li><Link href="/uniport" className="hover:text-white transition-colors">Download App (v0.0.2)</Link></li>
               <li><Link href="#how-it-works" className="hover:text-white transition-colors">How it Works</Link></li>
               <li><Link href="/register" className="hover:text-white transition-colors text-secondary font-medium">Get Started</Link></li>
             </ul>

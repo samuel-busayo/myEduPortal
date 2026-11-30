@@ -4,6 +4,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ENDPOINTS } from "../lib/config";
+import { runtimeFetch } from "../lib/portalApi";
 import { isAndroidRuntime, isTauriRuntime } from "../lib/runtimePlatform";
 
 export const UNIPORT_CHECK_UPDATES_EVENT = "uniport:check-for-updates";
@@ -54,7 +55,7 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
     const [status, setStatus] = useState<"idle" | "checking" | "available" | "up-to-date" | "error">("idle");
     const [errorMessage, setErrorMessage] = useState("");
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
-    const [currentVersion, setCurrentVersion] = useState("0.0.1");
+    const [currentVersion, setCurrentVersion] = useState("0.0.2");
     const [isDownloading, setIsDownloading] = useState(false);
     const [progress, setProgress] = useState<UpdateProgressPayload | null>(null);
     const [arch, setArch] = useState<"x64" | "x86">("x64");
@@ -82,7 +83,8 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
         setProgress(null);
 
         try {
-            const res = await fetch(ENDPOINTS.UNIPORT_VERSION(), { cache: "no-store" });
+            const sep = ENDPOINTS.UNIPORT_VERSION().includes("?") ? "&" : "?";
+            const res = await runtimeFetch(`${ENDPOINTS.UNIPORT_VERSION()}${sep}t=${Date.now()}`);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const info: VersionInfo = await res.json();
             setVersionInfo(info);

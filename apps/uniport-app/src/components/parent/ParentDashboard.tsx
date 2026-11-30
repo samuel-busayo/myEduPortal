@@ -15,6 +15,7 @@ import { openPortalHandoffUrl } from "../../lib/inAppBrowser";
 import { portalFetch, portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
+import { WorkspaceErrorState } from "../WorkspaceErrorState";
 
 interface ParentDashboardProps {
     session: PortalSessionState;
@@ -53,15 +54,13 @@ export function ParentDashboard({
                 (fresh) => setData(fresh)
             );
             setData(res.data);
-            if (!selectedChildId && res.data?.children?.[0]?.id) {
-                setSelectedChildId(res.data.children[0].id);
-            }
+            setSelectedChildId((prev) => prev || res.data?.children?.[0]?.id || "");
         } catch (err: any) {
             setError(err?.message || "Failed to load parent workspace");
         } finally {
             setLoading(false);
         }
-    }, [scope, selectedChildId, session.token]);
+    }, [scope, session.token]);
 
     useEffect(() => {
         void loadBootstrap();
@@ -164,9 +163,11 @@ export function ParentDashboard({
                     <span>Loading Parent Portal...</span>
                 </div>
             ) : error && !data ? (
-                <div className="rounded-2xl border border-rose-200 p-6 text-sm text-rose-700">
-                    {error}
-                </div>
+                <WorkspaceErrorState
+                    message={error}
+                    onRetry={() => void loadBootstrap()}
+                    onSwitchAccount={onSwitchAccount}
+                />
             ) : (
                 <div className="space-y-6">
                     {/* Child Selector */}

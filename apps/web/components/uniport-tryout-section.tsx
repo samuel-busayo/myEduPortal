@@ -84,7 +84,7 @@ export function UniPortTryoutSection({ role, subdomain }: UniPortTryoutSectionPr
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-400/30 text-indigo-200 text-[10px] font-bold uppercase tracking-wider">
                                 <Sparkles className="w-3 h-3 text-amber-300" />
-                                SchMgt UniPort v0.0.1 • Early Access
+                                SchMgt UniPort v0.0.2 • Early Access
                             </span>
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[10px] font-semibold">
                                 <WifiOff className="w-3 h-3" />
@@ -116,7 +116,7 @@ export function UniPortTryoutSection({ role, subdomain }: UniPortTryoutSectionPr
                         size="sm"
                         className="bg-white text-slate-900 hover:bg-slate-100 font-bold text-xs h-10 px-4 rounded-xl shadow"
                     >
-                        <a href="/downloads/schmgt-uniport-setup-x64-0.0.1.exe" download>
+                        <a href="/downloads/schmgt-uniport-setup-x64-0.0.2.exe" download>
                             <Laptop className="w-3.5 h-3.5 mr-1.5" />
                             Windows x64
                             <Download className="w-3 h-3 ml-1.5 opacity-70" />
@@ -128,7 +128,7 @@ export function UniPortTryoutSection({ role, subdomain }: UniPortTryoutSectionPr
                         size="sm"
                         className="bg-white/10 hover:bg-white/20 text-white border border-white/15 font-bold text-xs h-10 px-3.5 rounded-xl"
                     >
-                        <a href="/downloads/schmgt-uniport-setup-x86-0.0.1.exe" download>
+                        <a href="/downloads/schmgt-uniport-setup-x86-0.0.2.exe" download>
                             <Download className="w-3.5 h-3.5 mr-1.5" />
                             Windows x86
                         </a>
@@ -139,7 +139,7 @@ export function UniPortTryoutSection({ role, subdomain }: UniPortTryoutSectionPr
                         size="sm"
                         className="bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/30 font-bold text-xs h-10 px-4 rounded-xl shadow"
                     >
-                        <a href="/downloads/schmgt-uniport-android-0.0.1.apk" download>
+                        <a href="/downloads/schmgt-uniport-android-0.0.2.apk" download>
                             <Smartphone className="w-3.5 h-3.5 mr-1.5" />
                             Android APK
                         </a>

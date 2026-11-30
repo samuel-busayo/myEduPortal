@@ -249,6 +249,7 @@ export async function authenticatePortalApiRequest(
         requestedSchoolId ||
             urlParams.get("campusId") ||
             req.headers.get("x-portal-campus-id") ||
+            req.headers.get("x-campus-id") ||
             ""
     ).trim();
     const requestedActiveClassId =
