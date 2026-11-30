@@ -1,0 +1,43 @@
+{
+  "identifier": "default",
+  "description": "Capability for SchMgt UniPort main and in-app browser windows",
+  "windows": ["main", "uniport-browser"],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    "sql:default",
+    "sql:allow-execute",
+    "sql:allow-select",
+    "sql:allow-load",
+    "sql:allow-close",
+    "store:default",
+    "http:default",
+    "process:allow-exit",
+    "core:window:allow-close",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-set-decorations",
+    "core:window:allow-set-resizable",
+    "core:window:allow-set-skip-taskbar",
+    "core:window:allow-set-focus",
+    "core:window:allow-show",
+    "core:window:allow-minimize",
+    "core:window:allow-unminimize",
+    "core:window:allow-maximize",
+    "core:window:allow-unmaximize",
+    "core:window:allow-start-dragging",
+    {
+      "identifier": "http:allow-fetch",
+      "allow": [
+        { "url": "http://localhost:*" },
+        { "url": "http://127.0.0.1:*" },
+        { "url": "http://10.0.2.2:*" },
+        { "url": "http://192.168.*/*" },
+        { "url": "https://schmgtportal.com/*" },
+        { "url": "https://*.schmgtportal.com/*" },
+        { "url": "https://*/*" }
+      ]
+    }
+  ]
+}
+

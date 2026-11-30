@@ -1,35 +1,36 @@
-import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma as db } from "@/lib/db";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
+
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
 
 export async function GET(req: Request) {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) {
-        return new NextResponse("Unauthorized", { status: 401 });
-    }
-
     const { searchParams } = new URL(req.url);
     const studentId = searchParams.get("studentId");
     const termId = searchParams.get("termId");
     const sessionId = searchParams.get("sessionId");
 
-    if (!studentId || !termId || !sessionId) {
-        return new NextResponse("Missing parameters", { status: 400 });
+    const auth = await authenticatePortalApiRequest(
+        req,
+        ["STUDENT", "PARENT", "ADMIN", "DIRECTOR", "TEACHER", "SUPERADMIN"],
+        searchParams.get("campusId") || searchParams.get("schoolId") || undefined
+    );
+    if (!auth.ok) {
+        return portalJson({ error: auth.error }, { status: auth.status });
     }
 
-    const user = session.user as any;
-    const schoolId = user.schoolId;
+    if (!studentId || !termId || !sessionId) {
+        return portalJson({ error: "Missing parameters" }, { status: 400 });
+    }
 
-    // Security check: PARENT can see their linked children, STUDENT can see their own, ADMIN/SUPERADMIN can see any
+    const user = auth.context.user;
+    const requestedSchoolId = auth.context.activeSchoolId || user.schoolId;
+
+    // Security check: PARENT can see their linked children, STUDENT can see their own, ADMIN/DIRECTOR/SUPERADMIN/TEACHER scoped to campus
     if (user.role === "STUDENT" && user.studentProfileId !== studentId) {
-        const dbUser = await db.user.findUnique({
-            where: { id: user.id },
-            include: { studentProfile: true }
-        });
-        if (dbUser?.studentProfile?.id !== studentId) {
-            return new NextResponse("Forbidden", { status: 403 });
-        }
+        return portalJson({ error: "Forbidden" }, { status: 403 });
     } else if (user.role === "PARENT") {
         const parentProfile = await db.parentProfile.findUnique({
             where: { userId: user.id },
@@ -37,7 +38,7 @@ export async function GET(req: Request) {
         });
         const isLinkedChild = parentProfile?.students.some(s => s.id === studentId);
         if (!isLinkedChild) {
-            return new NextResponse("Forbidden", { status: 403 });
+            return portalJson({ error: "Forbidden" }, { status: 403 });
         }
     }
 
@@ -48,9 +49,11 @@ export async function GET(req: Request) {
             include: { class: true, classArm: true, user: { select: { name: true, email: true } } }
         });
 
-        if (!studentInfo) {
-            return new NextResponse("Student not found", { status: 404 });
+        if (!studentInfo || (requestedSchoolId && studentInfo.schoolId !== requestedSchoolId)) {
+            return portalJson({ error: "Student not found" }, { status: 404 });
         }
+
+        const schoolId: string = studentInfo.schoolId;
 
         const classId = studentInfo.classId;
         const classArmId = studentInfo.classArmId;
@@ -92,8 +95,8 @@ export async function GET(req: Request) {
             })) ??
             (classArmId
                 ? await db.reportSheetSession.findFirst({
-                      where: { classId, classArmId: null, termId, sessionId, schoolId },
-                  })
+                    where: { classId, classArmId: null, termId, sessionId, schoolId },
+                })
                 : null);
 
         // 7. Report settings (grading + threshold)
@@ -191,7 +194,7 @@ export async function GET(req: Request) {
             }
             const canonicalSubId = subjectAliasMap.get(score.subjectId) ?? score.subjectId;
             const existingEntry = scoresByStudent.get(score.studentId)!.get(canonicalSubId);
-            
+
             if (existingEntry) {
                 if ((existingEntry.totalScore || 0) < (score.totalScore || 0)) {
                     scoresByStudent.get(score.studentId)!.set(canonicalSubId, score);
@@ -252,10 +255,10 @@ export async function GET(req: Request) {
         });
 
         // ── Compute Rankings ──────────────────────────────────────────────
-        const armStudents = classArmId 
+        const armStudents = classArmId
             ? students.filter((s: any) => (s as any).classArmId === classArmId)
             : students;
-        
+
         const armStudentIds = new Set(armStudents.map((s: any) => s.id));
         const armTotals = studentTotals.filter((t: any) => armStudentIds.has(t.id));
         const armRanked = [...armTotals].sort((a, b) => b.avg - a.avg);
@@ -394,10 +397,10 @@ export async function GET(req: Request) {
             }
         };
 
-        return NextResponse.json(compiledReport);
+        return portalJson(compiledReport);
 
     } catch (error) {
         console.error("[REPORT_DETAILS_GET]", error);
-        return new NextResponse("Internal Error", { status: 500 });
+        return portalJson({ error: "Internal Error" }, { status: 500 });
     }
 }

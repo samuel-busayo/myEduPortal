@@ -1,37 +1,40 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { getPublicUrlFromPath, isProd } from "@/lib/enotes-storage";
 import { validateENoteUploadTarget } from "@/lib/enotes-auth";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
 import {
   buildStudentENoteArmWhere,
   isNoteRelevantToTeacher,
   TeacherSubjectAssignmentScope,
 } from "@/lib/enotes-targeting";
 
+export async function OPTIONS() {
+  return portalOptionsResponse();
+}
+
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await authenticatePortalApiRequest(req, ["ADMIN", "SUPERADMIN", "TEACHER"]);
+  if (!auth.ok) return portalJson({ error: auth.error }, { status: auth.status });
 
-  const user = session.user as any;
-  const { role, id: userId, schoolId } = user;
-
-  if (!["ADMIN", "SUPERADMIN", "TEACHER"].includes(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const { role, id: userId } = auth.context.user;
+  const schoolId = auth.context.activeSchoolId;
+  if (!schoolId) {
+    return portalJson({ error: "No associated school found" }, { status: 400 });
   }
 
   let body;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    return portalJson({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   const { subjectId, notes, targetArmIds } = body;
 
   if (!subjectId || !notes || !notes.length) {
-    return NextResponse.json({ error: "subjectId and at least one note are required" }, { status: 400 });
+    return portalJson({ error: "subjectId and at least one note are required" }, { status: 400 });
   }
 
   const access = await validateENoteUploadTarget({
@@ -42,7 +45,7 @@ export async function POST(req: NextRequest) {
     rawTargetArmIds: targetArmIds,
   });
   if (!access.ok) {
-    return NextResponse.json({ error: access.error }, { status: access.status });
+    return portalJson({ error: access.error }, { status: access.status });
   }
 
   const created = [];
@@ -68,16 +71,21 @@ export async function POST(req: NextRequest) {
     created.push(note);
   }
 
-  return NextResponse.json({ success: true, notes: created }, { status: 201 });
+  return portalJson({ success: true, notes: created }, { status: 201 });
 }
 
 export async function GET(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const user = session.user as any;
-  const { role, id: userId, schoolId } = user;
   const { searchParams } = new URL(req.url);
+  const auth = await authenticatePortalApiRequest(
+    req,
+    ["ADMIN", "SUPERADMIN", "DIRECTOR", "TEACHER", "STUDENT"],
+    searchParams.get("campusId") || undefined
+  );
+  if (!auth.ok) return portalJson({ error: auth.error }, { status: auth.status });
+
+  const { role, id: userId } = auth.context.user;
+  const schoolId = auth.context.activeSchoolId;
+  if (!schoolId) return portalJson({ notes: [] });
   const subjectId = searchParams.get("subjectId");
 
   const where: any = { schoolId };
@@ -89,7 +97,7 @@ export async function GET(req: NextRequest) {
       where: { userId },
       select: { classId: true, classArmId: true },
     });
-    if (!studentProfile) return NextResponse.json({ notes: [] });
+    if (!studentProfile) return portalJson({ notes: [] });
 
     // Get student's subjects (excluding opted-out ones)
     const exclusions = await (prisma as any).studentSubjectExclusion.findMany({
@@ -169,5 +177,5 @@ export async function GET(req: NextRequest) {
       ? rawNotes.filter((n: any) => isNoteRelevantToTeacher(n, teacherAssignments!, userId))
       : rawNotes;
 
-  return NextResponse.json({ notes });
+  return portalJson({ notes });
 }

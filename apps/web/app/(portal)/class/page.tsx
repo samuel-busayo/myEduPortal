@@ -8,6 +8,7 @@ import Link from "next/link";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { ClassSwitcher } from "@/components/class-switcher";
 import { cn, formatStudentListName, formatStudentFullName } from "@/lib/utils";
+import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
 
 export default async function ClassTeacherDashboardPage() {
     const session = await getServerSession(authOptions);
@@ -356,6 +357,8 @@ export default async function ClassTeacherDashboardPage() {
                     </Card>
                 </div>
             </div>
+
+            <UniPortTryoutSection role="CLASS_TEACHER" />
         </div>
     );
 }

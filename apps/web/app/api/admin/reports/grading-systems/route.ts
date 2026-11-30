@@ -1,30 +1,52 @@
-import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma as db } from "@/lib/db";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
-export async function GET() {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) {
-        return new NextResponse("Unauthorized", { status: 401 });
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
+
+export async function GET(req: Request) {
+    const { searchParams } = new URL(req.url);
+    const auth = await authenticatePortalApiRequest(
+        req,
+        ["ADMIN", "DIRECTOR", "TEACHER", "SUPERADMIN"],
+        searchParams.get("campusId") || searchParams.get("schoolId") || undefined
+    );
+    if (!auth.ok) {
+        return portalJson({ error: auth.error }, { status: auth.status });
+    }
+
+    const schoolId = auth.context.activeSchoolId;
+    if (!schoolId) {
+        return portalJson({ error: "Campus schoolId required" }, { status: 400 });
     }
 
     const gradingSystems = await db.gradingSystem.findMany({
-        where: { schoolId: (session.user as any).schoolId },
+        where: { schoolId },
         include: { rules: { orderBy: { minScore: 'desc' } } }
     });
 
-    return NextResponse.json(gradingSystems);
+    return portalJson(gradingSystems);
 }
 
 export async function POST(req: Request) {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) {
-        return new NextResponse("Unauthorized", { status: 401 });
+    const body = await req.json();
+    const { name, rules, isDefault, type, campusId } = body || {};
+
+    const auth = await authenticatePortalApiRequest(
+        req,
+        ["ADMIN", "DIRECTOR", "SUPERADMIN"],
+        campusId
+    );
+    if (!auth.ok) {
+        return portalJson({ error: auth.error }, { status: auth.status });
     }
 
-    const { name, rules, isDefault, type } = await req.json();
-    const schoolId = (session.user as any).schoolId;
+    const schoolId = auth.context.activeSchoolId;
+    if (!schoolId) {
+        return portalJson({ error: "Campus schoolId required" }, { status: 400 });
+    }
 
     // If type is provided, we can auto-populate rules for presets
     let finalRules = rules;
@@ -71,5 +93,5 @@ export async function POST(req: Request) {
         include: { rules: true }
     });
 
-    return NextResponse.json(system);
+    return portalJson(system);
 }

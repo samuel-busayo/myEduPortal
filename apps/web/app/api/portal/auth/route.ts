@@ -1,0 +1,476 @@
+import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/db";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { signPortalSessionToken } from "@/lib/portal-token";
+
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
+
+function cleanSubdomainInput(raw: unknown): string {
+    let clean = String(raw || "").trim().toLowerCase();
+    clean = clean.replace(/^https?:\/\//i, "").split(/[/?#]/)[0] || "";
+    clean = clean.replace(/:\d+$/, "").replace(/^www\./, "");
+    clean = clean.replace(/\.(?:schmgtportal\.com|localhost)$/i, "");
+    if (clean.includes(".")) clean = clean.split(".")[0] || clean;
+    return clean.replace(/[^a-z0-9-]/g, "");
+}
+
+const PORTAL_USER_SELECT = {
+    id: true,
+    name: true,
+    email: true,
+    role: true,
+    schoolId: true,
+    hashedPassword: true,
+    mustChangePassword: true,
+    adminProfile: { select: { id: true, isApproved: true, roleTitle: true } },
+    directorProfile: { select: { id: true, groupId: true } },
+    teacherProfile: {
+        select: {
+            id: true,
+            classTeacherRoles: {
+                include: {
+                    class: { select: { id: true, name: true } },
+                    classArm: { select: { id: true, name: true } },
+                },
+                orderBy: { createdAt: "asc" as const },
+            },
+        },
+    },
+    studentProfile: {
+        select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            admissionNumber: true,
+            classId: true,
+            classArmId: true,
+            status: true,
+            passportPhoto: true,
+            class: { select: { name: true } },
+            classArm: { select: { name: true } },
+        },
+    },
+    parentProfile: {
+        select: {
+            id: true,
+            students: {
+                where: { status: "ACTIVE" },
+                select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    admissionNumber: true,
+                    classId: true,
+                    classArmId: true,
+                    class: { select: { name: true } },
+                    classArm: { select: { name: true } },
+                },
+            },
+        },
+    },
+} as const;
+
+export async function POST(req: Request) {
+    try {
+        const body = await req.json();
+        const {
+            subdomain,
+            email,
+            identifier,
+            admissionNumber,
+            password,
+            pin,
+            campusId,
+            loginMode,
+        } = body || {};
+
+        const cleanSubdomain = cleanSubdomainInput(subdomain);
+        const cleanIdentifier = String(identifier || email || admissionNumber || "").trim();
+        const cleanPassword = String(password || pin || "").trim();
+        const cleanCampusId = String(campusId || "").trim();
+        const requestedMode = String(loginMode || "").trim().toUpperCase();
+
+        if (!cleanSubdomain || !cleanIdentifier || !cleanPassword) {
+            return portalJson(
+                { error: "School code, Email or Admission No., and Password are required." },
+                { status: 400 }
+            );
+        }
+
+        const isEmail = cleanIdentifier.includes("@");
+
+        const [group, schoolDirect] = await Promise.all([
+            (prisma as any).schoolGroup.findFirst({
+                where: { subdomain: { equals: cleanSubdomain, mode: "insensitive" } },
+                select: {
+                    id: true,
+                    subdomain: true,
+                    name: true,
+                    status: true,
+                    logoUrl: true,
+                    themePrimary: true,
+                    themeSecondary: true,
+                    campuses: {
+                        where: { status: "ACTIVE", deletedAt: null },
+                        orderBy: { createdAt: "asc" },
+                        select: {
+                            id: true,
+                            subdomain: true,
+                            name: true,
+                            campusName: true,
+                            logoUrl: true,
+                            themePrimary: true,
+                            themeSecondary: true,
+                        },
+                    },
+                },
+            }),
+            (prisma as any).school.findFirst({
+                where: { subdomain: { equals: cleanSubdomain, mode: "insensitive" }, deletedAt: null },
+                select: {
+                    id: true,
+                    subdomain: true,
+                    name: true,
+                    campusName: true,
+                    status: true,
+                    logoUrl: true,
+                    themePrimary: true,
+                    themeSecondary: true,
+                    group: {
+                        select: {
+                            id: true,
+                            subdomain: true,
+                            name: true,
+                            status: true,
+                            logoUrl: true,
+                            themePrimary: true,
+                            themeSecondary: true,
+                        },
+                    },
+                },
+            }),
+        ]);
+
+        let targetSchool: any = null;
+        let user: any = null;
+
+        if (group) {
+            if (group.status !== "ACTIVE") {
+                return portalJson(
+                    { error: "This school portal network is currently suspended." },
+                    { status: 403 }
+                );
+            }
+
+            const emailUser = isEmail
+                ? await (prisma as any).user.findFirst({
+                      where: { email: { equals: cleanIdentifier, mode: "insensitive" } },
+                      select: PORTAL_USER_SELECT,
+                  })
+                : null;
+
+            const directorCandidate =
+                isEmail &&
+                emailUser?.role === "DIRECTOR" &&
+                emailUser.directorProfile?.groupId === group.id
+                    ? emailUser
+                    : null;
+
+            if (
+                requestedMode === "DIRECTOR" ||
+                (directorCandidate && requestedMode !== "CAMPUS" && !cleanCampusId)
+            ) {
+                user = directorCandidate;
+                if (!user) {
+                    return portalJson(
+                        { error: "Invalid School Director email or password for this institution." },
+                        { status: 401 }
+                    );
+                }
+            } else {
+                const inferredCampusId =
+                    isEmail && emailUser?.schoolId
+                        ? group.campuses.find((c: any) => c.id === emailUser.schoolId)?.id || ""
+                        : "";
+
+                const campusIdToUse =
+                    cleanCampusId ||
+                    inferredCampusId ||
+                    (group.campuses.length === 1 ? group.campuses[0]?.id : "");
+
+                if (!campusIdToUse) {
+                    return portalJson(
+                        {
+                            error: directorCandidate
+                                ? "This is a School Director account. Leave campus unselected or choose Director mode."
+                                : isEmail
+                                  ? "No matching account found for that email on this institution."
+                                  : "Please select your campus before signing in.",
+                            code: directorCandidate
+                                ? "DIRECTOR_MODE_REQUIRED"
+                                : isEmail
+                                  ? "ACCOUNT_NOT_FOUND"
+                                  : "CAMPUS_REQUIRED",
+                        },
+                        { status: isEmail && !directorCandidate ? 401 : 400 }
+                    );
+                }
+
+                const matchedCampus = group.campuses.find((c: any) => c.id === campusIdToUse);
+                if (!matchedCampus) {
+                    return portalJson(
+                        {
+                            error: "The selected campus is unavailable. Please re-select your campus.",
+                            code: "CAMPUS_INVALID",
+                        },
+                        { status: 400 }
+                    );
+                }
+                targetSchool = matchedCampus;
+
+                if (isEmail) {
+                    user = emailUser && emailUser.schoolId === targetSchool.id ? emailUser : null;
+                } else {
+                    const stu = await (prisma as any).studentProfile.findFirst({
+                        where: {
+                            admissionNumber: { equals: cleanIdentifier, mode: "insensitive" },
+                            schoolId: targetSchool.id,
+                        },
+                        select: { user: { select: PORTAL_USER_SELECT } },
+                    });
+                    if (stu?.user) user = stu.user;
+                }
+            }
+        } else {
+            targetSchool = schoolDirect;
+            if (!targetSchool) {
+                return portalJson({ error: "School not found." }, { status: 404 });
+            }
+            if (targetSchool.status !== "ACTIVE" || (targetSchool.group && targetSchool.group.status !== "ACTIVE")) {
+                return portalJson(
+                    { error: "This school portal is currently suspended." },
+                    { status: 403 }
+                );
+            }
+
+            if (isEmail) {
+                const directGroupId = targetSchool.group?.id || null;
+                const emailUser = await (prisma as any).user.findFirst({
+                    where: { email: { equals: cleanIdentifier, mode: "insensitive" } },
+                    select: PORTAL_USER_SELECT,
+                });
+                if (
+                    directGroupId &&
+                    emailUser?.role === "DIRECTOR" &&
+                    emailUser.directorProfile?.groupId === directGroupId
+                ) {
+                    user = emailUser;
+                } else if (emailUser && emailUser.schoolId === targetSchool.id) {
+                    user = emailUser;
+                }
+            } else {
+                const stu = await (prisma as any).studentProfile.findFirst({
+                    where: {
+                        admissionNumber: { equals: cleanIdentifier, mode: "insensitive" },
+                        schoolId: targetSchool.id,
+                    },
+                    select: { user: { select: PORTAL_USER_SELECT } },
+                });
+                if (stu?.user) user = stu.user;
+            }
+        }
+
+        if (!user) {
+            return portalJson(
+                { error: "No matching account found for that Email / Admission No. and school." },
+                { status: 401 }
+            );
+        }
+
+        const roleUpper = String(user.role || "").toUpperCase();
+        if (roleUpper === "SUPERADMIN") {
+            return portalJson(
+                { error: "SuperAdmin accounts must sign in via the web Control Room." },
+                { status: 403 }
+            );
+        }
+
+        if (!["DIRECTOR", "ADMIN", "TEACHER", "STUDENT", "PARENT"].includes(roleUpper)) {
+            return portalJson({ error: "Unsupported portal role." }, { status: 403 });
+        }
+
+        if (roleUpper === "ADMIN" && user.adminProfile?.isApproved === false) {
+            return portalJson(
+                { error: "Your administrator account is pending approval by the School Director." },
+                { status: 403 }
+            );
+        }
+
+        if (roleUpper === "STUDENT" && user.studentProfile?.status === "INACTIVE") {
+            return portalJson(
+                { error: "This student profile is currently inactive. Contact your school admin." },
+                { status: 403 }
+            );
+        }
+
+        if (!user.hashedPassword || !(await bcrypt.compare(cleanPassword, user.hashedPassword))) {
+            return portalJson(
+                { error: "Incorrect password. Please try again." },
+                { status: 401 }
+            );
+        }
+
+        if (roleUpper === "DIRECTOR") {
+            const directorGroup =
+                group ||
+                (await (prisma as any).schoolGroup.findUnique({
+                    where: { id: user.directorProfile?.groupId || targetSchool?.group?.id },
+                    select: {
+                        id: true,
+                        subdomain: true,
+                        name: true,
+                        logoUrl: true,
+                        themePrimary: true,
+                        themeSecondary: true,
+                        campuses: {
+                            where: { status: "ACTIVE", deletedAt: null },
+                            orderBy: { createdAt: "asc" },
+                            select: { id: true, name: true, campusName: true, subdomain: true },
+                        },
+                    },
+                }));
+
+            const token = signPortalSessionToken({
+                sub: user.id,
+                role: "DIRECTOR",
+                schoolId: null,
+                groupId: directorGroup?.id || user.directorProfile?.groupId || null,
+            });
+
+            return portalJson({
+                token,
+                user: {
+                    id: user.id,
+                    userId: user.id,
+                    name: user.name || cleanIdentifier,
+                    email: user.email,
+                    role: "DIRECTOR",
+                    roleTitle: "School Director",
+                    schoolName: directorGroup?.name || targetSchool?.name || "School Network",
+                    schoolId: "",
+                    groupId: directorGroup?.id || null,
+                    subdomain: directorGroup?.subdomain || cleanSubdomain,
+                    campusName: "Executive Network",
+                    schoolLogoUrl: directorGroup?.logoUrl || null,
+                    themePrimary: directorGroup?.themePrimary || null,
+                    themeSecondary: directorGroup?.themeSecondary || null,
+                    mustChangePassword: Boolean(user.mustChangePassword),
+                    campuses: (directorGroup?.campuses || []).map((c: any) => ({
+                        id: c.id,
+                        name: c.name,
+                        campusName: c.campusName || c.name || "Campus",
+                        subdomain: c.subdomain,
+                    })),
+                },
+            });
+        }
+
+        const schoolLogoUrl =
+            targetSchool.logoUrl || group?.logoUrl || targetSchool.group?.logoUrl || null;
+        const themePrimary =
+            targetSchool.themePrimary || group?.themePrimary || targetSchool.group?.themePrimary || null;
+        const themeSecondary =
+            targetSchool.themeSecondary || group?.themeSecondary || targetSchool.group?.themeSecondary || null;
+
+        const token = signPortalSessionToken({
+            sub: user.id,
+            role: roleUpper,
+            schoolId: targetSchool.id,
+            groupId: group?.id || targetSchool.group?.id || null,
+        });
+
+        const studentClassName = user.studentProfile
+            ? user.studentProfile.classArm
+                ? `${user.studentProfile.class?.name || ""} ${user.studentProfile.classArm.name}`
+                : user.studentProfile.class?.name || "Unassigned"
+            : null;
+
+        return portalJson({
+            token,
+            user: {
+                id: user.id,
+                userId: user.id,
+                name: user.name || cleanIdentifier,
+                email: user.email,
+                role: roleUpper,
+                roleTitle:
+                    roleUpper === "ADMIN"
+                        ? user.adminProfile?.roleTitle || "School Admin"
+                        : roleUpper === "TEACHER"
+                          ? user.teacherProfile?.classTeacherRoles?.length
+                              ? "Class Teacher & Educator"
+                              : "Subject Teacher"
+                          : roleUpper === "STUDENT"
+                            ? user.studentProfile?.admissionNumber || "Student"
+                            : "Parent / Guardian",
+                schoolName: targetSchool.name,
+                schoolId: targetSchool.id,
+                groupId: group?.id || targetSchool.group?.id || null,
+                subdomain:
+                    group?.subdomain ||
+                    targetSchool.group?.subdomain ||
+                    targetSchool.subdomain ||
+                    cleanSubdomain,
+                campusName: targetSchool.campusName || null,
+                schoolLogoUrl,
+                themePrimary,
+                themeSecondary,
+                mustChangePassword: Boolean(user.mustChangePassword),
+                hasClassTeacherRole: Boolean(
+                    user.teacherProfile?.classTeacherRoles &&
+                        user.teacherProfile.classTeacherRoles.length > 0
+                ),
+                classTeacherRoles: (user.teacherProfile?.classTeacherRoles || []).map((r: any) => ({
+                    id: r.id,
+                    classId: r.classId,
+                    className: r.class?.name || "",
+                    classArmId: r.classArmId ?? null,
+                    classArmName: r.classArm?.name || null,
+                })),
+                studentProfile: user.studentProfile
+                    ? {
+                          id: user.studentProfile.id,
+                          name: user.name || `${user.studentProfile.firstName} ${user.studentProfile.lastName}`.trim(),
+                          admissionNumber: user.studentProfile.admissionNumber,
+                          schoolName: targetSchool.name,
+                          schoolId: targetSchool.id,
+                          classId: user.studentProfile.classId,
+                          classArmId: user.studentProfile.classArmId ?? null,
+                          class: studentClassName || "Unassigned",
+                          passportPhoto: user.studentProfile.passportPhoto || null,
+                      }
+                    : null,
+                parentChildren: (user.parentProfile?.students || []).map((s: any) => ({
+                    id: s.id,
+                    firstName: s.firstName,
+                    lastName: s.lastName,
+                    admissionNumber: s.admissionNumber,
+                    classId: s.classId,
+                    classArmId: s.classArmId ?? null,
+                    className: s.classArm
+                        ? `${s.class?.name || ""} ${s.classArm.name}`
+                        : s.class?.name || "",
+                })),
+            },
+        });
+    } catch (error) {
+        console.error("[UniPort Auth] Error:", error);
+        return portalJson(
+            { error: "Server error during sign in." },
+            { status: 500 }
+        );
+    }
+}
+

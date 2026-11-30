@@ -1,21 +1,102 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { sendParentWelcomeEmail } from "@/lib/email";
 import { resolveTenant, getTenantInfo } from "@/lib/tenant";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
+
+export async function GET(req: NextRequest) {
+    try {
+        const url = new URL(req.url);
+        const rawSub = (url.searchParams.get("subdomain") || "").trim().toLowerCase();
+        const rawAdmission = (url.searchParams.get("admissionNumber") || "").trim();
+
+        if (!rawSub || !rawAdmission) {
+            return portalJson(
+                { found: false, error: "School code and Student Admission ID are required." },
+                { status: 400 }
+            );
+        }
+
+        const tenant = await resolveTenant(rawSub);
+        const info = getTenantInfo(tenant);
+        if (!info || info.status !== "ACTIVE") {
+            return portalJson(
+                { found: false, error: "School portal not found or is suspended." },
+                { status: 404 }
+            );
+        }
+
+        const schoolIds = info.campuses.map((c) => c.id);
+        const student = await prisma.studentProfile.findFirst({
+            where: {
+                schoolId: { in: schoolIds },
+                admissionNumber: { equals: rawAdmission, mode: "insensitive" },
+            },
+            select: {
+                id: true,
+                firstName: true,
+                middleName: true,
+                lastName: true,
+                admissionNumber: true,
+                parentId: true,
+                class: { select: { name: true } },
+                classArm: { select: { name: true } },
+                school: { select: { name: true } },
+            },
+        });
+
+        if (!student) {
+            return portalJson(
+                {
+                    found: false,
+                    error: `No student with Admission ID "${rawAdmission}" was found in ${info.name}.`,
+                },
+                { status: 404 }
+            );
+        }
+
+        const studentName = [student.firstName, student.middleName, student.lastName]
+            .filter(Boolean)
+            .join(" ");
+        const classLabel = [student.class?.name, student.classArm?.name]
+            .filter(Boolean)
+            .join(" ");
+
+        return portalJson({
+            found: true,
+            alreadyLinked: Boolean(student.parentId),
+            studentId: student.id,
+            admissionNumber: student.admissionNumber,
+            studentName,
+            classLabel: classLabel || "Enrolled Student",
+            campusName: student.school?.name || info.name,
+        });
+    } catch (error) {
+        console.error("[register-parent GET] Ward lookup error:", error);
+        return portalJson(
+            { found: false, error: "Unable to verify Student Admission ID." },
+            { status: 500 }
+        );
+    }
+}
 
 export async function POST(req: NextRequest) {
     try {
         const { parentName, email, password, admissionNumbers, subdomain } = await req.json();
 
         if (!parentName || !email || !password || !admissionNumbers || !subdomain) {
-            return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
+            return portalJson({ error: "Missing required fields." }, { status: 400 });
         }
 
         // Validate password
         const strongRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
         if (!strongRegex.test(password)) {
-            return NextResponse.json({
+            return portalJson({
                 error: "Password must be at least 8 characters long, contain an uppercase letter, a lowercase letter, a number, and a special character."
             }, { status: 400 });
         }
@@ -24,7 +105,7 @@ export async function POST(req: NextRequest) {
         const tenant = await resolveTenant(subdomain);
         const info = getTenantInfo(tenant);
         if (!info || info.status !== "ACTIVE") {
-            return NextResponse.json({ error: "School portal not found or is suspended." }, { status: 404 });
+            return portalJson({ error: "School portal not found or is suspended." }, { status: 404 });
         }
 
         const schoolIds = info.campuses.map(c => c.id);
@@ -34,7 +115,7 @@ export async function POST(req: NextRequest) {
             where: { email }
         });
         if (existingUser) {
-            return NextResponse.json({ error: "Email is already registered on the platform." }, { status: 400 });
+            return portalJson({ error: "Email is already registered on the platform." }, { status: 400 });
         }
 
         // 3. Resolve children admission numbers
@@ -44,7 +125,7 @@ export async function POST(req: NextRequest) {
             .filter(Boolean);
 
         if (adsList.length === 0) {
-            return NextResponse.json({ error: "At least one child admission number is required." }, { status: 400 });
+            return portalJson({ error: "At least one child admission number is required." }, { status: 400 });
         }
 
         // Look up students in this school matching these admission numbers
@@ -60,7 +141,7 @@ export async function POST(req: NextRequest) {
         const missingAds = adsList.filter((ad: string) => !foundAdNumbers.has(ad.toLowerCase()));
 
         if (missingAds.length > 0) {
-            return NextResponse.json({
+            return portalJson({
                 error: `The following admission numbers were not found: ${missingAds.join(", ")}`
             }, { status: 404 });
         }
@@ -69,7 +150,7 @@ export async function POST(req: NextRequest) {
         const alreadyLinked = students.filter(s => s.parentId !== null);
         if (alreadyLinked.length > 0) {
             const names = alreadyLinked.map(s => `${s.firstName} ${s.lastName} (${s.admissionNumber})`).join(", ");
-            return NextResponse.json({
+            return portalJson({
                 error: `The following children are already linked to an existing parent account: ${names}`
             }, { status: 400 });
         }
@@ -78,7 +159,7 @@ export async function POST(req: NextRequest) {
         const hashedPassword = await bcrypt.hash(password, 12);
         const primarySchoolId = students[0]?.schoolId || schoolIds[0];
         if (!primarySchoolId) {
-            return NextResponse.json({ error: "Unable to associate parent with school campus." }, { status: 400 });
+            return portalJson({ error: "Unable to associate parent with school campus." }, { status: 400 });
         }
 
         await prisma.$transaction(async (tx) => {
@@ -120,13 +201,13 @@ export async function POST(req: NextRequest) {
             console.error("[Email] sendParentWelcomeEmail fire failed:", err);
         });
 
-        return NextResponse.json({
+        return portalJson({
             success: true,
             message: "Parent profile registered successfully."
         }, { status: 201 });
 
     } catch (error) {
         console.error("Parent Registration API Error:", error);
-        return NextResponse.json({ error: "Internal server error during registration." }, { status: 500 });
+        return portalJson({ error: "Internal server error during registration." }, { status: 500 });
     }
 }

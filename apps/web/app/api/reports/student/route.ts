@@ -1,25 +1,49 @@
-import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma as db } from "@/lib/db";
 import { calculateGrade } from "@/lib/grading";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
+
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
 
 export async function GET(req: Request) {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) {
-        return new NextResponse("Unauthorized", { status: 401 });
-    }
-
     const { searchParams } = new URL(req.url);
     const studentId = searchParams.get("studentId");
     const termId = searchParams.get("termId");
     const sessionId = searchParams.get("sessionId");
 
-    if (!studentId || !termId || !sessionId) {
-        return new NextResponse("Missing parameters", { status: 400 });
+    const auth = await authenticatePortalApiRequest(
+        req,
+        ["STUDENT", "PARENT", "ADMIN", "DIRECTOR", "TEACHER", "SUPERADMIN"],
+        searchParams.get("campusId") || searchParams.get("schoolId") || undefined
+    );
+    if (!auth.ok) {
+        return portalJson({ error: auth.error }, { status: auth.status });
     }
 
-    const schoolId = (session.user as any).schoolId;
+    if (!studentId || !termId || !sessionId) {
+        return portalJson({ error: "Missing parameters" }, { status: 400 });
+    }
+
+    const user = auth.context.user;
+    const schoolId = auth.context.activeSchoolId || user.schoolId;
+
+    if (user.role === "STUDENT" && user.studentProfileId !== studentId) {
+        return portalJson({ error: "Forbidden" }, { status: 403 });
+    }
+    if (user.role === "PARENT") {
+        const parentProfile = await db.parentProfile.findUnique({
+            where: { userId: user.id },
+            include: { students: { select: { id: true } } },
+        });
+        if (!parentProfile?.students.some(s => s.id === studentId)) {
+            return portalJson({ error: "Forbidden" }, { status: 403 });
+        }
+    }
+    if (!schoolId) {
+        return portalJson({ error: "School context required" }, { status: 400 });
+    }
 
     // 1. Fetch scores
     const scores = await db.score.findMany({
@@ -107,7 +131,7 @@ export async function GET(req: Request) {
         }
     }
 
-    return NextResponse.json({
+    return portalJson({
         breakdown,
         summary: {
             totalScore,

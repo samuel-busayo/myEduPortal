@@ -1,15 +1,26 @@
-import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma as db } from "@/lib/db";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
-export async function GET() {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user || (session.user as any).role !== "ADMIN") {
-        return new NextResponse("Unauthorized", { status: 401 });
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
+
+export async function GET(req: Request) {
+    const { searchParams } = new URL(req.url);
+    const auth = await authenticatePortalApiRequest(
+        req,
+        ["ADMIN", "DIRECTOR", "SUPERADMIN"],
+        searchParams.get("campusId") || searchParams.get("schoolId") || undefined
+    );
+    if (!auth.ok) {
+        return portalJson({ error: auth.error }, { status: auth.status });
     }
 
-    const schoolId = (session.user as any).schoolId;
+    const schoolId = auth.context.activeSchoolId;
+    if (!schoolId) {
+        return portalJson({ error: "Campus schoolId is required" }, { status: 400 });
+    }
 
     // Fetch all termly submissions for the school
     const submissions = await db.termlyReportSubmission.findMany({
@@ -23,17 +34,26 @@ export async function GET() {
         orderBy: { updatedAt: 'desc' } as any
     });
 
-    return NextResponse.json(submissions);
+    return portalJson(submissions);
 }
 
 export async function POST(req: Request) {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user || (session.user as any).role !== "ADMIN") {
-        return new NextResponse("Unauthorized", { status: 401 });
+    const body = await req.json();
+    const { submissionId, status, campusId } = body || {};
+
+    const auth = await authenticatePortalApiRequest(
+        req,
+        ["ADMIN", "DIRECTOR", "SUPERADMIN"],
+        campusId
+    );
+    if (!auth.ok) {
+        return portalJson({ error: auth.error }, { status: auth.status });
     }
 
-    const { submissionId, status } = await req.json();
-    const schoolId = (session.user as any).schoolId;
+    const schoolId = auth.context.activeSchoolId;
+    if (!schoolId) {
+        return portalJson({ error: "Campus schoolId is required" }, { status: 400 });
+    }
 
     const submission = await db.termlyReportSubmission.findUnique({
         where: { id: submissionId },
@@ -41,7 +61,7 @@ export async function POST(req: Request) {
     });
 
     if (!submission || submission.schoolId !== schoolId) {
-        return new NextResponse("Not Found", { status: 404 });
+        return portalJson({ error: "Not Found" }, { status: 404 });
     }
 
     // Update the submission status
@@ -61,7 +81,7 @@ export async function POST(req: Request) {
         });
 
         // Upsert individual report status for each student
-        const tasks = students.map(student => 
+        const tasks = students.map(student =>
             db.studentReportStatus.upsert({
                 where: {
                     studentId_termId_sessionId: {
@@ -85,5 +105,5 @@ export async function POST(req: Request) {
         await Promise.all(tasks);
     }
 
-    return NextResponse.json(updated);
+    return portalJson(updated);
 }

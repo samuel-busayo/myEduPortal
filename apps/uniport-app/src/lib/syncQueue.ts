@@ -1,0 +1,302 @@
+import { fetch } from "@tauri-apps/plugin-http";
+import { v4 as uuidv4 } from "uuid";
+import { ENDPOINTS, PORTAL_BASE_URL } from "./config";
+import { cbtDb } from "./db";
+
+function decodeDataUrlToBytes(dataUrl: string): { mimeType: string; bytes: Uint8Array } | null {
+  if (!dataUrl || !dataUrl.startsWith("data:")) return null;
+  const commaIdx = dataUrl.indexOf(",");
+  if (commaIdx === -1) return null;
+
+  const header = dataUrl.slice(5, commaIdx);
+  const isBase64 = header.includes(";base64");
+  const mimeType = header.split(";")[0] || "application/octet-stream";
+  const raw = dataUrl.slice(commaIdx + 1);
+
+  try {
+    if (isBase64) {
+      const binary = atob(raw);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return { mimeType, bytes };
+    }
+    const decoded = decodeURIComponent(raw);
+    return { mimeType, bytes: new TextEncoder().encode(decoded) };
+  } catch {
+    return null;
+  }
+}
+
+function stripOpenAnswerDuplicateDataUrl(
+  openAnswer: string | null | undefined,
+  replacementUrl?: string | null
+): { cleaned: string | null; extractedDataUrl: string | null; extractedFileName: string | null } {
+  if (!openAnswer || !openAnswer.trim().startsWith("{")) {
+    return { cleaned: openAnswer ?? null, extractedDataUrl: null, extractedFileName: null };
+  }
+  try {
+    const parsed = JSON.parse(openAnswer);
+    if (parsed && parsed.__multiTool && parsed.fileAttachment && typeof parsed.fileAttachment === "object") {
+      const rawUrl = typeof parsed.fileAttachment.dataUrl === "string" ? parsed.fileAttachment.dataUrl : "";
+      const extractedDataUrl = rawUrl.startsWith("data:") ? rawUrl : null;
+      const extractedFileName = typeof parsed.fileAttachment.name === "string" ? parsed.fileAttachment.name : null;
+      const nextUrl =
+        replacementUrl && !replacementUrl.startsWith("data:")
+          ? replacementUrl
+          : !rawUrl.startsWith("data:")
+            ? rawUrl
+            : "";
+      return {
+        cleaned: JSON.stringify({
+          ...parsed,
+          fileAttachment: {
+            ...parsed.fileAttachment,
+            dataUrl: nextUrl,
+          },
+        }),
+        extractedDataUrl,
+        extractedFileName,
+      };
+    }
+  } catch {
+    // Ignore parse error
+  }
+  return { cleaned: openAnswer, extractedDataUrl: null, extractedFileName: null };
+}
+
+/**
+ * Robust Sync Engine for the CBT standalone app.
+ * Handles background queueing, direct-to-storage file uploads for CBP/CBE, and submission syncing.
+ */
+export class SyncQueue {
+  private static currentSyncPromise: Promise<void> | null = null;
+
+  static async submitExam(
+    examId: string,
+    studentId: string,
+    answers: any,
+    startedAt: string,
+    graded?: { score: number; maxScore: number; percentage: number | null; isCbe?: boolean },
+    submissionMethod: "NORMAL" | "APP_EXIT" | "TIMEOUT" = "NORMAL",
+    assessmentType?: string
+  ): Promise<void> {
+    const submissionId = uuidv4();
+
+    await cbtDb.queueSubmission({
+      id: submissionId,
+      examId,
+      studentId,
+      answers,
+      startedAt,
+      submissionMethod,
+      assessmentType: assessmentType || "CBT",
+    });
+
+    if (graded) {
+      const localPercentage = graded.isCbe ? null : (graded.percentage ?? null);
+      await cbtDb.saveLocalScore(submissionId, graded.score, graded.maxScore, localPercentage);
+    }
+
+    this.processQueue().catch((err) => {
+      console.warn("[CBT SyncQueue] Background submit upload notice:", err);
+    });
+  }
+
+  static async processQueue(): Promise<void> {
+    if (this.currentSyncPromise) {
+      await this.currentSyncPromise;
+      const remaining = (await cbtDb.getPendingSubmissions()) as any[];
+      if (!remaining || remaining.length === 0) return;
+    }
+    if (!navigator.onLine) return;
+
+    this.currentSyncPromise = (async () => {
+      try {
+        let pending = (await cbtDb.getPendingSubmissions()) as any[];
+
+        while (pending && pending.length > 0 && navigator.onLine) {
+          let syncedAny = false;
+          for (const sub of pending) {
+            const result = await this.uploadToCloud(sub);
+            if (result.success) {
+              await cbtDb.markAsSynced(sub.id, result.score, result.percentage);
+              syncedAny = true;
+            }
+          }
+
+          const nextPending = (await cbtDb.getPendingSubmissions()) as any[];
+          if (!syncedAny || nextPending.length >= pending.length) {
+            break;
+          }
+          pending = nextPending;
+        }
+      } catch (e) {
+        console.error("[CBT SyncQueue] Queue processing error:", e);
+      } finally {
+        this.currentSyncPromise = null;
+      }
+    })();
+
+    return this.currentSyncPromise;
+  }
+
+  /**
+   * Offloads any inline Base64 practical files directly to cloud object storage via presigned PUT
+   * BEFORE posting lightweight JSON metadata to `/api/cbt/submissions`.
+   */
+  private static async offloadAttachmentsIfNeeded(
+    submission: any,
+    answers: any[]
+  ): Promise<any[]> {
+    let mutated = false;
+    const updatedAnswers = [...answers];
+
+    for (let i = 0; i < updatedAnswers.length; i++) {
+      const ans = updatedAnswers[i];
+      if (!ans) continue;
+
+      const dedup = stripOpenAnswerDuplicateDataUrl(ans.openAnswer);
+      let fileUrl: string | null = ans.fileUploadUrl || dedup.extractedDataUrl || null;
+      const fileName: string = ans.fileUploadName || dedup.extractedFileName || "practical-work";
+
+      if (dedup.cleaned !== ans.openAnswer) {
+        mutated = true;
+      }
+
+      if (fileUrl && fileUrl.startsWith("data:")) {
+        const decoded = decodeDataUrlToBytes(fileUrl);
+        if (decoded) {
+          try {
+            const presignRes = await fetch(ENDPOINTS.attachmentPresign, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                examId: submission.examId,
+                studentId: submission.studentId,
+                fileName,
+                fileSize: decoded.bytes.byteLength,
+              }),
+              connectTimeout: 15000,
+            } as any);
+
+            if (presignRes.ok) {
+              const presignData: any = await presignRes.json();
+              if (presignData?.signedUrl) {
+                const putRes = await fetch(presignData.signedUrl, {
+                  method: "PUT",
+                  headers: { "Content-Type": decoded.mimeType },
+                  body: decoded.bytes,
+                  connectTimeout: 60000,
+                } as any);
+
+                if (putRes.ok) {
+                  let uploadedPublicUrl = presignData.publicUrl || "";
+                  if (presignData.provider === "local") {
+                    const localJson: any = await putRes.json().catch(() => null);
+                    uploadedPublicUrl = localJson?.publicUrl || "";
+                  }
+                  if (uploadedPublicUrl) {
+                    fileUrl = uploadedPublicUrl;
+                    mutated = true;
+                  }
+                }
+              }
+            }
+          } catch (uploadErr) {
+            console.warn("[CBT SyncQueue] Direct storage upload unavailable, falling back to API bridge:", uploadErr);
+          }
+        }
+      }
+
+      const finalClean = stripOpenAnswerDuplicateDataUrl(dedup.cleaned, fileUrl);
+      updatedAnswers[i] = {
+        ...ans,
+        openAnswer: finalClean.cleaned,
+        fileUploadUrl: fileUrl,
+        fileUploadName: fileUrl ? fileName : ans.fileUploadName || null,
+      };
+    }
+
+    if (mutated) {
+      try {
+        await cbtDb.updateQueuedSubmissionAnswers(submission.id, updatedAnswers);
+      } catch (e) {
+        console.warn("[CBT SyncQueue] Could not persist compacted answers_json:", e);
+      }
+    }
+
+    return updatedAnswers;
+  }
+
+  private static async uploadToCloud(
+    submission: any
+  ): Promise<{ success: boolean; score?: number; percentage?: number }> {
+    let parsedAnswers: any[] = [];
+    try {
+      parsedAnswers = JSON.parse(submission.answers_json);
+    } catch (e) {
+      console.error("[CBT SyncQueue] Failed to parse answers_json for submission:", submission.id, e);
+      parsedAnswers = [];
+    }
+
+    // 1. Deduplicate & upload binary attachments directly to object storage first
+    parsedAnswers = await this.offloadAttachmentsIfNeeded(submission, parsedAnswers);
+
+    const payload = JSON.stringify({
+      submissionId: submission.id,
+      examId: submission.examId,
+      studentId: submission.studentId,
+      answers: parsedAnswers,
+      submittedAt: submission.createdAt,
+      startedAt: submission.startedAt,
+      submissionMethod: submission.submissionMethod,
+    });
+
+    // Avoid sending >4 MB fallback payloads to serverless portal route if direct upload was skipped
+    const isLargeFallbackPayload = payload.length > 4 * 1024 * 1024;
+    const targetUrls = isLargeFallbackPayload
+      ? [ENDPOINTS.submissions]
+      : [ENDPOINTS.submissions, `${PORTAL_BASE_URL}/api/cbt/submissions`];
+
+    const maxAttempts = isLargeFallbackPayload ? 2 : 3;
+    const timeoutMs = isLargeFallbackPayload ? 60000 : 35000;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      for (const url of targetUrls) {
+        try {
+          console.log(`[CBT SyncQueue] Attempting cloud upload (${attempt}/${maxAttempts}) to: ${url}`);
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: payload,
+            connectTimeout: timeoutMs,
+          } as any);
+
+          if (response.status === 409) {
+            console.log(`[CBT SyncQueue] Submission ${submission.id} was already accepted (idempotent 409)`);
+            return { success: true };
+          }
+
+          if (response.status === 200 || response.status === 201) {
+            const data = await response.json();
+            console.log(`[CBT SyncQueue] Submission ${submission.id} successfully synced via ${url}:`, data);
+            return { success: true, score: data.score, percentage: data.percentage };
+          }
+
+          const errText = await response.text().catch(() => "");
+          console.warn(`[CBT SyncQueue] Upload to ${url} returned HTTP ${response.status}: ${errText}`);
+        } catch (netErr: any) {
+          console.warn(`[CBT SyncQueue] Network error connecting to ${url}:`, netErr?.message || netErr);
+        }
+      }
+
+      if (attempt < maxAttempts) {
+        await new Promise((res) => setTimeout(res, 2500 * attempt));
+      }
+    }
+
+    return { success: false };
+  }
+}

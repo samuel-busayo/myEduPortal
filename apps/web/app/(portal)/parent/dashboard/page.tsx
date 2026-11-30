@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { GraduationCap, BarChart3, BookOpenText, FileText, UserCheck, UserCog } from "lucide-react";
 import Link from "next/link";
 import { LinkChildSelfWidget } from "./link-child-widget";
+import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
 
 export default async function ParentDashboardPage() {
     const session = await getServerSession(authOptions);
@@ -180,6 +181,8 @@ export default async function ParentDashboardPage() {
                     </div>
                 </div>
             )}
+
+            <UniPortTryoutSection role="PARENT" />
         </div>
     );
 }

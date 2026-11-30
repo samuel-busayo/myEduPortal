@@ -19,6 +19,7 @@ import {
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDirectorDashboardData } from "@/app/actions/director";
+import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
 
 export const metadata = {
     title: "Executive Overview | Director Portal",
@@ -474,6 +475,8 @@ export default async function DirectorDashboardPage() {
                     </Button>
                 </Card>
             </div>
+
+            <UniPortTryoutSection role="DIRECTOR" subdomain={group.subdomain} />
         </div>
     );
 }

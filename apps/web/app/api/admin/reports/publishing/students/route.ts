@@ -1,22 +1,33 @@
-import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma as db } from "@/lib/db";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
+
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
 
 export async function GET(req: Request) {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user || (session.user as any).role !== "ADMIN") {
-        return new NextResponse("Unauthorized", { status: 401 });
-    }
-
     const { searchParams } = new URL(req.url);
     const classId = searchParams.get("classId");
     const classArmId = searchParams.get("classArmId");
     const termId = searchParams.get("termId");
     const sessionId = searchParams.get("sessionId");
-    const schoolId = (session.user as any).schoolId;
 
-    if (!classId) return new NextResponse("Missing classId", { status: 400 });
+    const auth = await authenticatePortalApiRequest(
+        req,
+        ["ADMIN", "DIRECTOR", "SUPERADMIN"],
+        searchParams.get("campusId") || searchParams.get("schoolId") || undefined
+    );
+    if (!auth.ok) {
+        return portalJson({ error: auth.error }, { status: auth.status });
+    }
+
+    const schoolId = auth.context.activeSchoolId;
+    if (!schoolId) {
+        return portalJson({ error: "Campus schoolId is required" }, { status: 400 });
+    }
+
+    if (!classId) return portalJson({ error: "Missing classId" }, { status: 400 });
 
     try {
         const students = await db.studentProfile.findMany({
@@ -48,9 +59,9 @@ export async function GET(req: Request) {
             isPublished: s.reportStatuses?.[0]?.isPublished ?? false
         }));
 
-        return NextResponse.json(flattened);
+        return portalJson(flattened);
     } catch (error) {
         console.error("[BATCH_STUDENTS_GET]", error);
-        return new NextResponse("Internal Error", { status: 500 });
+        return portalJson({ error: "Internal Error" }, { status: 500 });
     }
 }

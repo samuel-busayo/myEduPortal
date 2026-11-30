@@ -1,7 +1,10 @@
 import { prisma } from "@/lib/db";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import { NextResponse } from "next/server";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
+
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
 
 /**
  * GET /api/admin/report-sheets/students
@@ -11,44 +14,30 @@ import { NextResponse } from "next/server";
  */
 export async function GET(request: Request) {
     try {
-        const session = await getServerSession(authOptions);
-        if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        const user = session.user as any;
-        if (!["ADMIN", "SUPERADMIN", "DIRECTOR"].includes(user.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
         const { searchParams } = new URL(request.url);
         const classId = searchParams.get("classId");
         const classArmId = searchParams.get("classArmId") || null;
         const termId = searchParams.get("termId");
         const sessionId = searchParams.get("sessionId");
-        const requestedSchoolId = searchParams.get("schoolId");
+        const requestedSchoolId =
+            searchParams.get("schoolId") || searchParams.get("campusId") || undefined;
 
-        if (!classId || !termId || !sessionId) {
-            return NextResponse.json({ error: "classId, termId, and sessionId are required" }, { status: 400 });
+        const auth = await authenticatePortalApiRequest(
+            request,
+            ["ADMIN", "SUPERADMIN", "DIRECTOR"],
+            requestedSchoolId
+        );
+        if (!auth.ok) {
+            return portalJson({ error: auth.error }, { status: auth.status });
         }
 
-        let schoolId = user.schoolId;
-        if (user.role === "DIRECTOR") {
-            if (!requestedSchoolId) {
-                return NextResponse.json({ error: "schoolId is required for Director access" }, { status: 400 });
-            }
-            const directorProfile = await (prisma as any).directorProfile.findUnique({
-                where: { userId: user.id },
-                select: { groupId: true },
-            });
-            if (!directorProfile) {
-                return NextResponse.json({ error: "Director profile not found" }, { status: 403 });
-            }
-            const campus = await (prisma as any).school.findFirst({
-                where: { id: requestedSchoolId, groupId: directorProfile.groupId },
-                select: { id: true },
-            });
-            if (!campus) {
-                return NextResponse.json({ error: "Unauthorized campus access" }, { status: 403 });
-            }
-            schoolId = campus.id;
-        } else if (user.role === "SUPERADMIN" && requestedSchoolId) {
-            schoolId = requestedSchoolId;
+        if (!classId || !termId || !sessionId) {
+            return portalJson({ error: "classId, termId, and sessionId are required" }, { status: 400 });
+        }
+
+        const schoolId = auth.context.activeSchoolId;
+        if (!schoolId) {
+            return portalJson({ error: "schoolId is required for report sheet lookup" }, { status: 400 });
         }
 
         // 1. Students (Fetch ALL in the level for overall ranking)
@@ -88,8 +77,8 @@ export async function GET(request: Request) {
             })) ??
             (classArmId
                 ? await (prisma as any).reportSheetSession.findFirst({
-                      where: { classId, classArmId: null, termId, sessionId, schoolId },
-                  })
+                    where: { classId, classArmId: null, termId, sessionId, schoolId },
+                })
                 : null);
 
         // 6. Report settings (grading system + promotion threshold)
@@ -382,7 +371,7 @@ export async function GET(request: Request) {
             };
         });
 
-        return NextResponse.json({
+        return portalJson({
             students: compiled,
             school: {
                 name: reportSettings?.reportSchoolName || school?.name || "",
@@ -411,6 +400,6 @@ export async function GET(request: Request) {
         });
     } catch (e: any) {
         console.error("[REPORT_SHEETS_API]", e);
-        return NextResponse.json({ error: e.message || "Failed to compile report data" }, { status: 500 });
+        return portalJson({ error: e.message || "Failed to compile report data" }, { status: 500 });
     }
 }

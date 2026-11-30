@@ -19,7 +19,10 @@ export async function getActiveClassTeacherId(): Promise<string | null> {
  * Given a teacher's userId, returns the effective ClassTeacher record to use.
  * Prefers the cookie-stored assignment if valid, otherwise falls back to the first assignment.
  */
-export async function resolveActiveClassTeacher(userId: string) {
+export async function resolveActiveClassTeacher(
+    userId: string,
+    explicitActiveClassId?: string | null
+) {
     const { prisma } = await import("@/lib/db");
 
     // Get all assignments for this teacher
@@ -34,9 +37,10 @@ export async function resolveActiveClassTeacher(userId: string) {
 
     if (allAssignments.length === 0) return { active: null, allAssignments: [] };
 
-    const activeId = await getActiveClassTeacherId();
+    const cookieId = await getActiveClassTeacherId().catch(() => null);
+    const activeId = explicitActiveClassId || cookieId;
 
-    // Use cookie value if it belongs to this teacher's assignments
+    // Use explicit header / cookie value if it belongs to this teacher's assignments
     const preferred = activeId
         ? allAssignments.find((a: any) => a.id === activeId)
         : null;

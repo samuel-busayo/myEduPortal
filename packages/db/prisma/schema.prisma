@@ -991,4 +991,19 @@ model StoredAsset {
   createdAt DateTime @default(now())
 }
 
+/// Idempotency ledger for offline UniPort sync batch mutations
+model PortalSyncReceipt {
+  id         String   @id @default(cuid())
+  mutationId String   @unique
+  userId     String
+  schoolId   String
+  action     String
+  status     String   // "APPLIED" | "REJECTED"
+  resultJson String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([schoolId, createdAt])
+}
+
 

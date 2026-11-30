@@ -2,11 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import React from "react";
 import type { ReportSheetProps } from "@/components/pdf/ReportSheetPDF";
 import { resolveServerPdfImageSrc } from "@/lib/logo-storage";
+import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
 // Force Node.js runtime and dynamic execution — react-pdf cannot run at build-time or on Edge runtime
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 60; // Vercel Pro: up to 60s; Hobby: 10s
+
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
 
 async function sanitizeReportsForPdf(
     reports: ReportSheetProps[],
@@ -55,6 +61,18 @@ async function sanitizeReportsForPdf(
 
 export async function POST(req: NextRequest) {
     try {
+        const auth = await authenticatePortalApiRequest(req, [
+            "DIRECTOR",
+            "ADMIN",
+            "TEACHER",
+            "STUDENT",
+            "PARENT",
+            "SUPERADMIN",
+        ]);
+        if (!auth.ok) {
+            return portalJson({ error: auth.error }, { status: auth.status });
+        }
+
         const [{ renderToBuffer }, { ReportSheetPDF }] = await Promise.all([
             import("@react-pdf/renderer"),
             import("@/components/pdf/ReportSheetPDF"),
@@ -70,7 +88,7 @@ export async function POST(req: NextRequest) {
                 : null;
 
         if (!rawReports || rawReports.length === 0) {
-            return NextResponse.json({ error: "Missing report data" }, { status: 400 });
+            return portalJson({ error: "Missing report data" }, { status: 400 });
         }
 
         const reports = await sanitizeReportsForPdf(rawReports, req.nextUrl.origin);
@@ -83,6 +101,7 @@ export async function POST(req: NextRequest) {
         return new NextResponse(new Uint8Array(pdfBuffer), {
             status: 200,
             headers: {
+                ...PORTAL_CORS_HEADERS,
                 "Content-Type": "application/pdf",
                 "Content-Disposition": `attachment; filename="${filename}"`,
                 "Content-Length": String(pdfBuffer.byteLength),
@@ -90,7 +109,7 @@ export async function POST(req: NextRequest) {
         });
     } catch (error: any) {
         console.error("[report-pdf] PDF generation failed:", error);
-        return NextResponse.json(
+        return portalJson(
             { error: "Failed to generate PDF.", message: error?.message || "Unknown error" },
             { status: 500 }
         );

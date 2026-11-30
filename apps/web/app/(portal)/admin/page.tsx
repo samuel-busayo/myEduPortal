@@ -30,6 +30,7 @@ import { prisma as db } from "@/lib/db";
 import { formatStudentListName } from "@/lib/utils";
 import { getCachedSession } from "@/lib/server-session";
 import { redirect } from "next/navigation";
+import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
 
 export default async function AdminDashboardPage() {
     const session = await getCachedSession();
@@ -778,6 +779,8 @@ export default async function AdminDashboardPage() {
                     )}
                 </CardContent>
             </Card>
+
+            <UniPortTryoutSection role="ADMIN" />
         </div>
     );
 }

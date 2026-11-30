@@ -1,17 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isNoteVisibleToArm } from "@/lib/enotes-targeting";
+import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
+
+export async function OPTIONS() {
+  return portalOptionsResponse();
+}
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ noteId: string }> }
 ) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await authenticatePortalApiRequest(req, [
+    "ADMIN",
+    "SUPERADMIN",
+    "DIRECTOR",
+    "TEACHER",
+    "STUDENT",
+    "PARENT",
+  ]);
+  if (!auth.ok) return portalJson({ error: auth.error }, { status: auth.status });
 
-  const user = session.user as any;
+  const user = auth.context.user;
   const { noteId } = await params;
 
   const note = await (prisma as any).eNote.findUnique({
@@ -28,7 +39,7 @@ export async function GET(
     },
   });
 
-  if (!note) return NextResponse.json({ error: "Note not found" }, { status: 404 });
+  if (!note) return portalJson({ error: "Note not found" }, { status: 404 });
 
   if (user.role === "DIRECTOR") {
     const directorProfile = await prisma.directorProfile.findUnique({
@@ -36,10 +47,10 @@ export async function GET(
       select: { groupId: true },
     });
     if (!directorProfile || note.school?.groupId !== directorProfile.groupId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return portalJson({ error: "Forbidden" }, { status: 403 });
     }
   } else if (user.role !== "SUPERADMIN" && note.schoolId !== user.schoolId) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return portalJson({ error: "Forbidden" }, { status: 403 });
   }
 
   // Enforce class & arm targeting for students
@@ -54,7 +65,7 @@ export async function GET(
       (note.subject?.classArmId && note.subject.classArmId !== studentProfile.classArmId) ||
       !isNoteVisibleToArm(note.targetArmIds, studentProfile.classArmId)
     ) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return portalJson({ error: "Forbidden" }, { status: 403 });
     }
   }
 
@@ -69,7 +80,7 @@ export async function GET(
   // Fetch the file and pipe it back with Content-Disposition: attachment
   const fileRes = await fetch(downloadUrl);
   if (!fileRes.ok) {
-    return NextResponse.json({ error: "Failed to fetch file from storage" }, { status: 502 });
+    return portalJson({ error: "Failed to fetch file from storage" }, { status: 502 });
   }
 
   const contentType = fileRes.headers.get("content-type") || note.mimeType || "application/octet-stream";
@@ -78,6 +89,7 @@ export async function GET(
   return new NextResponse(fileRes.body, {
     status: 200,
     headers: {
+      ...PORTAL_CORS_HEADERS,
       "Content-Type": contentType,
       "Content-Disposition": `attachment; filename="${note.fileName}"; filename*=UTF-8''${safeFileName}`,
       "Cache-Control": "private, max-age=3600",

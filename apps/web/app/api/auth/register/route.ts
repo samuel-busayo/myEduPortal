@@ -1,10 +1,34 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { sendSchoolWelcomeEmail, sendDirectorWelcomeEmail } from "@/lib/email";
 import { isSubdomainAvailable } from "@/lib/tenant";
 import { encryptPassword } from "@/lib/password-vault";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+
+export async function OPTIONS() {
+  return portalOptionsResponse();
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const raw = new URL(req.url).searchParams.get("subdomain") || "";
+    const clean = raw.trim().toLowerCase();
+    const check = await isSubdomainAvailable(clean);
+    return portalJson({
+      available: check.available,
+      subdomain: clean,
+      reason: check.reason || null,
+    });
+  } catch (error) {
+    console.error("[register GET] Subdomain check error:", error);
+    return portalJson(
+      { available: false, reason: "Failed to verify subdomain availability." },
+      { status: 500 }
+    );
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,14 +44,14 @@ export async function POST(req: NextRequest) {
     } = await req.json();
 
     if (!schoolName || !subdomain || !schoolEmail || !adminName || !email || !password) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+      return portalJson({ error: "Missing required fields" }, { status: 400 });
     }
 
     const cleanSubdomain = String(subdomain).trim().toLowerCase();
 
     const strongRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
     if (!strongRegex.test(password)) {
-      return NextResponse.json(
+      return portalJson(
         {
           error:
             "Password must be at least 8 characters long, contain an uppercase letter, a lowercase letter, a number, and a special character.",
@@ -39,7 +63,7 @@ export async function POST(req: NextRequest) {
     // 1. Check if subdomain is available across both SchoolGroup and School namespaces
     const subCheck = await isSubdomainAvailable(cleanSubdomain);
     if (!subCheck.available) {
-      return NextResponse.json({ error: subCheck.reason || "Subdomain is unavailable" }, { status: 400 });
+      return portalJson({ error: subCheck.reason || "Subdomain is unavailable" }, { status: 400 });
     }
 
     // 2. Check if email is already registered globally
@@ -49,7 +73,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (existingUser) {
-      return NextResponse.json({ error: "Email already in use" }, { status: 400 });
+      return portalJson({ error: "Email already in use" }, { status: 400 });
     }
 
     // 3. Hash password
@@ -111,7 +135,7 @@ export async function POST(req: NextRequest) {
         console.error("[register] Failed to dispatch director welcome email:", mailErr);
       }
 
-      return NextResponse.json(
+      return portalJson(
         {
           message: "Multi-Campus Institutional Portal successfully provisioned!",
           portalUrl,
@@ -171,7 +195,7 @@ export async function POST(req: NextRequest) {
         console.error("[register] Failed to dispatch school welcome email:", mailErr);
       }
 
-      return NextResponse.json(
+      return portalJson(
         {
           message: "School Portal successfully provisioned!",
           portalUrl,
@@ -183,6 +207,6 @@ export async function POST(req: NextRequest) {
     }
   } catch (error) {
     console.error("Registration Setup Error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return portalJson({ error: "Internal server error" }, { status: 500 });
   }
 }

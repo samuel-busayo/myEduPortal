@@ -4,6 +4,7 @@ import { getCachedSession } from "@/lib/server-session";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
 
 export default async function TeacherDashboardPage() {
     const session = await getCachedSession();
@@ -300,6 +301,8 @@ export default async function TeacherDashboardPage() {
                     </span>
                 </Link>
             </div>
+
+            <UniPortTryoutSection role="TEACHER" />
         </div>
     );
 }

@@ -1,0 +1,448 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AdminDashboard } from "./components/admin/AdminDashboard";
+import { Dashboard as ExamRoomDashboard } from "./components/Dashboard";
+import { DirectorDashboard } from "./components/director/DirectorDashboard";
+import { ExamPlayer } from "./components/ExamPlayer";
+import { Login } from "./components/Login";
+import { InAppRegister } from "./components/onboarding/InAppRegister";
+import { ParentRegister } from "./components/onboarding/ParentRegister";
+import { WelcomeGateway } from "./components/onboarding/WelcomeGateway";
+import { ParentDashboard } from "./components/parent/ParentDashboard";
+import { StudentPortalDashboard } from "./components/student/StudentPortalDashboard";
+import { TeacherDashboard } from "./components/teacher/TeacherDashboard";
+import { UpdateChecker } from "./components/UpdateChecker";
+import { useNetwork } from "./hooks/useNetwork";
+import {
+    fetchSchoolMetadata,
+    getActivePortalSession,
+    getSchoolConfig,
+    getStudentEcosystem,
+    listSavedPortalAccounts,
+    logoutPortalSession,
+    removeSavedPortalAccount,
+    savePortalSession,
+    setStudentEcosystem,
+    syncStudentToCbtVault,
+    updateActivePortalSession,
+    type PortalSessionState,
+    type SavedPortalAccount,
+    type SchoolConfig,
+} from "./lib/auth";
+import { cbtDb } from "./lib/db";
+import {
+    applyRoleEcosystemOrientation,
+    type StudentEcosystem,
+} from "./lib/runtimePlatform";
+import { applyThemeMode, readSavedThemeMode } from "./lib/theme";
+import { applySchoolThemeCssVars } from "./lib/themeColors";
+import { unifiedDb } from "./lib/unifiedDb";
+
+type GatewayScreen =
+    | "booting"
+    | "welcome"
+    | "register-school"
+    | "register-parent"
+    | "login"
+    | "workspace";
+
+export default function App() {
+    const isOnline = useNetwork();
+    const [screen, setScreen] = useState<GatewayScreen>("booting");
+    const [school, setSchool] = useState<SchoolConfig | null>(null);
+    const [session, setSession] = useState<PortalSessionState | null>(null);
+    const [savedAccounts, setSavedAccounts] = useState<SavedPortalAccount[]>([]);
+    const [prefillIdentifier, setPrefillIdentifier] = useState("");
+    const [studentEcosystem, setStudentEcosystemState] =
+        useState<StudentEcosystem>("PORTAL");
+    const [activeExamData, setActiveExamData] = useState<{
+        exam: any;
+        questions: any[];
+    } | null>(null);
+    const [antiCheatActive, setAntiCheatActive] = useState(false);
+
+    // Boot hydration from local SQLite vault
+    useEffect(() => {
+        let mounted = true;
+        applyThemeMode(readSavedThemeMode());
+
+        async function hydrate() {
+            await unifiedDb.init();
+            const [accounts, storedSchool, storedSession] = await Promise.all([
+                listSavedPortalAccounts(),
+                getSchoolConfig(),
+                getActivePortalSession(),
+            ]);
+
+            if (!mounted) return;
+            setSavedAccounts(accounts);
+            if (storedSchool) {
+                setSchool(storedSchool);
+                applySchoolThemeCssVars(
+                    storedSchool.themePrimary,
+                    storedSchool.themeSecondary
+                );
+            }
+
+            if (storedSession) {
+                setSession(storedSession);
+                setSchool(storedSession.school);
+                applySchoolThemeCssVars(
+                    storedSession.school.themePrimary,
+                    storedSession.school.themeSecondary
+                );
+                let eco: StudentEcosystem = "PORTAL";
+                if (storedSession.user.role === "STUDENT") {
+                    eco = await getStudentEcosystem(storedSession.user.id);
+                    if (eco === "EXAM_ROOM") {
+                        await syncStudentToCbtVault(storedSession);
+                    }
+                }
+                if (!mounted) return;
+                setStudentEcosystemState(eco);
+                applyRoleEcosystemOrientation(storedSession.user.role, eco);
+                setScreen("workspace");
+            } else if (storedSchool) {
+                applyRoleEcosystemOrientation(null, "PORTAL");
+                setScreen("login");
+            } else {
+                applyRoleEcosystemOrientation(null, "PORTAL");
+                setScreen("welcome");
+            }
+
+            // Quietly refresh school logo/colors when online
+            const subToRefresh =
+                storedSession?.school?.subdomain || storedSchool?.subdomain;
+            if (subToRefresh && navigator.onLine) {
+                fetchSchoolMetadata(subToRefresh)
+                    .then((fresh) => {
+                        if (!mounted) return;
+                        setSchool(fresh);
+                        applySchoolThemeCssVars(fresh.themePrimary, fresh.themeSecondary);
+                    })
+                    .catch(() => {});
+            }
+        }
+
+        void hydrate();
+        return () => {
+            mounted = false;
+        };
+    }, []);
+
+    const handleAuthenticated = useCallback(async (nextSession: PortalSessionState) => {
+        setSession(nextSession);
+        setSchool(nextSession.school);
+        applySchoolThemeCssVars(
+            nextSession.school.themePrimary,
+            nextSession.school.themeSecondary
+        );
+        const accounts = await listSavedPortalAccounts();
+        setSavedAccounts(accounts);
+
+        let eco: StudentEcosystem = "PORTAL";
+        if (nextSession.user.role === "STUDENT") {
+            eco = await getStudentEcosystem(nextSession.user.id);
+            await syncStudentToCbtVault(nextSession);
+        }
+        setStudentEcosystemState(eco);
+        applyRoleEcosystemOrientation(nextSession.user.role, eco);
+        setScreen("workspace");
+    }, []);
+
+    const handleSignOut = useCallback(async () => {
+        setActiveExamData(null);
+        setAntiCheatActive(false);
+        await logoutPortalSession();
+        const accounts = await listSavedPortalAccounts();
+        setSavedAccounts(accounts);
+        setSession(null);
+        applyRoleEcosystemOrientation(null, "PORTAL");
+        setScreen(school ? "login" : "welcome");
+    }, [school]);
+
+    const handleSwitchAccount = useCallback(async () => {
+        setActiveExamData(null);
+        setAntiCheatActive(false);
+        await logoutPortalSession();
+        const accounts = await listSavedPortalAccounts();
+        setSavedAccounts(accounts);
+        setSession(null);
+        setPrefillIdentifier("");
+        applyRoleEcosystemOrientation(null, "PORTAL");
+        setScreen("login");
+    }, []);
+
+    const handleSwitchStudentEcosystem = useCallback(
+        async (target: StudentEcosystem) => {
+            if (!session || session.user.role !== "STUDENT") return;
+            await setStudentEcosystem(session.user.id, target);
+            if (target === "EXAM_ROOM") {
+                await syncStudentToCbtVault(session);
+            } else {
+                setActiveExamData(null);
+                setAntiCheatActive(false);
+            }
+            setStudentEcosystemState(target);
+            applyRoleEcosystemOrientation("STUDENT", target);
+        },
+        [session]
+    );
+
+    const handleSwitchActiveClass = useCallback(
+        async (classTeacherId: string) => {
+            const updated = await updateActivePortalSession({
+                activeClassId: classTeacherId,
+            });
+            if (updated) setSession(updated);
+        },
+        []
+    );
+
+    const handleSchoolBrandingUpdated = useCallback(
+        async (freshSchool: any) => {
+            if (!freshSchool) return;
+            applySchoolThemeCssVars(freshSchool.themePrimary, freshSchool.themeSecondary);
+            const updated = await updateActivePortalSession({
+                school: {
+                    ...(session?.school || school!),
+                    schoolName: freshSchool.name || session?.school.schoolName || "",
+                    themePrimary:
+                        freshSchool.themePrimary || session?.school.themePrimary || "#1e3a5f",
+                    themeSecondary:
+                        freshSchool.themeSecondary ||
+                        session?.school.themeSecondary ||
+                        "#c8a84b",
+                    logoUrl: freshSchool.logoUrl ?? session?.school.logoUrl,
+                    cachedLogoDataUrl: undefined,
+                },
+            });
+            if (updated) {
+                setSession(updated);
+                setSchool(updated.school);
+            }
+        },
+        [school, session]
+    );
+
+    const cbtStudent = useMemo(() => {
+        if (!session || session.user.role !== "STUDENT") return null;
+        return {
+            id: session.user.studentProfileId || session.user.id,
+            userId: session.user.id,
+            name: session.user.name,
+            admissionNumber: session.user.admissionNumber || session.user.email,
+            classId: session.user.classId || "",
+            class: `${session.user.className || ""} ${
+                session.user.classArmName || ""
+            }`.trim(),
+            className: session.user.className || "",
+            classArmId: session.user.classArmId || null,
+            classArmName: session.user.classArmName || null,
+            schoolId: session.user.schoolId || session.school.schoolId,
+            schoolName: session.school.schoolName,
+            subdomain: session.school.subdomain,
+            logoUrl: session.school.cachedLogoDataUrl || session.school.logoUrl || null,
+            themePrimary: session.school.themePrimary,
+            themeSecondary: session.school.themeSecondary,
+            token: session.token,
+        };
+    }, [session]);
+
+    const handleStartExam = useCallback(
+        async (examId: string) => {
+            if (!cbtStudent) return;
+            const details = await cbtDb.getExamDetails(examId, cbtStudent.id);
+            if (!details?.exam?.id) return;
+            setActiveExamData(details);
+        },
+        [cbtStudent]
+    );
+
+    const handleSelectSavedFromWelcome = useCallback(
+        async (acc: SavedPortalAccount) => {
+            try {
+                if (acc.lastSession && !navigator.onLine) {
+                    const restored = await savePortalSession(acc.lastSession);
+                    await handleAuthenticated(restored);
+                    return;
+                }
+                const meta =
+                    (await fetchSchoolMetadata(acc.subdomain).catch(() => null)) ||
+                    acc.lastSession?.school || {
+                        schoolId: "",
+                        schoolName: acc.schoolName,
+                        subdomain: acc.subdomain,
+                        themePrimary: acc.themePrimary,
+                        themeSecondary: "#c8a84b",
+                        logoUrl: acc.logoUrl || null,
+                    };
+                setSchool(meta);
+                setPrefillIdentifier(acc.identifier);
+                setScreen("login");
+            } catch {
+                setScreen("login");
+            }
+        },
+        [handleAuthenticated]
+    );
+
+    if (screen === "booting") {
+        return (
+            <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col items-center justify-center gap-4">
+                <img
+                    src="/schmgt_logo.png"
+                    alt="SchMgt UniPort"
+                    className="w-16 h-16 rounded-2xl bg-white p-2 animate-pulse"
+                />
+                <div className="text-center">
+                    <p className="text-sm font-bold tracking-wide">SchMgt UniPort</p>
+                    <p className="text-xs text-slate-400">Restoring offline workspace...</p>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <>
+            {screen === "welcome" && (
+                <WelcomeGateway
+                    savedAccounts={savedAccounts}
+                    onSchoolConnected={(s) => {
+                        setSchool(s);
+                        setPrefillIdentifier("");
+                        applySchoolThemeCssVars(s.themePrimary, s.themeSecondary);
+                        setScreen("login");
+                    }}
+                    onOpenSchoolRegister={() => setScreen("register-school")}
+                    onOpenParentRegister={() => setScreen("register-parent")}
+                    onSelectSavedAccount={(acc) => void handleSelectSavedFromWelcome(acc)}
+                />
+            )}
+
+            {screen === "register-school" && (
+                <InAppRegister
+                    onBack={() => setScreen("welcome")}
+                    onProvisioned={(s, email) => {
+                        setSchool(s);
+                        setPrefillIdentifier(email);
+                        applySchoolThemeCssVars(s.themePrimary, s.themeSecondary);
+                        setScreen("login");
+                    }}
+                />
+            )}
+
+            {screen === "register-parent" && (
+                <ParentRegister
+                    initialSchool={school}
+                    onBack={() => setScreen(school ? "login" : "welcome")}
+                    onRegistered={(s, email) => {
+                        setSchool(s);
+                        setPrefillIdentifier(email);
+                        applySchoolThemeCssVars(s.themePrimary, s.themeSecondary);
+                        setScreen("login");
+                    }}
+                />
+            )}
+
+            {screen === "login" && school && (
+                <Login
+                    school={school}
+                    savedAccounts={savedAccounts}
+                    initialIdentifier={prefillIdentifier}
+                    onSuccess={(s) => void handleAuthenticated(s)}
+                    onChangeSchool={() => setScreen("welcome")}
+                    onOpenParentRegister={() => setScreen("register-parent")}
+                    onRemoveSavedAccount={async (uid) => {
+                        const updated = await removeSavedPortalAccount(uid);
+                        setSavedAccounts(updated);
+                    }}
+                />
+            )}
+
+            {screen === "workspace" && session && (
+                <>
+                    {session.user.role === "DIRECTOR" && (
+                        <DirectorDashboard
+                            session={session}
+                            isOnline={isOnline}
+                            onSchoolBrandingUpdated={(s) => void handleSchoolBrandingUpdated(s)}
+                            onSwitchAccount={() => void handleSwitchAccount()}
+                            onSignOut={() => void handleSignOut()}
+                        />
+                    )}
+
+                    {session.user.role === "ADMIN" && (
+                        <AdminDashboard
+                            session={session}
+                            isOnline={isOnline}
+                            onSchoolBrandingUpdated={(s) => void handleSchoolBrandingUpdated(s)}
+                            onSwitchAccount={() => void handleSwitchAccount()}
+                            onSignOut={() => void handleSignOut()}
+                        />
+                    )}
+
+                    {session.user.role === "TEACHER" && (
+                        <TeacherDashboard
+                            session={session}
+                            isOnline={isOnline}
+                            onSwitchActiveClass={(id) => void handleSwitchActiveClass(id)}
+                            onSwitchAccount={() => void handleSwitchAccount()}
+                            onSignOut={() => void handleSignOut()}
+                        />
+                    )}
+
+                    {session.user.role === "PARENT" && (
+                        <ParentDashboard
+                            session={session}
+                            isOnline={isOnline}
+                            onSwitchAccount={() => void handleSwitchAccount()}
+                            onSignOut={() => void handleSignOut()}
+                        />
+                    )}
+
+                    {session.user.role === "STUDENT" &&
+                        (activeExamData && cbtStudent ? (
+                            <ExamPlayer
+                                exam={activeExamData.exam}
+                                questions={activeExamData.questions}
+                                student={cbtStudent}
+                                onAntiCheatChange={setAntiCheatActive}
+                                onFinish={() => {
+                                    setActiveExamData(null);
+                                    setAntiCheatActive(false);
+                                    applyRoleEcosystemOrientation("STUDENT", "EXAM_ROOM");
+                                }}
+                            />
+                        ) : studentEcosystem === "EXAM_ROOM" && cbtStudent ? (
+                            <ExamRoomDashboard
+                                student={cbtStudent}
+                                schoolLogoUrl={
+                                    session.school.cachedLogoDataUrl ||
+                                    session.school.logoUrl ||
+                                    undefined
+                                }
+                                onStartExam={(examId) => void handleStartExam(examId)}
+                                onSignOut={() => void handleSignOut()}
+                                onExitExamRoom={() =>
+                                    void handleSwitchStudentEcosystem("PORTAL")
+                                }
+                            />
+                        ) : (
+                            <StudentPortalDashboard
+                                session={session}
+                                isOnline={isOnline}
+                                onEnterExamRoom={() =>
+                                    void handleSwitchStudentEcosystem("EXAM_ROOM")
+                                }
+                                onSwitchAccount={() => void handleSwitchAccount()}
+                                onSignOut={() => void handleSignOut()}
+                            />
+                        ))}
+                </>
+            )}
+
+            {!antiCheatActive && <UpdateChecker isOnline={isOnline} />}
+        </>
+    );
+}
+

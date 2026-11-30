@@ -1,17 +1,23 @@
-import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma as db } from "@/lib/db";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
-export async function GET() {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user || (session.user as any).role !== "TEACHER") {
-        return new NextResponse("Unauthorized", { status: 401 });
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
+
+export async function GET(req: Request) {
+    const auth = await authenticatePortalApiRequest(req, ["TEACHER"]);
+    if (!auth.ok) {
+        return portalJson({ error: auth.error }, { status: auth.status });
     }
 
-    const teacherUserId = (session.user as any).id;
-    const schoolId = (session.user as any).schoolId;
+    const teacherUserId = auth.context.user.id;
+    const schoolId = auth.context.activeSchoolId || auth.context.user.schoolId;
+    if (!schoolId) {
+        return portalJson({ error: "No school context found" }, { status: 400 });
+    }
 
     // Get active session and term
     const [activeSession, activeTerm] = await Promise.all([
@@ -20,21 +26,24 @@ export async function GET() {
     ]);
 
     if (!activeSession || !activeTerm) {
-        return NextResponse.json({ error: "No active session or term found" }, { status: 400 });
+        return portalJson({ error: "No active session or term found" }, { status: 400 });
     }
 
     // Find the teacher's active class teacher assignment (respecting multi-class switcher & All-Arms assignments)
-    const { active: role } = await resolveActiveClassTeacher(teacherUserId);
+    const { active: role } = await resolveActiveClassTeacher(
+        teacherUserId,
+        auth.context.requestedActiveClassId
+    );
 
     if (!role) {
-        return NextResponse.json({
+        return portalJson({
             isClassTeacher: false,
             message: "You are not assigned as a Class Teacher to any class arm."
         });
     }
 
     if (!role.class) {
-        return NextResponse.json({
+        return portalJson({
             isClassTeacher: false,
             message: "Class assignment is incomplete. Contact Admin."
         });
@@ -98,7 +107,7 @@ export async function GET() {
         notSubmitted: matrix.filter(m => m.status === "NOT_SUBMITTED").length
     };
 
-    return NextResponse.json({
+    return portalJson({
         isClassTeacher: true,
         className,
         classId,
@@ -112,17 +121,20 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user || (session.user as any).role !== "TEACHER") {
-        return new NextResponse("Unauthorized", { status: 401 });
+    const auth = await authenticatePortalApiRequest(req, ["TEACHER"]);
+    if (!auth.ok) {
+        return portalJson({ error: auth.error }, { status: auth.status });
     }
 
-    const teacherUserId = (session.user as any).id;
-    const schoolId = (session.user as any).schoolId;
+    const teacherUserId = auth.context.user.id;
+    const schoolId = auth.context.activeSchoolId || auth.context.user.schoolId;
+    if (!schoolId) {
+        return portalJson({ error: "No school context found" }, { status: 400 });
+    }
     const { classId, classArmId } = await req.json();
 
     if (!classId) {
-        return NextResponse.json({ error: "classId is required" }, { status: 400 });
+        return portalJson({ error: "classId is required" }, { status: 400 });
     }
 
     // Verify teacher is a class teacher for this class arm
@@ -136,7 +148,7 @@ export async function POST(req: Request) {
     });
 
     if (!teacherProfile) {
-        return NextResponse.json({ error: "Unauthorized: Not your class" }, { status: 403 });
+        return portalJson({ error: "Unauthorized: Not your class" }, { status: 403 });
     }
 
     const [activeSession, activeTerm] = await Promise.all([
@@ -145,7 +157,7 @@ export async function POST(req: Request) {
     ]);
 
     if (!activeSession || !activeTerm) {
-        return NextResponse.json({ error: "No active session or term found" }, { status: 400 });
+        return portalJson({ error: "No active session or term found" }, { status: 400 });
     }
 
     // Upsert the termly batch submission as SUBMITTED
@@ -164,7 +176,7 @@ export async function POST(req: Request) {
         ? await db.termlyReportSubmission.update({
             where: { id: existingBatch.id },
             data: { status: "SUBMITTED", updatedAt: new Date() },
-          })
+        })
         : await db.termlyReportSubmission.create({
             data: {
                 classId,
@@ -174,7 +186,7 @@ export async function POST(req: Request) {
                 schoolId,
                 status: "SUBMITTED",
             },
-          });
+        });
 
-    return NextResponse.json({ success: true, submission });
+    return portalJson({ success: true, submission });
 }
