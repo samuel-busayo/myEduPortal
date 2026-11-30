@@ -33,6 +33,9 @@ export function MobileNavSheet() {
         <Link href="#features" className="text-lg font-medium hover:text-primary">
           Features
         </Link>
+        <Link href="#uniport" className="text-lg font-medium hover:text-primary">
+          SchMgt UniPort
+        </Link>
         <Link href="#how-it-works" className="text-lg font-medium hover:text-primary">
           How it works
         </Link>

@@ -34,7 +34,7 @@ export default function UniPortDownloadPage() {
                             SchMgt UniPort
                         </h1>
                         <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-                            One unified native app for your entire institution — School Directors, Administrators, Teachers, Class Teachers, Parents, and Students — with full offline mode + auto-sync for staff and the integrated Student Portal &amp; CBT Exam Room bridge.
+                            One unified native app for your entire institution — School Directors, Administrators, Teachers, Class Teachers, Parents, and Students — featuring in-app school onboarding, offline mode + auto-sync for staff, multi-ward parent verification, Light &amp; Neon Dark themes, and an integrated Student Portal ↔ CBT Exam Room bridge.
                         </p>
                     </div>
                 </div>

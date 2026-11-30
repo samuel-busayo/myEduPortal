@@ -9,11 +9,11 @@ const outfitVariable = "--font-outfit";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_ROOT_DOMAIN ? `https://${process.env.NEXT_PUBLIC_ROOT_DOMAIN}` : "https://schmgtportal.com"),
   title: {
-    default: "SchMgtPortal | The Intelligent School Management Engine",
+    default: "SchMgtPortal | Cloud Portal & SchMgt UniPort Native Suite",
     template: "%s | SchMgtPortal",
   },
-  description: "Create your dedicated school portal instantly. Manage students, teachers, reports, and conduct robust CBT exams with zero technical setup. A product of GenAlpha EdTech Solution LTD.",
-  keywords: ["School Management System", "EdTech", "CBT App", "Computer Based Test", "Student Portal", "GenAlpha EdTech Solution", "Instant School Portal", "Education Software"],
+  description: "Launch your single or multi-campus school portal in minutes and empower Directors, Administrators, Teachers, Parents, and Students with SchMgt UniPort — featuring offline operations with auto-sync, 6-stage automated report sheets, fee billing, and an isolated CBT Exam Room on Web, Windows, and Android.",
+  keywords: ["School Management System", "SchMgt UniPort", "Multi-Campus School Portal", "Offline School Software", "CBT App", "Parent Portal", "GenAlpha EdTech Solution", "Education Software"],
   authors: [{ name: "GenAlpha EdTech Solution LTD", url: "https://genalphaedtech.com" }],
   creator: "GenAlpha EdTech Solution LTD",
   publisher: "GenAlpha EdTech Solution LTD",
@@ -21,8 +21,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "/",
-    title: "SchMgtPortal | Instant School Management System",
-    description: "Launch your dedicated school portal in minutes. Seamlessly manage academic records, reports, and run robust offline-capable CBT exams.",
+    title: "SchMgtPortal | Cloud Portal & SchMgt UniPort Native App",
+    description: "Run your entire school across Web, Windows, and Android with offline-first academic sync, multi-campus oversight, parent ward portals, automated reports, and a secure CBT Exam Room.",
     siteName: "SchMgtPortal",
     images: [{
       url: "/schmgt_logo.png",
@@ -33,8 +33,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "SchMgtPortal | Intelligent EdTech Software",
-    description: "Manage your school instantly and run robust CBT exams. Built by GenAlpha EdTech Solution LTD.",
+    title: "SchMgtPortal & SchMgt UniPort | Unified EdTech Suite",
+    description: "Manage single or multi-campus schools across Web, Windows, and Android with offline sync and integrated CBT exams. Built by GenAlpha EdTech Solution LTD.",
     images: ["/schmgt_logo.png"],
   },
   robots: {

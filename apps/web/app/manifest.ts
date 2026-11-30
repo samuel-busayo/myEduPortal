@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SchMgtPortal",
     short_name: "SchMgtPortal",
-    description: "The intelligent engine to automate school administration, generated instantly by GenAlpha EdTech Solution LTD.",
+    description: "Unified cloud school portal and SchMgt UniPort Windows/Android suite for Directors, Administrators, Teachers, Parents, and Students by GenAlpha EdTech Solution LTD.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
