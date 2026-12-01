@@ -1,8 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowUpRight, Download, Laptop, Smartphone, WifiOff } from "lucide-react";
+import {
+    Download,
+    Laptop,
+    Layers,
+    ShieldCheck,
+    Smartphone,
+    Users,
+    WifiOff,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export type UniPortPortalRole =
@@ -24,19 +31,19 @@ const ROLE_COPY: Record<
     DIRECTOR: {
         heading: "SchMgt UniPort App — Multi-Campus Executive Workspace",
         description:
-            "Manage all campuses, drill down into any campus admin workspace, approve administrators, and dispatch group circulars natively on Windows or Android.",
+            "Manage all campuses, drill down into any campus admin workspace, provision campuses, review administrator approvals, and dispatch group circulars natively on Windows or Android.",
         highlight: "Cross-Campus Oversight",
     },
     ADMIN: {
         heading: "SchMgt UniPort App — Offline-Capable Admin Workspace",
         description:
-            "Manage students, approve teacher score sheets, publish report cards, batch-export PDFs, and update school bills — even offline, with automatic sync when connected.",
+            "Manage students, review and approve teacher score sheets, publish report cards, batch-export PDFs, customize branding, and update school bills — even offline, with automatic sync when connected.",
         highlight: "Offline + Auto-Sync",
     },
     TEACHER: {
         heading: "SchMgt UniPort App — Offline Subject Scoreboard",
         description:
-            "Enter CA, Exam, and Mock scores offline on Windows or Android without losing work during unstable connectivity; changes auto-sync to your school portal.",
+            "Enter CA, Exam, and Mock scores offline on Windows or Android without losing work during unstable connectivity; queued changes auto-sync to your school portal.",
         highlight: "Offline Score Entry",
     },
     CLASS_TEACHER: {
@@ -48,10 +55,37 @@ const ROLE_COPY: Record<
     PARENT: {
         heading: "SchMgt UniPort App — Family Portal on Android & Desktop",
         description:
-            "View and save your children's published PDF report cards, inspect itemized school bills, and receive real-time school announcements cleanly from one native app.",
+            "Track multiple children under one parent login, verify unlinked Student IDs, view and save published PDF report cards, inspect itemized school bills, and read school messages.",
         highlight: "Ward Reports & Notices",
     },
 };
+
+const UNIPORT_PILLARS = [
+    {
+        icon: WifiOff,
+        title: "Offline Vault & Auto-Sync",
+        description:
+            "Stores essential workspace records locally so grading, report preparation, and reviews continue without internet and sync automatically when reconnected.",
+    },
+    {
+        icon: Users,
+        title: "All School Roles Unified",
+        description:
+            "One native app serves Directors, Admins, Teachers, Class Teachers, Parents, and Students — with instant account switching on shared PCs or family devices.",
+    },
+    {
+        icon: ShieldCheck,
+        title: "Portal + CBT Exam Room Bridge",
+        description:
+            "Students study e-notes, inspect fee bills, and view report breakdowns before switching straight into the isolated offline CBT & practical Exam Room.",
+    },
+    {
+        icon: Layers,
+        title: "Built-In PDFs, Setup & Recovery",
+        description:
+            "Includes an in-app PDF report & document viewer, school & parent ward registration, in-app password reset, update alerts, and Light or Neon Dark modes.",
+    },
+];
 
 export function UniPortTryoutSection({ role, subdomain }: UniPortTryoutSectionProps) {
     const copy = ROLE_COPY[role];
@@ -94,77 +128,114 @@ export function UniPortTryoutSection({ role, subdomain }: UniPortTryoutSectionPr
                                 {copy.highlight}
                             </span>
                         </div>
+                        <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                            Unified Windows &amp; Android Native Companion for SchMgtPortal
+                        </p>
                     </div>
                 </div>
 
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-3 text-primary font-bold text-xs hover:bg-primary/10 rounded-xl"
-                    asChild
-                >
-                    <Link href="/uniport">
-                        App Guide
-                        <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
-                    </Link>
-                </Button>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600">
+                    Windows PC &amp; Android Mobile
+                </span>
             </div>
 
             {/* Card Content */}
-            <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div className="space-y-2.5 max-w-2xl">
-                    <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900">
-                        {copy.heading}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
-                        {copy.description}
-                    </p>
-                    {cleanSub && (
-                        <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs text-slate-600 font-medium">
-                            <span>Portal code after install:</span>
-                            <span className="font-mono font-bold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
-                                {cleanSub}
-                            </span>
-                            <span className="text-slate-500">• Sign in with your existing credentials</span>
-                        </div>
-                    )}
+            <div className="p-5 sm:p-6 space-y-5">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div className="space-y-2.5 max-w-2xl">
+                        <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900">
+                            {copy.heading}
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
+                            SchMgt UniPort is the all-in-one native desktop and mobile application for your school portal — built so every campus stakeholder can work faster with offline resilience, real-time notifications, and direct cloud sync.
+                        </p>
+                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            <span className="font-bold text-slate-800">For your role:</span>{" "}
+                            {copy.description}
+                        </p>
+                        {cleanSub && (
+                            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs text-slate-600 font-medium">
+                                <span>Portal code after install:</span>
+                                <span className="font-mono font-bold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
+                                    {cleanSub}
+                                </span>
+                                <span className="text-slate-500">• Sign in with your existing credentials</span>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+                        <Button
+                            asChild
+                            size="sm"
+                            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs h-10 px-4 rounded-xl shadow-xs"
+                        >
+                            <a href="/downloads/schmgt-uniport-setup-x64-0.0.2.exe" download>
+                                <Laptop className="w-3.5 h-3.5 mr-1.5" />
+                                Windows x64
+                                <Download className="w-3 h-3 ml-1.5 opacity-80" />
+                            </a>
+                        </Button>
+
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs h-10 px-3.5 rounded-xl"
+                        >
+                            <a href="/downloads/schmgt-uniport-setup-x86-0.0.2.exe" download>
+                                <Download className="w-3.5 h-3.5 mr-1.5 text-slate-500" />
+                                Windows x86
+                            </a>
+                        </Button>
+
+                        <Button
+                            asChild
+                            size="sm"
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-10 px-4 rounded-xl shadow-xs"
+                        >
+                            <a href="/downloads/schmgt-uniport-android-0.0.2.apk" download>
+                                <Smartphone className="w-3.5 h-3.5 mr-1.5" />
+                                Android APK
+                            </a>
+                        </Button>
+                    </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
-                    <Button
-                        asChild
-                        size="sm"
-                        className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs h-10 px-4 rounded-xl shadow-xs"
-                    >
-                        <a href="/downloads/schmgt-uniport-setup-x64-0.0.2.exe" download>
-                            <Laptop className="w-3.5 h-3.5 mr-1.5" />
-                            Windows x64
-                            <Download className="w-3 h-3 ml-1.5 opacity-80" />
-                        </a>
-                    </Button>
+                {/* What SchMgt UniPort Is All About */}
+                <div className="pt-4 border-t border-slate-100 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                            What SchMgt UniPort Is All About
+                        </h3>
+                        <span className="text-[11px] font-medium text-slate-500">
+                            Same school account • Light &amp; Neon Dark modes • In-app password reset
+                        </span>
+                    </div>
 
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs h-10 px-3.5 rounded-xl"
-                    >
-                        <a href="/downloads/schmgt-uniport-setup-x86-0.0.2.exe" download>
-                            <Download className="w-3.5 h-3.5 mr-1.5 text-slate-500" />
-                            Windows x86
-                        </a>
-                    </Button>
-
-                    <Button
-                        asChild
-                        size="sm"
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-10 px-4 rounded-xl shadow-xs"
-                    >
-                        <a href="/downloads/schmgt-uniport-android-0.0.2.apk" download>
-                            <Smartphone className="w-3.5 h-3.5 mr-1.5" />
-                            Android APK
-                        </a>
-                    </Button>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                        {UNIPORT_PILLARS.map((pillar) => {
+                            const Icon = pillar.icon;
+                            return (
+                                <div
+                                    key={pillar.title}
+                                    className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5 space-y-1.5"
+                                >
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                            <Icon className="w-3.5 h-3.5" />
+                                        </div>
+                                        <h4 className="text-xs font-bold text-slate-900 leading-snug">
+                                            {pillar.title}
+                                        </h4>
+                                    </div>
+                                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                                        {pillar.description}
+                                    </p>
+                                </div>
+                            );
+                        })}
+                    </div>
                 </div>
             </div>
         </section>

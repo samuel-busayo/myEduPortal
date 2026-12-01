@@ -90,13 +90,13 @@ export async function POST(req: Request) {
         // Determine target tenant subdomain
         let targetSubdomain = user.subdomain || "";
         if (user.role === "DIRECTOR" && !safePath.startsWith("/director") && activeSchoolId) {
-            const campus = await (prisma as any).school.findUnique({
+            const campus = await prisma.school.findUnique({
                 where: { id: activeSchoolId },
                 select: { subdomain: true },
             });
             if (campus?.subdomain) targetSubdomain = campus.subdomain;
         } else if (user.role === "DIRECTOR" && user.groupId) {
-            const group = await (prisma as any).schoolGroup.findUnique({
+            const group = await prisma.schoolGroup.findUnique({
                 where: { id: user.groupId },
                 select: { subdomain: true },
             });
@@ -180,7 +180,7 @@ export async function GET(req: Request) {
             return NextResponse.redirect(new URL("/login?error=handoff_expired", url.origin));
         }
 
-        const user = await (prisma as any).user.findUnique({
+        const user = await prisma.user.findUnique({
             where: { id: claims.sub },
             select: {
                 id: true,

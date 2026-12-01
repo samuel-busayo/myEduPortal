@@ -30,7 +30,7 @@ export async function POST(req: Request) {
             );
         }
 
-        const directorProfile = await (prisma as any).directorProfile.findUnique({
+        const directorProfile = await prisma.directorProfile.findUnique({
             where: { userId: auth.context.user.id },
             include: { group: true },
         });
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
         }
 
         const group = directorProfile.group;
-        const currentCampusCount = await (prisma as any).school.count({
+        const currentCampusCount = await prisma.school.count({
             where: { groupId: group.id, deletedAt: null },
         });
 
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
             );
         }
 
-        const existingUser = await (prisma as any).user.findUnique({
+        const existingUser = await prisma.user.findUnique({
             where: { email: adminEmail },
             select: { id: true },
         });
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
             .toLowerCase()
             .replace(/[^a-z0-9]/g, "")}-${Date.now().toString(36)}`;
 
-        const newCampus = await (prisma as any).$transaction(async (tx: any) => {
+        const newCampus = await prisma.$transaction(async (tx) => {
             const school = await tx.school.create({
                 data: {
                     name: group.name,
@@ -134,7 +134,7 @@ export async function PATCH(req: Request) {
             return portalJson({ error: auth.error }, { status: auth.status });
         }
 
-        const directorProfile = await (prisma as any).directorProfile.findUnique({
+        const directorProfile = await prisma.directorProfile.findUnique({
             where: { userId: auth.context.user.id },
             select: { groupId: true },
         });
@@ -147,7 +147,7 @@ export async function PATCH(req: Request) {
 
         if (action === "TOGGLE_CAMPUS_STATUS") {
             const campusId = String(body?.campusId || "").trim();
-            const campus = await (prisma as any).school.findFirst({
+            const campus = await prisma.school.findFirst({
                 where: {
                     id: campusId,
                     groupId: directorProfile.groupId,
@@ -158,7 +158,7 @@ export async function PATCH(req: Request) {
                 return portalJson({ error: "Campus not found" }, { status: 404 });
             }
             const nextStatus = campus.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
-            const updated = await (prisma as any).school.update({
+            const updated = await prisma.school.update({
                 where: { id: campus.id },
                 data: { status: nextStatus },
                 select: { id: true, status: true },
@@ -168,7 +168,7 @@ export async function PATCH(req: Request) {
 
         if (action === "APPROVE_ADMIN" || action === "REJECT_ADMIN") {
             const adminProfileId = String(body?.adminProfileId || "").trim();
-            const profile = await (prisma as any).adminProfile.findFirst({
+            const profile = await prisma.adminProfile.findFirst({
                 where: {
                     id: adminProfileId,
                     school: { groupId: directorProfile.groupId },
@@ -177,7 +177,7 @@ export async function PATCH(req: Request) {
             if (!profile) {
                 return portalJson({ error: "Administrator profile not found" }, { status: 404 });
             }
-            const updated = await (prisma as any).adminProfile.update({
+            const updated = await prisma.adminProfile.update({
                 where: { id: profile.id },
                 data: { isApproved: action === "APPROVE_ADMIN" },
                 select: { id: true, isApproved: true },

@@ -26,7 +26,7 @@ export async function resolveActiveClassTeacher(
     const { prisma } = await import("@/lib/db");
 
     // Get all assignments for this teacher
-    const allAssignments = await (prisma as any).classTeacher.findMany({
+    const allAssignments = await prisma.classTeacher.findMany({
         where: { teacher: { userId } },
         include: {
             class: { include: { subjects: true } },

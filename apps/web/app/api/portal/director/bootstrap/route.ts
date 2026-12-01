@@ -14,7 +14,7 @@ export async function GET(req: Request) {
         }
 
         const user = auth.context.user;
-        const directorProfile = await (prisma as any).directorProfile.findUnique({
+        const directorProfile = await prisma.directorProfile.findUnique({
             where: { userId: user.id },
             include: {
                 group: {
@@ -41,17 +41,16 @@ export async function GET(req: Request) {
         }
 
         const group = directorProfile.group;
-        const campuses = await (prisma as any).school.findMany({
+        const campuses = await prisma.school.findMany({
             where: { groupId: group.id, deletedAt: null },
             include: {
-                academicSessions: {
+                sessions: {
                     where: { isActive: true },
                     include: { terms: { where: { isActive: true }, take: 1 } },
                     take: 1,
                 },
                 _count: {
                     select: {
-                        teachers: true,
                         classes: true,
                         exams: true,
                         scoreSubmissions: true,
@@ -61,44 +60,51 @@ export async function GET(req: Request) {
             orderBy: { createdAt: "asc" },
         });
 
-        const campusIds = campuses.map((c: any) => c.id);
-        const [studentCounts, pendingScoreCounts, adminUsers, directorAnnouncements] =
+        const campusIds = campuses.map((c) => c.id);
+        const [studentCounts, teacherCounts, pendingScoreCounts, adminUsers, directorAnnouncements] =
             await Promise.all([
                 campusIds.length
-                    ? (prisma as any).studentProfile.groupBy({
-                          by: ["schoolId"],
-                          where: { schoolId: { in: campusIds }, status: "ACTIVE" },
-                          _count: { id: true },
-                      })
-                    : [],
+                    ? prisma.studentProfile.groupBy({
+                        by: ["schoolId"],
+                        where: { schoolId: { in: campusIds }, status: "ACTIVE" },
+                        _count: { id: true },
+                    })
+                    : Promise.resolve([]),
                 campusIds.length
-                    ? (prisma as any).scoreSubmission.groupBy({
-                          by: ["schoolId"],
-                          where: { schoolId: { in: campusIds }, status: "PENDING" },
-                          _count: { id: true },
-                      })
-                    : [],
+                    ? prisma.user.groupBy({
+                        by: ["schoolId"],
+                        where: { schoolId: { in: campusIds }, role: "TEACHER" },
+                        _count: { id: true },
+                    })
+                    : Promise.resolve([]),
                 campusIds.length
-                    ? (prisma as any).user.findMany({
-                          where: { schoolId: { in: campusIds }, role: "ADMIN" },
-                          select: {
-                              id: true,
-                              name: true,
-                              email: true,
-                              schoolId: true,
-                              createdAt: true,
-                              adminProfile: {
-                                  select: {
-                                      id: true,
-                                      roleTitle: true,
-                                      isApproved: true,
-                                  },
-                              },
-                          },
-                          orderBy: { createdAt: "asc" },
-                      })
-                    : [],
-                (prisma as any).directorAnnouncement.findMany({
+                    ? prisma.scoreSubmission.groupBy({
+                        by: ["schoolId"],
+                        where: { schoolId: { in: campusIds }, status: "PENDING" },
+                        _count: { id: true },
+                    })
+                    : Promise.resolve([]),
+                campusIds.length
+                    ? prisma.user.findMany({
+                        where: { schoolId: { in: campusIds }, role: "ADMIN" },
+                        select: {
+                            id: true,
+                            name: true,
+                            email: true,
+                            schoolId: true,
+                            createdAt: true,
+                            adminProfile: {
+                                select: {
+                                    id: true,
+                                    roleTitle: true,
+                                    isApproved: true,
+                                },
+                            },
+                        },
+                        orderBy: { createdAt: "asc" },
+                    })
+                    : Promise.resolve([]),
+                prisma.directorAnnouncement.findMany({
                     where: { groupId: group.id },
                     orderBy: { createdAt: "desc" },
                     take: 30,
@@ -106,17 +112,23 @@ export async function GET(req: Request) {
             ]);
 
         const studentMap = new Map<string, number>(
-            studentCounts.map((r: any) => [r.schoolId, r._count?.id ?? 0])
+            studentCounts.map((r) => [r.schoolId, r._count?.id ?? 0])
         );
+        const teacherMap = new Map<string, number>();
+        for (const r of teacherCounts) {
+            if (r.schoolId) {
+                teacherMap.set(r.schoolId, r._count?.id ?? 0);
+            }
+        }
         const pendingMap = new Map<string, number>(
-            pendingScoreCounts.map((r: any) => [r.schoolId, r._count?.id ?? 0])
+            pendingScoreCounts.map((r) => [r.schoolId, r._count?.id ?? 0])
         );
         const campusNameMap = new Map<string, string>(
-            campuses.map((c: any) => [c.id, c.campusName || c.name || "Campus"])
+            campuses.map((c) => [c.id, c.campusName || c.name || "Campus"])
         );
 
-        const formattedCampuses = campuses.map((c: any) => {
-            const activeSes = c.academicSessions?.[0] || null;
+        const formattedCampuses = campuses.map((c) => {
+            const activeSes = c.sessions?.[0] || null;
             const activeTerm = activeSes?.terms?.[0] || null;
             return {
                 id: c.id,
@@ -132,7 +144,7 @@ export async function GET(req: Request) {
                 activeTerm: activeTerm?.name || null,
                 stats: {
                     activeStudents: studentMap.get(c.id) ?? 0,
-                    teachers: c._count?.teachers ?? 0,
+                    teachers: teacherMap.get(c.id) ?? 0,
                     classes: c._count?.classes ?? 0,
                     exams: c._count?.exams ?? 0,
                     pendingScoreApprovals: pendingMap.get(c.id) ?? 0,
@@ -140,7 +152,7 @@ export async function GET(req: Request) {
             };
         });
 
-        const formattedAdmins = adminUsers.map((a: any) => ({
+        const formattedAdmins = adminUsers.map((a) => ({
             id: a.adminProfile?.id || a.id,
             userId: a.id,
             name: a.name,
@@ -148,7 +160,7 @@ export async function GET(req: Request) {
             roleTitle: a.adminProfile?.roleTitle || "Campus Administrator",
             isApproved: a.adminProfile?.isApproved ?? true,
             campusId: a.schoolId,
-            campusName: campusNameMap.get(a.schoolId) || "Campus",
+            campusName: (a.schoolId && campusNameMap.get(a.schoolId)) || "Campus",
             createdAt: a.createdAt,
         }));
 

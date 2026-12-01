@@ -13,7 +13,7 @@ export async function POST(req: Request) {
             return portalJson({ error: auth.error }, { status: auth.status });
         }
 
-        const directorProfile = await (prisma as any).directorProfile.findUnique({
+        const directorProfile = await prisma.directorProfile.findUnique({
             where: { userId: auth.context.user.id },
             select: { groupId: true },
         });
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
             );
         }
 
-        const announcement = await (prisma as any).directorAnnouncement.create({
+        const announcement = await prisma.directorAnnouncement.create({
             data: {
                 groupId: directorProfile.groupId,
                 senderId: auth.context.user.id,

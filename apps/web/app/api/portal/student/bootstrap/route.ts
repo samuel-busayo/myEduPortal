@@ -16,7 +16,7 @@ export async function GET(req: Request) {
         }
 
         const userId = auth.context.user.id;
-        const student = await (prisma as any).studentProfile.findUnique({
+        const student = await prisma.studentProfile.findUnique({
             where: { userId },
             select: {
                 id: true,
@@ -56,26 +56,23 @@ export async function GET(req: Request) {
             activeSession,
             exclusions,
             publishedReports,
-            rawAnnouncements,
-            rawExams,
-            submissions,
         ] = await Promise.all([
-            (prisma as any).academicSession.findMany({
+            prisma.academicSession.findMany({
                 where: { schoolId },
                 include: {
                     terms: { orderBy: { startDate: "asc" } },
                 },
                 orderBy: { startDate: "desc" },
             }),
-            (prisma as any).academicSession.findFirst({
+            prisma.academicSession.findFirst({
                 where: { schoolId, isActive: true },
                 include: { terms: { where: { isActive: true }, take: 1 } },
             }),
-            (prisma as any).studentSubjectExclusion.findMany({
+            prisma.studentSubjectExclusion.findMany({
                 where: { studentId: student.id },
                 select: { subjectId: true },
             }),
-            (prisma as any).studentReportStatus.findMany({
+            prisma.studentReportStatus.findMany({
                 where: { studentId: student.id, isPublished: true },
                 include: {
                     term: { select: { id: true, name: true, startDate: true, endDate: true } },
@@ -83,12 +80,15 @@ export async function GET(req: Request) {
                 },
                 orderBy: [{ session: { startDate: "desc" } }, { term: { startDate: "desc" } }],
             }),
-            (prisma as any).parentMessage.findMany({
+        ]);
+
+        const [rawAnnouncements, rawExams, submissions] = await Promise.all([
+            prisma.parentMessage.findMany({
                 where: { schoolId },
                 orderBy: { createdAt: "desc" },
                 take: 30,
             }),
-            (prisma as any).exam.findMany({
+            prisma.exam.findMany({
                 where: {
                     schoolId,
                     classId: student.classId,
@@ -109,7 +109,7 @@ export async function GET(req: Request) {
                 },
                 orderBy: { startAt: "desc" },
             }),
-            (prisma as any).examSubmission.findMany({
+            prisma.examSubmission.findMany({
                 where: { studentId: student.id },
                 select: {
                     id: true,
@@ -123,7 +123,7 @@ export async function GET(req: Request) {
             }),
         ]);
 
-        const excludedIds = new Set<string>(exclusions.map((e: any) => e.subjectId));
+        const excludedIds = new Set<string>(exclusions.map((e) => e.subjectId));
 
         const subjectWhere: any = {
             classId: student.classId,
@@ -133,18 +133,18 @@ export async function GET(req: Request) {
             subjectWhere.OR = [{ classArmId: student.classArmId }, { classArmId: null }];
         }
 
-        const allClassSubjects = await (prisma as any).subject.findMany({
+        const allClassSubjects = await prisma.subject.findMany({
             where: subjectWhere,
             select: { id: true, name: true, classArmId: true },
             orderBy: { name: "asc" },
         });
         const enrolledSubjects = allClassSubjects.filter(
-            (s: any) => !excludedIds.has(s.id)
+            (s) => !excludedIds.has(s.id)
         );
-        const enrolledSubjectIds = enrolledSubjects.map((s: any) => s.id);
+        const enrolledSubjectIds = enrolledSubjects.map((s) => s.id);
 
         const eNotes = enrolledSubjectIds.length
-            ? await (prisma as any).eNote.findMany({
+            ? await prisma.eNote.findMany({
                 where: {
                     schoolId,
                     subjectId: { in: enrolledSubjectIds },

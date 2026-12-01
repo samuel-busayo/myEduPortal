@@ -27,13 +27,8 @@ export async function GET(req: Request) {
             activeSession,
             classes,
             teachers,
-            students,
-            parentsCount,
-            gradingSystems,
-            reportSettings,
-            rawAnnouncements,
         ] = await Promise.all([
-            (prisma as any).school.findUnique({
+            prisma.school.findUnique({
                 where: { id: schoolId },
                 select: {
                     id: true,
@@ -47,16 +42,16 @@ export async function GET(req: Request) {
                     status: true,
                 },
             }),
-            (prisma as any).academicSession.findMany({
+            prisma.academicSession.findMany({
                 where: { schoolId },
                 include: { terms: { orderBy: { startDate: "asc" } } },
                 orderBy: { startDate: "desc" },
             }),
-            (prisma as any).academicSession.findFirst({
+            prisma.academicSession.findFirst({
                 where: { schoolId, isActive: true },
                 include: { terms: { where: { isActive: true }, take: 1 } },
             }),
-            (prisma as any).class.findMany({
+            prisma.class.findMany({
                 where: { schoolId },
                 include: {
                     arms: { orderBy: { name: "asc" } },
@@ -67,8 +62,8 @@ export async function GET(req: Request) {
                 },
                 orderBy: { name: "asc" },
             }),
-            (prisma as any).teacherProfile.findMany({
-                where: { schoolId },
+            prisma.teacherProfile.findMany({
+                where: { user: { schoolId } },
                 include: {
                     user: { select: { id: true, name: true, email: true } },
                     subjectAssignments: {
@@ -85,9 +80,18 @@ export async function GET(req: Request) {
                         },
                     },
                 },
-                orderBy: { createdAt: "desc" },
+                orderBy: { user: { createdAt: "desc" } },
             }),
-            (prisma as any).studentProfile.findMany({
+        ]);
+
+        const [
+            students,
+            parentsCount,
+            gradingSystems,
+            reportSettings,
+            rawAnnouncements,
+        ] = await Promise.all([
+            prisma.studentProfile.findMany({
                 where: { schoolId },
                 select: {
                     id: true,
@@ -108,14 +112,14 @@ export async function GET(req: Request) {
                 },
                 orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
             }),
-            (prisma as any).parentProfile.count({ where: { schoolId } }),
-            (prisma as any).gradingSystem.findMany({
+            prisma.parentProfile.count({ where: { schoolId } }),
+            prisma.gradingSystem.findMany({
                 where: { schoolId },
                 include: { rules: { orderBy: { minScore: "desc" } } },
                 orderBy: { createdAt: "asc" },
             }),
-            (prisma as any).reportSettings.findUnique({ where: { schoolId } }),
-            (prisma as any).parentMessage.findMany({
+            prisma.reportSettings.findUnique({ where: { schoolId } }),
+            prisma.parentMessage.findMany({
                 where: { schoolId },
                 orderBy: { createdAt: "desc" },
                 take: 40,
@@ -126,7 +130,7 @@ export async function GET(req: Request) {
             requestedSessionId || activeSession?.id || sessions[0]?.id || null;
         const activeTermObj =
             activeSession?.terms?.[0] ||
-            sessions.find((s: any) => s.id === effectiveSessionId)?.terms?.[0] ||
+            sessions.find((s) => s.id === effectiveSessionId)?.terms?.[0] ||
             null;
         const effectiveTermId = requestedTermId || activeTermObj?.id || null;
 
@@ -138,7 +142,7 @@ export async function GET(req: Request) {
             examsCount,
         ] = await Promise.all([
             effectiveTermId && effectiveSessionId
-                ? (prisma as any).scoreSubmission.findMany({
+                ? prisma.scoreSubmission.findMany({
                     where: {
                         schoolId,
                         termId: effectiveTermId,
@@ -152,9 +156,9 @@ export async function GET(req: Request) {
                     },
                     orderBy: { updatedAt: "desc" },
                 })
-                : [],
+                : Promise.resolve([]),
             effectiveTermId && effectiveSessionId
-                ? (prisma as any).termlyReportSubmission.findMany({
+                ? prisma.termlyReportSubmission.findMany({
                     where: {
                         schoolId,
                         termId: effectiveTermId,
@@ -168,9 +172,9 @@ export async function GET(req: Request) {
                     },
                     orderBy: { updatedAt: "desc" },
                 })
-                : [],
+                : Promise.resolve([]),
             effectiveTermId && effectiveSessionId
-                ? (prisma as any).studentReportStatus.findMany({
+                ? prisma.studentReportStatus.findMany({
                     where: {
                         termId: effectiveTermId,
                         sessionId: effectiveSessionId,
@@ -183,8 +187,8 @@ export async function GET(req: Request) {
                         teacherComment: true,
                     },
                 })
-                : [],
-            (prisma as any).schoolBill.findMany({
+                : Promise.resolve([]),
+            prisma.schoolBill.findMany({
                 where: { schoolId },
                 include: {
                     items: true,
@@ -195,10 +199,10 @@ export async function GET(req: Request) {
                 },
                 orderBy: { updatedAt: "desc" },
             }),
-            (prisma as any).exam.count({ where: { schoolId } }),
+            prisma.exam.count({ where: { schoolId } }),
         ]);
 
-        const announcements = rawAnnouncements.map((m: any) => {
+        const announcements = rawAnnouncements.map((m) => {
             const parsed = parseAnnouncementContent(m.content);
             return {
                 id: m.id,
@@ -230,16 +234,16 @@ export async function GET(req: Request) {
             scoreSubmissions,
             termlySubmissions,
             studentReportStatuses,
-            bills: bills.map((b: any) => ({
+            bills: bills.map((b) => ({
                 ...b,
                 totalAmount: (b.items || []).reduce(
-                    (sum: number, it: any) => sum + Number(it.amount || 0),
+                    (sum: number, it) => sum + Number(it.amount || 0),
                     0
                 ),
             })),
             announcements,
             stats: {
-                activeStudentsCount: students.filter((s: any) => s.status === "ACTIVE")
+                activeStudentsCount: students.filter((s) => s.status === "ACTIVE")
                     .length,
                 totalStudentsCount: students.length,
                 teachersCount: teachers.length,
@@ -247,10 +251,10 @@ export async function GET(req: Request) {
                 parentsCount,
                 examsCount,
                 pendingScoreApprovals: scoreSubmissions.filter(
-                    (s: any) => s.status === "PENDING"
+                    (s) => s.status === "PENDING"
                 ).length,
                 pendingReportPublishing: termlySubmissions.filter(
-                    (r: any) => r.status === "SUBMITTED" || r.status === "APPROVED"
+                    (r) => r.status === "SUBMITTED" || r.status === "APPROVED"
                 ).length,
             },
             snapshotAt: new Date().toISOString(),

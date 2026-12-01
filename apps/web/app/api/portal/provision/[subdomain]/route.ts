@@ -27,7 +27,7 @@ export async function GET(
         }
 
         const [group, school] = await Promise.all([
-            (prisma as any).schoolGroup.findFirst({
+            prisma.schoolGroup.findFirst({
                 where: { subdomain: { equals: cleanSub, mode: "insensitive" } },
                 select: {
                     subdomain: true,
@@ -43,7 +43,7 @@ export async function GET(
                     },
                 },
             }),
-            (prisma as any).school.findFirst({
+            prisma.school.findFirst({
                 where: { subdomain: { equals: cleanSub, mode: "insensitive" }, deletedAt: null },
                 select: {
                     id: true,

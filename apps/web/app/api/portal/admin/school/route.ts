@@ -91,7 +91,7 @@ export async function PATCH(req: Request) {
             return portalJson({ error: "No valid branding updates provided" }, { status: 400 });
         }
 
-        const updated = await (prisma as any).school.update({
+        const updated = await prisma.school.update({
             where: { id: schoolId },
             data: updateData,
             select: {

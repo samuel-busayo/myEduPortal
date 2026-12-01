@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { Prisma, prisma } from "@/lib/db";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import {
@@ -27,7 +27,7 @@ type MutationResult = {
 };
 
 async function verifyTeacherSubjectAccess(
-    tx: any,
+    tx: Prisma.TransactionClient,
     userId: string,
     role: string,
     schoolId: string,
@@ -46,7 +46,7 @@ async function verifyTeacherSubjectAccess(
     }
 
     const teacher = await tx.teacherProfile.findFirst({
-        where: { userId, schoolId },
+        where: { userId, user: { schoolId } },
         select: { id: true },
     });
     if (!teacher) {
@@ -96,7 +96,7 @@ async function resolveVerifiedClassTeacher(
 }
 
 async function verifyStudentInScope(
-    tx: any,
+    tx: Prisma.TransactionClient,
     schoolId: string,
     studentId: string,
     requiredClassId?: string,
@@ -140,7 +140,7 @@ function toNullableFloat(v: unknown): number | null {
 }
 
 async function applyMutationInTx(
-    tx: any,
+    tx: Prisma.TransactionClient,
     context: VerifiedPortalApiContext,
     schoolId: string,
     item: IncomingMutation
@@ -239,7 +239,7 @@ async function applyMutationInTx(
                 p.teacherId ||
                 (
                     await tx.teacherProfile.findFirst({
-                        where: { schoolId },
+                        where: { user: { schoolId } },
                         select: { id: true },
                     })
                 )?.id;
@@ -535,12 +535,12 @@ async function applyMutationInTx(
                             : null;
             if (!modelName) throw new Error("Unsupported lookup kind");
 
-            const existing = await tx[modelName].findFirst({
+            const existing = await (tx as any)[modelName].findFirst({
                 where: { name: cleanName, schoolId },
             });
             if (existing) return existing;
 
-            return tx[modelName].create({
+            return (tx as any)[modelName].create({
                 data: { name: cleanName, schoolId, isDefault: false },
             });
         }
@@ -905,7 +905,7 @@ export async function POST(req: Request) {
             }
 
             try {
-                const outcome = await (prisma as any).$transaction(async (tx: any) => {
+                const outcome = await prisma.$transaction(async (tx) => {
                     const existingReceipt = await tx.portalSyncReceipt.findUnique({
                         where: { mutationId },
                     });

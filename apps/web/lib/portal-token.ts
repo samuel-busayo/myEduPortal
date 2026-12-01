@@ -194,7 +194,7 @@ export async function authenticatePortalApiRequest(
         };
     }
 
-    const user = await (prisma as any).user.findUnique({
+    const user = await prisma.user.findUnique({
         where: { id: userId },
         select: {
             id: true,
@@ -247,16 +247,16 @@ export async function authenticatePortalApiRequest(
     const urlParams = new URL(req.url).searchParams;
     const cleanRequestedSchoolId = String(
         requestedSchoolId ||
-            urlParams.get("campusId") ||
-            req.headers.get("x-portal-campus-id") ||
-            req.headers.get("x-campus-id") ||
-            ""
+        urlParams.get("campusId") ||
+        req.headers.get("x-portal-campus-id") ||
+        req.headers.get("x-campus-id") ||
+        ""
     ).trim();
     const requestedActiveClassId =
         String(
             req.headers.get("x-active-class-id") ||
-                urlParams.get("activeClassId") ||
-                ""
+            urlParams.get("activeClassId") ||
+            ""
         ).trim() || null;
 
     if (roleUpper === "DIRECTOR") {
@@ -271,7 +271,7 @@ export async function authenticatePortalApiRequest(
 
         let activeSchoolId: string | null = null;
         if (cleanRequestedSchoolId) {
-            const campus = await (prisma as any).school.findFirst({
+            const campus = await prisma.school.findFirst({
                 where: { id: cleanRequestedSchoolId, groupId, deletedAt: null },
                 select: { id: true, status: true },
             });
@@ -390,7 +390,7 @@ export async function authenticatePortalApiRequest(
                 adminProfileId: user.adminProfile?.id || null,
                 hasClassTeacherRole: Boolean(
                     user.teacherProfile?.classTeacherRoles &&
-                        user.teacherProfile.classTeacherRoles.length > 0
+                    user.teacherProfile.classTeacherRoles.length > 0
                 ),
             },
             activeSchoolId: user.school.id,

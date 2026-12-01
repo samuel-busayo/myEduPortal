@@ -36,14 +36,8 @@ export async function GET(req: Request) {
             activeSession,
             teacherProfile,
             activeClassResolution,
-            gradingSystems,
-            reportSettings,
-            clubs,
-            prefectPositions,
-            classPositionTitles,
-            rawAnnouncements,
         ] = await Promise.all([
-            (prisma as any).school.findUnique({
+            prisma.school.findUnique({
                 where: { id: schoolId },
                 select: {
                     id: true,
@@ -54,16 +48,16 @@ export async function GET(req: Request) {
                     themeSecondary: true,
                 },
             }),
-            (prisma as any).academicSession.findMany({
+            prisma.academicSession.findMany({
                 where: { schoolId },
                 include: { terms: { orderBy: { startDate: "asc" } } },
                 orderBy: { startDate: "desc" },
             }),
-            (prisma as any).academicSession.findFirst({
+            prisma.academicSession.findFirst({
                 where: { schoolId, isActive: true },
                 include: { terms: { where: { isActive: true }, take: 1 } },
             }),
-            (prisma as any).teacherProfile.findUnique({
+            prisma.teacherProfile.findUnique({
                 where: { userId: user.id },
                 include: {
                     subjectAssignments: {
@@ -80,24 +74,34 @@ export async function GET(req: Request) {
                 user.id,
                 searchParams.get("activeClassId") || auth.context.requestedActiveClassId
             ),
-            (prisma as any).gradingSystem.findMany({
+        ]);
+
+        const [
+            gradingSystems,
+            reportSettings,
+            clubs,
+            prefectPositions,
+            classPositionTitles,
+            rawAnnouncements,
+        ] = await Promise.all([
+            prisma.gradingSystem.findMany({
                 where: { schoolId },
                 include: { rules: { orderBy: { minScore: "desc" } } },
             }),
-            (prisma as any).reportSettings.findUnique({ where: { schoolId } }),
-            (prisma as any).schoolClub.findMany({
+            prisma.reportSettings.findUnique({ where: { schoolId } }),
+            prisma.schoolClub.findMany({
                 where: { schoolId },
                 orderBy: [{ isDefault: "desc" }, { name: "asc" }],
             }),
-            (prisma as any).prefectPosition.findMany({
+            prisma.prefectPosition.findMany({
                 where: { schoolId },
                 orderBy: [{ isDefault: "desc" }, { name: "asc" }],
             }),
-            (prisma as any).classPositionTitle.findMany({
+            prisma.classPositionTitle.findMany({
                 where: { schoolId },
                 orderBy: [{ isDefault: "desc" }, { name: "asc" }],
             }),
-            (prisma as any).parentMessage.findMany({
+            prisma.parentMessage.findMany({
                 where: { schoolId },
                 orderBy: { createdAt: "desc" },
                 take: 30,
@@ -111,7 +115,7 @@ export async function GET(req: Request) {
         const effectiveSessionId = requestedSessionId || activeSession?.id || sessions[0]?.id || null;
         const activeTermObj =
             activeSession?.terms?.[0] ||
-            sessions.find((s: any) => s.id === effectiveSessionId)?.terms?.[0] ||
+            sessions.find((s) => s.id === effectiveSessionId)?.terms?.[0] ||
             null;
         const effectiveTermId = requestedTermId || activeTermObj?.id || null;
 
@@ -122,7 +126,7 @@ export async function GET(req: Request) {
         // Gather all classIds relevant to this teacher (subject + class teacher roles)
         const relevantClassIds = Array.from(
             new Set<string>([
-                ...subjectAssignments.map((a: any) => a.classId),
+                ...subjectAssignments.map((a) => a.classId),
                 ...classTeacherAssignments.map((ct: any) => ct.classId),
             ])
         );
@@ -133,17 +137,9 @@ export async function GET(req: Request) {
             allClassSubjects,
             mockExams,
             scores,
-            scoreSubmissions,
-            mockScores,
-            mockSubmissions,
-            reportSheetSessions,
-            studentReportData,
-            termlyReportSubmissions,
-            commentCategories,
-            rawNotes,
         ] = await Promise.all([
             relevantClassIds.length
-                ? (prisma as any).class.findMany({
+                ? prisma.class.findMany({
                     where: { id: { in: relevantClassIds }, schoolId },
                     include: {
                         arms: { orderBy: { name: "asc" } },
@@ -153,9 +149,9 @@ export async function GET(req: Request) {
                         },
                     },
                 })
-                : [],
+                : Promise.resolve([]),
             relevantClassIds.length
-                ? (prisma as any).studentProfile.findMany({
+                ? prisma.studentProfile.findMany({
                     where: { schoolId, classId: { in: relevantClassIds }, status: "ACTIVE" },
                     select: {
                         id: true,
@@ -178,16 +174,16 @@ export async function GET(req: Request) {
                     },
                     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
                 })
-                : [],
+                : Promise.resolve([]),
             relevantClassIds.length
-                ? (prisma as any).subject.findMany({
+                ? prisma.subject.findMany({
                     where: { classId: { in: relevantClassIds }, status: "ACTIVE" },
                     select: { id: true, name: true, classId: true, classArmId: true },
                     orderBy: { name: "asc" },
                 })
-                : [],
+                : Promise.resolve([]),
             effectiveTermId && effectiveSessionId
-                ? (prisma as any).mockExam.findMany({
+                ? prisma.mockExam.findMany({
                     where: {
                         schoolId,
                         termId: effectiveTermId,
@@ -195,9 +191,9 @@ export async function GET(req: Request) {
                     },
                     orderBy: { createdAt: "desc" },
                 })
-                : [],
+                : Promise.resolve([]),
             relevantClassIds.length && effectiveTermId && effectiveSessionId
-                ? (prisma as any).score.findMany({
+                ? prisma.score.findMany({
                     where: {
                         termId: effectiveTermId,
                         sessionId: effectiveSessionId,
@@ -215,9 +211,21 @@ export async function GET(req: Request) {
                         updatedAt: true,
                     },
                 })
-                : [],
+                : Promise.resolve([]),
+        ]);
+
+        const [
+            scoreSubmissions,
+            mockScores,
+            mockSubmissions,
+            reportSheetSessions,
+            studentReportData,
+            termlyReportSubmissions,
+            commentCategories,
+            rawNotes,
+        ] = await Promise.all([
             relevantClassIds.length && effectiveTermId && effectiveSessionId
-                ? (prisma as any).scoreSubmission.findMany({
+                ? prisma.scoreSubmission.findMany({
                     where: {
                         schoolId,
                         classId: { in: relevantClassIds },
@@ -228,17 +236,17 @@ export async function GET(req: Request) {
                         teacher: { include: { user: { select: { name: true } } } },
                     },
                 })
-                : [],
+                : Promise.resolve([]),
             relevantClassIds.length && effectiveTermId && effectiveSessionId
-                ? (prisma as any).mockScore.findMany({
+                ? prisma.mockScore.findMany({
                     where: {
                         student: { schoolId, classId: { in: relevantClassIds } },
                         mock: { termId: effectiveTermId, sessionId: effectiveSessionId },
                     },
                 })
-                : [],
+                : Promise.resolve([]),
             relevantClassIds.length && effectiveTermId && effectiveSessionId
-                ? (prisma as any).mockSubmission.findMany({
+                ? prisma.mockSubmission.findMany({
                     where: {
                         schoolId,
                         classId: { in: relevantClassIds },
@@ -246,9 +254,9 @@ export async function GET(req: Request) {
                         sessionId: effectiveSessionId,
                     },
                 })
-                : [],
+                : Promise.resolve([]),
             relevantClassIds.length && effectiveTermId && effectiveSessionId
-                ? (prisma as any).reportSheetSession.findMany({
+                ? prisma.reportSheetSession.findMany({
                     where: {
                         schoolId,
                         classId: { in: relevantClassIds },
@@ -256,9 +264,9 @@ export async function GET(req: Request) {
                         sessionId: effectiveSessionId,
                     },
                 })
-                : [],
+                : Promise.resolve([]),
             relevantClassIds.length && effectiveTermId && effectiveSessionId
-                ? (prisma as any).studentReportData.findMany({
+                ? prisma.studentReportData.findMany({
                     where: {
                         schoolId,
                         termId: effectiveTermId,
@@ -266,9 +274,9 @@ export async function GET(req: Request) {
                         student: { classId: { in: relevantClassIds } },
                     },
                 })
-                : [],
+                : Promise.resolve([]),
             relevantClassIds.length && effectiveTermId && effectiveSessionId
-                ? (prisma as any).termlyReportSubmission.findMany({
+                ? prisma.termlyReportSubmission.findMany({
                     where: {
                         schoolId,
                         classId: { in: relevantClassIds },
@@ -276,20 +284,20 @@ export async function GET(req: Request) {
                         sessionId: effectiveSessionId,
                     },
                 })
-                : [],
-            (prisma as any).commentCategory.findMany({
+                : Promise.resolve([]),
+            prisma.commentCategory.findMany({
                 where: { schoolId },
                 include: { templates: { orderBy: { createdAt: "asc" } } },
                 orderBy: { createdAt: "asc" },
             }),
             subjectAssignments.length
-                ? (prisma as any).eNote.findMany({
+                ? prisma.eNote.findMany({
                     where: {
                         schoolId,
                         subjectId: {
                             in: Array.from(
                                 new Set<string>(
-                                    subjectAssignments.map((a: any) => a.subjectId)
+                                    subjectAssignments.map((a) => a.subjectId)
                                 )
                             ),
                         },
@@ -314,7 +322,7 @@ export async function GET(req: Request) {
                     orderBy: { createdAt: "desc" },
                     take: 80,
                 })
-                : [],
+                : Promise.resolve([]),
         ]);
 
         const assignmentScope = subjectAssignments.map((a: any) => ({

@@ -102,7 +102,7 @@ export async function POST(req: Request) {
         const isEmail = cleanIdentifier.includes("@");
 
         const [group, schoolDirect] = await Promise.all([
-            (prisma as any).schoolGroup.findFirst({
+            prisma.schoolGroup.findFirst({
                 where: { subdomain: { equals: cleanSubdomain, mode: "insensitive" } },
                 select: {
                     id: true,
@@ -127,7 +127,7 @@ export async function POST(req: Request) {
                     },
                 },
             }),
-            (prisma as any).school.findFirst({
+            prisma.school.findFirst({
                 where: { subdomain: { equals: cleanSubdomain, mode: "insensitive" }, deletedAt: null },
                 select: {
                     id: true,
@@ -165,7 +165,7 @@ export async function POST(req: Request) {
             }
 
             const emailUser = isEmail
-                ? await (prisma as any).user.findFirst({
+                ? await prisma.user.findFirst({
                     where: { email: { equals: cleanIdentifier, mode: "insensitive" } },
                     select: PORTAL_USER_SELECT,
                 })
@@ -233,7 +233,7 @@ export async function POST(req: Request) {
                 if (isEmail) {
                     user = emailUser && emailUser.schoolId === targetSchool.id ? emailUser : null;
                 } else {
-                    const stu = await (prisma as any).studentProfile.findFirst({
+                    const stu = await prisma.studentProfile.findFirst({
                         where: {
                             admissionNumber: { equals: cleanIdentifier, mode: "insensitive" },
                             schoolId: targetSchool.id,
@@ -257,7 +257,7 @@ export async function POST(req: Request) {
 
             if (isEmail) {
                 const directGroupId = targetSchool.group?.id || null;
-                const emailUser = await (prisma as any).user.findFirst({
+                const emailUser = await prisma.user.findFirst({
                     where: { email: { equals: cleanIdentifier, mode: "insensitive" } },
                     select: PORTAL_USER_SELECT,
                 });
@@ -271,7 +271,7 @@ export async function POST(req: Request) {
                     user = emailUser;
                 }
             } else {
-                const stu = await (prisma as any).studentProfile.findFirst({
+                const stu = await prisma.studentProfile.findFirst({
                     where: {
                         admissionNumber: { equals: cleanIdentifier, mode: "insensitive" },
                         schoolId: targetSchool.id,
@@ -325,7 +325,7 @@ export async function POST(req: Request) {
         if (roleUpper === "DIRECTOR") {
             const directorGroup =
                 group ||
-                (await (prisma as any).schoolGroup.findUnique({
+                (await prisma.schoolGroup.findUnique({
                     where: { id: user.directorProfile?.groupId || targetSchool?.group?.id },
                     select: {
                         id: true,

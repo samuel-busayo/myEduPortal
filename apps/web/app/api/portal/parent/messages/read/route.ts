@@ -16,7 +16,7 @@ export async function POST(req: Request) {
         const body = await req.json();
         const { messageId, markAll } = body || {};
 
-        const parentProfile = await (prisma as any).parentProfile.findUnique({
+        const parentProfile = await prisma.parentProfile.findUnique({
             where: { userId: auth.context.user.id },
             select: { id: true, schoolId: true },
         });
@@ -25,12 +25,12 @@ export async function POST(req: Request) {
         }
 
         if (markAll) {
-            const allMsgs = await (prisma as any).parentMessage.findMany({
+            const allMsgs = await prisma.parentMessage.findMany({
                 where: { schoolId: parentProfile.schoolId },
                 select: { id: true },
             });
             for (const m of allMsgs) {
-                await (prisma as any).parentMessageRead.upsert({
+                await prisma.parentMessageRead.upsert({
                     where: {
                         parentMessageId_parentId: {
                             parentMessageId: m.id,
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
             return portalJson({ error: "messageId or markAll is required" }, { status: 400 });
         }
 
-        await (prisma as any).parentMessageRead.upsert({
+        await prisma.parentMessageRead.upsert({
             where: {
                 parentMessageId_parentId: {
                     parentMessageId: messageId,

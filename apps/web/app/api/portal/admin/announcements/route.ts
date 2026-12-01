@@ -38,7 +38,7 @@ export async function POST(req: Request) {
             senderName: auth.context.user.name || "School Administration",
         });
 
-        const message = await (prisma as any).parentMessage.create({
+        const message = await prisma.parentMessage.create({
             data: {
                 title,
                 content: serialized,
