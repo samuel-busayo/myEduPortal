@@ -1,48 +1,64 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { uploadENote } from "@/lib/enotes-storage";
+import { NextRequest } from "next/server";
 import { MAX_ANNOUNCEMENT_FILE_BYTES } from "@/lib/announcements";
+import {
+  SERVER_DIRECT_UPLOAD_MAX_BYTES,
+  storeFileAsset,
+} from "@/lib/file-asset-storage";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
+
+export const runtime = "nodejs";
+
+export async function OPTIONS() {
+  return portalOptionsResponse();
+}
 
 export async function PUT(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const user = session.user as any;
-  if (!["ADMIN", "SUPERADMIN"].includes(user.role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
   const { searchParams } = new URL(req.url);
-  const schoolId = searchParams.get("schoolId") || user.schoolId;
+  const requestedSchoolId = searchParams.get("schoolId") || undefined;
+  const auth = await authenticatePortalApiRequest(
+    req,
+    ["ADMIN", "DIRECTOR", "SUPERADMIN"],
+    requestedSchoolId
+  );
+  if (!auth.ok) {
+    return portalJson({ error: auth.error }, { status: auth.status });
+  }
+
+  const schoolId = requestedSchoolId || auth.context.activeSchoolId || auth.context.user.schoolId;
   const fileName = searchParams.get("fileName");
 
   if (!schoolId || !fileName) {
-    return NextResponse.json({ error: "Missing parameters" }, { status: 400 });
+    return portalJson({ error: "Missing parameters" }, { status: 400 });
   }
 
   try {
     const arrayBuffer = await req.arrayBuffer();
     if (arrayBuffer.byteLength > MAX_ANNOUNCEMENT_FILE_BYTES) {
-      return NextResponse.json(
+      return portalJson(
         { error: "File exceeds the maximum allowed size of 20 MB." },
         { status: 400 }
       );
     }
+    if (process.env.NODE_ENV === "production" && arrayBuffer.byteLength > SERVER_DIRECT_UPLOAD_MAX_BYTES) {
+      return portalJson(
+        { error: "Direct server upload supports attachments up to 4 MB." },
+        { status: 400 }
+      );
+    }
 
-    const file = new File([arrayBuffer], fileName, {
-      type: req.headers.get("content-type") || "application/octet-stream",
+    const stored = await storeFileAsset({
+      buffer: Buffer.from(arrayBuffer),
+      fileName,
+      mimeType: req.headers.get("content-type") || "application/octet-stream",
+      schoolFolder: schoolId,
+      subFolder: "announcements",
     });
 
-    const uploaded = await uploadENote(file, schoolId, "announcements");
-
-    return NextResponse.json({
-      storagePath: uploaded.fileUrl,
+    return portalJson({
+      storagePath: stored.fileUrl,
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return portalJson({ error: error.message || "Failed to upload attachment" }, { status: 500 });
   }
 }
-

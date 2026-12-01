@@ -1,0 +1,152 @@
+import { prisma as db } from "@/lib/db";
+import { compileClassBroadsheet } from "@/lib/portal-broadsheet";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { requireCampusPortalAuth } from "@/lib/portal-token";
+import {
+    getAdminsDirectory,
+    getParentsDirectory,
+    getStaffCredentialsExport,
+    handleUsersAdminAction,
+} from "@/lib/portal-admin/users-handlers";
+import {
+    getSchoolExpirySnapshot,
+    handleAcademicsAdminAction,
+} from "@/lib/portal-admin/academics-handlers";
+import {
+    getAdminSubmissionsDirectory,
+    getReportSheetsPublishingData,
+    handleReportsBillsAdminAction,
+} from "@/lib/portal-admin/reports-bills-handlers";
+
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
+
+export async function GET(req: Request) {
+    try {
+        const { searchParams } = new URL(req.url);
+        const auth = await requireCampusPortalAuth(
+            req,
+            ["ADMIN", "DIRECTOR", "SUPERADMIN"],
+            searchParams.get("campusId") || undefined
+        );
+        if (!auth.ok) return auth.response;
+
+        const schoolId = auth.schoolId;
+        const view = String(searchParams.get("view") || "").toLowerCase();
+
+        switch (view) {
+            case "parents":
+                return portalJson(await getParentsDirectory(schoolId));
+
+            case "admins":
+                return portalJson(await getAdminsDirectory(schoolId));
+
+            case "submissions":
+                return portalJson(await getAdminSubmissionsDirectory(schoolId));
+
+            case "broadsheet": {
+                const classId = searchParams.get("classId") || "";
+                if (!classId) {
+                    return portalJson({ error: "classId is required" }, { status: 400 });
+                }
+                const compiled = await compileClassBroadsheet({
+                    schoolId,
+                    classId,
+                    armId: searchParams.get("armId"),
+                    sessionId: searchParams.get("sessionId"),
+                    termId: searchParams.get("termId"),
+                });
+                if ("error" in compiled) {
+                    return portalJson({ error: compiled.error }, { status: 400 });
+                }
+                return portalJson(compiled);
+            }
+
+            case "report_sheets": {
+                const classId = searchParams.get("classId") || "";
+                const sessionId = searchParams.get("sessionId") || "";
+                const termId = searchParams.get("termId") || "";
+                if (!classId || !sessionId || !termId) {
+                    return portalJson(
+                        { error: "classId, sessionId, and termId are required" },
+                        { status: 400 }
+                    );
+                }
+                return portalJson(
+                    await getReportSheetsPublishingData({
+                        schoolId,
+                        classId,
+                        armId: searchParams.get("armId"),
+                        sessionId,
+                        termId,
+                    })
+                );
+            }
+
+            case "comments": {
+                const categories = await db.commentCategory.findMany({
+                    where: { schoolId },
+                    include: { templates: { orderBy: { createdAt: "desc" } } },
+                    orderBy: { name: "asc" },
+                });
+                return portalJson({ categories });
+            }
+
+            case "expiry":
+                return portalJson(await getSchoolExpirySnapshot(schoolId));
+
+            case "credentials": {
+                const target = searchParams.get("target") === "TEACHERS" ? "TEACHERS" : "STUDENTS";
+                return portalJson(await getStaffCredentialsExport(schoolId, target));
+            }
+
+            default:
+                return portalJson({ error: `Unknown admin view: ${view}` }, { status: 400 });
+        }
+    } catch (error: any) {
+        console.error("[portal/admin/actions GET] Error:", error);
+        return portalJson(
+            { error: error?.message || "Failed to load administrative data" },
+            { status: 500 }
+        );
+    }
+}
+
+export async function POST(req: Request) {
+    try {
+        const body = await req.json();
+        const auth = await requireCampusPortalAuth(
+            req,
+            ["ADMIN", "DIRECTOR", "SUPERADMIN"],
+            body?.campusId
+        );
+        if (!auth.ok) return auth.response;
+
+        const action = String(body?.action || "").toUpperCase();
+        const ctx = {
+            schoolId: auth.schoolId,
+            userId: auth.context.user.id,
+            userName: auth.context.user.name,
+            role: auth.context.user.role,
+        };
+
+        const outcome =
+            (await handleUsersAdminAction(action, body, ctx)) ??
+            (await handleAcademicsAdminAction(action, body, ctx)) ??
+            (await handleReportsBillsAdminAction(action, body, ctx));
+
+        if (!outcome) {
+            return portalJson({ error: `Unsupported admin action: ${action}` }, { status: 400 });
+        }
+
+        return portalJson(outcome.payload, { status: outcome.status ?? 200 });
+    } catch (error: any) {
+        console.error("[portal/admin/actions POST] Error:", error);
+        return portalJson(
+            { error: error?.message || "Admin operation failed" },
+            { status: 500 }
+        );
+    }
+}
+

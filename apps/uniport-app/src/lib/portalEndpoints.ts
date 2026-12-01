@@ -1,0 +1,78 @@
+import { ENDPOINTS } from "./config";
+
+export const PORTAL_ORIGIN: string = (() => {
+    try {
+        return new URL(ENDPOINTS.DIRECTOR_BOOTSTRAP()).origin;
+    } catch {
+        return "";
+    }
+})();
+
+function qs(params?: Record<string, string | undefined | null>): string {
+    if (!params) return "";
+    const sp = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+        if (v !== undefined && v !== null && String(v).trim() !== "") {
+            sp.set(k, String(v));
+        }
+    }
+    const str = sp.toString();
+    return str ? `?${str}` : "";
+}
+
+/**
+ * Extended REST endpoint builders for full Web Portal <-> UniPort parity.
+ * Reuses `PORTAL_ORIGIN` resolved automatically from `config.ts`.
+ */
+export const PORTAL_ENDPOINTS = {
+    ...ENDPOINTS,
+    PROFILE: () => `${PORTAL_ORIGIN}/api/portal/profile`,
+    NOTIFICATIONS: (campusId?: string) =>
+        `${PORTAL_ORIGIN}/api/portal/notifications${qs({ campusId })}`,
+    PARENT_LINK_CHILD: (admissionNumber?: string) =>
+        `${PORTAL_ORIGIN}/api/portal/parent/link-child${qs({ admissionNumber })}`,
+    PARENT_PERFORMANCE: (studentId: string) =>
+        `${PORTAL_ORIGIN}/api/portal/parent/performance${qs({ studentId })}`,
+    STUDENT_ASSESSMENTS: (submissionId?: string) =>
+        `${PORTAL_ORIGIN}/api/portal/student/assessments${qs({ submissionId })}`,
+    TEACHER_ACTIONS: () => `${PORTAL_ORIGIN}/api/portal/teacher/actions`,
+    CBT_ACTIONS: (params?: { campusId?: string; examId?: string; submissionId?: string }) =>
+        `${PORTAL_ORIGIN}/api/portal/cbt/actions${qs(params)}`,
+    ADMIN_ACTIONS: (params?: Record<string, string | undefined | null>) =>
+        `${PORTAL_ORIGIN}/api/portal/admin/actions${qs(params)}`,
+    DIRECTOR_ACTIONS: (params?: Record<string, string | undefined | null>) =>
+        `${PORTAL_ORIGIN}/api/portal/director/actions${qs(params)}`,
+    ENOTES: (params?: { subjectId?: string; studentId?: string; campusId?: string }) =>
+        `${PORTAL_ORIGIN}/api/enotes${qs(params)}`,
+    ENOTE_PRESIGNED: () => `${PORTAL_ORIGIN}/api/enotes/presigned`,
+    ENOTE_DELETE: (noteId: string) =>
+        `${PORTAL_ORIGIN}/api/enotes/${encodeURIComponent(noteId)}`,
+    ENOTE_DOWNLOAD_INLINE: (noteId: string) =>
+        `${PORTAL_ORIGIN}/api/enotes/${encodeURIComponent(noteId)}/download?inline=1`,
+    ENOTE_DOWNLOAD_FILE: (noteId: string) =>
+        `${PORTAL_ORIGIN}/api/enotes/${encodeURIComponent(noteId)}/download`,
+    ANNOUNCEMENT_PRESIGNED: () => `${PORTAL_ORIGIN}/api/announcements/presigned`,
+    ANNOUNCEMENT_DOWNLOAD: (id: string, inline = false) =>
+        `${PORTAL_ORIGIN}/api/announcements/${encodeURIComponent(id)}/download${inline ? "?inline=1" : ""}`,
+    DIRECTOR_ANNOUNCEMENT_PRESIGNED: () =>
+        `${PORTAL_ORIGIN}/api/director/announcements/presigned`,
+    DIRECTOR_ANNOUNCEMENT_DOWNLOAD: (id: string, inline = false) =>
+        `${PORTAL_ORIGIN}/api/director/announcements/${encodeURIComponent(id)}/download${inline ? "?inline=1" : ""}`,
+    CBT_ANSWER_DOWNLOAD: (answerId: string, inline = false) =>
+        `${PORTAL_ORIGIN}/api/cbt/answers/${encodeURIComponent(answerId)}/download${inline ? "?inline=1" : ""}`,
+    EXPORT_BILL_PDF: () => `${PORTAL_ORIGIN}/api/export/bill-pdf`,
+    EXPORT_BROADSHEET_PDF: () => `${PORTAL_ORIGIN}/api/export/broadsheet-pdf`,
+    GRADING_SYSTEMS: (campusId?: string) =>
+        `${PORTAL_ORIGIN}/api/admin/reports/grading-systems${qs({ campusId })}`,
+    GRADING_SYSTEM_BY_ID: (id: string) =>
+        `${PORTAL_ORIGIN}/api/admin/reports/grading-systems/${encodeURIComponent(id)}`,
+};
+
+export function resolveAbsolutePortalUrl(rawUrl: string): string {
+    if (!rawUrl) return rawUrl;
+    if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) {
+        return rawUrl;
+    }
+    return rawUrl.startsWith("/") ? `${PORTAL_ORIGIN}${rawUrl}` : `${PORTAL_ORIGIN}/${rawUrl}`;
+}
+

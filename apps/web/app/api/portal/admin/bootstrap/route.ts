@@ -34,6 +34,7 @@ export async function GET(req: Request) {
                     id: true,
                     name: true,
                     campusName: true,
+                    groupId: true,
                     subdomain: true,
                     email: true,
                     logoUrl: true,
@@ -100,12 +101,15 @@ export async function GET(req: Request) {
                     lastName: true,
                     middleName: true,
                     gender: true,
+                    dateOfBirth: true,
                     status: true,
+                    passportPhoto: true,
                     classId: true,
                     classArmId: true,
                     parentName: true,
                     parentPhone: true,
                     parentEmail: true,
+                    parentAddress: true,
                     address: true,
                     class: { select: { id: true, name: true } },
                     classArm: { select: { id: true, name: true } },
@@ -140,6 +144,8 @@ export async function GET(req: Request) {
             studentReportStatuses,
             bills,
             examsCount,
+            mockExams,
+            allSubjects,
         ] = await Promise.all([
             effectiveTermId && effectiveSessionId
                 ? prisma.scoreSubmission.findMany({
@@ -200,6 +206,21 @@ export async function GET(req: Request) {
                 orderBy: { updatedAt: "desc" },
             }),
             prisma.exam.count({ where: { schoolId } }),
+            effectiveTermId && effectiveSessionId
+                ? prisma.mockExam.findMany({
+                    where: { schoolId, termId: effectiveTermId, sessionId: effectiveSessionId },
+                    include: { gradingSystem: { select: { id: true, name: true } } },
+                    orderBy: { name: "asc" },
+                })
+                : Promise.resolve([]),
+            prisma.subject.findMany({
+                where: { class: { schoolId } },
+                include: {
+                    class: { select: { id: true, name: true } },
+                    classArm: { select: { id: true, name: true } },
+                },
+                orderBy: { name: "asc" },
+            }),
         ]);
 
         const announcements = rawAnnouncements.map((m) => {
@@ -227,10 +248,12 @@ export async function GET(req: Request) {
             selectedTermId: effectiveTermId,
             selectedSessionId: effectiveSessionId,
             classes,
+            allSubjects,
             teachers,
             students,
             gradingSystems,
             reportSettings,
+            mockExams,
             scoreSubmissions,
             termlySubmissions,
             studentReportStatuses,

@@ -1,19 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma as db } from "@/lib/db";
+import { resolveStoredFilePayload } from "@/lib/file-asset-storage";
+import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
+
+export const runtime = "nodejs";
+
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
 
 export async function GET(
     req: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await authenticatePortalApiRequest(req, [
+        "DIRECTOR",
+        "ADMIN",
+        "SUPERADMIN",
+    ]);
+    if (!auth.ok) {
+        return portalJson({ error: auth.error }, { status: auth.status });
     }
 
-    const user = session.user as any;
+    const user = auth.context.user;
     const { id } = await params;
+    const isInline = new URL(req.url).searchParams.get("inline") === "1";
 
     const announcement = await db.directorAnnouncement.findUnique({
         where: { id },
@@ -28,7 +40,7 @@ export async function GET(
     });
 
     if (!announcement) {
-        return NextResponse.json({ error: "Announcement not found" }, { status: 404 });
+        return portalJson({ error: "Announcement not found" }, { status: 404 });
     }
 
     let authorized = false;
@@ -51,43 +63,42 @@ export async function GET(
     }
 
     if (!authorized) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        return portalJson({ error: "Forbidden" }, { status: 403 });
     }
 
     if (!announcement.fileUrl) {
-        return NextResponse.json({ error: "No attachment on this announcement" }, { status: 404 });
+        return portalJson({ error: "No attachment on this announcement" }, { status: 404 });
     }
 
-    let downloadUrl = announcement.fileUrl;
-    if (downloadUrl.startsWith("/")) {
-        const host = req.headers.get("host") || "localhost:3000";
-        const protocol = req.headers.get("x-forwarded-proto") || "http";
-        downloadUrl = `${protocol}://${host}${downloadUrl}`;
+    const host = req.headers.get("host");
+    const protocol = req.headers.get("x-forwarded-proto") || "https";
+    const originFallback = host ? `${protocol}://${host}` : undefined;
+
+    const resolved = await resolveStoredFilePayload(
+        announcement.fileUrl,
+        announcement.mimeType,
+        originFallback
+    );
+    if (!resolved.ok) {
+        return portalJson({ error: resolved.error }, { status: resolved.status });
     }
 
-    const fileRes = await fetch(downloadUrl);
-    if (!fileRes.ok) {
-        return NextResponse.json(
-            { error: "Failed to fetch attachment from storage" },
-            { status: 502 }
-        );
-    }
-
-    const fileName = announcement.fileName || "attachment";
-    const contentType =
-        fileRes.headers.get("content-type") ||
-        announcement.mimeType ||
-        "application/octet-stream";
+    const fileName = String(announcement.fileName || "attachment")
+        .replace(/["\\\r\n]/g, "_")
+        .trim() || "attachment";
     const safeFileName = encodeURIComponent(fileName).replace(/%20/g, " ");
+    const dispositionType = isInline ? "inline" : "attachment";
 
-    return new NextResponse(fileRes.body, {
+    return new NextResponse(new Uint8Array(resolved.data), {
         status: 200,
         headers: {
-            "Content-Type": contentType,
-            "Content-Disposition": `attachment; filename="${fileName}"; filename*=UTF-8''${safeFileName}`,
+            ...PORTAL_CORS_HEADERS,
+            "Access-Control-Expose-Headers": "Content-Disposition, Content-Type, Content-Length",
+            "Content-Type": resolved.contentType,
+            "Content-Length": String(resolved.size),
+            "Content-Disposition": `${dispositionType}; filename="${fileName}"; filename*=UTF-8''${safeFileName}`,
             "Cache-Control": "private, max-age=3600",
-            "Vary": "Cookie",
+            "Vary": "Authorization, Cookie",
         },
     });
 }
-

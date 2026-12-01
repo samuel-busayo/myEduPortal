@@ -300,6 +300,17 @@ export async function GET(req: Request) {
         const { grade: overallGrade } = getGradeAndRemark(percentage);
         const isPromoted = isThirdTerm && percentage >= promotionThreshold;
 
+        // Enforce published status for STUDENT & PARENT viewers
+        if (
+            (user.role === "STUDENT" || user.role === "PARENT") &&
+            !(publishStatusMap.get(studentId) ?? false)
+        ) {
+            return portalJson(
+                { error: "This report card has not yet been published by your school." },
+                { status: 403 }
+            );
+        }
+
         // Compile output properties in the shape expected by ReportSheetPDF
         const compiledReport = {
             student: {

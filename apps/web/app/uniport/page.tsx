@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ArrowLeft, Download, Laptop, ShieldCheck, Smartphone, Sparkles, Users, WifiOff } from "lucide-react";
 
 export const metadata: Metadata = {
-    title: "Download SchMgt UniPort v0.0.2 | Unified School & Exam App",
+    title: "Download SchMgt UniPort v0.0.3 | Unified School & Exam App",
     description:
-        "Download SchMgt UniPort v0.0.2 for Windows (64-bit & 32-bit) and Android — the all-in-one offline-capable school portal and Exam Room app for Directors, Administrators, Class Teachers, Parents, and Students.",
+        "Download SchMgt UniPort v0.0.3 for Windows (64-bit & 32-bit) and Android — the all-in-one offline-capable school portal and Exam Room app for Directors, Administrators, Class Teachers, Parents, and Students.",
 };
 
 export default function UniPortDownloadPage() {
@@ -20,7 +20,7 @@ export default function UniPortDownloadPage() {
                     Back to SchMgtPortal
                 </Link>
                 <span className="px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold">
-                    Release v0.0.2
+                    Release v0.0.3
                 </span>
             </header>
 
@@ -40,7 +40,7 @@ export default function UniPortDownloadPage() {
                             SchMgt UniPort
                         </h1>
                         <p className="text-sm sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-                            One unified native app for your entire institution — School Directors, Administrators, Teachers, Class Teachers, Parents, and Students — featuring in-app school onboarding, password reset, offline mode + auto-sync, multi-ward parent verification, Light &amp; Neon Dark themes, and an integrated Student Portal ↔ CBT Exam Room bridge.
+                            One unified native app for your entire institution — School Directors, Administrators, Teachers, Class Teachers, Parents, and Students — featuring complete in-app portal workflows, retractable desktop sidebar &amp; Android menu drawer, in-app E-Note preview &amp; downloads, offline mode + auto-sync, Light &amp; Neon Dark themes, and an integrated Student Portal ↔ CBT Exam Room bridge.
                         </p>
                     </div>
                 </div>
@@ -49,7 +49,7 @@ export default function UniPortDownloadPage() {
             <main className="flex-1 max-w-5xl w-full mx-auto px-4 md:px-6 py-12 space-y-10">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <a
-                        href="/downloads/schmgt-uniport-setup-x64-0.0.2.exe"
+                        href="/downloads/schmgt-uniport-setup-x64-0.0.3.exe"
                         download
                         className="rounded-xl border border-primary/25 bg-white hover:border-primary shadow-sm hover:shadow-md p-6 space-y-3 transition-all flex flex-col justify-between"
                     >
@@ -66,13 +66,13 @@ export default function UniPortDownloadPage() {
                             </p>
                         </div>
                         <span className="pt-2 inline-flex items-center justify-between text-xs font-bold text-primary">
-                            Download x64 v0.0.2
+                            Download x64 v0.0.3
                             <Download className="w-4 h-4" />
                         </span>
                     </a>
 
                     <a
-                        href="/downloads/schmgt-uniport-setup-x86-0.0.2.exe"
+                        href="/downloads/schmgt-uniport-setup-x86-0.0.3.exe"
                         download
                         className="rounded-xl border border-slate-200 bg-white hover:border-primary shadow-sm hover:shadow-md p-6 space-y-3 transition-all flex flex-col justify-between"
                     >
@@ -89,13 +89,13 @@ export default function UniPortDownloadPage() {
                             </p>
                         </div>
                         <span className="pt-2 inline-flex items-center justify-between text-xs font-bold text-primary">
-                            Download x86 v0.0.2
+                            Download x86 v0.0.3
                             <Download className="w-4 h-4" />
                         </span>
                     </a>
 
                     <a
-                        href="/downloads/schmgt-uniport-android-0.0.2.apk"
+                        href="/downloads/schmgt-uniport-android-0.0.3.apk"
                         download
                         className="rounded-xl border border-amber-300 bg-white hover:border-amber-500 shadow-sm hover:shadow-md p-6 space-y-3 transition-all flex flex-col justify-between"
                     >
@@ -112,7 +112,7 @@ export default function UniPortDownloadPage() {
                             </p>
                         </div>
                         <span className="pt-2 inline-flex items-center justify-between text-xs font-bold text-amber-700">
-                            Download APK v0.0.2
+                            Download APK v0.0.3
                             <Download className="w-4 h-4" />
                         </span>
                     </a>
@@ -137,7 +137,7 @@ export default function UniPortDownloadPage() {
                         <ShieldCheck className="w-5 h-5 text-primary" />
                         <h3 className="text-sm font-bold text-slate-900">Legacy CBT-Only App Support</h3>
                         <p className="text-xs text-slate-600 leading-relaxed">
-                            Students using the standalone SchMgtPortal CBT v2.0.6 app can continue taking offline CBT exams alongside UniPort v0.0.2.
+                            Students using the standalone SchMgtPortal CBT v2.0.6 app can continue taking offline CBT exams alongside UniPort v0.0.3.
                         </p>
                     </div>
                 </div>

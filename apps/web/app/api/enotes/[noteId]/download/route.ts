@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { isNoteVisibleToArm } from "@/lib/enotes-targeting";
+import { resolveStoredFilePayload } from "@/lib/file-asset-storage";
 import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
+
+export const runtime = "nodejs";
 
 export async function OPTIONS() {
   return portalOptionsResponse();
@@ -24,6 +27,7 @@ export async function GET(
 
   const user = auth.context.user;
   const { noteId } = await params;
+  const isInline = new URL(req.url).searchParams.get("inline") === "1";
 
   const note = await (prisma as any).eNote.findUnique({
     where: { id: noteId },
@@ -35,7 +39,7 @@ export async function GET(
       schoolId: true,
       targetArmIds: true,
       school: { select: { groupId: true } },
-      subject: { select: { classId: true, classArmId: true } },
+      subject: { select: { id: true, classId: true, classArmId: true } },
     },
   });
 
@@ -53,14 +57,23 @@ export async function GET(
     return portalJson({ error: "Forbidden" }, { status: 403 });
   }
 
-  // Enforce class & arm targeting for students
+  // Enforce class & arm targeting + subject exclusions for students
   if (user.role === "STUDENT") {
     const studentProfile = await (prisma as any).studentProfile.findFirst({
       where: { userId: user.id },
-      select: { classId: true, classArmId: true },
+      select: {
+        id: true,
+        classId: true,
+        classArmId: true,
+        subjectExclusions: { select: { subjectId: true } },
+      },
     });
+    const isExcluded = (studentProfile?.subjectExclusions || []).some(
+      (ex: any) => ex.subjectId === note.subject?.id
+    );
     if (
       !studentProfile ||
+      isExcluded ||
       studentProfile.classId !== note.subject?.classId ||
       (note.subject?.classArmId && note.subject.classArmId !== studentProfile.classArmId) ||
       !isNoteVisibleToArm(note.targetArmIds, studentProfile.classArmId)
@@ -69,31 +82,67 @@ export async function GET(
     }
   }
 
-  // Resolve full URL for local dev files
-  let downloadUrl = note.fileUrl;
-  if (downloadUrl.startsWith("/")) {
-    const host = req.headers.get("host") || "localhost:3000";
-    const protocol = req.headers.get("x-forwarded-proto") || "http";
-    downloadUrl = `${protocol}://${host}${downloadUrl}`;
+  // Enforce ward class & arm targeting for parents
+  if (user.role === "PARENT") {
+    const parentProfile = await prisma.parentProfile.findUnique({
+      where: { userId: user.id },
+      include: {
+        students: {
+          where: { status: "ACTIVE" },
+          select: {
+            id: true,
+            classId: true,
+            classArmId: true,
+            subjectExclusions: { select: { subjectId: true } },
+          },
+        },
+      },
+    });
+    const hasEligibleChild = (parentProfile?.students || []).some((child) => {
+      const excluded = (child.subjectExclusions || []).some(
+        (ex) => ex.subjectId === note.subject?.id
+      );
+      if (excluded) return false;
+      if (child.classId !== note.subject?.classId) return false;
+      if (note.subject?.classArmId && note.subject.classArmId !== child.classArmId) {
+        return false;
+      }
+      return isNoteVisibleToArm(note.targetArmIds, child.classArmId);
+    });
+    if (!hasEligibleChild) {
+      return portalJson({ error: "Forbidden" }, { status: 403 });
+    }
   }
 
-  // Fetch the file and pipe it back with Content-Disposition: attachment
-  const fileRes = await fetch(downloadUrl);
-  if (!fileRes.ok) {
-    return portalJson({ error: "Failed to fetch file from storage" }, { status: 502 });
+  const host = req.headers.get("host");
+  const protocol = req.headers.get("x-forwarded-proto") || "https";
+  const originFallback = host ? `${protocol}://${host}` : undefined;
+
+  const resolved = await resolveStoredFilePayload(
+    note.fileUrl,
+    note.mimeType,
+    originFallback
+  );
+  if (!resolved.ok) {
+    return portalJson({ error: resolved.error }, { status: resolved.status });
   }
 
-  const contentType = fileRes.headers.get("content-type") || note.mimeType || "application/octet-stream";
-  const safeFileName = encodeURIComponent(note.fileName).replace(/%20/g, " ");
+  const safeAsciiName = String(note.fileName || "e-note")
+    .replace(/["\\\r\n]/g, "_")
+    .trim() || "e-note";
+  const encodedName = encodeURIComponent(safeAsciiName).replace(/%20/g, " ");
+  const dispositionType = isInline ? "inline" : "attachment";
 
-  return new NextResponse(fileRes.body, {
+  return new NextResponse(new Uint8Array(resolved.data), {
     status: 200,
     headers: {
       ...PORTAL_CORS_HEADERS,
-      "Content-Type": contentType,
-      "Content-Disposition": `attachment; filename="${note.fileName}"; filename*=UTF-8''${safeFileName}`,
+      "Access-Control-Expose-Headers": "Content-Disposition, Content-Type, Content-Length",
+      "Content-Type": resolved.contentType || note.mimeType || "application/octet-stream",
+      "Content-Length": String(resolved.size),
+      "Content-Disposition": `${dispositionType}; filename="${safeAsciiName}"; filename*=UTF-8''${encodedName}`,
       "Cache-Control": "private, max-age=3600",
-      "Vary": "Cookie",
+      "Vary": "Authorization, Cookie",
     },
   });
 }

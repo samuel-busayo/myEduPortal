@@ -595,10 +595,28 @@ async function applyMutationInTx(
             if (role !== "ADMIN" && role !== "DIRECTOR") {
                 throw new Error("Admin or Director privilege required");
             }
-            const { submissionId, status } = p;
-            if (!submissionId || !["APPROVED", "REJECTED", "PENDING"].includes(status)) {
+            const { submissionId, status, isMock } = p;
+            if (!submissionId || !["APPROVED", "REJECTED", "PENDING", "DRAFT"].includes(status)) {
                 throw new Error("Invalid score submission update");
             }
+            // Web Portal re-opens submissions using "DRAFT" so teachers can edit & resubmit;
+            // map legacy "REJECTED" requests to "DRAFT" for cross-platform consistency.
+            const normalizedStatus = status === "REJECTED" ? "DRAFT" : status;
+
+            if (isMock) {
+                const existing = await tx.mockSubmission.findFirst({
+                    where: { id: submissionId, schoolId },
+                    select: { id: true },
+                });
+                if (!existing) throw new Error("Mock score submission not found");
+
+                const updated = await tx.mockSubmission.update({
+                    where: { id: existing.id },
+                    data: { status: normalizedStatus },
+                });
+                return { id: updated.id, status: updated.status, isMock: true };
+            }
+
             const existing = await tx.scoreSubmission.findFirst({
                 where: { id: submissionId, schoolId },
                 select: { id: true },
@@ -607,7 +625,7 @@ async function applyMutationInTx(
 
             const updated = await tx.scoreSubmission.update({
                 where: { id: existing.id },
-                data: { status },
+                data: { status: normalizedStatus },
             });
             return { id: updated.id, status: updated.status };
         }
@@ -788,7 +806,10 @@ async function applyMutationInTx(
                     lastName,
                     middleName: p.middleName ? String(p.middleName).trim() : null,
                     gender: String(p.gender || "Male"),
-                    status: String(p.status || "ACTIVE"),
+                    status:
+                        String(p.status || "ACTIVE").toUpperCase() === "SUSPENDED"
+                            ? "INACTIVE"
+                            : String(p.status || "ACTIVE").toUpperCase(),
                     classId: p.classId,
                     classArmId: normalizeArm(p.classArmId),
                     parentName: String(p.parentName || "").trim(),

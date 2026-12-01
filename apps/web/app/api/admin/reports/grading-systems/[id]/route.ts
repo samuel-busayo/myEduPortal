@@ -1,26 +1,33 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { NextRequest } from "next/server";
 import { prisma as db } from "@/lib/db";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
-// Helper: enforce ownership
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
+
 async function getOwnedSystem(id: string, schoolId: string) {
     return db.gradingSystem.findFirst({ where: { id, schoolId } });
 }
 
 /** PUT /api/admin/reports/grading-systems/[id]  — full update (name + rules) */
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) return new NextResponse("Unauthorized", { status: 401 });
-    const schoolId = (session.user as any).schoolId;
-    const { id } = await params;
+export async function PUT(
+    req: NextRequest,
+    { params }: { params: Promise<{ id: string }> }
+) {
+    const auth = await authenticatePortalApiRequest(req, ["ADMIN", "DIRECTOR", "SUPERADMIN"]);
+    if (!auth.ok) return portalJson({ error: auth.error }, { status: auth.status });
 
+    const schoolId = auth.context.activeSchoolId || auth.context.user.schoolId;
+    if (!schoolId) return portalJson({ error: "Campus school context required" }, { status: 400 });
+
+    const { id } = await params;
     const system = await getOwnedSystem(id, schoolId);
-    if (!system) return new NextResponse("Not Found", { status: 404 });
+    if (!system) return portalJson({ error: "Not Found" }, { status: 404 });
 
     const { name, rules } = await req.json();
 
-    // Atomic: delete old rules then recreate
     await db.gradeRule.deleteMany({ where: { gradingSystemId: id } });
 
     const updated = await db.gradingSystem.update({
@@ -28,7 +35,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         data: {
             name,
             rules: {
-                create: rules.map((r: any) => ({
+                create: (Array.isArray(rules) ? rules : []).map((r: any) => ({
                     minScore: Number(r.minScore),
                     maxScore: Number(r.maxScore),
                     grade: r.grade,
@@ -39,20 +46,24 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         include: { rules: { orderBy: { minScore: "desc" } } },
     });
 
-    return NextResponse.json(updated);
+    return portalJson(updated);
 }
 
 /** PATCH /api/admin/reports/grading-systems/[id]  — set as default */
-export async function PATCH(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) return new NextResponse("Unauthorized", { status: 401 });
-    const schoolId = (session.user as any).schoolId;
+export async function PATCH(
+    req: NextRequest,
+    { params }: { params: Promise<{ id: string }> }
+) {
+    const auth = await authenticatePortalApiRequest(req, ["ADMIN", "DIRECTOR", "SUPERADMIN"]);
+    if (!auth.ok) return portalJson({ error: auth.error }, { status: auth.status });
+
+    const schoolId = auth.context.activeSchoolId || auth.context.user.schoolId;
+    if (!schoolId) return portalJson({ error: "Campus school context required" }, { status: 400 });
+
     const { id } = await params;
-
     const system = await getOwnedSystem(id, schoolId);
-    if (!system) return new NextResponse("Not Found", { status: 404 });
+    if (!system) return portalJson({ error: "Not Found" }, { status: 404 });
 
-    // Unset all then set this one
     await db.gradingSystem.updateMany({ where: { schoolId }, data: { isDefault: false } });
     const updated = await db.gradingSystem.update({
         where: { id },
@@ -60,19 +71,33 @@ export async function PATCH(_req: NextRequest, { params }: { params: Promise<{ i
         include: { rules: { orderBy: { minScore: "desc" } } },
     });
 
-    return NextResponse.json(updated);
+    return portalJson(updated);
 }
 
 /** DELETE /api/admin/reports/grading-systems/[id] */
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) return new NextResponse("Unauthorized", { status: 401 });
-    const schoolId = (session.user as any).schoolId;
+export async function DELETE(
+    req: NextRequest,
+    { params }: { params: Promise<{ id: string }> }
+) {
+    const auth = await authenticatePortalApiRequest(req, ["ADMIN", "DIRECTOR", "SUPERADMIN"]);
+    if (!auth.ok) return portalJson({ error: auth.error }, { status: auth.status });
+
+    const schoolId = auth.context.activeSchoolId || auth.context.user.schoolId;
+    if (!schoolId) return portalJson({ error: "Campus school context required" }, { status: 400 });
+
     const { id } = await params;
-
     const system = await getOwnedSystem(id, schoolId);
-    if (!system) return new NextResponse("Not Found", { status: 404 });
+    if (!system) return portalJson({ error: "Not Found" }, { status: 404 });
 
+    await db.reportSettings.updateMany({
+        where: { schoolId, gradingSystemId: id },
+        data: { gradingSystemId: null },
+    });
+    await db.mockExam.updateMany({
+        where: { schoolId, gradingSystemId: id },
+        data: { gradingSystemId: null },
+    });
     await db.gradingSystem.delete({ where: { id } });
-    return NextResponse.json({ success: true });
+
+    return portalJson({ success: true });
 }

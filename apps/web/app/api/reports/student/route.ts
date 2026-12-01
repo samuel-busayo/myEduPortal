@@ -12,6 +12,7 @@ export async function GET(req: Request) {
     const studentId = searchParams.get("studentId");
     const termId = searchParams.get("termId");
     const sessionId = searchParams.get("sessionId");
+    const mockId = searchParams.get("mockId");
 
     const auth = await authenticatePortalApiRequest(
         req,
@@ -45,23 +46,48 @@ export async function GET(req: Request) {
         return portalJson({ error: "School context required" }, { status: 400 });
     }
 
-    // 1. Fetch scores
-    const scores = await db.score.findMany({
-        where: { studentId, termId, sessionId },
-        include: { subject: { select: { name: true } } }
-    });
+    if ((user.role === "STUDENT" || user.role === "PARENT") && !mockId) {
+        const publishRecord = await db.studentReportStatus.findUnique({
+            where: { studentId_termId_sessionId: { studentId, termId, sessionId } },
+            select: { isPublished: true },
+        });
+        if (!publishRecord?.isPublished) {
+            return portalJson(
+                { error: "This termly report card has not yet been published by your school." },
+                { status: 403 }
+            );
+        }
+    }
+
+    // 1. Fetch scores (Termly vs Mock Exam)
+    const scores: any[] = mockId
+        ? await db.mockScore.findMany({
+              where: { studentId, mockId, mock: { termId, sessionId } },
+              include: { subject: { select: { name: true } } },
+          })
+        : await db.score.findMany({
+              where: { studentId, termId, sessionId },
+              include: { subject: { select: { name: true } } },
+          });
 
     // 2. Resolve grading system:
-    //    Priority: reportSettings.gradingSystemId → school's isDefault grading system → null
-    const reportSettings = await db.reportSettings.findUnique({
-        where: { schoolId }
-    });
+    //    Priority: mock.gradingSystemId (when mockId) → reportSettings.gradingSystemId → school's isDefault grading system → null
+    const [reportSettings, mockExam] = await Promise.all([
+        db.reportSettings.findUnique({ where: { schoolId } }),
+        mockId
+            ? db.mockExam.findUnique({
+                  where: { id: mockId },
+                  select: { name: true, gradingSystemId: true },
+              })
+            : Promise.resolve(null),
+    ]);
 
     let gradingSystem: any = null;
+    const preferredGradingId = mockExam?.gradingSystemId || reportSettings?.gradingSystemId;
 
-    if (reportSettings?.gradingSystemId) {
+    if (preferredGradingId) {
         gradingSystem = await db.gradingSystem.findUnique({
-            where: { id: reportSettings.gradingSystemId },
+            where: { id: preferredGradingId },
             include: { rules: { orderBy: { minScore: "desc" } } }
         });
     }
@@ -75,9 +101,9 @@ export async function GET(req: Request) {
 
     // 3. Format breakdown
     const breakdown = scores.map(score => {
-        const ca = Number(score.caScore) || 0;
+        const ca = mockId ? 0 : Number(score.caScore) || 0;
         const exam = Number(score.examScore) || 0;
-        const total = ca + exam;
+        const total = mockId ? exam : ca + exam;
         const { grade, remark } = calculateGrade(total, gradingSystem);
         
         return {
@@ -107,20 +133,33 @@ export async function GET(req: Request) {
             });
 
             if (student) {
-                // Sum each classmate's total scores for this term+session
-                const classmatesRaw = await db.score.groupBy({
-                    by: ["studentId"],
-                    where: {
-                        termId,
-                        sessionId,
-                        student: {
-                            classId: student.classId,
-                            classArmId: student.classArmId,
-                            status: "ACTIVE"
-                        }
-                    },
-                    _sum: { totalScore: true }
-                });
+                // Sum each classmate's total scores for this term+session (or mock exam)
+                const classmatesRaw = mockId
+                    ? await db.mockScore.groupBy({
+                          by: ["studentId"],
+                          where: {
+                              mockId,
+                              student: {
+                                  classId: student.classId,
+                                  classArmId: student.classArmId,
+                                  status: "ACTIVE"
+                              }
+                          },
+                          _sum: { totalScore: true }
+                      })
+                    : await db.score.groupBy({
+                          by: ["studentId"],
+                          where: {
+                              termId,
+                              sessionId,
+                              student: {
+                                  classId: student.classId,
+                                  classArmId: student.classArmId,
+                                  status: "ACTIVE"
+                              }
+                          },
+                          _sum: { totalScore: true }
+                      });
 
                 const thisTotal = (classmatesRaw as any[]).find(s => s.studentId === studentId)?._sum?.totalScore ?? 0;
                 const allTotals = (classmatesRaw as any[]).map(s => s._sum?.totalScore ?? 0).sort((a: number, b: number) => b - a);

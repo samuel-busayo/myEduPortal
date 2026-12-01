@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { RichFilePreviewCanvas } from "./RichFilePreviewCanvas";
 import { Download, ExternalLink, FileText, Loader2, X, CheckCircle2, AlertCircle } from "lucide-react";
 import { saveDocumentInSuite } from "../lib/inAppBrowser";
 
@@ -118,9 +119,6 @@ export function InAppDocumentViewer({
         }
     };
 
-    const isPdf = doc.mimeType.toLowerCase().includes("pdf") || doc.filename.toLowerCase().endsWith(".pdf");
-    const isImage = doc.mimeType.toLowerCase().startsWith("image/");
-
     return (
         <div className="fixed inset-0 z-50 flex flex-col bg-slate-950/90 backdrop-blur-sm text-slate-100">
             <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-800 bg-slate-900/95">
@@ -194,35 +192,14 @@ export function InAppDocumentViewer({
                         <Loader2 className="w-8 h-8 animate-spin text-blue-400" />
                         <p className="text-sm">Preparing document viewer...</p>
                     </div>
-                ) : objectUrl && isPdf ? (
-                    <iframe
-                        src={`${objectUrl}#toolbar=1`}
-                        title={doc.title}
-                        className="w-full h-full min-h-[75vh] rounded-xl bg-white border border-slate-800"
-                    />
-                ) : objectUrl && isImage ? (
-                    <img
-                        src={objectUrl}
-                        alt={doc.title}
-                        className="max-w-full max-h-full object-contain rounded-xl shadow-2xl"
-                    />
                 ) : objectUrl ? (
-                    <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-4">
-                        <FileText className="w-12 h-12 mx-auto text-blue-400" />
-                        <div>
-                            <p className="text-sm font-semibold text-white">{doc.filename}</p>
-                            <p className="text-xs text-slate-400 mt-1">
-                                Inline preview is not available for {doc.mimeType}. Save the file to open it with your device viewer.
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={handleSave}
-                            className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-sm font-semibold text-white"
-                        >
-                            Save to Downloads
-                        </button>
-                    </div>
+                    <RichFilePreviewCanvas
+                        objectUrl={objectUrl}
+                        filename={doc.filename}
+                        mimeType={doc.mimeType}
+                        title={doc.title}
+                        onTriggerSave={handleSave}
+                    />
                 ) : (
                     <p className="text-sm text-slate-400">No preview available.</p>
                 )}

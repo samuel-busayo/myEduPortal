@@ -12,15 +12,15 @@ export async function GET() {
     const portalBase = `https://${rootDomain}`;
 
     return portalJson({
-        version: "0.0.2",
+        version: "0.0.3",
         appName: "SchMgt UniPort",
         releaseNotes:
-            "Release v0.0.2: Native HTTP transport (fixes data loading across Admin, Director, Teacher, Parent & Student portals), fixed Render CBT Exam Room sync & multi-campus headers, and integrated In-App Forgot Password & Password Reset.",
+            "Release v0.0.3: Complete Web Portal feature parity across all 6 roles (Director, Admin, Class Teacher, Subject Teacher, Parent & Student), retractable desktop sidebar & mobile drawer menu (with Profile, Theme Toggle & Check Updates), and universal in-app E-Note preview + direct device downloads.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: `${portalBase}/downloads/schmgt-uniport-setup-x64-0.0.2.exe`,
-            x86: `${portalBase}/downloads/schmgt-uniport-setup-x86-0.0.2.exe`,
-            android: `${portalBase}/downloads/schmgt-uniport-android-0.0.2.apk`,
+            x64: `${portalBase}/downloads/schmgt-uniport-setup-x64-0.0.3.exe`,
+            x86: `${portalBase}/downloads/schmgt-uniport-setup-x86-0.0.3.exe`,
+            android: `${portalBase}/downloads/schmgt-uniport-android-0.0.3.apk`,
         },
     });
 }

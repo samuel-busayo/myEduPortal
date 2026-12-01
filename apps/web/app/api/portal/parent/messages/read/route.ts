@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { parseAnnouncementContent } from "@/lib/announcements";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
@@ -27,28 +28,43 @@ export async function POST(req: Request) {
         if (markAll) {
             const allMsgs = await prisma.parentMessage.findMany({
                 where: { schoolId: parentProfile.schoolId },
-                select: { id: true },
+                select: { id: true, content: true },
             });
-            for (const m of allMsgs) {
+            const parentTargetedIds = allMsgs
+                .filter((m) => {
+                    const parsed = parseAnnouncementContent(m.content);
+                    return parsed.targets.length === 0 || parsed.targets.includes("PARENTS");
+                })
+                .map((m) => m.id);
+
+            for (const id of parentTargetedIds) {
                 await prisma.parentMessageRead.upsert({
                     where: {
                         parentMessageId_parentId: {
-                            parentMessageId: m.id,
+                            parentMessageId: id,
                             parentId: parentProfile.id,
                         },
                     },
                     update: {},
                     create: {
-                        parentMessageId: m.id,
+                        parentMessageId: id,
                         parentId: parentProfile.id,
                     },
                 });
             }
-            return portalJson({ success: true, markedAll: true });
+            return portalJson({ success: true, markedAll: true, count: parentTargetedIds.length });
         }
 
         if (!messageId) {
             return portalJson({ error: "messageId or markAll is required" }, { status: 400 });
+        }
+
+        const msg = await prisma.parentMessage.findFirst({
+            where: { id: messageId, schoolId: parentProfile.schoolId },
+            select: { id: true },
+        });
+        if (!msg) {
+            return portalJson({ error: "Announcement not found" }, { status: 404 });
         }
 
         await prisma.parentMessageRead.upsert({
@@ -74,4 +90,3 @@ export async function POST(req: Request) {
         );
     }
 }
-

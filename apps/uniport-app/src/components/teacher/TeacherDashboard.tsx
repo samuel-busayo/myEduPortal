@@ -1,29 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-    Award,
     Bell,
     BookOpen,
-    CheckCircle2,
-    ClipboardCheck,
-    ExternalLink,
+    Download,
     FileSpreadsheet,
     GraduationCap,
     LayoutDashboard,
     Loader2,
-    Plus,
+    Monitor,
     Save,
     Send,
+    Upload,
     Users,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
+import { buildCsvBlob, parseCsvText, prepareBlobDownload } from "../../lib/csvExport";
 import { ENDPOINTS } from "../../lib/config";
-import { openPortalHandoffUrl } from "../../lib/inAppBrowser";
 import { uniportSyncEngine } from "../../lib/offlineSync";
-import { portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
+import { portalFetch, portalFetchWithVault } from "../../lib/portalApi";
+import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import { unifiedDb } from "../../lib/unifiedDb";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
 import { WorkspaceErrorState } from "../WorkspaceErrorState";
+import { InAppAssessmentHub } from "../shared/InAppAssessmentHub";
+import { InAppENotesManager } from "../shared/InAppENotesManager";
+import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
+import { ClassTeacherWorkspace } from "./ClassTeacherWorkspace";
 
 interface TeacherDashboardProps {
     session: PortalSessionState;
@@ -32,14 +35,6 @@ interface TeacherDashboardProps {
     onSwitchAccount: () => void;
     onSignOut: () => void;
 }
-
-const RATING_LABELS: Record<number, string> = {
-    5: "5 - Excellent",
-    4: "4 - Very Good",
-    3: "3 - Good",
-    2: "2 - Fair",
-    1: "1 - Needs Help",
-};
 
 export function TeacherDashboard({
     session,
@@ -54,21 +49,13 @@ export function TeacherDashboard({
     const [error, setError] = useState<string | null>(null);
     const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-    // Score entry filters & local drafts
+    // Subject Teacher score entry state
     const [selectedAssignmentId, setSelectedAssignmentId] = useState("");
     const [scoreMode, setScoreMode] = useState<"TERMLY" | "MOCK">("TERMLY");
     const [selectedMockId, setSelectedMockId] = useState("");
     const [scoreDrafts, setScoreDrafts] = useState<
         Record<string, { caScore: string; examScore: string }>
     >({});
-
-    // Class teacher tools
-    const [selectedStudentId, setSelectedStudentId] = useState("");
-    const [reportStage, setReportStage] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
-    const [daysOpenedDraft, setDaysOpenedDraft] = useState<string>("60");
-    const [customLookupText, setCustomLookupText] = useState("");
-    const [reportDraft, setReportDraft] = useState<Record<string, any>>({});
-    const [biodataDraft, setBiodataDraft] = useState<Record<string, any> | null>(null);
 
     const [viewerDoc, setViewerDoc] = useState<DocumentViewerItem | null>(null);
     const [viewerFetchFn, setViewerFetchFn] = useState<(() => Promise<Blob>) | undefined>(
@@ -131,31 +118,27 @@ export function TeacherDashboard({
         );
     }, [data?.activeClassTeacher, data?.classTeacherAssignments, session.activeClassId]);
 
+    const isClassTeacher = Boolean(data?.teacher?.isClassTeacher && activeCT);
+
     const subjectAssignments: any[] = data?.subjectAssignments || [];
     const currentAssignment =
         subjectAssignments.find((a) => a.id === selectedAssignmentId) ||
         subjectAssignments[0] ||
         null;
 
-    // Filter students matching the current subject assignment (excluding opted-out students)
     const subjectStudents = useMemo(() => {
         if (!currentAssignment || !data?.students) return [];
         return (data.students as any[]).filter((st) => {
             if (st.classId !== currentAssignment.classId) return false;
-            if (
-                currentAssignment.classArmId &&
-                st.classArmId !== currentAssignment.classArmId
-            ) {
+            if (currentAssignment.classArmId && st.classArmId !== currentAssignment.classArmId) {
                 return false;
             }
-            const excluded = (st.subjectExclusions || []).some(
+            return !(st.subjectExclusions || []).some(
                 (ex: any) => ex.subjectId === currentAssignment.subjectId
             );
-            return !excluded;
         });
     }, [currentAssignment, data?.students]);
 
-    // Sync score drafts whenever assignment/mode/snapshot changes
     useEffect(() => {
         if (!currentAssignment || !data) return;
         const next: Record<string, { caScore: string; examScore: string }> = {};
@@ -163,8 +146,7 @@ export function TeacherDashboard({
             if (scoreMode === "TERMLY") {
                 const existing = (data.scores || []).find(
                     (s: any) =>
-                        s.studentId === st.id &&
-                        s.subjectId === currentAssignment.subjectId
+                        s.studentId === st.id && s.subjectId === currentAssignment.subjectId
                 );
                 next[st.id] = {
                     caScore: existing?.caScore !== null && existing?.caScore !== undefined ? String(existing.caScore) : "",
@@ -186,7 +168,6 @@ export function TeacherDashboard({
         setScoreDrafts(next);
     }, [currentAssignment, data, scoreMode, selectedMockId, subjectStudents]);
 
-    // Class teacher students scoped to active ClassTeacher role
     const classStudents = useMemo(() => {
         if (!activeCT || !data?.students) return [];
         return (data.students as any[]).filter((st) => {
@@ -207,51 +188,6 @@ export function TeacherDashboard({
         });
     }, [activeCT, data?.subjects]);
 
-    const currentClassStudent =
-        classStudents.find((s) => s.id === selectedStudentId) || classStudents[0] || null;
-
-    useEffect(() => {
-        if (!selectedStudentId && classStudents[0]?.id) {
-            setSelectedStudentId(classStudents[0].id);
-        }
-    }, [classStudents, selectedStudentId]);
-
-    // Hydrate Report Sheet Days Opened + Selected Student Report Data
-    useEffect(() => {
-        if (!activeCT || !data) return;
-        const sessionRec = (data.reportSheetSessions || []).find(
-            (rs: any) =>
-                rs.classId === activeCT.classId &&
-                (rs.classArmId || null) === (activeCT.classArmId || null)
-        );
-        setDaysOpenedDraft(String(sessionRec?.daysOpened ?? 60));
-    }, [activeCT, data]);
-
-    useEffect(() => {
-        if (!currentClassStudent || !data) return;
-        const existing = (data.studentReportData || []).find(
-            (r: any) => r.studentId === currentClassStudent.id
-        );
-        setReportDraft({
-            daysPresent: existing?.daysPresent ?? "",
-            psyNeatness: existing?.psyNeatness ?? 3,
-            psyPoliteness: existing?.psyPoliteness ?? 3,
-            psyPunctuality: existing?.psyPunctuality ?? 3,
-            psyCreativity: existing?.psyCreativity ?? 3,
-            psySports: existing?.psySports ?? 3,
-            psyHandwriting: existing?.psyHandwriting ?? 3,
-            psyVerbalFluency: existing?.psyVerbalFluency ?? 3,
-            affAttentiveness: existing?.affAttentiveness ?? 3,
-            affHonesty: existing?.affHonesty ?? 3,
-            affCooperation: existing?.affCooperation ?? 3,
-            affPerseverance: existing?.affPerseverance ?? 3,
-            clubs: Array.isArray(existing?.clubs) ? existing.clubs : [],
-            prefectRoles: Array.isArray(existing?.prefectRoles) ? existing.prefectRoles : [],
-            classPosition: existing?.classPosition ?? "",
-            teacherComment: existing?.teacherComment ?? "",
-        });
-    }, [currentClassStudent, data]);
-
     const handleSaveAllScores = async () => {
         if (!currentAssignment || !data?.selectedTermId || !data?.selectedSessionId) return;
         const subjectId = currentAssignment.subjectId;
@@ -270,9 +206,7 @@ export function TeacherDashboard({
 
             await persistUpdatedSnapshot((prev) => {
                 const map = new Map<string, any>();
-                for (const s of prev.scores || []) {
-                    map.set(`${s.studentId}:${s.subjectId}`, s);
-                }
+                for (const s of prev.scores || []) map.set(`${s.studentId}:${s.subjectId}`, s);
                 for (const e of entries) {
                     const total =
                         e.caScore === null && e.examScore === null
@@ -297,15 +231,11 @@ export function TeacherDashboard({
                 campusId: session.activeCampusId,
                 activeClassId: session.activeClassId,
                 action: "SCORE_BULK_SAVE",
-                label: `Save ${currentAssignment.subject?.name} scores (${entries.length} students)`,
+                label: `Save ${currentAssignment.subject?.name} scores (${entries.length})`,
                 payload: { subjectId, termId, sessionId, entries },
                 token: session.token,
             });
-            showToast(
-                res.syncedImmediately
-                    ? "Scores saved & synced to cloud."
-                    : "Scores saved locally offline — queued for auto-sync."
-            );
+            showToast(res.syncedImmediately ? "Scores saved & synced." : "Scores saved offline & queued.");
             return;
         }
 
@@ -328,280 +258,166 @@ export function TeacherDashboard({
 
     const handleSubmitScoreSheet = async () => {
         if (!currentAssignment || !data?.selectedTermId || !data?.selectedSessionId) return;
-        const action = scoreMode === "MOCK" ? "MOCK_SUBMIT" : "SCORE_SUBMIT";
-        const payload =
-            scoreMode === "MOCK"
-                ? {
-                    mockId: selectedMockId,
-                    subjectId: currentAssignment.subjectId,
-                    classId: currentAssignment.classId,
-                    classArmId: currentAssignment.classArmId || null,
-                    termId: data.selectedTermId,
-                    sessionId: data.selectedSessionId,
-                }
-                : {
-                    subjectId: currentAssignment.subjectId,
-                    classId: currentAssignment.classId,
-                    classArmId: currentAssignment.classArmId || null,
-                    termId: data.selectedTermId,
-                    sessionId: data.selectedSessionId,
-                };
-
         const res = await uniportSyncEngine.enqueueAndMaybeSync({
             userId: session.user.id,
             role: session.user.role,
             campusId: session.activeCampusId,
             activeClassId: session.activeClassId,
-            action,
-            label: `Submit ${currentAssignment.subject?.name} sheet for Admin approval`,
-            payload,
+            action: scoreMode === "MOCK" ? "MOCK_SUBMIT" : "SCORE_SUBMIT",
+            label: `Submit ${currentAssignment.subject?.name} sheet`,
+            payload:
+                scoreMode === "MOCK"
+                    ? {
+                          mockId: selectedMockId,
+                          subjectId: currentAssignment.subjectId,
+                          classId: currentAssignment.classId,
+                          classArmId: currentAssignment.classArmId || null,
+                          termId: data.selectedTermId,
+                          sessionId: data.selectedSessionId,
+                      }
+                    : {
+                          subjectId: currentAssignment.subjectId,
+                          classId: currentAssignment.classId,
+                          classArmId: currentAssignment.classArmId || null,
+                          termId: data.selectedTermId,
+                          sessionId: data.selectedSessionId,
+                      },
             token: session.token,
         });
-        showToast(
-            res.syncedImmediately
-                ? "Score sheet submitted to Admin."
-                : "Submission queued offline — will submit on reconnect."
-        );
+        showToast(res.syncedImmediately ? "Score sheet submitted for Admin approval." : "Submission queued offline.");
     };
 
-    const handleSaveDaysOpened = async () => {
-        if (!activeCT || !data?.selectedTermId || !data?.selectedSessionId) return;
-        const daysOpened = Math.max(0, Number(daysOpenedDraft || 0));
-        const res = await uniportSyncEngine.enqueueAndMaybeSync({
-            userId: session.user.id,
-            role: session.user.role,
-            campusId: session.activeCampusId,
-            activeClassId: activeCT.id,
-            action: "REPORT_DAYS_OPENED",
-            label: `Set days opened (${daysOpened}) for ${activeCT.class?.name}`,
-            payload: {
-                classId: activeCT.classId,
-                classArmId: activeCT.classArmId ?? null,
-                termId: data.selectedTermId,
-                sessionId: data.selectedSessionId,
-                daysOpened,
-            },
-            token: session.token,
+    const handleDownloadScoreTemplate = () => {
+        if (!currentAssignment) return;
+        const headers =
+            scoreMode === "MOCK"
+                ? ["AdmissionNumber", "StudentName", "MockScore"]
+                : ["AdmissionNumber", "StudentName", "CAScore", "ExamScore"];
+        const rows = subjectStudents.map((st) => {
+            const d = scoreDrafts[st.id] || { caScore: "", examScore: "" };
+            return scoreMode === "MOCK"
+                ? [st.admissionNumber, `${st.lastName} ${st.firstName}`, d.examScore]
+                : [st.admissionNumber, `${st.lastName} ${st.firstName}`, d.caScore, d.examScore];
         });
-        showToast(
-            res.syncedImmediately
-                ? "Class days opened saved."
-                : "Days opened queued offline."
-        );
+        const { doc, fetchFn } = prepareBlobDownload({
+            blob: buildCsvBlob(headers, rows),
+            title: `${currentAssignment.subject?.name} CSV Template`,
+            filename: `${currentAssignment.subject?.name}_Scores_Template.csv`.replace(/\s+/g, "_"),
+            mimeType: "text/csv",
+        });
+        setViewerFetchFn(() => fetchFn);
+        setViewerDoc(doc);
     };
 
-    const handleSaveStudentReport = async () => {
-        if (!currentClassStudent || !data?.selectedTermId || !data?.selectedSessionId) return;
-        const cleanData = {
-            ...reportDraft,
-            daysPresent:
-                reportDraft.daysPresent === "" || reportDraft.daysPresent === null
-                    ? null
-                    : Number(reportDraft.daysPresent),
-        };
-
-        await persistUpdatedSnapshot((prev) => {
-            const list = [...(prev.studentReportData || [])];
-            const idx = list.findIndex((r) => r.studentId === currentClassStudent.id);
-            const record = {
-                studentId: currentClassStudent.id,
-                termId: data.selectedTermId,
-                sessionId: data.selectedSessionId,
-                ...cleanData,
-            };
-            if (idx >= 0) list[idx] = { ...list[idx], ...record };
-            else list.push(record);
-            return { ...prev, studentReportData: list };
-        });
-
-        const res = await uniportSyncEngine.enqueueAndMaybeSync({
-            userId: session.user.id,
-            role: session.user.role,
-            campusId: session.activeCampusId,
-            activeClassId: activeCT?.id || session.activeClassId,
-            action: "STUDENT_REPORT_DATA_UPSERT",
-            label: `Save report sheet: ${currentClassStudent.firstName} ${currentClassStudent.lastName}`,
-            payload: {
-                studentId: currentClassStudent.id,
-                termId: data.selectedTermId,
-                sessionId: data.selectedSessionId,
-                data: cleanData,
-            },
-            token: session.token,
-        });
-        showToast(
-            res.syncedImmediately
-                ? "Student report sheet saved to server."
-                : "Student report saved offline — queued for auto-sync."
-        );
-    };
-
-    const handleAddCustomLookup = async (kind: "CLUB" | "PREFECT" | "CLASS_POSITION") => {
-        const name = customLookupText.trim();
-        if (!name) return;
-        setCustomLookupText("");
-
-        await persistUpdatedSnapshot((prev) => {
-            const nextLookups = { ...(prev.lookups || {}) };
-            const key =
-                kind === "CLUB"
-                    ? "clubs"
-                    : kind === "PREFECT"
-                        ? "prefectPositions"
-                        : "classPositionTitles";
-            nextLookups[key] = [
-                ...(nextLookups[key] || []),
-                { id: `local_${Date.now()}`, name, isDefault: false },
-            ];
-            return { ...prev, lookups: nextLookups };
-        });
-
-        await uniportSyncEngine.enqueueAndMaybeSync({
-            userId: session.user.id,
-            role: session.user.role,
-            campusId: session.activeCampusId,
-            activeClassId: activeCT?.id || session.activeClassId,
-            action: "CUSTOM_LOOKUP_ADD",
-            label: `Add custom ${kind.toLowerCase()}: ${name}`,
-            payload: { kind, name },
-            token: session.token,
-        });
-        showToast(`Added "${name}".`);
-    };
-
-    const handleSubmitTermlyClassReports = async () => {
-        if (!activeCT || !data?.selectedTermId || !data?.selectedSessionId) return;
-        const res = await uniportSyncEngine.enqueueAndMaybeSync({
-            userId: session.user.id,
-            role: session.user.role,
-            campusId: session.activeCampusId,
-            activeClassId: activeCT.id,
-            action: "TERMLY_REPORT_SUBMIT",
-            label: `Submit Termly Reports: ${activeCT.class?.name} ${activeCT.classArm?.name || "(All Arms)"}`,
-            payload: {
-                classId: activeCT.classId,
-                classArmId: activeCT.classArmId ?? null,
-                termId: data.selectedTermId,
-                sessionId: data.selectedSessionId,
-                action: "SUBMIT",
-            },
-            token: session.token,
-        });
-        showToast(
-            res.syncedImmediately
-                ? "Termly class report batch submitted to Admin."
-                : "Termly report submission queued offline."
-        );
-    };
-
-    const handleToggleExclusion = async (studentId: string, subjectId: string, excluded: boolean) => {
-        await persistUpdatedSnapshot((prev) => ({
-            ...prev,
-            students: (prev.students || []).map((st: any) => {
-                if (st.id !== studentId) return st;
-                const current: any[] = st.subjectExclusions || [];
-                const next = excluded
-                    ? [...current.filter((x) => x.subjectId !== subjectId), { subjectId }]
-                    : current.filter((x) => x.subjectId !== subjectId);
-                return { ...st, subjectExclusions: next };
-            }),
+    const handleImportCsvFile = async (file: File) => {
+        if (!currentAssignment || !data?.selectedTermId || !data?.selectedSessionId) return;
+        const text = await file.text();
+        const rows = parseCsvText(text);
+        if (rows.length < 2) {
+            showToast("CSV appears empty.");
+            return;
+        }
+        const parsedRows = rows.slice(1).map((cols) => ({
+            admissionNumber: cols[0] || "",
+            ...(scoreMode === "MOCK"
+                ? { examScore: cols[2] ?? cols[1] }
+                : { caScore: cols[2] ?? "", examScore: cols[3] ?? "" }),
         }));
-
-        await uniportSyncEngine.enqueueAndMaybeSync({
-            userId: session.user.id,
-            role: session.user.role,
-            campusId: session.activeCampusId,
-            activeClassId: activeCT?.id || session.activeClassId,
-            action: "SUBJECT_EXCLUSION_TOGGLE",
-            label: `${excluded ? "Exclude" : "Enroll"} subject`,
-            payload: { studentId, subjectId, excluded },
-            token: session.token,
-        });
+        try {
+            const res = await portalFetch<any>(PORTAL_ENDPOINTS.TEACHER_ACTIONS(), {
+                method: "POST",
+                token: session.token,
+                body: JSON.stringify({
+                    action: "IMPORT_SCORES_CSV",
+                    subjectId: currentAssignment.subjectId,
+                    termId: data.selectedTermId,
+                    sessionId: data.selectedSessionId,
+                    isMock: scoreMode === "MOCK",
+                    mockId: scoreMode === "MOCK" ? selectedMockId : undefined,
+                    rows: parsedRows,
+                }),
+            });
+            showToast(`Imported ${res?.imported ?? 0} scores (${res?.unmatched?.length || 0} unmatched).`);
+            void loadBootstrap();
+        } catch (err: any) {
+            showToast(err?.message || "CSV score import failed.");
+        }
     };
 
-    const handleSaveBiodata = async () => {
-        if (!biodataDraft) return;
-        await persistUpdatedSnapshot((prev) => ({
-            ...prev,
-            students: (prev.students || []).map((st: any) =>
-                st.id === biodataDraft.id ? { ...st, ...biodataDraft } : st
-            ),
-        }));
-        const res = await uniportSyncEngine.enqueueAndMaybeSync({
-            userId: session.user.id,
-            role: session.user.role,
-            campusId: session.activeCampusId,
-            activeClassId: activeCT?.id || session.activeClassId,
-            action: "STUDENT_BIODATA_UPDATE",
-            label: `Update biodata: ${biodataDraft.firstName} ${biodataDraft.lastName}`,
-            payload: {
-                studentId: biodataDraft.id,
-                firstName: biodataDraft.firstName,
-                lastName: biodataDraft.lastName,
-                middleName: biodataDraft.middleName,
-                gender: biodataDraft.gender,
-                parentName: biodataDraft.parentName,
-                parentPhone: biodataDraft.parentPhone,
-                parentEmail: biodataDraft.parentEmail,
-                address: biodataDraft.address,
-            },
-            token: session.token,
-        });
-        setBiodataDraft(null);
-        showToast(
-            res.syncedImmediately ? "Student biodata updated." : "Biodata queued offline."
+    const currentSubmission = useMemo(() => {
+        if (!currentAssignment || !data) return null;
+        if (scoreMode === "TERMLY") {
+            return (data.scoreSubmissions || []).find(
+                (s: any) =>
+                    s.subjectId === currentAssignment.subjectId &&
+                    s.classId === currentAssignment.classId &&
+                    (s.classArmId || null) === (currentAssignment.classArmId || null)
+            );
+        }
+        return (data.mockSubmissions || []).find(
+            (s: any) =>
+                s.subjectId === currentAssignment.subjectId &&
+                s.classId === currentAssignment.classId &&
+                (s.classArmId || null) === (currentAssignment.classArmId || null) &&
+                s.mockId === selectedMockId
         );
-    };
+    }, [currentAssignment, data, scoreMode, selectedMockId]);
 
-    // Broadsheet rows computed locally from cached + unsynced local snapshot scores
-    const broadsheetRows = useMemo(() => {
-        const scoresList: any[] = data?.scores || [];
-        return classStudents
-            .map((st) => {
-                let sum = 0;
-                let count = 0;
-                const bySub: Record<string, number | null> = {};
-                for (const sub of classSubjects) {
-                    const rec = scoresList.find(
-                        (s) => s.studentId === st.id && s.subjectId === sub.id
-                    );
-                    const total = rec?.totalScore ?? null;
-                    bySub[sub.id] = total;
-                    if (typeof total === "number") {
-                        sum += total;
-                        count += 1;
-                    }
-                }
-                const avg = count > 0 ? Math.round((sum / count) * 10) / 10 : 0;
-                return { student: st, bySub, total: sum, average: avg };
-            })
-            .sort((a, b) => b.total - a.total);
-    }, [classStudents, classSubjects, data?.scores]);
-
-    const isClassTeacher = Boolean(data?.teacher?.isClassTeacher && activeCT);
-
-    const navItems: ShellNavItem[] = [
-        { id: "overview", label: "Overview", icon: <LayoutDashboard className="w-4 h-4" /> },
-        { id: "scores", label: "Score Entry", icon: <FileSpreadsheet className="w-4 h-4" /> },
-        { id: "enotes", label: "E-Notes", icon: <BookOpen className="w-4 h-4" /> },
-        ...(isClassTeacher
-            ? [
-                { id: "class", label: "Class & Exclusions", icon: <Users className="w-4 h-4" /> },
-                { id: "reports", label: "Report Builder", icon: <Award className="w-4 h-4" /> },
-                {
-                    id: "broadsheet",
-                    label: "Broadsheet",
-                    icon: <ClipboardCheck className="w-4 h-4" />,
-                },
-            ]
-            : []),
-        {
-            id: "notices",
-            label: "Notices",
-            icon: <Bell className="w-4 h-4" />,
-            badge: data?.announcements?.length || 0,
-        },
-    ];
+    const navItems: ShellNavItem[] = isClassTeacher
+        ? [
+              { id: "overview", label: "Dashboard", icon: <LayoutDashboard className="w-4 h-4" /> },
+              {
+                  id: "my_class",
+                  label: "My Class",
+                  icon: <Users className="w-4 h-4" />,
+                  children: [
+                      { id: "class_students", label: "Class Students", badge: classStudents.length },
+                      { id: "class_subjects", label: "Subjects & Exclusions" },
+                      { id: "class_scores", label: "Class Scores" },
+                      { id: "broadsheet", label: "Broadsheet" },
+                      { id: "reports", label: "Report Sheets" },
+                  ],
+              },
+              {
+                  id: "subject_teaching",
+                  label: "Subject Teaching",
+                  icon: <GraduationCap className="w-4 h-4" />,
+                  children: [
+                      { id: "scores", label: "Upload Scores" },
+                      { id: "cbt", label: "CBT Assessments" },
+                      { id: "enotes", label: "E-Notes Library" },
+                  ],
+              },
+              {
+                  id: "notifications",
+                  label: "Notifications",
+                  icon: <Bell className="w-4 h-4" />,
+                  badge: data?.announcements?.length || 0,
+              },
+          ]
+        : [
+              { id: "overview", label: "Dashboard", icon: <LayoutDashboard className="w-4 h-4" /> },
+              {
+                  id: "my_classes",
+                  label: "My Classes",
+                  icon: <Users className="w-4 h-4" />,
+                  badge: subjectAssignments.length,
+              },
+              { id: "scores", label: "Upload Scores", icon: <FileSpreadsheet className="w-4 h-4" /> },
+              { id: "cbt", label: "Assessment Hub", icon: <Monitor className="w-4 h-4" /> },
+              {
+                  id: "enotes",
+                  label: "E-Notes",
+                  icon: <BookOpen className="w-4 h-4" />,
+                  badge: data?.eNotes?.length || 0,
+              },
+              {
+                  id: "notifications",
+                  label: "Notifications",
+                  icon: <Bell className="w-4 h-4" />,
+                  badge: data?.announcements?.length || 0,
+              },
+          ];
 
     return (
         <UnifiedShellLayout
@@ -610,14 +426,14 @@ export function TeacherDashboard({
             navItems={navItems}
             activeTab={activeTab}
             onSelectTab={setActiveTab}
-            onSwitchActiveClass={onSwitchActiveClass}
+            unreadNotificationsCount={data?.announcements?.length || 0}
+            onOpenNotifications={() => setActiveTab("notifications")}
             onSwitchAccount={onSwitchAccount}
             onSignOut={onSignOut}
         >
             {toastMsg && (
-                <div className="mb-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>{toastMsg}</span>
+                <div className="mb-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                    {toastMsg}
                 </div>
             )}
 
@@ -634,190 +450,232 @@ export function TeacherDashboard({
                 />
             ) : (
                 <div className="space-y-6">
-                    {activeTab === "overview" && (
+                    {isClassTeacher &&
+                        (["overview", "class_students", "class_subjects", "class_scores", "broadsheet", "reports"].includes(
+                            activeTab
+                        ) ? (
+                            <ClassTeacherWorkspace
+                                section={activeTab as any}
+                                session={session}
+                                data={data}
+                                activeCT={activeCT}
+                                classStudents={classStudents}
+                                classSubjects={classSubjects}
+                                onSwitchActiveClass={onSwitchActiveClass}
+                                onNavigate={setActiveTab}
+                                onPersistSnapshot={persistUpdatedSnapshot}
+                                onReloadBootstrap={() => void loadBootstrap()}
+                                onOpenDocument={(doc, fn) => {
+                                    setViewerFetchFn(() => fn);
+                                    setViewerDoc(doc);
+                                }}
+                                onToast={showToast}
+                            />
+                        ) : null)}
+
+                    {!isClassTeacher && activeTab === "overview" && (
                         <div className="space-y-5">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-                                    <p className="text-xs text-slate-500">Assigned Subjects</p>
-                                    <p className="text-2xl font-bold mt-1">
-                                        {subjectAssignments.length}
-                                    </p>
-                                </div>
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-                                    <p className="text-xs text-slate-500">Enrolled Students</p>
-                                    <p className="text-2xl font-bold mt-1">
-                                        {data?.students?.length ?? 0}
-                                    </p>
-                                </div>
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-                                    <p className="text-xs text-slate-500">Active Class Role</p>
-                                    <p className="text-sm font-bold mt-1 truncate">
-                                        {activeCT
-                                            ? `${activeCT.class?.name} ${activeCT.classArm?.name || "(All Arms)"
-                                            }`
-                                            : "Subject Teacher"}
-                                    </p>
-                                </div>
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-                                    <p className="text-xs text-slate-500">Session / Term</p>
-                                    <p className="text-sm font-bold mt-1 truncate">
-                                        {data?.activeTerm?.name || "-"} • {data?.activeSession?.name || "-"}
-                                    </p>
-                                </div>
+                            <div className="rounded-3xl border-2 border-primary/25 bg-white dark:bg-[#090f24] p-5 sm:p-6">
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-primary/10 text-primary dark:bg-cyan-950/60 dark:text-cyan-300">
+                                    Subject Teacher Portal
+                                </span>
+                                <h2 className="text-xl font-black mt-1">
+                                    Welcome, {data?.teacher?.name || session.user.name}
+                                </h2>
+                                <p className="text-xs text-slate-500">
+                                    {data?.activeTerm?.name || "Current Term"} • {data?.activeSession?.name || ""}{" "}
+                                    • {subjectAssignments.length} subject allocations
+                                </p>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab("my_classes")}
+                                    className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4"
+                                >
+                                    <Users className="w-4 h-4 text-primary" />
+                                    <p className="text-xs text-slate-500 mt-2">Assigned Subjects</p>
+                                    <p className="text-2xl font-black">{subjectAssignments.length}</p>
+                                </button>
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab("scores")}
-                                    className="p-4 rounded-2xl bg-indigo-600 text-white text-left space-y-1 hover:bg-indigo-500 transition"
+                                    className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4"
                                 >
-                                    <FileSpreadsheet className="w-5 h-5" />
-                                    <p className="text-sm font-bold pt-1">Offline Score Grid</p>
-                                    <p className="text-xs text-indigo-100">
-                                        Record CA & Exam scores offline; auto-syncs online.
-                                    </p>
+                                    <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                                    <p className="text-xs text-slate-500 mt-2">Scores Sheet</p>
+                                    <p className="text-base font-black mt-0.5">Enter Marks →</p>
                                 </button>
-
-                                {isClassTeacher && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab("reports")}
-                                        className="p-4 rounded-2xl bg-emerald-600 text-white text-left space-y-1 hover:bg-emerald-500 transition"
-                                    >
-                                        <Award className="w-5 h-5" />
-                                        <p className="text-sm font-bold pt-1">
-                                            6-Stage Report Builder
-                                        </p>
-                                        <p className="text-xs text-emerald-100">
-                                            Attendance, Psychomotor, Affective & Comments offline.
-                                        </p>
-                                    </button>
-                                )}
-
                                 <button
                                     type="button"
-                                    onClick={() =>
-                                        void openPortalHandoffUrl({
-                                            path: "/teacher/cbt",
-                                            token: session.token,
-                                            activeClassId: session.activeClassId,
-                                            title: "CBT Exam Manager",
-                                        })
-                                    }
-                                    className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-left space-y-1 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                                    onClick={() => setActiveTab("cbt")}
+                                    className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4"
                                 >
-                                    <div className="flex items-center justify-between">
-                                        <GraduationCap className="w-5 h-5 text-blue-500" />
-                                        <ExternalLink className="w-4 h-4 text-slate-400" />
-                                    </div>
-                                    <p className="text-sm font-bold pt-1">CBT Question Bank</p>
-                                    <p className="text-xs text-slate-500">
-                                        Open Web CBT & Practical creator in authenticated WebView.
-                                    </p>
+                                    <Monitor className="w-4 h-4 text-indigo-600" />
+                                    <p className="text-xs text-slate-500 mt-2">Assessment Hub</p>
+                                    <p className="text-base font-black mt-0.5">Create / Grade →</p>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab("enotes")}
+                                    className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4"
+                                >
+                                    <BookOpen className="w-4 h-4 text-amber-600" />
+                                    <p className="text-xs text-slate-500 mt-2">Uploaded E-Notes</p>
+                                    <p className="text-2xl font-black">{data?.eNotes?.length ?? 0}</p>
                                 </button>
                             </div>
                         </div>
                     )}
 
+                    {activeTab === "my_classes" && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                            {subjectAssignments.map((sa) => (
+                                <div
+                                    key={sa.id}
+                                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-2"
+                                >
+                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-secondary/20 text-slate-900 dark:text-amber-200">
+                                        {sa.class?.name} {sa.classArm?.name || "(All Arms)"}
+                                    </span>
+                                    <h4 className="text-sm font-black">{sa.subject?.name}</h4>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedAssignmentId(sa.id);
+                                            setActiveTab("scores");
+                                        }}
+                                        className="px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-bold"
+                                    >
+                                        Open Score Sheet →
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
                     {activeTab === "scores" && (
                         <div className="space-y-4">
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <select
-                                        value={currentAssignment?.id || ""}
-                                        onChange={(e) => setSelectedAssignmentId(e.target.value)}
-                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold"
-                                    >
-                                        {subjectAssignments.map((a) => (
-                                            <option key={a.id} value={a.id}>
-                                                {a.subject?.name} — {a.class?.name}{" "}
-                                                {a.classArm?.name || "(All Arms)"}
-                                            </option>
-                                        ))}
-                                    </select>
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-3 text-xs">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <select
+                                            value={currentAssignment?.id || ""}
+                                            onChange={(e) => setSelectedAssignmentId(e.target.value)}
+                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold"
+                                        >
+                                            {subjectAssignments.map((sa) => (
+                                                <option key={sa.id} value={sa.id}>
+                                                    {sa.subject?.name} — {sa.class?.name}{" "}
+                                                    {sa.classArm?.name || ""}
+                                                </option>
+                                            ))}
+                                        </select>
 
-                                    <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden text-xs">
                                         <button
                                             type="button"
                                             onClick={() => setScoreMode("TERMLY")}
-                                            className={`px-3 py-2 font-semibold ${scoreMode === "TERMLY"
-                                                ? "bg-indigo-600 text-white"
-                                                : "bg-white dark:bg-slate-900"
-                                                }`}
+                                            className={`px-3 py-2 rounded-xl font-bold ${
+                                                scoreMode === "TERMLY"
+                                                    ? "bg-primary text-white"
+                                                    : "bg-slate-100 dark:bg-slate-800"
+                                            }`}
                                         >
                                             Termly CA + Exam
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setScoreMode("MOCK")}
-                                            className={`px-3 py-2 font-semibold ${scoreMode === "MOCK"
-                                                ? "bg-indigo-600 text-white"
-                                                : "bg-white dark:bg-slate-900"
-                                                }`}
+                                            className={`px-3 py-2 rounded-xl font-bold ${
+                                                scoreMode === "MOCK"
+                                                    ? "bg-primary text-white"
+                                                    : "bg-slate-100 dark:bg-slate-800"
+                                            }`}
                                         >
                                             Mock Exams
                                         </button>
+
+                                        {scoreMode === "MOCK" && (
+                                            <select
+                                                value={selectedMockId}
+                                                onChange={(e) => setSelectedMockId(e.target.value)}
+                                                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold"
+                                            >
+                                                {(data?.mockExams || []).map((m: any) => (
+                                                    <option key={m.id} value={m.id}>
+                                                        {m.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        )}
                                     </div>
 
-                                    {scoreMode === "MOCK" && (
-                                        <select
-                                            value={selectedMockId}
-                                            onChange={(e) => setSelectedMockId(e.target.value)}
-                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs"
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        {currentSubmission && (
+                                            <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-bold uppercase text-[10px]">
+                                                Sheet Status: {currentSubmission.status}
+                                            </span>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={handleDownloadScoreTemplate}
+                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1"
                                         >
-                                            {(data?.mockExams || []).map((m: any) => (
-                                                <option key={m.id} value={m.id}>
-                                                    {m.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    )}
-                                </div>
-
-                                <div className="flex items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => void handleSaveAllScores()}
-                                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
-                                    >
-                                        <Save className="w-3.5 h-3.5" />
-                                        Save All Scores
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => void handleSubmitScoreSheet()}
-                                        className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
-                                    >
-                                        <Send className="w-3.5 h-3.5" />
-                                        Submit Sheet
-                                    </button>
+                                            <Download className="w-3.5 h-3.5" /> CSV Template
+                                        </button>
+                                        <label className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer">
+                                            <Upload className="w-3.5 h-3.5" /> Upload CSV
+                                            <input
+                                                type="file"
+                                                accept=".csv,text/csv"
+                                                className="hidden"
+                                                onChange={(e) => {
+                                                    const f = e.target.files?.[0];
+                                                    if (f) void handleImportCsvFile(f);
+                                                    e.currentTarget.value = "";
+                                                }}
+                                            />
+                                        </label>
+                                        <button
+                                            type="button"
+                                            onClick={() => void handleSaveAllScores()}
+                                            className="px-3.5 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5"
+                                        >
+                                            <Save className="w-3.5 h-3.5" /> Save Scores
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => void handleSubmitScoreSheet()}
+                                            className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold inline-flex items-center gap-1.5"
+                                        >
+                                            <Send className="w-3.5 h-3.5" /> Submit Sheet
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-x-auto">
                                 <table className="w-full text-xs text-left">
-                                    <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase">
+                                    <thead className="bg-slate-50 dark:bg-slate-800/70 uppercase text-slate-500">
                                         <tr>
                                             <th className="p-3">Student</th>
-                                            <th className="p-3">Admission No</th>
+                                            <th className="p-3">Adm No.</th>
                                             {scoreMode === "TERMLY" && <th className="p-3">CA Score</th>}
-                                            <th className="p-3">Exam Score</th>
+                                            <th className="p-3">{scoreMode === "MOCK" ? "Mock Score" : "Exam Score"}</th>
                                             <th className="p-3">Total</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                         {subjectStudents.map((st) => {
-                                            const d = scoreDrafts[st.id] || {
-                                                caScore: "",
-                                                examScore: "",
-                                            };
+                                            const d = scoreDrafts[st.id] || { caScore: "", examScore: "" };
                                             const total =
-                                                (scoreMode === "TERMLY" ? Number(d.caScore || 0) : 0) +
-                                                Number(d.examScore || 0);
+                                                scoreMode === "MOCK"
+                                                    ? Number(d.examScore || 0)
+                                                    : Number(d.caScore || 0) + Number(d.examScore || 0);
                                             return (
                                                 <tr key={st.id}>
-                                                    <td className="p-3 font-semibold">
+                                                    <td className="p-3 font-bold">
                                                         {st.lastName}, {st.firstName}
                                                     </td>
                                                     <td className="p-3 font-mono text-slate-500">
@@ -831,10 +689,7 @@ export function TeacherDashboard({
                                                                 onChange={(e) =>
                                                                     setScoreDrafts((prev) => ({
                                                                         ...prev,
-                                                                        [st.id]: {
-                                                                            ...d,
-                                                                            caScore: e.target.value,
-                                                                        },
+                                                                        [st.id]: { ...d, caScore: e.target.value },
                                                                     }))
                                                                 }
                                                                 className="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
@@ -848,16 +703,13 @@ export function TeacherDashboard({
                                                             onChange={(e) =>
                                                                 setScoreDrafts((prev) => ({
                                                                     ...prev,
-                                                                    [st.id]: {
-                                                                        ...d,
-                                                                        examScore: e.target.value,
-                                                                    },
+                                                                    [st.id]: { ...d, examScore: e.target.value },
                                                                 }))
                                                             }
                                                             className="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
                                                         />
                                                     </td>
-                                                    <td className="p-3 font-bold">{total}</td>
+                                                    <td className="p-3 font-black">{total}</td>
                                                 </tr>
                                             );
                                         })}
@@ -865,629 +717,44 @@ export function TeacherDashboard({
                                 </table>
                             </div>
                         </div>
+                    )}
+
+                    {activeTab === "cbt" && (
+                        <InAppAssessmentHub
+                            session={session}
+                            campusId={session.activeCampusId || undefined}
+                            onOpenDocument={(doc, fn) => {
+                                setViewerFetchFn(() => fn);
+                                setViewerDoc(doc);
+                            }}
+                            onToast={showToast}
+                        />
                     )}
 
                     {activeTab === "enotes" && (
-                        <div className="space-y-4">
-                            <div className="flex items-center justify-between">
-                                <h3 className="text-sm font-bold">E-Notes Library</h3>
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        void openPortalHandoffUrl({
-                                            path: "/teacher/enotes",
-                                            token: session.token,
-                                            title: "Upload E-Note",
-                                        })
-                                    }
-                                    className="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold inline-flex items-center gap-1.5"
-                                >
-                                    <ExternalLink className="w-3.5 h-3.5" />
-                                    Upload E-Note (WebView)
-                                </button>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {(data?.eNotes || []).map((note: any) => (
-                                    <div
-                                        key={note.id}
-                                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex items-center justify-between gap-3"
-                                    >
-                                        <div className="min-w-0">
-                                            <p className="text-xs font-bold text-indigo-600">
-                                                {note.subject?.name}
-                                            </p>
-                                            <p className="text-sm font-bold truncate">{note.title}</p>
-                                            <p className="text-xs text-slate-500 truncate">
-                                                {note.fileName}
-                                            </p>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setViewerFetchFn(() => () =>
-                                                    portalFetchBlob(ENDPOINTS.ENOTE_DOWNLOAD(note.id), {
-                                                        token: session.token,
-                                                    })
-                                                );
-                                                setViewerDoc({
-                                                    title: note.title,
-                                                    filename: note.fileName,
-                                                    mimeType: note.mimeType || "application/pdf",
-                                                });
-                                            }}
-                                            className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold"
-                                        >
-                                            Open
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
+                        <InAppENotesManager
+                            session={session}
+                            mode="manage"
+                            campusId={session.activeCampusId || undefined}
+                            classes={data?.classes || []}
+                            teacherAssignments={subjectAssignments}
+                            onOpenDocument={(doc, fn) => {
+                                setViewerFetchFn(() => fn);
+                                setViewerDoc(doc);
+                            }}
+                            onToast={showToast}
+                        />
                     )}
 
-                    {activeTab === "class" && isClassTeacher && (
-                        <div className="space-y-4">
-                            {biodataDraft && (
-                                <div className="rounded-2xl border border-indigo-300 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/20 p-4 space-y-3">
-                                    <div className="flex items-center justify-between">
-                                        <h4 className="text-sm font-bold">
-                                            Edit Student Biodata — {biodataDraft.admissionNumber}
-                                        </h4>
-                                        <button
-                                            type="button"
-                                            onClick={() => setBiodataDraft(null)}
-                                            className="text-xs text-slate-500"
-                                        >
-                                            Cancel
-                                        </button>
-                                    </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                                        <input
-                                            value={biodataDraft.firstName || ""}
-                                            onChange={(e) =>
-                                                setBiodataDraft({
-                                                    ...biodataDraft,
-                                                    firstName: e.target.value,
-                                                })
-                                            }
-                                            placeholder="First Name"
-                                            className="px-3 py-2 rounded-xl border bg-white dark:bg-slate-900"
-                                        />
-                                        <input
-                                            value={biodataDraft.lastName || ""}
-                                            onChange={(e) =>
-                                                setBiodataDraft({
-                                                    ...biodataDraft,
-                                                    lastName: e.target.value,
-                                                })
-                                            }
-                                            placeholder="Last Name"
-                                            className="px-3 py-2 rounded-xl border bg-white dark:bg-slate-900"
-                                        />
-                                        <input
-                                            value={biodataDraft.parentPhone || ""}
-                                            onChange={(e) =>
-                                                setBiodataDraft({
-                                                    ...biodataDraft,
-                                                    parentPhone: e.target.value,
-                                                })
-                                            }
-                                            placeholder="Parent Phone"
-                                            className="px-3 py-2 rounded-xl border bg-white dark:bg-slate-900"
-                                        />
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => void handleSaveBiodata()}
-                                        className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
-                                    >
-                                        Save Biodata
-                                    </button>
-                                </div>
-                            )}
-
-                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
-                                <table className="w-full text-xs text-left">
-                                    <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase">
-                                        <tr>
-                                            <th className="p-3">Student</th>
-                                            <th className="p-3">Parent / Phone</th>
-                                            <th className="p-3">Subject Exclusions (checked = enrolled)</th>
-                                            <th className="p-3 text-right">Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                        {classStudents.map((st) => {
-                                            const excludedSet = new Set(
-                                                (st.subjectExclusions || []).map(
-                                                    (e: any) => e.subjectId
-                                                )
-                                            );
-                                            return (
-                                                <tr key={st.id}>
-                                                    <td className="p-3">
-                                                        <p className="font-bold">
-                                                            {st.lastName}, {st.firstName}
-                                                        </p>
-                                                        <p className="font-mono text-[11px] text-slate-500">
-                                                            {st.admissionNumber}
-                                                        </p>
-                                                    </td>
-                                                    <td className="p-3">
-                                                        <p>{st.parentName}</p>
-                                                        <p className="text-slate-500">
-                                                            {st.parentPhone}
-                                                        </p>
-                                                    </td>
-                                                    <td className="p-3">
-                                                        <div className="flex flex-wrap gap-1.5">
-                                                            {classSubjects.map((sub: any) => {
-                                                                const enrolled = !excludedSet.has(
-                                                                    sub.id
-                                                                );
-                                                                return (
-                                                                    <button
-                                                                        key={sub.id}
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            void handleToggleExclusion(
-                                                                                st.id,
-                                                                                sub.id,
-                                                                                enrolled
-                                                                            )
-                                                                        }
-                                                                        className={`px-2 py-0.5 rounded-lg border text-[11px] ${enrolled
-                                                                            ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
-                                                                            : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 line-through"
-                                                                            }`}
-                                                                    >
-                                                                        {sub.name}
-                                                                    </button>
-                                                                );
-                                                            })}
-                                                        </div>
-                                                    </td>
-                                                    <td className="p-3 text-right">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setBiodataDraft({ ...st })}
-                                                            className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold"
-                                                        >
-                                                            Edit
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    )}
-
-                    {activeTab === "reports" && isClassTeacher && (
-                        <div className="space-y-4">
-                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-3">
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <label className="flex items-center gap-2 text-xs">
-                                        <span className="font-semibold">Days School Opened:</span>
-                                        <input
-                                            type="number"
-                                            value={daysOpenedDraft}
-                                            onChange={(e) => setDaysOpenedDraft(e.target.value)}
-                                            className="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                                        />
-                                    </label>
-                                    <button
-                                        type="button"
-                                        onClick={() => void handleSaveDaysOpened()}
-                                        className="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold"
-                                    >
-                                        Save Days
-                                    </button>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={() => void handleSubmitTermlyClassReports()}
-                                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
-                                >
-                                    <Send className="w-3.5 h-3.5" />
-                                    Submit Class Reports to Admin
-                                </button>
-                            </div>
-
-                            {currentClassStudent && (
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-5">
-                                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
-                                        <div>
-                                            <select
-                                                value={currentClassStudent.id}
-                                                onChange={(e) =>
-                                                    setSelectedStudentId(e.target.value)
-                                                }
-                                                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm font-bold"
-                                            >
-                                                {classStudents.map((st, idx) => (
-                                                    <option key={st.id} value={st.id}>
-                                                        {idx + 1}/{classStudents.length} —{" "}
-                                                        {st.lastName}, {st.firstName} (
-                                                        {st.admissionNumber})
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-
-                                        <div className="flex items-center gap-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    const i = classStudents.findIndex(
-                                                        (s) => s.id === currentClassStudent.id
-                                                    );
-                                                    if (i > 0)
-                                                        setSelectedStudentId(classStudents[i - 1].id);
-                                                }}
-                                                className="px-3 py-1.5 rounded-lg border text-xs font-semibold"
-                                            >
-                                                ← Prev
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    const i = classStudents.findIndex(
-                                                        (s) => s.id === currentClassStudent.id
-                                                    );
-                                                    if (i < classStudents.length - 1)
-                                                        setSelectedStudentId(classStudents[i + 1].id);
-                                                }}
-                                                className="px-3 py-1.5 rounded-lg border text-xs font-semibold"
-                                            >
-                                                Next →
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* 6 Stage Switcher */}
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {(
-                                            [
-                                                [1, "1. Attendance"],
-                                                [2, "2. Psychomotor"],
-                                                [3, "3. Affective"],
-                                                [4, "4. Clubs"],
-                                                [5, "5. Positions"],
-                                                [6, "6. Comment"],
-                                            ] as const
-                                        ).map(([num, label]) => (
-                                            <button
-                                                key={num}
-                                                type="button"
-                                                onClick={() => setReportStage(num)}
-                                                className={`px-3 py-1.5 rounded-xl text-xs font-bold ${reportStage === num
-                                                    ? "bg-indigo-600 text-white"
-                                                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                                                    }`}
-                                            >
-                                                {label}
-                                            </button>
-                                        ))}
-                                    </div>
-
-                                    {reportStage === 1 && (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                                            <label className="space-y-1 block">
-                                                <span className="font-semibold">Days Present</span>
-                                                <input
-                                                    type="number"
-                                                    value={reportDraft.daysPresent ?? ""}
-                                                    onChange={(e) =>
-                                                        setReportDraft({
-                                                            ...reportDraft,
-                                                            daysPresent: e.target.value,
-                                                        })
-                                                    }
-                                                    className="w-full px-3 py-2 rounded-xl border bg-slate-50 dark:bg-slate-950"
-                                                />
-                                            </label>
-                                            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 flex items-center justify-between">
-                                                <span>Computed Days Absent:</span>
-                                                <strong className="text-base">
-                                                    {Math.max(
-                                                        0,
-                                                        Number(daysOpenedDraft || 0) -
-                                                        Number(reportDraft.daysPresent || 0)
-                                                    )}
-                                                </strong>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {reportStage === 2 && (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                                            {(
-                                                [
-                                                    ["psyNeatness", "Neatness"],
-                                                    ["psyPoliteness", "Politeness"],
-                                                    ["psyPunctuality", "Punctuality"],
-                                                    ["psyCreativity", "Creativity"],
-                                                    ["psySports", "Sports & Games"],
-                                                    ["psyHandwriting", "Handwriting"],
-                                                    ["psyVerbalFluency", "Verbal Fluency"],
-                                                ] as const
-                                            ).map(([key, label]) => (
-                                                <label
-                                                    key={key}
-                                                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800"
-                                                >
-                                                    <span className="font-semibold">{label}</span>
-                                                    <select
-                                                        value={reportDraft[key] ?? 3}
-                                                        onChange={(e) =>
-                                                            setReportDraft({
-                                                                ...reportDraft,
-                                                                [key]: Number(e.target.value),
-                                                            })
-                                                        }
-                                                        className="px-2 py-1 rounded-lg border bg-white dark:bg-slate-950"
-                                                    >
-                                                        {[5, 4, 3, 2, 1].map((n) => (
-                                                            <option key={n} value={n}>
-                                                                {RATING_LABELS[n]}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                </label>
-                                            ))}
-                                        </div>
-                                    )}
-
-                                    {reportStage === 3 && (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                                            {(
-                                                [
-                                                    ["affAttentiveness", "Attentiveness"],
-                                                    ["affHonesty", "Honesty"],
-                                                    ["affCooperation", "Cooperation"],
-                                                    ["affPerseverance", "Perseverance"],
-                                                ] as const
-                                            ).map(([key, label]) => (
-                                                <label
-                                                    key={key}
-                                                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800"
-                                                >
-                                                    <span className="font-semibold">{label}</span>
-                                                    <select
-                                                        value={reportDraft[key] ?? 3}
-                                                        onChange={(e) =>
-                                                            setReportDraft({
-                                                                ...reportDraft,
-                                                                [key]: Number(e.target.value),
-                                                            })
-                                                        }
-                                                        className="px-2 py-1 rounded-lg border bg-white dark:bg-slate-950"
-                                                    >
-                                                        {[5, 4, 3, 2, 1].map((n) => (
-                                                            <option key={n} value={n}>
-                                                                {RATING_LABELS[n]}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                </label>
-                                            ))}
-                                        </div>
-                                    )}
-
-                                    {reportStage === 4 && (
-                                        <div className="space-y-3 text-xs">
-                                            <div className="flex flex-wrap gap-2">
-                                                {(data?.lookups?.clubs || []).map((club: any) => {
-                                                    const selected = (
-                                                        reportDraft.clubs || []
-                                                    ).includes(club.name);
-                                                    return (
-                                                        <button
-                                                            key={club.id}
-                                                            type="button"
-                                                            onClick={() => {
-                                                                const cur: string[] =
-                                                                    reportDraft.clubs || [];
-                                                                setReportDraft({
-                                                                    ...reportDraft,
-                                                                    clubs: selected
-                                                                        ? cur.filter(
-                                                                            (c) => c !== club.name
-                                                                        )
-                                                                        : [...cur, club.name],
-                                                                });
-                                                            }}
-                                                            className={`px-3 py-1.5 rounded-xl border font-semibold ${selected
-                                                                ? "bg-indigo-600 text-white border-indigo-600"
-                                                                : "bg-slate-50 dark:bg-slate-950"
-                                                                }`}
-                                                        >
-                                                            {club.name}
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
-                                            <div className="flex gap-2">
-                                                <input
-                                                    value={customLookupText}
-                                                    onChange={(e) =>
-                                                        setCustomLookupText(e.target.value)
-                                                    }
-                                                    placeholder="Add custom club..."
-                                                    className="px-3 py-1.5 rounded-xl border bg-slate-50 dark:bg-slate-950 flex-1"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => void handleAddCustomLookup("CLUB")}
-                                                    className="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-semibold inline-flex items-center gap-1"
-                                                >
-                                                    <Plus className="w-3.5 h-3.5" /> Add
-                                                </button>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {reportStage === 5 && (
-                                        <div className="space-y-4 text-xs">
-                                            <div>
-                                                <p className="font-semibold mb-2">Prefect Roles</p>
-                                                <div className="flex flex-wrap gap-2">
-                                                    {(
-                                                        data?.lookups?.prefectPositions || []
-                                                    ).map((pos: any) => {
-                                                        const selected = (
-                                                            reportDraft.prefectRoles || []
-                                                        ).includes(pos.name);
-                                                        return (
-                                                            <button
-                                                                key={pos.id}
-                                                                type="button"
-                                                                onClick={() => {
-                                                                    const cur: string[] =
-                                                                        reportDraft.prefectRoles ||
-                                                                        [];
-                                                                    setReportDraft({
-                                                                        ...reportDraft,
-                                                                        prefectRoles: selected
-                                                                            ? cur.filter(
-                                                                                (p) =>
-                                                                                    p !== pos.name
-                                                                            )
-                                                                            : [...cur, pos.name],
-                                                                    });
-                                                                }}
-                                                                className={`px-3 py-1.5 rounded-xl border font-semibold ${selected
-                                                                    ? "bg-indigo-600 text-white border-indigo-600"
-                                                                    : "bg-slate-50 dark:bg-slate-950"
-                                                                    }`}
-                                                            >
-                                                                {pos.name}
-                                                            </button>
-                                                        );
-                                                    })}
-                                                </div>
-                                            </div>
-
-                                            <label className="block space-y-1">
-                                                <span className="font-semibold">
-                                                    Class Position / Leadership Title
-                                                </span>
-                                                <select
-                                                    value={reportDraft.classPosition || ""}
-                                                    onChange={(e) =>
-                                                        setReportDraft({
-                                                            ...reportDraft,
-                                                            classPosition: e.target.value,
-                                                        })
-                                                    }
-                                                    className="w-full px-3 py-2 rounded-xl border bg-slate-50 dark:bg-slate-950"
-                                                >
-                                                    <option value="">None</option>
-                                                    {(
-                                                        data?.lookups?.classPositionTitles || []
-                                                    ).map((t: any) => (
-                                                        <option key={t.id} value={t.name}>
-                                                            {t.name}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </label>
-                                        </div>
-                                    )}
-
-                                    {reportStage === 6 && (
-                                        <div className="space-y-3 text-xs">
-                                            <textarea
-                                                rows={4}
-                                                value={reportDraft.teacherComment || ""}
-                                                onChange={(e) =>
-                                                    setReportDraft({
-                                                        ...reportDraft,
-                                                        teacherComment: e.target.value,
-                                                    })
-                                                }
-                                                placeholder="Enter Class Teacher remark for this student..."
-                                                className="w-full p-3 rounded-xl border bg-slate-50 dark:bg-slate-950 text-sm"
-                                            />
-                                        </div>
-                                    )}
-
-                                    <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                        <button
-                                            type="button"
-                                            onClick={() => void handleSaveStudentReport()}
-                                            className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-2"
-                                        >
-                                            <Save className="w-4 h-4" />
-                                            Save Student Report Sheet
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {activeTab === "broadsheet" && isClassTeacher && (
-                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
-                            <table className="w-full text-xs text-left">
-                                <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase">
-                                    <tr>
-                                        <th className="p-3">Rank</th>
-                                        <th className="p-3">Student</th>
-                                        {classSubjects.map((sub: any) => (
-                                            <th key={sub.id} className="p-3">
-                                                {sub.name}
-                                            </th>
-                                        ))}
-                                        <th className="p-3">Total</th>
-                                        <th className="p-3">Avg</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                    {broadsheetRows.map((row, idx) => (
-                                        <tr key={row.student.id}>
-                                            <td className="p-3 font-bold">#{idx + 1}</td>
-                                            <td className="p-3 font-semibold whitespace-nowrap">
-                                                {row.student.lastName}, {row.student.firstName}
-                                            </td>
-                                            {classSubjects.map((sub: any) => (
-                                                <td key={sub.id} className="p-3">
-                                                    {row.bySub[sub.id] ?? "-"}
-                                                </td>
-                                            ))}
-                                            <td className="p-3 font-bold">{row.total}</td>
-                                            <td className="p-3 font-bold">{row.average}%</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-
-                    {activeTab === "notices" && (
-                        <div className="space-y-3">
-                            {(data?.announcements || []).map((a: any) => (
-                                <div
-                                    key={a.id}
-                                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1.5"
-                                >
-                                    <div className="flex justify-between">
-                                        <h4 className="text-sm font-bold">{a.title}</h4>
-                                        <span className="text-[11px] text-slate-400">
-                                            {new Date(a.createdAt).toLocaleDateString()}
-                                        </span>
-                                    </div>
-                                    <p className="text-xs text-slate-600 dark:text-slate-300">
-                                        {a.body}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
+                    {activeTab === "notifications" && (
+                        <InAppNotificationCenter
+                            session={session}
+                            campusId={session.activeCampusId || undefined}
+                            onOpenDocument={(doc, fn) => {
+                                setViewerFetchFn(() => fn);
+                                setViewerDoc(doc);
+                            }}
+                        />
                     )}
                 </div>
             )}

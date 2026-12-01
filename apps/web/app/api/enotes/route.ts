@@ -15,7 +15,18 @@ export async function OPTIONS() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await authenticatePortalApiRequest(req, ["ADMIN", "SUPERADMIN", "TEACHER"]);
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return portalJson({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const auth = await authenticatePortalApiRequest(
+    req,
+    ["ADMIN", "SUPERADMIN", "DIRECTOR", "TEACHER"],
+    body?.campusId || undefined
+  );
   if (!auth.ok) return portalJson({ error: auth.error }, { status: auth.status });
 
   const { role, id: userId } = auth.context.user;
@@ -24,21 +35,15 @@ export async function POST(req: NextRequest) {
     return portalJson({ error: "No associated school found" }, { status: 400 });
   }
 
-  let body;
-  try {
-    body = await req.json();
-  } catch {
-    return portalJson({ error: "Invalid JSON body" }, { status: 400 });
-  }
-
   const { subjectId, notes, targetArmIds } = body;
 
   if (!subjectId || !notes || !notes.length) {
     return portalJson({ error: "subjectId and at least one note are required" }, { status: 400 });
   }
 
+  const normalizedRole = role === "DIRECTOR" ? "ADMIN" : role;
   const access = await validateENoteUploadTarget({
-    role,
+    role: normalizedRole,
     userId,
     schoolId,
     subjectId,
@@ -50,17 +55,21 @@ export async function POST(req: NextRequest) {
 
   const created = [];
   for (const n of notes) {
-    // For prod, storagePath is the Supabase path. For local dev, our local-upload route 
-    // returned the final local public URL as the storagePath.
-    const fileUrl = isProd ? getPublicUrlFromPath(n.storagePath) : n.storagePath;
+    const rawStoragePath = String(n.storagePath || "");
+    const fileUrl =
+      rawStoragePath.startsWith("/") || rawStoragePath.startsWith("http")
+        ? rawStoragePath
+        : isProd
+          ? getPublicUrlFromPath(rawStoragePath)
+          : rawStoragePath;
 
     const note = await (prisma as any).eNote.create({
       data: {
         title: (n.title || n.fileName).trim(),
         description: (n.description ?? "").trim() || null,
         fileName: n.fileName,
-        fileUrl: fileUrl,
-        fileSize: n.fileSize,
+        fileUrl,
+        fileSize: Number(n.fileSize || 0),
         mimeType: n.mimeType || "application/octet-stream",
         subjectId,
         schoolId,
@@ -78,7 +87,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const auth = await authenticatePortalApiRequest(
     req,
-    ["ADMIN", "SUPERADMIN", "DIRECTOR", "TEACHER", "STUDENT"],
+    ["ADMIN", "SUPERADMIN", "DIRECTOR", "TEACHER", "STUDENT", "PARENT"],
     searchParams.get("campusId") || undefined
   );
   if (!auth.ok) return portalJson({ error: auth.error }, { status: auth.status });
@@ -87,6 +96,7 @@ export async function GET(req: NextRequest) {
   const schoolId = auth.context.activeSchoolId;
   if (!schoolId) return portalJson({ notes: [] });
   const subjectId = searchParams.get("subjectId");
+  const studentIdParam = searchParams.get("studentId");
 
   const where: any = { schoolId };
   if (subjectId) where.subjectId = subjectId;
@@ -99,7 +109,6 @@ export async function GET(req: NextRequest) {
     });
     if (!studentProfile) return portalJson({ notes: [] });
 
-    // Get student's subjects (excluding opted-out ones)
     const exclusions = await (prisma as any).studentSubjectExclusion.findMany({
       where: { student: { userId } },
       select: { subjectId: true },
@@ -123,8 +132,102 @@ export async function GET(req: NextRequest) {
       select: { id: true },
     });
     const subjectIds = subjects.map((s: any) => s.id);
-    where.subjectId = { in: subjectIds };
+    if (subjectId && !subjectIds.includes(subjectId)) {
+      return portalJson({ notes: [] });
+    }
+    where.subjectId = subjectId ? subjectId : { in: subjectIds };
     Object.assign(where, buildStudentENoteArmWhere(studentProfile.classArmId));
+  }
+
+  // Parents see notes matching their active ward(s) (optionally filtered to one studentId)
+  if (role === "PARENT") {
+    const parentProfile = await prisma.parentProfile.findUnique({
+      where: { userId },
+      include: {
+        students: {
+          where: {
+            status: "ACTIVE",
+            ...(studentIdParam ? { id: studentIdParam } : {}),
+          },
+          select: {
+            id: true,
+            classId: true,
+            classArmId: true,
+            subjectExclusions: { select: { subjectId: true } },
+          },
+        },
+      },
+    });
+    const children = parentProfile?.students || [];
+    if (children.length === 0) {
+      return portalJson({ notes: [] });
+    }
+
+    const childScopes = await Promise.all(
+      children.map(async (child) => {
+        const excluded = child.subjectExclusions.map((e) => e.subjectId);
+        const sWhere: any = {
+          classId: child.classId,
+          status: "ACTIVE",
+          ...(excluded.length ? { id: { notIn: excluded } } : {}),
+        };
+        if (child.classArmId) {
+          sWhere.OR = [{ classArmId: child.classArmId }, { classArmId: null }];
+        }
+        const subs = await prisma.subject.findMany({
+          where: sWhere,
+          select: { id: true },
+        });
+        return {
+          child,
+          subjectIds: subs.map((s) => s.id),
+        };
+      })
+    );
+
+    const allEligibleSubjectIds = Array.from(
+      new Set(childScopes.flatMap((cs) => cs.subjectIds))
+    );
+    if (allEligibleSubjectIds.length === 0) {
+      return portalJson({ notes: [] });
+    }
+
+    if (subjectId && !allEligibleSubjectIds.includes(subjectId)) {
+      return portalJson({ notes: [] });
+    }
+
+    where.subjectId = subjectId ? subjectId : { in: allEligibleSubjectIds };
+    const parentNotesRaw = await (prisma as any).eNote.findMany({
+      where,
+      include: {
+        subject: {
+          select: {
+            id: true,
+            name: true,
+            classId: true,
+            classArmId: true,
+            class: {
+              select: {
+                id: true,
+                name: true,
+                arms: { select: { id: true, name: true }, orderBy: { name: "asc" } },
+              },
+            },
+          },
+        },
+        uploader: { select: { name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const filteredForChildren = parentNotesRaw.filter((n: any) =>
+      childScopes.some(({ child, subjectIds }) => {
+        if (!subjectIds.includes(n.subjectId)) return false;
+        if (!n.targetArmIds || n.targetArmIds.length === 0) return true;
+        return Boolean(child.classArmId && n.targetArmIds.includes(child.classArmId));
+      })
+    );
+    return portalJson({ notes: filteredForChildren });
   }
 
   // Teachers only see notes for their assigned subjects (and assigned arms)
@@ -141,7 +244,6 @@ export async function GET(req: NextRequest) {
       const assignedSubjectIds = Array.from(
         new Set<string>(teacherProfile.subjectAssignments.map((a: any) => a.subjectId))
       );
-      // If a specific subjectId filter was requested, honour it (but only if teacher is assigned)
       if (subjectId && assignedSubjectIds.includes(subjectId)) {
         where.subjectId = subjectId;
       } else {

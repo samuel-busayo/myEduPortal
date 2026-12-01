@@ -1,23 +1,37 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+    Award,
+    BarChart3,
     Building2,
     CheckCircle2,
-    ExternalLink,
+    Download,
+    Edit3,
+    Eye,
+    FileText,
     LayoutDashboard,
     Loader2,
     Megaphone,
     Plus,
     Power,
-    ShieldCheck,
+    RefreshCw,
+    Settings,
+    Trash2,
+    Upload,
     Users,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import { ENDPOINTS } from "../../lib/config";
-import { openPortalHandoffUrl } from "../../lib/inAppBrowser";
-import { portalFetch, portalFetchWithVault } from "../../lib/portalApi";
+import { portalFetch, portalFetchBlob, portalFetchWithVault, runtimeFetch } from "../../lib/portalApi";
+import { PORTAL_ENDPOINTS, resolveAbsolutePortalUrl } from "../../lib/portalEndpoints";
 import { AdminDashboard } from "../admin/AdminDashboard";
+import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
+import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
 import { WorkspaceErrorState } from "../WorkspaceErrorState";
+import {
+    DirectorOversightWorkspace,
+    type DirectorOversightSection,
+} from "./DirectorOversightWorkspace";
 
 interface DirectorDashboardProps {
     session: PortalSessionState;
@@ -37,13 +51,21 @@ export function DirectorDashboard({
     const [activeTab, setActiveTab] = useState("overview");
     const [data, setData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [toastMsg, setToastMsg] = useState<string | null>(null);
-    const [inspectCampus, setInspectCampus] = useState<{ id: string; name: string } | null>(
-        null
-    );
+    const [inspectCampus, setInspectCampus] = useState<{ id: string; name: string } | null>(null);
 
-    // Campus Provision form
+    const [profileOverride, setProfileOverride] = useState<{
+        name?: string;
+        email?: string;
+        mustChangePassword?: boolean;
+    } | null>(null);
+
+    const [viewerDoc, setViewerDoc] = useState<DocumentViewerItem | null>(null);
+    const [viewerFetchFn, setViewerFetchFn] = useState<(() => Promise<Blob>) | undefined>(undefined);
+
+    // Campus Provision & Rename form
     const [campusForm, setCampusForm] = useState({
         campusName: "",
         adminName: "",
@@ -51,41 +73,91 @@ export function DirectorDashboard({
         adminPassword: "",
         roleTitle: "Campus Administrator",
     });
+    const [creatingCampus, setCreatingCampus] = useState(false);
+    const [renameTarget, setRenameTarget] = useState<{ id: string; name: string } | null>(null);
 
-    // Executive Broadcast form
+    // Executive Circular state
     const [noticeTitle, setNoticeTitle] = useState("");
     const [noticeBody, setNoticeBody] = useState("");
+    const [targetAdminsList, setTargetAdminsList] = useState<any[]>([]);
+    const [selectedAdminUserIds, setSelectedAdminUserIds] = useState<string[]>([]);
+    const [noticeFile, setNoticeFile] = useState<File | null>(null);
+    const [sendingNotice, setSendingNotice] = useState(false);
 
     const scope = `director:${session.user.id}`;
 
-    const showToast = (msg: string) => {
+    const showToast = useCallback((msg: string) => {
         setToastMsg(msg);
-        setTimeout(() => setToastMsg((prev) => (prev === msg ? null : prev)), 4000);
-    };
+        setTimeout(() => setToastMsg((prev) => (prev === msg ? null : prev)), 4200);
+    }, []);
 
-    const loadBootstrap = useCallback(async () => {
-        setLoading(true);
-        setError(null);
+    const handleOpenDocument = useCallback(
+        (doc: DocumentViewerItem, fetchFn: () => Promise<Blob>) => {
+            setViewerFetchFn(() => fetchFn);
+            setViewerDoc(doc);
+        },
+        []
+    );
+
+    const loadTargetAdmins = useCallback(async () => {
+        if (!isOnline) return;
         try {
-            const res = await portalFetchWithVault<any>(
-                scope,
-                "bootstrap",
-                ENDPOINTS.DIRECTOR_BOOTSTRAP(),
-                { token: session.token },
-                (fresh) => setData(fresh)
+            const res = await portalFetch<any>(PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({ view: "staff_vault" }), {
+                token: session.token,
+            });
+            const list = res?.admins || [];
+            setTargetAdminsList(list);
+            setSelectedAdminUserIds((prev) =>
+                prev.length > 0 ? prev : list.map((a: any) => a.userId)
             );
-            setData(res.data);
-        } catch (err: any) {
-            setError(err?.message || "Failed to load director workspace");
-        } finally {
-            setLoading(false);
+        } catch {
+            // Non-blocking fallback
         }
-    }, [scope, session.token]);
+    }, [isOnline, session.token]);
+
+    const loadBootstrap = useCallback(
+        async (forceFresh = false) => {
+            if (!data) setLoading(true);
+            else if (forceFresh) setRefreshing(true);
+            setError(null);
+            try {
+                if (forceFresh && isOnline) {
+                    const fresh = await portalFetch<any>(ENDPOINTS.DIRECTOR_BOOTSTRAP(), {
+                        token: session.token,
+                    });
+                    setData(fresh);
+                } else {
+                    const res = await portalFetchWithVault<any>(
+                        scope,
+                        "bootstrap",
+                        ENDPOINTS.DIRECTOR_BOOTSTRAP(),
+                        { token: session.token },
+                        (fresh) => setData(fresh)
+                    );
+                    setData(res.data);
+                }
+            } catch (err: any) {
+                setError(err?.message || "Failed to load director workspace");
+            } finally {
+                setLoading(false);
+                setRefreshing(false);
+            }
+        },
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [isOnline, scope, session.token]
+    );
 
     useEffect(() => {
         void loadBootstrap();
     }, [loadBootstrap]);
 
+    useEffect(() => {
+        if (activeTab === "announcements") {
+            void loadTargetAdmins();
+        }
+    }, [activeTab, loadTargetAdmins]);
+
+    // Seamless in-app campus drill-down into AdminDashboard
     if (inspectCampus) {
         return (
             <AdminDashboard
@@ -100,8 +172,14 @@ export function DirectorDashboard({
         );
     }
 
+    const campuses: any[] = data?.campuses || [];
+    const announcements: any[] = data?.announcements || [];
+    const summary = data?.summary || {};
+    const maxCampuses = data?.group?.maxCampuses ?? Math.max(campuses.length, 1);
+
     const handleCreateCampus = async (e: React.FormEvent) => {
         e.preventDefault();
+        setCreatingCampus(true);
         try {
             await portalFetch(ENDPOINTS.DIRECTOR_CAMPUSES(), {
                 method: "POST",
@@ -116,9 +194,32 @@ export function DirectorDashboard({
                 roleTitle: "Campus Administrator",
             });
             showToast("New campus and administrator provisioned.");
-            void loadBootstrap();
+            void loadBootstrap(true);
         } catch (err: any) {
             showToast(err?.message || "Campus provisioning failed.");
+        } finally {
+            setCreatingCampus(false);
+        }
+    };
+
+    const handleRenameCampus = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!renameTarget || !renameTarget.name.trim()) return;
+        try {
+            await portalFetch(PORTAL_ENDPOINTS.DIRECTOR_ACTIONS(), {
+                method: "POST",
+                token: session.token,
+                body: JSON.stringify({
+                    action: "RENAME_CAMPUS",
+                    campusId: renameTarget.id,
+                    campusName: renameTarget.name.trim(),
+                }),
+            });
+            showToast("Campus renamed.");
+            setRenameTarget(null);
+            void loadBootstrap(true);
+        } catch (err: any) {
+            showToast(err?.message || "Failed to rename campus.");
         }
     };
 
@@ -130,217 +231,508 @@ export function DirectorDashboard({
                 body: JSON.stringify({ action: "TOGGLE_CAMPUS_STATUS", campusId }),
             });
             showToast("Campus status updated.");
-            void loadBootstrap();
+            void loadBootstrap(true);
         } catch (err: any) {
             showToast(err?.message || "Failed to update campus status.");
         }
     };
 
-    const handleApproveAdmin = async (adminProfileId: string, approve: boolean) => {
-        try {
-            await portalFetch(ENDPOINTS.DIRECTOR_CAMPUSES(), {
-                method: "PATCH",
-                token: session.token,
-                body: JSON.stringify({
-                    action: approve ? "APPROVE_ADMIN" : "REJECT_ADMIN",
-                    adminProfileId,
-                }),
-            });
-            showToast(approve ? "Campus admin approved." : "Campus admin suspended.");
-            void loadBootstrap();
-        } catch (err: any) {
-            showToast(err?.message || "Admin decision failed.");
-        }
-    };
-
     const handleSendExecutiveBroadcast = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (selectedAdminUserIds.length === 0) {
+            showToast("Select at least one Campus Administrator recipient.");
+            return;
+        }
+        setSendingNotice(true);
         try {
-            await portalFetch(ENDPOINTS.DIRECTOR_ANNOUNCEMENTS(), {
+            let attachmentMeta: any = null;
+            if (noticeFile) {
+                const pres = await portalFetch<any>(
+                    PORTAL_ENDPOINTS.DIRECTOR_ANNOUNCEMENT_PRESIGNED(),
+                    {
+                        method: "POST",
+                        token: session.token,
+                        body: JSON.stringify({
+                            fileName: noticeFile.name,
+                            fileSize: noticeFile.size,
+                        }),
+                    }
+                );
+                const putUrl = resolveAbsolutePortalUrl(pres.signedUrl);
+                const putRes = await runtimeFetch(putUrl, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": noticeFile.type || "application/octet-stream",
+                        ...(pres.signedUrl.startsWith("/") || putUrl.includes("/local-upload")
+                            ? { Authorization: `Bearer ${session.token}` }
+                            : {}),
+                    },
+                    body: noticeFile,
+                });
+                if (!putRes.ok) throw new Error("Failed to upload circular attachment.");
+                let finalPath = pres.storagePath;
+                if (putRes.headers.get("content-type")?.includes("application/json")) {
+                    const j = await putRes.json().catch(() => null);
+                    if (j?.storagePath) finalPath = j.storagePath;
+                }
+                attachmentMeta = {
+                    storagePath: finalPath,
+                    fileName: noticeFile.name,
+                    fileSize: noticeFile.size,
+                    mimeType: noticeFile.type || "application/octet-stream",
+                };
+            }
+
+            await portalFetch(PORTAL_ENDPOINTS.DIRECTOR_ACTIONS(), {
                 method: "POST",
                 token: session.token,
                 body: JSON.stringify({
+                    action: "SEND_ANNOUNCEMENT",
                     title: noticeTitle.trim(),
                     content: noticeBody.trim(),
+                    targetAdminIds: selectedAdminUserIds,
+                    attachment: attachmentMeta,
                 }),
             });
+
             setNoticeTitle("");
             setNoticeBody("");
-            showToast("Executive broadcast sent to campus administrators.");
-            void loadBootstrap();
+            setNoticeFile(null);
+            showToast("Executive circular sent to selected Campus Administrators.");
+            void loadBootstrap(true);
         } catch (err: any) {
-            showToast(err?.message || "Failed to publish broadcast.");
+            showToast(err?.message || "Failed to send circular.");
+        } finally {
+            setSendingNotice(false);
+        }
+    };
+
+    const handleDeleteCircular = async (announcementId: string) => {
+        try {
+            await portalFetch(PORTAL_ENDPOINTS.DIRECTOR_ACTIONS(), {
+                method: "POST",
+                token: session.token,
+                body: JSON.stringify({
+                    action: "DELETE_ANNOUNCEMENT",
+                    announcementId,
+                }),
+            });
+            showToast("Circular deleted.");
+            void loadBootstrap(true);
+        } catch (err: any) {
+            showToast(err?.message || "Failed to delete circular.");
         }
     };
 
     const navItems: ShellNavItem[] = [
         { id: "overview", label: "Directorate", icon: <LayoutDashboard className="w-4 h-4" /> },
         {
+            id: "announcements",
+            label: "Executive Circulars",
+            icon: <Megaphone className="w-4 h-4" />,
+            badge: announcements.length || undefined,
+        },
+        {
             id: "campuses",
             label: "Campuses",
             icon: <Building2 className="w-4 h-4" />,
-            badge: data?.summary?.campusesCount || 0,
+            badge: summary.campusesCount ?? campuses.length,
         },
         {
-            id: "admins",
-            label: "Campus Admins",
-            icon: <ShieldCheck className="w-4 h-4" />,
-            badge: data?.summary?.pendingAdminApprovals || 0,
+            id: "personnel_group",
+            label: "Staff & Vault",
+            icon: <Users className="w-4 h-4" />,
+            children: [
+                { id: "admins", label: "Campus Admins" },
+                { id: "teachers", label: "Teachers Directory" },
+                {
+                    id: "approvals",
+                    label: "Pending Approvals",
+                    badge: summary.pendingAdminApprovals || undefined,
+                },
+            ],
         },
         {
-            id: "notices",
-            label: "Executive Circulars",
-            icon: <Megaphone className="w-4 h-4" />,
+            id: "oversight_group",
+            label: "Academic Oversight",
+            icon: <Award className="w-4 h-4" />,
+            children: [
+                { id: "exams", label: "Exams & CBT" },
+                { id: "enotes", label: "E-Notes Library" },
+                { id: "broadsheet", label: "Master Broadsheet" },
+                { id: "report_cards", label: "Report Cards" },
+            ],
         },
+        { id: "analytics", label: "Group Analytics", icon: <BarChart3 className="w-4 h-4" /> },
+        { id: "settings", label: "Group Branding", icon: <Settings className="w-4 h-4" /> },
     ];
+
+    const sessionForShell: PortalSessionState = profileOverride
+        ? {
+              ...session,
+              user: {
+                  ...session.user,
+                  name: profileOverride.name ?? session.user.name,
+                  email: profileOverride.email ?? session.user.email,
+                  ...(profileOverride.mustChangePassword !== undefined
+                      ? { mustChangePassword: profileOverride.mustChangePassword }
+                      : {}),
+              },
+          }
+        : session;
+
+    const oversightSections: DirectorOversightSection[] = [
+        "admins",
+        "teachers",
+        "approvals",
+        "exams",
+        "enotes",
+        "broadsheet",
+        "report_cards",
+        "analytics",
+        "settings",
+    ];
+    const isOversightTab = oversightSections.includes(activeTab as DirectorOversightSection);
 
     return (
         <UnifiedShellLayout
-            session={session}
+            session={sessionForShell}
             isOnline={isOnline}
             navItems={navItems}
             activeTab={activeTab}
             onSelectTab={setActiveTab}
+            unreadNotificationsCount={summary.pendingAdminApprovals || 0}
+            onOpenNotifications={() => setActiveTab("approvals")}
+            onProfileUpdated={(updated) => setProfileOverride(updated)}
             onSwitchAccount={onSwitchAccount}
             onSignOut={onSignOut}
         >
             {toastMsg && (
-                <div className="mb-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+                <div className="mb-4 px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-200 text-xs font-bold flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{toastMsg}</span>
                 </div>
             )}
 
             {loading && !data ? (
-                <div className="flex items-center justify-center py-20 gap-3 text-slate-500">
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>Loading Multi-Campus Directorate...</span>
+                <div className="flex items-center justify-center py-20 text-slate-400">
+                    <Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading executive directorate...
                 </div>
             ) : error && !data ? (
                 <WorkspaceErrorState
                     message={error}
-                    onRetry={() => void loadBootstrap()}
+                    onRetry={() => void loadBootstrap(true)}
                     onSwitchAccount={onSwitchAccount}
                 />
             ) : (
                 <div className="space-y-6">
                     {activeTab === "overview" && (
                         <div className="space-y-6">
-                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-                                    <p className="text-xs text-slate-500">Campuses Used</p>
-                                    <p className="text-2xl font-bold mt-1">
-                                        {data?.summary?.campusesCount ?? 0} /{" "}
-                                        {data?.summary?.maxCampuses ?? 3}
+                            {/* Group Executive Header */}
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 flex flex-wrap items-center justify-between gap-4">
+                                <div>
+                                    <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                                        {data?.group?.name || session.school?.groupName || "Executive Directorate"}
+                                    </h2>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        Institution Portal:{" "}
+                                        <span className="font-mono font-bold text-primary dark:text-cyan-300">
+                                            {data?.group?.subdomain || session.school?.subdomain}
+                                        </span>{" "}
+                                        • Campus Quota:{" "}
+                                        <span className="font-bold text-slate-700 dark:text-slate-200">
+                                            {campuses.length} / {maxCampuses}
+                                        </span>
                                     </p>
                                 </div>
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-                                    <p className="text-xs text-slate-500">Group Students</p>
-                                    <p className="text-2xl font-bold mt-1">
-                                        {data?.summary?.totalStudents ?? 0}
-                                    </p>
-                                </div>
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-                                    <p className="text-xs text-slate-500">Group Teachers</p>
-                                    <p className="text-2xl font-bold mt-1">
-                                        {data?.summary?.totalTeachers ?? 0}
-                                    </p>
-                                </div>
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-                                    <p className="text-xs text-slate-500">Pending Admins</p>
-                                    <p className="text-2xl font-bold mt-1 text-amber-600">
-                                        {data?.summary?.pendingAdminApprovals ?? 0}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center justify-between">
-                                <h3 className="text-sm font-bold">
-                                    Campuses (Tap to Drill Down into Campus Admin Workspace)
-                                </h3>
                                 <button
                                     type="button"
-                                    onClick={() =>
-                                        void openPortalHandoffUrl({
-                                            path: "/director",
-                                            token: session.token,
-                                            title: "Director Executive Web Suite",
-                                        })
-                                    }
-                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600"
+                                    disabled={refreshing || !isOnline}
+                                    onClick={() => void loadBootstrap(true)}
+                                    className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
                                 >
-                                    <ExternalLink className="w-3.5 h-3.5" />
-                                    Full Web Oversight
+                                    <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                                    Sync Directorate
                                 </button>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {(data?.campuses || []).map((c: any) => (
-                                    <div
-                                        key={c.id}
-                                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4"
+                            {/* KPI Grid */}
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                {[
+                                    {
+                                        label: "Active Campuses",
+                                        value: summary.campusesCount ?? campuses.length,
+                                        tab: "campuses",
+                                        sub: `Quota ${campuses.length}/${maxCampuses}`,
+                                    },
+                                    {
+                                        label: "Group Students",
+                                        value: summary.totalStudents ?? summary.studentsCount ?? 0,
+                                        tab: "analytics",
+                                        sub: "View student analytics",
+                                    },
+                                    {
+                                        label: "Pending Admin Approvals",
+                                        value: summary.pendingAdminApprovals ?? 0,
+                                        tab: "approvals",
+                                        sub: "Review co-admin requests",
+                                    },
+                                    {
+                                        label: "Executive Circulars",
+                                        value: announcements.length,
+                                        tab: "announcements",
+                                        sub: "Send to campus admins",
+                                    },
+                                ].map((card) => (
+                                    <button
+                                        key={card.label}
+                                        type="button"
+                                        onClick={() => setActiveTab(card.tab)}
+                                        className="text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] hover:border-primary/40 transition-colors space-y-1"
                                     >
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div>
-                                                <h4 className="text-base font-bold">
-                                                    {c.campusName}
-                                                </h4>
-                                                <p className="text-xs text-slate-500">
-                                                    {c.activeTerm || "No active term"} •{" "}
-                                                    {c.activeSession || "-"}
-                                                </p>
-                                            </div>
-                                            <span
-                                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${c.status === "ACTIVE"
-                                                    ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
-                                                    : "bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300"
+                                        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                                            {card.label}
+                                        </p>
+                                        <p className="text-2xl font-black text-primary dark:text-cyan-300">
+                                            {card.value}
+                                        </p>
+                                        <p className="text-[11px] text-slate-400">{card.sub}</p>
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Campus Quick-Inspect Grid */}
+                            <div className="space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-sm font-black">Multi-Campus Supervision</h3>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("campuses")}
+                                        className="text-xs font-bold text-primary dark:text-cyan-400"
+                                    >
+                                        Provision / Manage All
+                                    </button>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {campuses.map((c) => (
+                                        <div
+                                            key={c.id}
+                                            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-3"
+                                        >
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div>
+                                                    <h4 className="font-black text-sm">
+                                                        {c.campusName || c.name}
+                                                    </h4>
+                                                    <p className="text-[11px] text-slate-500 font-mono">
+                                                        {c.subdomain}
+                                                    </p>
+                                                </div>
+                                                <span
+                                                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                                        c.status === "ACTIVE"
+                                                            ? "bg-emerald-100 text-emerald-700"
+                                                            : "bg-rose-100 text-rose-700"
                                                     }`}
-                                            >
-                                                {c.status}
-                                            </span>
-                                        </div>
-
-                                        <div className="grid grid-cols-3 gap-2 text-xs">
-                                            <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-950">
-                                                <p className="text-slate-500">Students</p>
-                                                <p className="font-bold text-sm">
-                                                    {c.stats?.activeStudents ?? 0}
-                                                </p>
+                                                >
+                                                    {c.status}
+                                                </span>
                                             </div>
-                                            <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-950">
-                                                <p className="text-slate-500">Teachers</p>
-                                                <p className="font-bold text-sm">
-                                                    {c.stats?.teachers ?? 0}
-                                                </p>
+                                            <div className="flex gap-4 text-xs text-slate-500">
+                                                <span>{c._count?.students ?? c.studentsCount ?? 0} students</span>
+                                                <span>{c._count?.teachers ?? c.teachersCount ?? 0} teachers</span>
                                             </div>
-                                            <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-950">
-                                                <p className="text-slate-500">Pending Scores</p>
-                                                <p className="font-bold text-sm">
-                                                    {c.stats?.pendingScoreApprovals ?? 0}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex gap-2">
                                             <button
                                                 type="button"
                                                 onClick={() =>
                                                     setInspectCampus({
                                                         id: c.id,
-                                                        name: c.campusName,
+                                                        name: c.campusName || c.name,
                                                     })
                                                 }
-                                                className="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                                                className="w-full py-2 rounded-xl bg-primary text-white text-xs font-bold hover:opacity-95"
                                             >
-                                                Inspect Campus Workspace →
+                                                Manage Campus In-App
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === "campuses" && (
+                        <div className="space-y-6 text-xs">
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex items-center justify-between gap-3">
+                                <div>
+                                    <h3 className="text-sm font-black">Campus Licensing Quota</h3>
+                                    <p className="text-slate-500">
+                                        {campuses.length} of {maxCampuses} licensed campuses active
+                                    </p>
+                                </div>
+                                <div className="w-40 h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                    <div
+                                        className="h-full bg-primary"
+                                        style={{
+                                            width: `${Math.min(100, Math.round((campuses.length / Math.max(1, maxCampuses)) * 100))}%`,
+                                        }}
+                                    />
+                                </div>
+                            </div>
+
+                            <form
+                                onSubmit={(e) => void handleCreateCampus(e)}
+                                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-3"
+                            >
+                                <h4 className="text-sm font-black flex items-center gap-2">
+                                    <Plus className="w-4 h-4 text-primary" /> Provision New Campus & Primary Admin
+                                </h4>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                    <input
+                                        required
+                                        placeholder="Campus Name (e.g. Victoria Island Annex)"
+                                        value={campusForm.campusName}
+                                        onChange={(e) =>
+                                            setCampusForm((p) => ({ ...p, campusName: e.target.value }))
+                                        }
+                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                    />
+                                    <input
+                                        required
+                                        placeholder="Primary Admin Full Name"
+                                        value={campusForm.adminName}
+                                        onChange={(e) =>
+                                            setCampusForm((p) => ({ ...p, adminName: e.target.value }))
+                                        }
+                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                    />
+                                    <input
+                                        required
+                                        type="email"
+                                        placeholder="Admin Email Address"
+                                        value={campusForm.adminEmail}
+                                        onChange={(e) =>
+                                            setCampusForm((p) => ({ ...p, adminEmail: e.target.value }))
+                                        }
+                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                    />
+                                    <input
+                                        placeholder="Role Title (e.g. Head of Campus)"
+                                        value={campusForm.roleTitle}
+                                        onChange={(e) =>
+                                            setCampusForm((p) => ({ ...p, roleTitle: e.target.value }))
+                                        }
+                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                    />
+                                    <input
+                                        required
+                                        type="password"
+                                        minLength={8}
+                                        placeholder="Temporary Password (min 8 chars)"
+                                        value={campusForm.adminPassword}
+                                        onChange={(e) =>
+                                            setCampusForm((p) => ({ ...p, adminPassword: e.target.value }))
+                                        }
+                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                    />
+                                    <button
+                                        type="submit"
+                                        disabled={creatingCampus}
+                                        className="px-4 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                    >
+                                        {creatingCampus ? (
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        ) : (
+                                            <Plus className="w-3.5 h-3.5" />
+                                        )}
+                                        Create Campus
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {campuses.map((c) => (
+                                    <div
+                                        key={c.id}
+                                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-3"
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div>
+                                                <h4 className="font-black text-sm">{c.campusName || c.name}</h4>
+                                                <p className="text-[11px] font-mono text-slate-500">{c.subdomain}</p>
+                                            </div>
+                                            <span
+                                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                                    c.status === "ACTIVE"
+                                                        ? "bg-emerald-100 text-emerald-700"
+                                                        : "bg-rose-100 text-rose-700"
+                                                }`}
+                                            >
+                                                {c.status}
+                                            </span>
+                                        </div>
+
+                                        {renameTarget?.id === c.id && (
+                                            <form
+                                                onSubmit={(e) => void handleRenameCampus(e)}
+                                                className="flex gap-2"
+                                            >
+                                                <input
+                                                    required
+                                                    value={renameTarget?.name ?? ""}
+                                                    onChange={(e) =>
+                                                        setRenameTarget((prev) =>
+                                                            prev ? { ...prev, name: e.target.value } : null
+                                                        )
+                                                    }
+                                                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                                />
+                                                <button
+                                                    type="submit"
+                                                    className="px-3 py-1.5 rounded-lg bg-primary text-white font-bold"
+                                                >
+                                                    Save
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setRenameTarget(null)}
+                                                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-bold"
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </form>
+                                        )}
+
+                                        <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setInspectCampus({ id: c.id, name: c.campusName || c.name })
+                                                }
+                                                className="px-3 py-1.5 rounded-xl bg-primary text-white font-bold"
+                                            >
+                                                Manage Campus
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setRenameTarget({ id: c.id, name: c.campusName || c.name })
+                                                }
+                                                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1"
+                                            >
+                                                <Edit3 className="w-3 h-3" /> Rename
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => void handleToggleCampusStatus(c.id)}
-                                                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1"
-                                                title="Toggle Active / Suspended"
+                                                className={`px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1 ${
+                                                    c.status === "ACTIVE"
+                                                        ? "border border-rose-200 text-rose-600"
+                                                        : "bg-emerald-600 text-white"
+                                                }`}
                                             >
-                                                <Power className="w-3.5 h-3.5" />
+                                                <Power className="w-3 h-3" />
+                                                {c.status === "ACTIVE" ? "Suspend" : "Activate"}
                                             </button>
                                         </div>
                                     </div>
@@ -349,162 +741,230 @@ export function DirectorDashboard({
                         </div>
                     )}
 
-                    {activeTab === "campuses" && (
-                        <form
-                            onSubmit={handleCreateCampus}
-                            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 text-xs"
-                        >
-                            <h4 className="text-sm font-bold flex items-center gap-2">
-                                <Plus className="w-4 h-4 text-indigo-500" />
-                                Provision New Campus Under {data?.group?.name}
-                            </h4>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <input
-                                    required
-                                    value={campusForm.campusName}
-                                    onChange={(e) =>
-                                        setCampusForm({ ...campusForm, campusName: e.target.value })
-                                    }
-                                    placeholder="Campus Name (e.g. Secondary Section)"
-                                    className="px-3 py-2 rounded-xl border bg-slate-50 dark:bg-slate-950"
-                                />
-                                <input
-                                    required
-                                    value={campusForm.adminName}
-                                    onChange={(e) =>
-                                        setCampusForm({ ...campusForm, adminName: e.target.value })
-                                    }
-                                    placeholder="Campus Principal / Admin Name"
-                                    className="px-3 py-2 rounded-xl border bg-slate-50 dark:bg-slate-950"
-                                />
-                                <input
-                                    required
-                                    type="email"
-                                    value={campusForm.adminEmail}
-                                    onChange={(e) =>
-                                        setCampusForm({ ...campusForm, adminEmail: e.target.value })
-                                    }
-                                    placeholder="Admin Login Email"
-                                    className="px-3 py-2 rounded-xl border bg-slate-50 dark:bg-slate-950"
-                                />
-                                <input
-                                    required
-                                    type="password"
-                                    value={campusForm.adminPassword}
-                                    onChange={(e) =>
-                                        setCampusForm({
-                                            ...campusForm,
-                                            adminPassword: e.target.value,
-                                        })
-                                    }
-                                    placeholder="Initial Strong Password"
-                                    className="px-3 py-2 rounded-xl border bg-slate-50 dark:bg-slate-950"
-                                />
-                            </div>
-                            <button
-                                type="submit"
-                                className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold"
-                            >
-                                Create Campus & Admin Account
-                            </button>
-                        </form>
-                    )}
-
-                    {activeTab === "admins" && (
-                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
-                            <table className="w-full text-xs text-left">
-                                <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase">
-                                    <tr>
-                                        <th className="p-3">Administrator</th>
-                                        <th className="p-3">Email</th>
-                                        <th className="p-3">Campus</th>
-                                        <th className="p-3">Approval</th>
-                                        <th className="p-3 text-right">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                    {(data?.admins || []).map((a: any) => (
-                                        <tr key={a.id}>
-                                            <td className="p-3 font-bold flex items-center gap-2">
-                                                <Users className="w-3.5 h-3.5 text-slate-400" />
-                                                {a.name}
-                                            </td>
-                                            <td className="p-3">{a.email}</td>
-                                            <td className="p-3">{a.campusName}</td>
-                                            <td className="p-3 font-bold">
-                                                {a.isApproved ? "Approved" : "Pending"}
-                                            </td>
-                                            <td className="p-3 text-right">
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        void handleApproveAdmin(a.id, !a.isApproved)
-                                                    }
-                                                    className={`px-3 py-1 rounded-lg font-semibold ${a.isApproved
-                                                        ? "bg-amber-100 text-amber-800"
-                                                        : "bg-emerald-600 text-white"
-                                                        }`}
-                                                >
-                                                    {a.isApproved ? "Revoke" : "Approve"}
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-
-                    {activeTab === "notices" && (
-                        <div className="space-y-4">
+                    {activeTab === "announcements" && (
+                        <div className="space-y-6 text-xs">
                             <form
-                                onSubmit={handleSendExecutiveBroadcast}
-                                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 text-xs"
+                                onSubmit={(e) => void handleSendExecutiveBroadcast(e)}
+                                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-3"
                             >
-                                <h4 className="text-sm font-bold">
-                                    Broadcast Circular to Campus Administrators
+                                <h4 className="text-sm font-black flex items-center gap-2">
+                                    <Megaphone className="w-4 h-4 text-primary" /> Dispatch Executive Circular
                                 </h4>
                                 <input
                                     required
+                                    placeholder="Circular Headline"
                                     value={noticeTitle}
                                     onChange={(e) => setNoticeTitle(e.target.value)}
-                                    placeholder="Circular Subject"
-                                    className="w-full px-3 py-2 rounded-xl border bg-slate-50 dark:bg-slate-950"
+                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
                                 />
                                 <textarea
-                                    required
                                     rows={3}
+                                    placeholder="Circular directive or announcement details..."
                                     value={noticeBody}
                                     onChange={(e) => setNoticeBody(e.target.value)}
-                                    placeholder="Circular instructions..."
-                                    className="w-full p-3 rounded-xl border bg-slate-50 dark:bg-slate-950"
+                                    className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
                                 />
-                                <button
-                                    type="submit"
-                                    className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold"
-                                >
-                                    Dispatch Circular
-                                </button>
+
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <span className="font-bold text-slate-600 dark:text-slate-300">
+                                            Target Campus Administrators ({selectedAdminUserIds.length} selected)
+                                        </span>
+                                        <div className="flex gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setSelectedAdminUserIds(
+                                                        targetAdminsList.map((a) => a.userId)
+                                                    )
+                                                }
+                                                className="font-bold text-primary dark:text-cyan-400"
+                                            >
+                                                Select All
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setSelectedAdminUserIds([])}
+                                                className="font-bold text-slate-400"
+                                            >
+                                                Clear
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                        {targetAdminsList.map((a) => {
+                                            const checked = selectedAdminUserIds.includes(a.userId);
+                                            return (
+                                                <button
+                                                    key={a.userId}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setSelectedAdminUserIds((prev) =>
+                                                            checked
+                                                                ? prev.filter((id) => id !== a.userId)
+                                                                : [...prev, a.userId]
+                                                        )
+                                                    }
+                                                    className={`px-2.5 py-1 rounded-lg border font-semibold ${
+                                                        checked
+                                                            ? "bg-primary text-white border-primary"
+                                                            : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                                    }`}
+                                                >
+                                                    {a.name} ({a.campusName})
+                                                </button>
+                                            );
+                                        })}
+                                        {targetAdminsList.length === 0 && (
+                                            <span className="text-slate-400">Loading administrators...</span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                                    <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold cursor-pointer">
+                                        <Upload className="w-3.5 h-3.5" />
+                                        <span>
+                                            {noticeFile
+                                                ? `${noticeFile.name} (${Math.max(1, Math.round(noticeFile.size / 1024))} KB)`
+                                                : "Attach Memo / File (Max 20 MB)"}
+                                        </span>
+                                        <input
+                                            type="file"
+                                            className="hidden"
+                                            onChange={(e) => setNoticeFile(e.target.files?.[0] || null)}
+                                        />
+                                    </label>
+                                    <button
+                                        type="submit"
+                                        disabled={sendingNotice}
+                                        className="px-4 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                                    >
+                                        {sendingNotice && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                                        Send Circular
+                                    </button>
+                                </div>
                             </form>
 
-                            <div className="space-y-2">
-                                {(data?.announcements || []).map((a: any) => (
+                            <div className="space-y-3">
+                                {announcements.map((a) => (
                                     <div
                                         key={a.id}
-                                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"
+                                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-2"
                                     >
-                                        <p className="text-sm font-bold">{a.title}</p>
-                                        <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
-                                            {a.content}
-                                        </p>
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <h4 className="text-sm font-black">{a.title}</h4>
+                                                <p className="text-[11px] text-slate-500">
+                                                    {a.senderName || "Director"} •{" "}
+                                                    {new Date(a.createdAt).toLocaleString()} • Read by{" "}
+                                                    <strong>
+                                                        {a.readByAdminIds?.length ?? 0} /{" "}
+                                                        {a.targetAdminIds?.length ?? 0}
+                                                    </strong>{" "}
+                                                    admin(s)
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => void handleDeleteCircular(a.id)}
+                                                className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                                                title="Delete circular"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                        {a.content && (
+                                            <p className="text-slate-700 dark:text-slate-200 whitespace-pre-wrap">
+                                                {a.content}
+                                            </p>
+                                        )}
+                                        {(a.fileUrl || a.downloadUrl) && (
+                                            <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        handleOpenDocument(
+                                                            {
+                                                                title: a.title,
+                                                                filename: a.fileName || "circular-attachment",
+                                                                mimeType: a.mimeType || "application/octet-stream",
+                                                            },
+                                                            () =>
+                                                                portalFetchBlob(
+                                                                    PORTAL_ENDPOINTS.DIRECTOR_ANNOUNCEMENT_DOWNLOAD(
+                                                                        a.id,
+                                                                        true
+                                                                    ),
+                                                                    { token: session.token }
+                                                                )
+                                                        )
+                                                    }
+                                                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1"
+                                                >
+                                                    <Eye className="w-3.5 h-3.5" /> Preview Attachment
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        armNextPreviewAutoSave();
+                                                        handleOpenDocument(
+                                                            {
+                                                                title: a.title,
+                                                                filename: a.fileName || "circular-attachment",
+                                                                mimeType: a.mimeType || "application/octet-stream",
+                                                            },
+                                                            () =>
+                                                                portalFetchBlob(
+                                                                    PORTAL_ENDPOINTS.DIRECTOR_ANNOUNCEMENT_DOWNLOAD(
+                                                                        a.id,
+                                                                        false
+                                                                    ),
+                                                                    { token: session.token }
+                                                                )
+                                                        );
+                                                    }}
+                                                    className="px-3 py-1.5 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1"
+                                                >
+                                                    <Download className="w-3.5 h-3.5" /> Download
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                 ))}
+                                {announcements.length === 0 && (
+                                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-8 text-center text-slate-400">
+                                        <FileText className="w-6 h-6 mx-auto mb-2 opacity-40" />
+                                        No executive circulars dispatched yet.
+                                    </div>
+                                )}
                             </div>
                         </div>
                     )}
+
+                    {isOversightTab && (
+                        <DirectorOversightWorkspace
+                            section={activeTab as DirectorOversightSection}
+                            session={session}
+                            data={data}
+                            onReloadBootstrap={() => void loadBootstrap(true)}
+                            onSchoolBrandingUpdated={onSchoolBrandingUpdated}
+                            onOpenDocument={handleOpenDocument}
+                            onToast={showToast}
+                            onInspectCampus={(c) => setInspectCampus(c)}
+                        />
+                    )}
                 </div>
             )}
+
+            <InAppDocumentViewer
+                document={viewerDoc}
+                onFetchBlob={viewerFetchFn}
+                onClose={() => {
+                    setViewerDoc(null);
+                    setViewerFetchFn(undefined);
+                }}
+            />
         </UnifiedShellLayout>
     );
 }
-

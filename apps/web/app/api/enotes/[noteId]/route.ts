@@ -1,36 +1,55 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { deleteENote } from "@/lib/enotes-storage";
+import { deleteStoredFileAsset } from "@/lib/file-asset-storage";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
+
+export async function OPTIONS() {
+  return portalOptionsResponse();
+}
 
 export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ noteId: string }> }
 ) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await authenticatePortalApiRequest(req, [
+    "ADMIN",
+    "TEACHER",
+    "DIRECTOR",
+    "SUPERADMIN",
+  ]);
+  if (!auth.ok) return portalJson({ error: auth.error }, { status: auth.status });
 
-  const user = session.user as any;
+  const user = auth.context.user;
   const { noteId } = await params;
 
   const note = await (prisma as any).eNote.findUnique({
     where: { id: noteId },
+    include: { school: { select: { groupId: true } } },
   });
 
-  if (!note) return NextResponse.json({ error: "Note not found" }, { status: 404 });
+  if (!note) return portalJson({ error: "Note not found" }, { status: 404 });
 
-  // Only the uploader or admin can delete
-  const isAdmin = ["ADMIN", "SUPERADMIN"].includes(user.role);
-  const isUploader = note.uploaderId === user.id;
-
-  if (!isAdmin && !isUploader) {
-    return NextResponse.json({ error: "Forbidden: only the uploader or an admin can delete this note" }, { status: 403 });
+  if (user.role === "DIRECTOR") {
+    if (!user.groupId || note.school?.groupId !== user.groupId) {
+      return portalJson({ error: "Forbidden" }, { status: 403 });
+    }
+  } else if (user.role !== "SUPERADMIN" && note.schoolId !== user.schoolId) {
+    return portalJson({ error: "Forbidden" }, { status: 403 });
   }
 
-  // Delete from storage first, then from DB
-  await deleteENote(note.fileUrl);
+  const isAdminOrDirector = ["ADMIN", "DIRECTOR", "SUPERADMIN"].includes(user.role);
+  const isUploader = note.uploaderId === user.id;
+
+  if (!isAdminOrDirector && !isUploader) {
+    return portalJson(
+      { error: "Forbidden: only the uploader or an admin can delete this note" },
+      { status: 403 }
+    );
+  }
+
+  await deleteStoredFileAsset(note.fileUrl);
   await (prisma as any).eNote.delete({ where: { id: noteId } });
 
-  return NextResponse.json({ success: true });
+  return portalJson({ success: true });
 }

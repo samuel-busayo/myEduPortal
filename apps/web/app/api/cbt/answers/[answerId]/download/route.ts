@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
 import { promises as fs } from "fs";
 import path from "path";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
 import {
     deduplicateOpenAnswerAttachment,
     downloadCbtStorageObject,
@@ -14,16 +14,27 @@ import {
     uploadCbtAttachmentBuffer,
 } from "@/lib/cbt-storage";
 
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
+
 export async function GET(
     req: NextRequest,
     { params }: { params: Promise<{ answerId: string }> }
 ) {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await authenticatePortalApiRequest(req, [
+        "ADMIN",
+        "DIRECTOR",
+        "TEACHER",
+        "STUDENT",
+        "PARENT",
+        "SUPERADMIN",
+    ]);
+    if (!auth.ok) {
+        return portalJson({ error: auth.error }, { status: auth.status });
     }
 
-    const user = session.user as { id?: string; role?: string; schoolId?: string | null };
+    const user = auth.context.user;
     const { answerId } = await params;
     const inline = new URL(req.url).searchParams.get("inline") === "1";
 
@@ -47,14 +58,14 @@ export async function GET(
     });
 
     if (!answer) {
-        return NextResponse.json({ error: "Answer not found" }, { status: 404 });
+        return portalJson({ error: "Answer not found" }, { status: 404 });
     }
 
     // Authorize requester across Admin, Teacher, Director, Student, Parent, Superadmin
     let authorized = false;
     if (user.role === "SUPERADMIN") {
         authorized = true;
-    } else if (user.role === "ADMIN" || user.role === "TEACHER" || user.role === "CLASS_TEACHER") {
+    } else if (user.role === "ADMIN" || user.role === "TEACHER") {
         authorized = Boolean(user.schoolId && user.schoolId === answer.submission.schoolId);
     } else if (user.role === "DIRECTOR" && user.id) {
         const director = await prisma.directorProfile.findUnique({
@@ -81,7 +92,7 @@ export async function GET(
     }
 
     if (!authorized) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        return portalJson({ error: "Forbidden" }, { status: 403 });
     }
 
     const dedup = deduplicateOpenAnswerAttachment(answer.openAnswer);
@@ -92,14 +103,14 @@ export async function GET(
     const dispositionType = inline ? "inline" : "attachment";
 
     if (!rawUrl) {
-        return NextResponse.json({ error: "No attachment found" }, { status: 404 });
+        return portalJson({ error: "No attachment found" }, { status: 404 });
     }
 
     // 1. Legacy inline Base64 data URL — decode & stream binary directly (+ opportunistically migrate in prod)
     if (rawUrl.startsWith("data:")) {
         const parsed = parseDataUrl(rawUrl);
         if (!parsed) {
-            return NextResponse.json({ error: "Malformed attachment data" }, { status: 500 });
+            return portalJson({ error: "Malformed attachment data" }, { status: 500 });
         }
 
         if (hasSupabaseStorageConfig()) {
@@ -131,6 +142,7 @@ export async function GET(
         return new NextResponse(new Uint8Array(parsed.buffer), {
             status: 200,
             headers: {
+                ...PORTAL_CORS_HEADERS,
                 "Content-Type": parsed.mimeType || "application/octet-stream",
                 "Content-Length": String(parsed.buffer.byteLength),
                 "Content-Disposition": `${dispositionType}; filename="${fileName.replace(/"/g, "")}"; filename*=UTF-8''${safeFileName}`,
@@ -144,7 +156,7 @@ export async function GET(
     if (storageLoc && hasSupabaseStorageConfig()) {
         const downloaded = await downloadCbtStorageObject(rawUrl);
         if (!downloaded) {
-            return NextResponse.json(
+            return portalJson(
                 { error: "Failed to retrieve attachment from storage" },
                 { status: 502 }
             );
@@ -153,6 +165,7 @@ export async function GET(
         return new NextResponse(new Uint8Array(downloaded.buffer), {
             status: 200,
             headers: {
+                ...PORTAL_CORS_HEADERS,
                 "Content-Type": downloaded.mimeType,
                 "Content-Length": String(downloaded.buffer.byteLength),
                 "Content-Disposition": `${dispositionType}; filename="${fileName.replace(/"/g, "")}"; filename*=UTF-8''${safeFileName}`,
@@ -164,18 +177,19 @@ export async function GET(
     // 3. Local dev `/uploads/...` disk file (no self-HTTP roundtrip)
     if (rawUrl.startsWith("/uploads/")) {
         if (process.env.NODE_ENV === "production") {
-            return NextResponse.json({ error: "Local attachment file missing" }, { status: 404 });
+            return portalJson({ error: "Local attachment file missing" }, { status: 404 });
         }
         const uploadsRoot = path.resolve(process.cwd(), "public", "uploads");
         const resolved = path.resolve(uploadsRoot, rawUrl.slice("/uploads/".length));
         if (!resolved.startsWith(uploadsRoot + path.sep)) {
-            return NextResponse.json({ error: "Invalid attachment path" }, { status: 400 });
+            return portalJson({ error: "Invalid attachment path" }, { status: 400 });
         }
         try {
             const buffer = await fs.readFile(resolved);
             return new NextResponse(new Uint8Array(buffer), {
                 status: 200,
                 headers: {
+                    ...PORTAL_CORS_HEADERS,
                     "Content-Type": inferMimeTypeFromFileName(fileName),
                     "Content-Length": String(buffer.byteLength),
                     "Content-Disposition": `${dispositionType}; filename="${fileName.replace(/"/g, "")}"; filename*=UTF-8''${safeFileName}`,
@@ -183,7 +197,7 @@ export async function GET(
                 },
             });
         } catch {
-            return NextResponse.json({ error: "Local attachment file missing" }, { status: 404 });
+            return portalJson({ error: "Local attachment file missing" }, { status: 404 });
         }
     }
 
@@ -197,7 +211,7 @@ export async function GET(
 
     const upstream = await fetch(fetchUrl);
     if (!upstream.ok) {
-        return NextResponse.json(
+        return portalJson(
             { error: "Failed to retrieve attachment from storage" },
             { status: 502 }
         );
@@ -209,6 +223,7 @@ export async function GET(
     return new NextResponse(upstream.body, {
         status: 200,
         headers: {
+            ...PORTAL_CORS_HEADERS,
             "Content-Type": contentType,
             "Content-Disposition": `${dispositionType}; filename="${fileName.replace(/"/g, "")}"; filename*=UTF-8''${safeFileName}`,
             "Cache-Control": "private, max-age=3600",

@@ -106,6 +106,7 @@ export async function GET(req: Request) {
                     : Promise.resolve([]),
                 prisma.directorAnnouncement.findMany({
                     where: { groupId: group.id },
+                    include: { sender: { select: { name: true } } },
                     orderBy: { createdAt: "desc" },
                     take: 30,
                 }),
@@ -183,7 +184,11 @@ export async function GET(req: Request) {
             group,
             campuses: formattedCampuses,
             admins: formattedAdmins,
-            announcements: directorAnnouncements,
+            announcements: directorAnnouncements.map((a: any) => ({
+                ...a,
+                senderName: a.sender?.name || "School Director",
+                downloadUrl: a.fileUrl ? `/api/director/announcements/${a.id}/download` : null,
+            })),
             summary: {
                 campusesCount: formattedCampuses.length,
                 maxCampuses: group.maxCampuses,

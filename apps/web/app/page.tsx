@@ -118,7 +118,7 @@ export default function MarketingPage() {
                   className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-amber-200 hover:text-white transition"
                 >
                   <Sparkles className="w-4 h-4 text-secondary" />
-                  New: Explore SchMgt UniPort v0.0.2 for Windows &amp; Android →
+                  New: Explore SchMgt UniPort v0.0.3 for Windows &amp; Android →
                 </Link>
               </div>
             </div>
@@ -320,7 +320,7 @@ export default function MarketingPage() {
               <div className="lg:col-span-7 space-y-6">
                 <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-secondary">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>SchMgt UniPort v0.0.2 • Native Desktop &amp; Mobile Suite</span>
+                  <span>SchMgt UniPort v0.0.3 • Native Desktop &amp; Mobile Suite</span>
                 </div>
 
                 <div className="flex items-center gap-4">
@@ -384,7 +384,7 @@ export default function MarketingPage() {
                       <div className="h-3 w-3 rounded-full bg-emerald-400"></div>
                     </div>
                     <span className="text-[11px] font-semibold text-slate-500">
-                      SchMgt UniPort v0.0.2
+                      SchMgt UniPort v0.0.3
                     </span>
                     <div className="w-8"></div>
                   </div>
@@ -401,7 +401,7 @@ export default function MarketingPage() {
 
                     <div className="space-y-2.5">
                       <a
-                        href="/downloads/schmgt-uniport-setup-x64-0.0.2.exe"
+                        href="/downloads/schmgt-uniport-setup-x64-0.0.3.exe"
                         download
                         className="w-full h-11 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm flex items-center justify-between shadow-sm transition-colors"
                       >
@@ -413,7 +413,7 @@ export default function MarketingPage() {
                       </a>
 
                       <a
-                        href="/downloads/schmgt-uniport-setup-x86-0.0.2.exe"
+                        href="/downloads/schmgt-uniport-setup-x86-0.0.3.exe"
                         download
                         className="w-full h-11 px-4 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 font-semibold text-xs sm:text-sm flex items-center justify-between transition-colors"
                       >
@@ -425,7 +425,7 @@ export default function MarketingPage() {
                       </a>
 
                       <a
-                        href="/downloads/schmgt-uniport-android-0.0.2.apk"
+                        href="/downloads/schmgt-uniport-android-0.0.3.apk"
                         download
                         className="w-full h-11 px-4 rounded-lg bg-secondary hover:bg-secondary/90 text-secondary-foreground font-bold text-xs sm:text-sm flex items-center justify-between shadow-sm transition-colors"
                       >
@@ -506,7 +506,7 @@ export default function MarketingPage() {
             <ul className="space-y-3 text-sm">
               <li><Link href="#features" className="hover:text-white transition-colors">Features</Link></li>
               <li><Link href="#uniport" className="hover:text-white transition-colors">SchMgt UniPort</Link></li>
-              <li><Link href="/uniport" className="hover:text-white transition-colors">Download App (v0.0.2)</Link></li>
+              <li><Link href="/uniport" className="hover:text-white transition-colors">Download App (v0.0.3)</Link></li>
               <li><Link href="#how-it-works" className="hover:text-white transition-colors">How it Works</Link></li>
               <li><Link href="/register" className="hover:text-white transition-colors text-secondary font-medium">Get Started</Link></li>
             </ul>

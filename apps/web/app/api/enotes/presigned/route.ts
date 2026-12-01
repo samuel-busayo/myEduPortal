@@ -1,52 +1,74 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { NextRequest } from "next/server";
 import { createSignedENotePath, isProd } from "@/lib/enotes-storage";
 import { validateENoteUploadTarget } from "@/lib/enotes-auth";
+import { SERVER_DIRECT_UPLOAD_MAX_BYTES } from "@/lib/file-asset-storage";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { authenticatePortalApiRequest } from "@/lib/portal-token";
+
+export async function OPTIONS() {
+  return portalOptionsResponse();
+}
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await authenticatePortalApiRequest(req, [
+    "ADMIN",
+    "SUPERADMIN",
+    "DIRECTOR",
+    "TEACHER",
+  ]);
+  if (!auth.ok) return portalJson({ error: auth.error }, { status: auth.status });
 
-  const user = session.user as any;
-  const { role, id: userId, schoolId } = user;
+  const { role, id: userId } = auth.context.user;
 
-  if (!["ADMIN", "SUPERADMIN", "TEACHER"].includes(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  let body: { subjectId?: string; files?: Array<{ name: string; size?: number }>; targetArmIds?: string[]; campusId?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return portalJson({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { subjectId, files, targetArmIds } = await req.json();
+  const schoolId = body.campusId || auth.context.activeSchoolId || auth.context.user.schoolId;
+  if (!schoolId) {
+    return portalJson({ error: "Campus school context is required" }, { status: 400 });
+  }
+
+  const { subjectId, files, targetArmIds } = body;
   if (!subjectId || !files || !files.length) {
-    return NextResponse.json({ error: "subjectId and files are required" }, { status: 400 });
+    return portalJson({ error: "subjectId and files are required" }, { status: 400 });
   }
 
+  const normalizedRole = role === "DIRECTOR" ? "ADMIN" : role;
   const access = await validateENoteUploadTarget({
-    role,
+    role: normalizedRole,
     userId,
     schoolId,
     subjectId,
     rawTargetArmIds: targetArmIds,
   });
   if (!access.ok) {
-    return NextResponse.json({ error: access.error }, { status: access.status });
+    return portalJson({ error: access.error }, { status: access.status });
   }
 
-  if (isProd) {
-    // Prod: Return Supabase presigned URLs
+  const allFitDirectUpload = files.every(
+    (f) => typeof f.size === "number" && f.size > 0 && f.size <= SERVER_DIRECT_UPLOAD_MAX_BYTES
+  );
+
+  if (isProd && !allFitDirectUpload) {
     try {
       const urls = await Promise.all(
         files.map((f: { name: string }) => createSignedENotePath(schoolId, subjectId, f.name))
       );
-      return NextResponse.json({ provider: "supabase", urls });
+      return portalJson({ provider: "supabase", urls });
     } catch (error: any) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return portalJson({ error: error.message || "Storage presign failed" }, { status: 500 });
     }
-  } else {
-    // Local: Return mock URLs that point to our local upload route
-    const urls = files.map((f: { name: string }) => ({
-      storagePath: "local",
-      signedUrl: `/api/enotes/local-upload?schoolId=${schoolId}&subjectId=${subjectId}&fileName=${encodeURIComponent(f.name)}`,
-    }));
-    return NextResponse.json({ provider: "local", urls });
   }
+
+  const urls = files.map((f: { name: string }) => ({
+    storagePath: "local",
+    signedUrl: `/api/enotes/local-upload?schoolId=${encodeURIComponent(
+      schoolId
+    )}&subjectId=${encodeURIComponent(subjectId)}&fileName=${encodeURIComponent(f.name)}`,
+  }));
+  return portalJson({ provider: "local", urls });
 }

@@ -65,6 +65,23 @@ export async function PATCH(req: Request) {
         if (!auth.ok) return auth.response;
 
         const schoolId = auth.schoolId;
+
+        const existingSchool = await prisma.school.findUnique({
+            where: { id: schoolId },
+            select: { id: true, groupId: true },
+        });
+        if (!existingSchool) {
+            return portalJson({ error: "School not found" }, { status: 404 });
+        }
+        if (existingSchool.groupId && auth.context.user.role === "ADMIN") {
+            return portalJson(
+                {
+                    error: "Institutional branding and domain identity are centrally managed by the School Director.",
+                },
+                { status: 403 }
+            );
+        }
+
         const updateData: Record<string, any> = {};
 
         if (name) updateData.name = name;
