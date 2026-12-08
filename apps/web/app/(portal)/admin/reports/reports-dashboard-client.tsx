@@ -15,7 +15,6 @@ import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { updateMockGradingSystem } from "@/app/actions/admin-academics";
-import { ManagementCommentsSection } from "./management-comments-section";
 import { ReportSheetInfoSection } from "./report-sheet-info-section";
 import { cn } from "@/lib/utils";
 
@@ -754,11 +753,17 @@ export function ReportsDashboardClient({
                             Grading Logic &amp; Report Configuration
                         </h1>
                         <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
-                            Manage score-to-grade scales, configure printed report card masthead metadata and display rules, and maintain management remarks and digital signatures.
+                            Manage score-to-grade scales and configure printed report card masthead metadata and display rules.
                         </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 shrink-0">
+                        <Link
+                            href="/admin/management-comments"
+                            className="inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs px-4 h-10 rounded-xl transition-colors"
+                        >
+                            Management Comments →
+                        </Link>
                         <Link
                             href="/admin/report-sheets"
                             className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm transition-colors"
@@ -839,7 +844,7 @@ export function ReportsDashboardClient({
                     </div>
                 </div>
 
-                {/* Three Sub-Sections Tabs */}
+                {/* Two Sub-Sections Tabs */}
                 <Tabs
                     value={activeTab}
                     onValueChange={setActiveTab}
@@ -857,12 +862,6 @@ export function ReportsDashboardClient({
                             className="rounded-lg px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm transition-all"
                         >
                             2. Report Sheet Info
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="management_comments"
-                            className="rounded-lg px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm transition-all"
-                        >
-                            3. Management Comments
                         </TabsTrigger>
                     </TabsList>
 
@@ -960,13 +959,6 @@ export function ReportsDashboardClient({
                         />
                     </TabsContent>
 
-                    {/* Sub-Section 3: Management Comments */}
-                    <TabsContent
-                        value="management_comments"
-                        className="outline-none mt-0"
-                    >
-                        <ManagementCommentsSection />
-                    </TabsContent>
                 </Tabs>
             </div>
         </>

@@ -200,7 +200,7 @@ export function AdminDashboard({
             children: [
                 { id: "report_sheets", label: "Publish Report Cards" },
                 { id: "reports_grading", label: "Grading & Preferences" },
-                { id: "comments", label: "Comments & Signatures" },
+                { id: "comments", label: "Management Comments" },
             ],
         },
         {

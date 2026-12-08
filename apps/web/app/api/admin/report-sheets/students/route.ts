@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { resolveManagementCommentsForStudent } from "@/lib/management-comments";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
@@ -112,12 +113,29 @@ export async function GET(request: Request) {
             orderBy: { startDate: "asc" },
         });
 
-        // 12. Active management comment categories
-        const activeCommentCategories = await (prisma as any).commentCategory.findMany({
+        // 12. Active management comment categories (ordered deterministically so signatory positions never swap)
+        const activeCommentCategories = await prisma.commentCategory.findMany({
             where: { schoolId, isActive: true },
-            orderBy: { updatedAt: "desc" },
+            orderBy: { createdAt: "asc" },
             take: 2,
-            include: { templates: { where: { isActive: true }, take: 1 } },
+            select: {
+                id: true,
+                name: true,
+                commenterName: true,
+                signatureUrl: true,
+                randomSeed: true,
+                isActive: true,
+                templates: {
+                    where: { isActive: true },
+                    select: {
+                        id: true,
+                        content: true,
+                        minPercentage: true,
+                        maxPercentage: true,
+                        isActive: true,
+                    },
+                },
+            },
         });
 
         // 13. Subject exclusions
@@ -352,12 +370,14 @@ export async function GET(request: Request) {
                 prefectRoles: rd?.prefectRoles ?? [],
                 classPosition: rd?.classPosition ?? null,
                 teacherComment: rd?.teacherComment ?? null,
-                managementComments: activeCommentCategories.map((c: any) => ({
-                    name: c.name,
-                    commenterName: c.commenterName,
-                    signatureUrl: c.signatureUrl,
-                    content: c.templates?.[0]?.content ?? null,
-                })),
+                managementComments: resolveManagementCommentsForStudent({
+                    categories: activeCommentCategories,
+                    percentage,
+                    studentId: student.id,
+                    termId,
+                    sessionId,
+                    principalCommentsEnabled: reportSettings?.principalComments !== false,
+                }),
                 summary: {
                     totalObtainable,
                     totalObtained: Math.round(totalObtained * 10) / 10,

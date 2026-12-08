@@ -3,7 +3,6 @@ import {
     CheckCircle2,
     Download,
     Loader2,
-    Plus,
     RefreshCw,
     RotateCcw,
     Save,
@@ -16,6 +15,7 @@ import { portalFetch, portalFetchBlob } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
+import { AdminManagementCommentsSection } from "./AdminManagementCommentsSection";
 
 interface AdminAcademicsWorkspaceProps {
     section: "academics" | "submissions" | "report_sheets" | "reports_grading" | "comments";
@@ -69,12 +69,6 @@ export function AdminAcademicsWorkspace({
     const [newGsType, setNewGsType] = useState<"WAEC" | "NIGERIAN_STANDARD">("NIGERIAN_STANDARD");
     const [settingsDraft, setSettingsDraft] = useState<any>(data?.reportSettings || {});
 
-    // Comments & Signatures state
-    const [comments, setComments] = useState<any[]>([]);
-    const [catName, setCatName] = useState("");
-    const [commenterName, setCommenterName] = useState("");
-    const [tplDrafts, setTplDrafts] = useState<Record<string, string>>({});
-
     const postAdmin = async (payload: Record<string, any>) => {
         return portalFetch<any>(PORTAL_ENDPOINTS.ADMIN_ACTIONS({ campusId }), {
             method: "POST",
@@ -123,24 +117,10 @@ export function AdminAcademicsWorkspace({
         }
     }, [campusId, data?.selectedSessionId, data?.selectedTermId, onToast, rsArmId, rsClassId, section, session.token]);
 
-    const loadComments = useCallback(async () => {
-        if (section !== "comments") return;
-        try {
-            const res = await portalFetch<{ categories: any[] }>(
-                PORTAL_ENDPOINTS.ADMIN_ACTIONS({ view: "comments", campusId }),
-                { token: session.token, campusId }
-            );
-            setComments(res?.categories || []);
-        } catch (err: any) {
-            onToast(err?.message || "Failed to load management comments.");
-        }
-    }, [campusId, onToast, section, session.token]);
-
     useEffect(() => {
         void loadSubmissions();
         void loadReportSheets();
-        void loadComments();
-    }, [loadComments, loadReportSheets, loadSubmissions]);
+    }, [loadReportSheets, loadSubmissions]);
 
     useEffect(() => {
         if (data?.reportSettings) setSettingsDraft(data.reportSettings);
@@ -961,137 +941,12 @@ export function AdminAcademicsWorkspace({
 
     // section === "comments"
     return (
-        <div className="space-y-4 text-xs">
-            <form
-                onSubmit={async (e) => {
-                    e.preventDefault();
-                    await postAdmin({ action: "CREATE_COMMENT_CATEGORY", name: catName, commenterName });
-                    setCatName("");
-                    setCommenterName("");
-                    onToast("Comment category added.");
-                    void loadComments();
-                }}
-                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex flex-wrap gap-2"
-            >
-                <input required placeholder="Category (e.g. Principal's Comment)" value={catName} onChange={(e) => setCatName(e.target.value)} className="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                <input placeholder="Signer Name (e.g. Dr. A. Bello)" value={commenterName} onChange={(e) => setCommenterName(e.target.value)} className="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                <button type="submit" className="px-4 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1">
-                    <Plus className="w-3.5 h-3.5" /> Add Signatory
-                </button>
-            </form>
-
-            {comments.map((cat) => (
-                <div key={cat.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-3">
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                        <div>
-                            <h4 className="text-sm font-black">{cat.name}</h4>
-                            <p className="text-slate-500">{cat.commenterName || "No signer name set"}</p>
-                        </div>
-                        <div className="flex gap-2">
-                            <label className="px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 font-bold cursor-pointer">
-                                Upload PNG Signature
-                                <input
-                                    type="file"
-                                    accept="image/png"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                        const f = e.target.files?.[0];
-                                        if (!f) return;
-                                        const reader = new FileReader();
-                                        reader.onloadend = async () => {
-                                            if (typeof reader.result === "string") {
-                                                await postAdmin({
-                                                    action: "UPLOAD_SIGNATURE",
-                                                    categoryId: cat.id,
-                                                    signatureBase64: reader.result,
-                                                });
-                                                onToast("Signature saved.");
-                                                void loadComments();
-                                            }
-                                        };
-                                        reader.readAsDataURL(f);
-                                    }}
-                                />
-                            </label>
-                            <button
-                                type="button"
-                                onClick={async () => {
-                                    await postAdmin({ action: "TOGGLE_COMMENT_CATEGORY", categoryId: cat.id, isActive: !cat.isActive });
-                                    void loadComments();
-                                }}
-                                className={`px-3 py-1 rounded-lg font-bold ${cat.isActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 dark:bg-slate-800"}`}
-                            >
-                                {cat.isActive ? "Active" : "Inactive"}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={async () => {
-                                    await postAdmin({ action: "DELETE_COMMENT_CATEGORY", categoryId: cat.id });
-                                    void loadComments();
-                                }}
-                                className="p-1 text-rose-600"
-                            >
-                                <Trash2 className="w-4 h-4" />
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="flex gap-2">
-                        <input
-                            placeholder="Add preset comment template (max 20 words)..."
-                            value={tplDrafts[cat.id] || ""}
-                            onChange={(e) => setTplDrafts((p) => ({ ...p, [cat.id]: e.target.value }))}
-                            className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                        />
-                        <button
-                            type="button"
-                            onClick={async () => {
-                                if (!tplDrafts[cat.id]?.trim()) return;
-                                await postAdmin({
-                                    action: "CREATE_COMMENT_TEMPLATE",
-                                    categoryId: cat.id,
-                                    content: tplDrafts[cat.id],
-                                    isActive: true,
-                                });
-                                setTplDrafts((p) => ({ ...p, [cat.id]: "" }));
-                                void loadComments();
-                            }}
-                            className="px-3 py-1.5 rounded-xl bg-primary text-white font-bold"
-                        >
-                            + Template
-                        </button>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                        {(cat.templates || []).map((t: any) => (
-                            <span key={t.id} className={`px-2.5 py-1 rounded-lg border inline-flex items-center gap-1.5 ${t.isActive ? "border-emerald-300 bg-emerald-50 text-emerald-800 font-bold" : "border-slate-200 dark:border-slate-700"}`}>
-                                {t.content}
-                                <button
-                                    type="button"
-                                    onClick={async () => {
-                                        await postAdmin({ action: "TOGGLE_COMMENT_TEMPLATE", templateId: t.id, categoryId: cat.id, isActive: !t.isActive });
-                                        void loadComments();
-                                    }}
-                                    className="text-[10px] underline"
-                                >
-                                    {t.isActive ? "Active" : "Use"}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={async () => {
-                                        await postAdmin({ action: "DELETE_COMMENT_TEMPLATE", templateId: t.id });
-                                        void loadComments();
-                                    }}
-                                    className="text-rose-600 font-black"
-                                >
-                                    ×
-                                </button>
-                            </span>
-                        ))}
-                    </div>
-                </div>
-            ))}
-        </div>
+        <AdminManagementCommentsSection
+            session={session}
+            campusId={campusId}
+            principalCommentsEnabled={data?.reportSettings?.principalComments !== false}
+            onToast={onToast}
+        />
     );
 }
 

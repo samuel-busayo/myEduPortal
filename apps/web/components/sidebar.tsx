@@ -109,6 +109,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
                 { name: "Score Approvals", href: "/admin/submissions" },
                 { name: "Broadsheet", href: "/admin/broadsheet" },
                 { name: "Report Cards", href: "/admin/report-sheets" },
+                { name: "Management Comments", href: "/admin/management-comments" },
                 { name: "Grading Logic", href: "/admin/reports" },
             ]
         },

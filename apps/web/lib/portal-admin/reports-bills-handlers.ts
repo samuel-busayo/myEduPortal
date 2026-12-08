@@ -6,6 +6,10 @@ import {
 } from "@/lib/announcements";
 import { isProd, getPublicUrlFromPath } from "@/lib/enotes-storage";
 import { deleteStoredFileAsset, storeFileAsset } from "@/lib/file-asset-storage";
+import {
+    normalizePercentageRange,
+    validateCommentContent,
+} from "@/lib/management-comments";
 
 export async function getAdminSubmissionsDirectory(schoolId: string) {
     const [termSubs, mockSubs] = await Promise.all([
@@ -200,47 +204,209 @@ export async function handleReportsBillsAdminAction(
         }
 
         case "DELETE_COMMENT_CATEGORY": {
-            await db.commentCategory.deleteMany({
-                where: { id: String(body?.categoryId || ""), schoolId },
+            const categoryId = String(body?.categoryId || "").trim();
+            const existing = await db.commentCategory.findFirst({
+                where: { id: categoryId, schoolId },
+                select: { id: true, signatureUrl: true },
             });
+            if (!existing) {
+                return { status: 404, payload: { error: "Signatory block not found." } };
+            }
+            if (existing.signatureUrl) {
+                await deleteStoredFileAsset(existing.signatureUrl);
+            }
+            await db.commentCategory.delete({ where: { id: existing.id } });
             return { payload: { success: true } };
         }
 
         case "CREATE_COMMENT_TEMPLATE": {
             const categoryId = String(body?.categoryId || "").trim();
-            const content = String(body?.content || "").trim();
-            if (!categoryId || !content) {
-                return { status: 400, payload: { error: "Category and template content required." } };
+            if (!categoryId) {
+                return { status: 400, payload: { error: "Signatory category is required." } };
             }
-            if (content.split(/\s+/).length > 20) {
-                return { status: 400, payload: { error: "Comment template cannot exceed 20 words." } };
+            const cat = await db.commentCategory.findFirst({
+                where: { id: categoryId, schoolId },
+                select: { id: true },
+            });
+            if (!cat) {
+                return { status: 404, payload: { error: "Signatory block not found." } };
+            }
+
+            const range = normalizePercentageRange(
+                body?.minPercentage ?? null,
+                body?.maxPercentage ?? null
+            );
+            if (!range.ok) {
+                return { status: 400, payload: { error: range.error } };
+            }
+
+            const batchInput: unknown[] | null = Array.isArray(body?.contents)
+                ? body.contents
+                : null;
+            if (batchInput) {
+                const rawLines = batchInput
+                    .map((item) => String(item || "").trim())
+                    .filter(Boolean);
+                if (rawLines.length === 0) {
+                    return { status: 400, payload: { error: "Provide at least one comment template." } };
+                }
+                const validated: string[] = [];
+                for (let i = 0; i < rawLines.length; i++) {
+                    const check = validateCommentContent(rawLines[i]!);
+                    if (!check.ok) {
+                        return {
+                            status: 400,
+                            payload: { error: `Remark #${i + 1}: ${check.error}` },
+                        };
+                    }
+                    validated.push(check.content);
+                }
+                const templates = await db.$transaction(
+                    validated.map((content) =>
+                        db.commentTemplate.create({
+                            data: {
+                                categoryId: cat.id,
+                                content,
+                                minPercentage: range.minPercentage,
+                                maxPercentage: range.maxPercentage,
+                                isActive:
+                                    body?.isActive === undefined ? true : Boolean(body.isActive),
+                            },
+                        })
+                    )
+                );
+                return { status: 201, payload: { success: true, templates } };
+            }
+
+            const check = validateCommentContent(String(body?.content || ""));
+            if (!check.ok) {
+                return { status: 400, payload: { error: check.error } };
             }
             const template = await db.commentTemplate.create({
-                data: { categoryId, content, isActive: Boolean(body?.isActive) },
+                data: {
+                    categoryId: cat.id,
+                    content: check.content,
+                    minPercentage: range.minPercentage,
+                    maxPercentage: range.maxPercentage,
+                    isActive: body?.isActive === undefined ? true : Boolean(body.isActive),
+                },
             });
             return { status: 201, payload: { success: true, template } };
         }
 
         case "TOGGLE_COMMENT_TEMPLATE": {
             const templateId = String(body?.templateId || "").trim();
-            const categoryId = String(body?.categoryId || "").trim();
-            const isActive = Boolean(body?.isActive);
-            if (isActive && categoryId) {
-                await db.commentTemplate.updateMany({
-                    where: { categoryId },
-                    data: { isActive: false },
-                });
+            const existing = await db.commentTemplate.findFirst({
+                where: { id: templateId, category: { schoolId } },
+                select: { id: true },
+            });
+            if (!existing) {
+                return { status: 404, payload: { error: "Comment template not found." } };
             }
             await db.commentTemplate.update({
-                where: { id: templateId },
-                data: { isActive },
+                where: { id: existing.id },
+                data: { isActive: Boolean(body?.isActive) },
+            });
+            return { payload: { success: true } };
+        }
+
+        case "UPDATE_COMMENT_TEMPLATE": {
+            const templateId = String(body?.templateId || "").trim();
+            const existing = await db.commentTemplate.findFirst({
+                where: { id: templateId, category: { schoolId } },
+                select: { id: true, content: true, minPercentage: true, maxPercentage: true },
+            });
+            if (!existing) {
+                return { status: 404, payload: { error: "Comment template not found." } };
+            }
+            let nextContent = existing.content;
+            if (body?.content !== undefined) {
+                const check = validateCommentContent(String(body.content));
+                if (!check.ok) {
+                    return { status: 400, payload: { error: check.error } };
+                }
+                nextContent = check.content;
+            }
+            let minPercentage = existing.minPercentage;
+            let maxPercentage = existing.maxPercentage;
+            if (body?.minPercentage !== undefined || body?.maxPercentage !== undefined) {
+                const range = normalizePercentageRange(
+                    body?.minPercentage ?? null,
+                    body?.maxPercentage ?? null
+                );
+                if (!range.ok) {
+                    return { status: 400, payload: { error: range.error } };
+                }
+                minPercentage = range.minPercentage;
+                maxPercentage = range.maxPercentage;
+            }
+            const template = await db.commentTemplate.update({
+                where: { id: existing.id },
+                data: { content: nextContent, minPercentage, maxPercentage },
+            });
+            return { payload: { success: true, template } };
+        }
+
+        case "UPDATE_COMMENT_RANGE_GROUP": {
+            const categoryId = String(body?.categoryId || "").trim();
+            const cat = await db.commentCategory.findFirst({
+                where: { id: categoryId, schoolId },
+                select: { id: true },
+            });
+            if (!cat) {
+                return { status: 404, payload: { error: "Signatory block not found." } };
+            }
+            const oldRange = normalizePercentageRange(
+                body?.oldMinPercentage ?? null,
+                body?.oldMaxPercentage ?? null
+            );
+            const newRange = normalizePercentageRange(
+                body?.newMinPercentage ?? null,
+                body?.newMaxPercentage ?? null
+            );
+            if (!oldRange.ok) {
+                return { status: 400, payload: { error: oldRange.error } };
+            }
+            if (!newRange.ok) {
+                return { status: 400, payload: { error: newRange.error } };
+            }
+            await db.commentTemplate.updateMany({
+                where: {
+                    categoryId: cat.id,
+                    minPercentage: oldRange.minPercentage,
+                    maxPercentage: oldRange.maxPercentage,
+                },
+                data: {
+                    minPercentage: newRange.minPercentage,
+                    maxPercentage: newRange.maxPercentage,
+                },
             });
             return { payload: { success: true } };
         }
 
         case "DELETE_COMMENT_TEMPLATE": {
-            await db.commentTemplate.delete({ where: { id: String(body?.templateId || "") } });
+            const templateId = String(body?.templateId || "").trim();
+            await db.commentTemplate.deleteMany({
+                where: { id: templateId, category: { schoolId } },
+            });
             return { payload: { success: true } };
+        }
+
+        case "RESHUFFLE_COMMENT_CATEGORY": {
+            const categoryId = String(body?.categoryId || "").trim();
+            const cat = await db.commentCategory.findFirst({
+                where: { id: categoryId, schoolId },
+                select: { id: true },
+            });
+            if (!cat) {
+                return { status: 404, payload: { error: "Signatory block not found." } };
+            }
+            const updated = await db.commentCategory.update({
+                where: { id: cat.id },
+                data: { randomSeed: { increment: 1 } },
+                select: { randomSeed: true },
+            });
+            return { payload: { success: true, randomSeed: updated.randomSeed } };
         }
 
         case "UPLOAD_SIGNATURE": {
@@ -249,21 +415,31 @@ export async function handleReportsBillsAdminAction(
             if (!categoryId || !signatureBase64.startsWith("data:image/png")) {
                 return { status: 400, payload: { error: "A valid PNG signature image is required." } };
             }
+            const existing = await db.commentCategory.findFirst({
+                where: { id: categoryId, schoolId },
+                select: { id: true, signatureUrl: true },
+            });
+            if (!existing) {
+                return { status: 404, payload: { error: "Signatory block not found." } };
+            }
             const buf = Buffer.from(signatureBase64.split(",")[1] || "", "base64");
             if (buf.byteLength > 2 * 1024 * 1024) {
                 return { status: 400, payload: { error: "Signature exceeds 2 MB limit." } };
             }
             const stored = await storeFileAsset({
                 buffer: buf,
-                fileName: `signature-${categoryId}.png`,
+                fileName: `signature-${existing.id}.png`,
                 mimeType: "image/png",
                 schoolFolder: schoolId,
                 subFolder: "signatures",
             });
-            await db.commentCategory.updateMany({
-                where: { id: categoryId, schoolId },
+            await db.commentCategory.update({
+                where: { id: existing.id },
                 data: { signatureUrl: stored.fileUrl },
             });
+            if (existing.signatureUrl && existing.signatureUrl !== stored.fileUrl) {
+                await deleteStoredFileAsset(existing.signatureUrl);
+            }
             return { payload: { success: true, url: stored.fileUrl } };
         }
 

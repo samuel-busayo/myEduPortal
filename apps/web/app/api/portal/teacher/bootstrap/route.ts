@@ -287,7 +287,15 @@ export async function GET(req: Request) {
                 : Promise.resolve([]),
             prisma.commentCategory.findMany({
                 where: { schoolId },
-                include: { templates: { orderBy: { createdAt: "asc" } } },
+                include: {
+                    templates: {
+                        orderBy: [
+                            { minPercentage: "desc" },
+                            { maxPercentage: "desc" },
+                            { createdAt: "asc" },
+                        ],
+                    },
+                },
                 orderBy: { createdAt: "asc" },
             }),
             subjectAssignments.length

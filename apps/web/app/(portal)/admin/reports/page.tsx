@@ -4,7 +4,16 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { ReportsDashboardClient } from "./reports-dashboard-client";
 
-export default async function ReportsManagementPage() {
+export default async function ReportsManagementPage({
+    searchParams,
+}: {
+    searchParams?: Promise<{ tab?: string }>;
+}) {
+    const resolvedSearchParams = searchParams ? await searchParams : undefined;
+    if (resolvedSearchParams?.tab === "management_comments") {
+        redirect("/admin/management-comments");
+    }
+
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
         redirect("/login");

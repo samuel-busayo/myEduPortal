@@ -521,6 +521,7 @@ model CommentCategory {
   name          String
   isActive      Boolean           @default(false)
   signatureUrl  String?
+  randomSeed    Int               @default(0)
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
   commenterName String?
@@ -531,13 +532,15 @@ model CommentCategory {
 }
 
 model CommentTemplate {
-  id         String          @id @default(cuid())
-  categoryId String
-  content    String
-  isActive   Boolean         @default(false)
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
-  category   CommentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  id            String          @id @default(cuid())
+  categoryId    String
+  content       String
+  minPercentage Float?
+  maxPercentage Float?
+  isActive      Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  category      CommentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 }
 
 /// Shared attendance record â€” one per class/arm/term/session (same for all students)

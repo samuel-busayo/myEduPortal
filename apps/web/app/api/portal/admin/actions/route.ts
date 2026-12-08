@@ -87,8 +87,16 @@ export async function GET(req: Request) {
             case "comments": {
                 const categories = await db.commentCategory.findMany({
                     where: { schoolId },
-                    include: { templates: { orderBy: { createdAt: "desc" } } },
-                    orderBy: { name: "asc" },
+                    include: {
+                        templates: {
+                            orderBy: [
+                                { minPercentage: "desc" },
+                                { maxPercentage: "desc" },
+                                { createdAt: "asc" },
+                            ],
+                        },
+                    },
+                    orderBy: { createdAt: "asc" },
                 });
                 return portalJson({ categories });
             }
