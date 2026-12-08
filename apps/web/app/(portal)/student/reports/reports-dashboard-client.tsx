@@ -800,8 +800,15 @@ export function ReportsDashboardClient({
                                                     Exam
                                                 </TableHead>
                                                 <TableHead className="text-center font-extrabold text-[11px] uppercase tracking-wider text-slate-800">
-                                                    Total
+                                                    {reportDetails.summary?.isThirdTerm ? "3rd Tot" : "Total"}
                                                 </TableHead>
+                                                {reportDetails.summary?.isThirdTerm && (
+                                                    <>
+                                                        <TableHead className="text-center font-extrabold text-[11px] uppercase tracking-wider text-slate-800">1st</TableHead>
+                                                        <TableHead className="text-center font-extrabold text-[11px] uppercase tracking-wider text-slate-800">2nd</TableHead>
+                                                        <TableHead className="text-center font-extrabold text-[11px] uppercase tracking-wider text-slate-800">Cum. Avg</TableHead>
+                                                    </>
+                                                )}
                                                 <TableHead className="text-center font-extrabold text-[11px] uppercase tracking-wider text-slate-800">
                                                     Grade
                                                 </TableHead>
@@ -812,14 +819,19 @@ export function ReportsDashboardClient({
                                         </TableHeader>
                                         <TableBody>
                                             {(reportDetails.scores ?? []).map((score: any, i: number) => {
+                                                const isThird = Boolean(reportDetails.summary?.isThirdTerm);
                                                 const rules = reportDetails.gradingSystem?.rules ?? [];
-                                                const total = score.totalScore ?? null;
+                                                const total = isThird
+                                                    ? (score.cumulativeAverage ?? score.totalScore ?? null)
+                                                    : (score.totalScore ?? null);
                                                 const matched = [...rules]
                                                     .sort((a: any, b: any) => b.minScore - a.minScore)
                                                     .find(
                                                         (r: any) =>
                                                             total !== null && total >= r.minScore && total <= r.maxScore
                                                     );
+                                                const dispGrade = isThird ? (score.cumulativeGrade ?? matched?.grade) : matched?.grade;
+                                                const dispRemark = isThird ? (score.cumulativeRemark ?? matched?.remark) : matched?.remark;
                                                 return (
                                                     <TableRow
                                                         key={i}
@@ -839,18 +851,31 @@ export function ReportsDashboardClient({
                                                                 {score.totalScore ?? "—"}
                                                             </span>
                                                         </TableCell>
+                                                        {isThird && (
+                                                            <>
+                                                                <TableCell className="text-center font-bold text-slate-600 text-xs sm:text-sm">
+                                                                    {score.firstTermTotal ?? "—"}
+                                                                </TableCell>
+                                                                <TableCell className="text-center font-bold text-slate-600 text-xs sm:text-sm">
+                                                                    {score.secondTermTotal ?? "—"}
+                                                                </TableCell>
+                                                                <TableCell className="text-center font-black text-primary text-xs sm:text-sm">
+                                                                    {score.cumulativeAverage ?? "—"}
+                                                                </TableCell>
+                                                            </>
+                                                        )}
                                                         <TableCell className="text-center">
                                                             <Badge
                                                                 className={cn(
                                                                     "font-black text-xs px-2.5 py-0.5 border shadow-2xs",
-                                                                    getGradeBadgeClass(matched?.grade)
+                                                                    getGradeBadgeClass(dispGrade)
                                                                 )}
                                                             >
-                                                                {matched?.grade ?? "—"}
+                                                                {dispGrade ?? "—"}
                                                             </Badge>
                                                         </TableCell>
                                                         <TableCell className="text-right font-bold text-xs text-slate-700 px-4">
-                                                            {matched?.remark ?? "—"}
+                                                            {dispRemark ?? "—"}
                                                         </TableCell>
                                                     </TableRow>
                                                 );

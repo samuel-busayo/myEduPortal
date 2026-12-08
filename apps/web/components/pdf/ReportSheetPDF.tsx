@@ -1,587 +1,1447 @@
 import React from "react";
-import {
-    Document,
-    Page,
-    View,
-    Text,
-    Image,
-    Svg,
-    Rect,
-    Line,
-    Text as SvgText,
-    Font,
-} from "@react-pdf/renderer";
-
 import path from "path";
+import {
+    Circle,
+    Document,
+    Font,
+    Image,
+    Line,
+    Page,
+    Rect,
+    Svg,
+    Text,
+    Text as SvgText,
+    View,
+} from "@react-pdf/renderer";
+import {
+    AFFECTIVE_LABELS,
+    PSYCHOMOTOR_LABELS,
+    RATING_INDICES,
+    abbreviateSubject,
+    fmtReportDate,
+    getGradeBadgePalette,
+    getReadableAccentTextColor,
+    ordinal,
+    withAlpha,
+    type ReportSheetProps,
+    type SubjectScore,
+} from "@/lib/report-sheet-types";
 
-// ── Register Inter font (local TTF files bundled in /public/fonts/inter/) ────
+export type { ReportSheetProps, SubjectScore };
+
 const FONT_DIR = path.join(process.cwd(), "public", "fonts", "inter");
 Font.register({
     family: "Inter",
     fonts: [
         { src: path.join(FONT_DIR, "Inter-Regular.ttf"), fontWeight: 400 },
-        { src: path.join(FONT_DIR, "Inter-Bold.ttf"),    fontWeight: 700 },
-        { src: path.join(FONT_DIR, "Inter-Black.ttf"),   fontWeight: 900 },
+        { src: path.join(FONT_DIR, "Inter-Bold.ttf"), fontWeight: 700 },
+        { src: path.join(FONT_DIR, "Inter-Black.ttf"), fontWeight: 900 },
     ],
 });
 
-// ── Interfaces ────────────────────────────────────────────────────────────────
-export interface SubjectScore {
-    subjectId: string;
-    subjectName: string;
-    ca: number | null;
-    exam: number | null;
-    total: number | null;
-    grade: string;
-    remark: string;
-    classAvg: number | null;
-}
-
-export interface ReportSheetProps {
-    student: {
-        firstName: string;
-        lastName: string;
-        middleName?: string | null;
-        admissionNumber: string;
-        gender: string;
-        dateOfBirth?: any;
-        passportPhoto?: string | null;
-    };
-    subjectScores: SubjectScore[];
-    attendance: { daysOpened: number; daysPresent: number | null; daysAbsent: number | null };
-    psychomotor: Record<string, number | null>;
-    affective: Record<string, number | null>;
-    clubs: string[];
-    prefectRoles: string[];
-    classPosition: string | null;
-    teacherComment: string | null;
-    managementComments?: {
-        name: string;
-        content: string | null;
-        signatureUrl: string | null;
-        commenterName: string | null;
-    }[];
-    summary: {
-        totalObtainable: number;
-        totalObtained: number;
-        percentage: number;
-        grade: string;
-        classPosition: number | null;
-        classSize: number;
-        isThirdTerm: boolean;
-        isPromoted: boolean;
-    };
-    school: {
-        name: string;
-        logoUrl: string | null;
-        address: string;
-        telephone: string;
-        email: string;
-        slogan: string;
-        nextTermDate: string;
-        themePrimary: string;
-        themeSecondary: string;
-    };
-    term: { name: string; startDate?: any; endDate?: any; isThirdTerm: boolean };
-    session: { name: string };
-    gradingRules: { minScore: number; maxScore: number; grade: string; remark: string }[];
-}
-
-// ── Constants ─────────────────────────────────────────────────────────────────
-const PSYCHOMOTOR_LABELS = [
-    { key: "psyNeatness", label: "Neatness" },
-    { key: "psyHandwriting", label: "Handwriting" },
-    { key: "psySports", label: "Sports & Games" },
-    { key: "psyCreativity", label: "Creativity" },
-    { key: "psyPoliteness", label: "Politeness" },
-    { key: "psyPunctuality", label: "Punctuality" },
-    { key: "psyVerbalFluency", label: "Speech Fluency" },
-];
-
-const AFFECTIVE_LABELS = [
-    { key: "affAttentiveness", label: "Attentiveness" },
-    { key: "affHonesty", label: "Honesty" },
-    { key: "affCooperation", label: "Cooperation" },
-    { key: "affPerseverance", label: "Perseverance" },
-];
-
-const RATING_INDICES = [
-    { n: 5, text: "Excellent degree of Observable traits" },
-    { n: 4, text: "High level of Observable traits" },
-    { n: 3, text: "Acceptable level of Observable traits" },
-    { n: 2, text: "Minimal regard for Observable traits" },
-    { n: 1, text: "No regard for Observable traits" },
-];
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-function fmt(date: any): string {
-    if (!date) return "—";
-    try { return new Date(date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); }
-    catch { return "—"; }
-}
-
-function ordinal(n: number): string {
-    const v = n % 100;
-    const suffix = (v >= 11 && v <= 13) ? "th" : ([, "st", "nd", "rd"][n % 10] ?? "th");
-    return n + suffix;
-}
-
-function hexToRgb(hex: string): { r: number; g: number; b: number } {
-    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    return result
-        ? { r: parseInt(result[1]!, 16), g: parseInt(result[2]!, 16), b: parseInt(result[3]!, 16) }
-        : { r: 30, g: 58, b: 95 };
-}
-
-function withAlpha(hex: string, alpha: number): string {
-    // react-pdf supports rgba strings
-    const { r, g, b } = hexToRgb(hex);
-    return `rgba(${r},${g},${b},${alpha})`;
-}
-
-// ── Sub-components ────────────────────────────────────────────────────────────
-
-function TraitRow({ label, value, primary }: { label: string; value: number | null; primary: string }) {
+function TraitPillRow({
+    label,
+    value,
+    primary,
+    compact,
+}: {
+    label: string;
+    value: number | null;
+    primary: string;
+    compact?: boolean;
+}) {
+    const boxSize = compact ? 10 : 12;
     return (
-        <View style={{ flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: "#ccc" }}>
-            <View style={{ flex: 1, borderRightWidth: 0.5, borderRightColor: "#ccc", padding: "1pt 2pt" }}>
-                <Text style={{ fontSize: 6.5, fontFamily: "Inter", fontWeight: 400 }}>{label}</Text>
-            </View>
-            {[5, 4, 3, 2, 1].map((n) => (
-                <View
-                    key={n}
-                    style={{
-                        width: 14,
-                        borderRightWidth: n > 1 ? 0.5 : 0,
-                        borderRightColor: "#ccc",
-                        backgroundColor: value === n ? withAlpha(primary, 0.13) : "transparent",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        padding: "1pt",
-                    }}
-                >
-                    <Text style={{
-                        fontSize: 7,
-                        fontFamily: "Inter",
-                        fontWeight: value === n ? 900 : 400,
-                        color: value === n ? primary : "#999",
-                    }}>
-                        {value === n ? "✓" : ""}
-                    </Text>
-                </View>
-            ))}
-        </View>
-    );
-}
-
-
-
-function SectionHeader({ title, primary }: { title: string; primary: string }) {
-    return (
-        <View style={{ backgroundColor: primary, paddingVertical: 2, paddingHorizontal: 3, borderWidth: 0.75, borderColor: primary }}>
-            <Text style={{ fontSize: 7, fontFamily: "Inter", fontWeight: 900, color: "#fff", textAlign: "center", textTransform: "uppercase" }}>{title}</Text>
-        </View>
-    );
-}
-
-function ColHeader({ children, primary, width }: { children: string; primary: string; width?: number | string }) {
-    return (
-        <View style={{ backgroundColor: primary, borderRightWidth: 0.5, borderRightColor: withAlpha(primary, 0.5), paddingVertical: 2, paddingHorizontal: 1, width: width as any }}>
-            <Text style={{ fontSize: 6, fontFamily: "Inter", fontWeight: 900, color: "#fff", textAlign: "center" }}>{children}</Text>
-        </View>
-    );
-}
-
-// ── Bar Chart using react-pdf SVG ─────────────────────────────────────────────
-function BarChart({ scores, primary }: { scores: SubjectScore[]; primary: string }) {
-    const BAR_W = 8;
-    const GAP = 3;
-    const CHART_H = 36;
-    const TOP_PAD = 8;
-    const LABEL_H = 18;
-    const totalW = scores.length * (BAR_W + GAP) + GAP;
-    const svgH = TOP_PAD + CHART_H + LABEL_H;
-
-    return (
-        <View style={{ marginTop: 4, borderWidth: 0.75, borderColor: primary, padding: "3pt 4pt 2pt" }}>
-            <View style={{ backgroundColor: withAlpha(primary, 0.08), paddingVertical: 2, marginBottom: 3 }}>
-                <Text style={{ fontSize: 6, fontFamily: "Inter", fontWeight: 900, color: primary, textAlign: "center", textTransform: "uppercase" }}>
-                    Subject Performance Analysis
-                </Text>
-            </View>
-            <Svg width={`${totalW}pt`} height={`${svgH}pt`} viewBox={`0 0 ${totalW} ${svgH}`} style={{ width: "100%" }}>
-                {/* baseline */}
-                <Line x1={0} y1={TOP_PAD + CHART_H} x2={totalW} y2={TOP_PAD + CHART_H} stroke="#ccc" strokeWidth={0.5} />
-                {/* reference lines */}
-                {[75, 50, 25].map((pct) => {
-                    const ly = TOP_PAD + CHART_H - Math.round((pct / 100) * CHART_H);
+        <View
+            style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                paddingVertical: compact ? 1.5 : 2.2,
+                paddingHorizontal: 5,
+                borderBottomWidth: 0.5,
+                borderBottomColor: "#f1f5f9",
+            }}
+        >
+            <Text style={{ fontSize: compact ? 6 : 6.5, fontFamily: "Inter", fontWeight: 700, color: "#334155" }}>
+                {label}
+            </Text>
+            <View style={{ flexDirection: "row", gap: 2 }}>
+                {[5, 4, 3, 2, 1].map((n) => {
+                    const active = value === n;
                     return (
-                        <React.Fragment key={pct}>
-                            <Line x1={0} y1={ly} x2={totalW} y2={ly} stroke="#eee" strokeWidth={0.5} strokeDasharray="2,2" />
-                            <SvgText x={totalW - 1} y={ly - 0.5} textAnchor="end" fill="#ccc" style={{ fontSize: 3, fontFamily: "Inter" }}>{pct}</SvgText>
-                        </React.Fragment>
+                        <View
+                            key={n}
+                            style={{
+                                width: boxSize,
+                                height: boxSize,
+                                borderRadius: 2.5,
+                                alignItems: "center",
+                                justifyContent: "center",
+                                backgroundColor: active ? primary : "#f8fafc",
+                                borderWidth: 0.5,
+                                borderColor: active ? primary : "#e2e8f0",
+                            }}
+                        >
+                            <Text
+                                style={{
+                                    fontSize: compact ? 5.5 : 6,
+                                    fontFamily: "Inter",
+                                    fontWeight: active ? 900 : 400,
+                                    color: active ? "#fff" : "#cbd5e1",
+                                }}
+                            >
+                                {active ? String(n) : "·"}
+                            </Text>
+                        </View>
                     );
                 })}
-                {/* bars */}
-                {scores.map((s, i) => {
-                    const val = Math.min(s.total ?? 0, 100);
-                    const barH = Math.round((val / 100) * CHART_H);
-                    const x = GAP + i * (BAR_W + GAP);
-                    const y = TOP_PAD + CHART_H - barH;
-                    const labelX = x + BAR_W / 2;
-                    const abbr = s.subjectName.substring(0, 5).toUpperCase();
-                    return (
-                        <React.Fragment key={s.subjectId}>
-                            <Rect x={x} y={y} width={BAR_W} height={barH} fill={primary} opacity={0.85} rx={1} />
-                            {val > 0 && (
-                                <SvgText x={labelX} y={y - 1} textAnchor="middle" fill={primary} style={{ fontSize: 3.5, fontFamily: "Inter", fontWeight: "bold" }}>{val}</SvgText>
-                            )}
+            </View>
+        </View>
+    );
+}
+
+function PdfSubjectComparisonChart({
+    scores,
+    primary,
+    secondary,
+    isThird,
+    isDense,
+}: {
+    scores: SubjectScore[];
+    primary: string;
+    secondary: string;
+    isThird: boolean;
+    isDense: boolean;
+}) {
+    const count = Math.max(scores.length, 1);
+    const svgW = isThird ? 310 : 330;
+    const chartTop = 10;
+    const chartH = isThird ? 34 : isDense ? 42 : 54;
+    const labelPad = isDense || isThird ? 22 : 16;
+    const svgH = chartTop + chartH + labelPad;
+    const slotW = (svgW - 22) / count;
+    const barW = Math.max(5.5, Math.min(13, slotW * 0.56));
+    const useAngled = isDense || isThird || count >= 11;
+
+    return (
+        <Svg
+            width={`${svgW}pt`}
+            height={`${svgH}pt`}
+            viewBox={`0 0 ${svgW} ${svgH}`}
+            style={{ width: "100%" }}
+        >
+            {[25, 50, 75, 100].map((pct) => {
+                const y = chartTop + chartH - (pct / 100) * chartH;
+                return (
+                    <React.Fragment key={pct}>
+                        <Line
+                            x1={18}
+                            y1={y}
+                            x2={svgW}
+                            y2={y}
+                            stroke={pct === 50 ? "#cbd5e1" : "#e2e8f0"}
+                            strokeWidth={0.5}
+                            strokeDasharray={pct < 100 ? "2,2" : undefined}
+                        />
+                        <SvgText
+                            x={15}
+                            y={y + 1.5}
+                            textAnchor="end"
+                            fill="#94a3b8"
+                            style={{ fontSize: 5, fontFamily: "Inter", fontWeight: 700 }}
+                        >
+                            {pct}
+                        </SvgText>
+                    </React.Fragment>
+                );
+            })}
+            <Line
+                x1={18}
+                y1={chartTop + chartH}
+                x2={svgW}
+                y2={chartTop + chartH}
+                stroke="#94a3b8"
+                strokeWidth={0.75}
+            />
+            {scores.map((s, i) => {
+                const val = Math.min(
+                    Math.max(
+                        (isThird ? s.cumulativeAverage : s.total) ?? s.total ?? 0,
+                        0
+                    ),
+                    100
+                );
+                const avgVal = Math.min(
+                    Math.max(
+                        (isThird ? s.cumulativeClassAvg : s.classAvg) ?? s.classAvg ?? 0,
+                        0
+                    ),
+                    100
+                );
+                const cx = 20 + i * slotW + slotW / 2;
+                const bH = (val / 100) * chartH;
+                const by = chartTop + chartH - bH;
+                const avgY = chartTop + chartH - (avgVal / 100) * chartH;
+                const abbr = abbreviateSubject(s.subjectName);
+
+                return (
+                    <React.Fragment key={s.subjectId + i}>
+                        <Rect
+                            x={cx - barW / 2}
+                            y={by}
+                            width={barW}
+                            height={bH}
+                            fill={primary}
+                            opacity={0.9}
+                            rx={1.5}
+                        />
+                        {val > 0 && (
+                            <SvgText
+                                x={cx}
+                                y={by - 2}
+                                textAnchor="middle"
+                                fill={primary}
+                                style={{
+                                    fontSize: isDense || isThird ? 4.8 : 5.8,
+                                    fontFamily: "Inter",
+                                    fontWeight: 700,
+                                }}
+                            >
+                                {Math.round(val)}
+                            </SvgText>
+                        )}
+                        {avgVal > 0 && (
+                            <Circle
+                                cx={cx}
+                                cy={avgY}
+                                r={isDense || isThird ? 1.8 : 2.3}
+                                fill={secondary}
+                                stroke="#ffffff"
+                                strokeWidth={0.6}
+                            />
+                        )}
+                        {useAngled ? (
                             <SvgText
                                 textAnchor="end"
-                                fill="#666"
-                                transform={`translate(${labelX + 2},${TOP_PAD + CHART_H + 3}) rotate(-45)`}
-                                style={{ fontSize: 3.5, fontFamily: "Inter" }}
-                            >{abbr}</SvgText>
-                        </React.Fragment>
-                    );
-                })}
-            </Svg>
-        </View>
+                                fill="#475569"
+                                transform={`translate(${cx + 1.5},${chartTop + chartH + 5}) rotate(-38)`}
+                                style={{ fontSize: 4.8, fontFamily: "Inter", fontWeight: 700 }}
+                            >
+                                {abbr}
+                            </SvgText>
+                        ) : (
+                            <SvgText
+                                x={cx}
+                                y={chartTop + chartH + 8}
+                                textAnchor="middle"
+                                fill="#475569"
+                                style={{ fontSize: 5.5, fontFamily: "Inter", fontWeight: 700 }}
+                            >
+                                {abbr}
+                            </SvgText>
+                        )}
+                    </React.Fragment>
+                );
+            })}
+        </Svg>
     );
 }
 
-// ── Main ReportSheetPage component ────────────────────────────────────────────
-function ReportSheetPage({ data, isFirst }: { data: ReportSheetProps; isFirst?: boolean }) {
+function ReportSheetPage({ data }: { data: ReportSheetProps }) {
     const primary = data.school.themePrimary || "#1e3a5f";
     const secondary = data.school.themeSecondary || "#c8a84b";
-    const primaryLight = withAlpha(primary, 0.08);
+    const primarySoft = withAlpha(primary, 0.05);
+    const primaryMid = withAlpha(primary, 0.13);
+    const secondarySoft = withAlpha(secondary, 0.16);
+    const accentText = getReadableAccentTextColor(secondary);
 
-    const fullName = `${data.student.lastName.toUpperCase()}, ${data.student.firstName.toUpperCase()}${data.student.middleName ? " " + data.student.middleName.toUpperCase() : ""}`;
+    const isThird = Boolean(data.summary.isThirdTerm || data.term.isThirdTerm);
+    const isDense = data.subjectScores.length >= 14;
+
+    const fullName = `${data.student.lastName.toUpperCase()}, ${data.student.firstName.toUpperCase()}${
+        data.student.middleName ? " " + data.student.middleName.toUpperCase() : ""
+    }`;
+    const classLabel = [data.student.className, data.student.classArmName]
+        .filter(Boolean)
+        .join(" · ");
     const sortedRules = [...data.gradingRules].sort((a, b) => b.minScore - a.minScore);
 
-    // ── Styles scoped with theme colors ─────────────────────────────────────
-    const cell = {
-        borderWidth: 0.5,
-        borderColor: "#bbb",
-        padding: "1.5pt 2pt",
-        fontSize: 7.5,
-        fontFamily: "Inter" as const,
-    };
+    const effectiveAvg = isThird
+        ? data.summary.annualAverage ?? data.summary.percentage
+        : data.summary.percentage;
+    const effectiveGrade = isThird
+        ? data.summary.annualGrade ?? data.summary.grade
+        : data.summary.grade;
+    const overallBadge = getGradeBadgePalette(effectiveGrade);
 
-    const traitHeaderRow = (
-        <View style={{ flexDirection: "row", backgroundColor: primaryLight, borderBottomWidth: 0.5, borderBottomColor: "#ccc" }}>
-            <View style={{ flex: 1, borderRightWidth: 0.5, borderRightColor: "#ccc", padding: "1pt 2pt" }}>
-                <Text style={{ fontSize: 6 }}> </Text>
-            </View>
-            {[5, 4, 3, 2, 1].map((n) => (
-                <View key={n} style={{ width: 14, borderRightWidth: n > 1 ? 0.5 : 0, borderRightColor: "#ccc", alignItems: "center", padding: "1pt" }}>
-                    <Text style={{ fontSize: 7, fontFamily: "Inter", fontWeight: 700, color: primary }}>{n}</Text>
-                </View>
-            ))}
-        </View>
-    );
+    const attPct =
+        data.attendance.daysOpened > 0 && data.attendance.daysPresent !== null
+            ? Math.round((data.attendance.daysPresent / data.attendance.daysOpened) * 1000) / 10
+            : null;
 
-    const mgtComments = data.managementComments ?? [];
+    const numericSubs = data.subjectScores
+        .map((sub) => ({
+            score: isThird ? (sub.cumulativeAverage ?? sub.total) : sub.total,
+            sub,
+        }))
+        .filter(
+            (x): x is { score: number; sub: SubjectScore } =>
+                x.score !== null && x.score !== undefined
+        );
+    const sortedByPerf = [...numericSubs].sort((a, b) => b.score - a.score);
+    const bestSubject = sortedByPerf[0];
+    const lowestSubject = sortedByPerf[sortedByPerf.length - 1];
+    const passedCount = numericSubs.filter((x) => x.score >= 50).length;
+
+    const mgtComments = (data.managementComments ?? []).slice(0, 2);
+    const rowPadY = isDense || isThird ? 1.8 : 2.8;
+    const rowFont = isDense || isThird ? 6.1 : 6.7;
 
     return (
         <Page
             size="A4"
-            style={{ fontFamily: "Inter", fontSize: 8, color: "#111", backgroundColor: "#fff", padding: "19pt" }}
+            style={{
+                fontFamily: "Inter",
+                fontSize: 7.5,
+                color: "#0f172a",
+                backgroundColor: "#fff",
+                padding: 0,
+            }}
         >
-            {/* ── Watermark ─────────────────────────────────────────────────── */}
+            {/* Top Brand Accent Bar */}
+            <View style={{ flexDirection: "row", height: 3.5, width: "100%" }}>
+                <View style={{ width: "72%", backgroundColor: primary }} />
+                <View style={{ width: "28%", backgroundColor: secondary }} />
+            </View>
+
+            {/* Watermark */}
             {data.school.logoUrl && (
                 <Image
                     src={data.school.logoUrl}
-                    style={{ position: "absolute", top: "25%", left: "25%", width: "50%", height: "50%", opacity: 0.1, objectFit: "contain" }}
+                    style={{
+                        position: "absolute",
+                        top: "26%",
+                        left: "25%",
+                        width: "50%",
+                        height: "48%",
+                        opacity: 0.08,
+                        objectFit: "contain",
+                    }}
                 />
             )}
 
-            {/* ── School Header ─────────────────────────────────────────────── */}
-            <View style={{ flexDirection: "row", marginBottom: 4, alignItems: "center" }}>
-                {/* Logo */}
-                <View style={{ width: 60, height: 60, marginRight: 6 }}>
-                    {data.school.logoUrl
-                        ? <Image src={data.school.logoUrl} style={{ width: 60, height: 60, objectFit: "contain" }} />
-                        : <View style={{ width: 60, height: 60, backgroundColor: primaryLight, borderWidth: 0.5, borderColor: withAlpha(primary, 0.2), alignItems: "center", justifyContent: "center" }}>
-                            <Text style={{ fontSize: 6, color: primary }}>LOGO</Text>
-                        </View>
-                    }
-                </View>
-                {/* School info */}
-                <View style={{ flex: 1, alignItems: "center" }}>
-                    <Text style={{ fontSize: 14, fontWeight: 900, color: primary, textTransform: "uppercase", letterSpacing: 1, marginBottom: 2 }}>{data.school.name}</Text>
-                    {data.school.slogan && <Text style={{ fontSize: 8, fontWeight: 700, color: secondary, marginBottom: 1 }}>Motto: {data.school.slogan}</Text>}
-                    {data.school.address && <Text style={{ fontSize: 7.5, fontWeight: 700, color: "#444", marginBottom: 1 }}>{data.school.address}</Text>}
-                    {(data.school.telephone || data.school.email) && (
-                        <Text style={{ fontSize: 7.5, fontWeight: 700, color: "#555" }}>
-                            {data.school.telephone ? `Tel: ${data.school.telephone}` : ""}
-                            {data.school.telephone && data.school.email ? "  |  " : ""}
-                            {data.school.email ? `Email: ${data.school.email}` : ""}
-                        </Text>
-                    )}
-                </View>
-                {/* Passport photo */}
-                <View style={{ width: 65, height: 80, borderWidth: 1.5, borderColor: secondary, marginLeft: 6, overflow: "hidden" }}>
-                    {data.student.passportPhoto
-                        ? <Image src={data.student.passportPhoto} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                        : <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#f5f5f5" }}>
-                            <Text style={{ fontSize: 6, color: "#aaa" }}>PHOTO</Text>
-                        </View>
-                    }
-                </View>
-            </View>
-
-            {/* ── Session Banner ─────────────────────────────────────────────── */}
-            <View style={{ backgroundColor: primary, paddingVertical: 3, marginBottom: 4 }}>
-                <Text style={{ fontSize: 8.5, fontWeight: 900, color: "#fff", textAlign: "center", letterSpacing: 0.5 }}>
-                    {data.session.name} — {data.term.name.toUpperCase()} STUDENT'S PERFORMANCE REPORT
-                </Text>
-            </View>
-
-            {/* ── Info Row: Personal | Attendance | Summary ──────────────────── */}
-            <View style={{ flexDirection: "row", marginBottom: 4, borderWidth: 1, borderColor: primary }}>
-                {/* Personal Data */}
-                <View style={{ flex: 2.2, borderRightWidth: 1, borderRightColor: primary }}>
-                    <View style={{ backgroundColor: primary, paddingVertical: 2 }}>
-                        <Text style={{ fontSize: 6.5, fontWeight: 900, color: "#fff", textAlign: "center" }}>PERSONAL DATA</Text>
-                    </View>
-                    {[
-                        ["NAME:", fullName],
-                        ["ADMN NO:", data.student.admissionNumber],
-                        ["GENDER:", data.student.gender || "—"],
-                        ["D.O.B.:", fmt(data.student.dateOfBirth)],
-                        ["CLUB:", data.clubs.join(", ") || "—"],
-                        ["PREFECTSHIP:", data.prefectRoles.join(", ") || "—"],
-                        ["CLASS POST:", data.classPosition || "—"],
-                    ].map(([label, val]) => (
-                        <View key={label} style={{ flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: "#eee" }}>
-                            <View style={{ width: 55, padding: "1pt 3pt" }}><Text style={{ fontSize: 7, fontWeight: 900 }}>{label}</Text></View>
-                            <View style={{ flex: 1, padding: "1pt 3pt" }}><Text style={{ fontSize: 7, fontWeight: label === "NAME:" ? 900 : 700, color: label === "NAME:" ? primary : "#111" }}>{val}</Text></View>
-                        </View>
-                    ))}
-                </View>
-
-                {/* Attendance */}
-                <View style={{ flex: 1.6, borderRightWidth: 1, borderRightColor: primary }}>
-                    <View style={{ backgroundColor: primary, paddingVertical: 2 }}>
-                        <Text style={{ fontSize: 6.5, fontWeight: 900, color: "#fff", textAlign: "center" }}>ATTENDANCE</Text>
-                    </View>
-                    <View style={{ flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: "#eee" }}>
-                        {["No of Times School Opened", "No of Times Present", "No of Times Absent"].map((h) => (
-                            <View key={h} style={{ flex: 1, padding: "2pt 1pt", alignItems: "center" }}>
-                                <Text style={{ fontSize: 5.5, fontWeight: 900, textAlign: "center" }}>{h}</Text>
-                            </View>
-                        ))}
-                    </View>
-                    <View style={{ flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: "#eee", marginBottom: 4 }}>
-                        {[data.attendance.daysOpened || "—", data.attendance.daysPresent ?? "—", data.attendance.daysAbsent ?? "—"].map((v, i) => (
-                            <View key={i} style={{ flex: 1, padding: "4pt 1pt", alignItems: "center" }}>
-                                <Text style={{ fontSize: 12, fontWeight: 900, color: primary }}>{String(v)}</Text>
-                            </View>
-                        ))}
-                    </View>
-                    <View style={{ backgroundColor: withAlpha(secondary, 0.2), paddingVertical: 1, marginBottom: 3 }}>
-                        <Text style={{ fontSize: 6, fontWeight: 900, textAlign: "center" }}>TERMINAL DURATION</Text>
-                    </View>
-                    <View style={{ flexDirection: "row" }}>
-                        {[["Term Beginning", fmt(data.term.startDate)], ["Term Ending", fmt(data.term.endDate)]].map(([h, v]) => (
-                            <View key={h} style={{ flex: 1, padding: "2pt 3pt", alignItems: "center" }}>
-                                <Text style={{ fontSize: 6, fontWeight: 900, marginBottom: 2 }}>{h}</Text>
-                                <Text style={{ fontSize: 7.5, fontWeight: 700 }}>{v}</Text>
-                            </View>
-                        ))}
-                    </View>
-                </View>
-
-                {/* Performance Summary */}
-                <View style={{ flex: 1.6 }}>
-                    <View style={{ backgroundColor: primary, paddingVertical: 2 }}>
-                        <Text style={{ fontSize: 6.5, fontWeight: 900, color: "#fff", textAlign: "center" }}>PERFORMANCE SUMMARY</Text>
-                    </View>
-                    {[
-                        ["Total Score Obtainable:", `${data.summary.totalObtainable}.00`],
-                        ["Total Score Obtained:", data.summary.totalObtained.toFixed(2)],
-                        ["%TAGE", `${data.summary.percentage.toFixed(1)}%`],
-                        ["Class Rank", data.summary.classPosition ? ordinal(data.summary.classPosition) : "—"],
-                        ["CLASS SIZE", String(data.summary.classSize)],
-                    ].map(([label, val]) => (
-                        <View key={label} style={{ flexDirection: "row", justifyContent: "space-between", padding: "2pt 4pt", borderBottomWidth: 0.5, borderBottomColor: "#eee" }}>
-                            <Text style={{ fontSize: 7, fontWeight: 900 }}>{label}</Text>
-                            <Text style={{ fontSize: 7, fontWeight: 900, color: primary }}>{val}</Text>
-                        </View>
-                    ))}
-                </View>
-            </View>
-
-            {/* ── Main Body: Cognitive + Right Column ───────────────────────── */}
-            <View style={{ flexDirection: "row", marginBottom: 4 }}>
-
-                {/* LEFT — Cognitive Domain */}
-                <View style={{ flex: 3.2, marginRight: 3 }}>
-                    <SectionHeader title="Cognitive Domain" primary={primary} />
-                    {/* Table header */}
-                    <View style={{ flexDirection: "row", backgroundColor: primary }}>
-                        <ColHeader primary={primary} width={14}>S/N</ColHeader>
-                        <View style={{ flex: 1, backgroundColor: primary, borderRightWidth: 0.5, borderRightColor: withAlpha(primary, 0.5), padding: "2pt 3pt" }}>
-                            <Text style={{ fontSize: 6, fontFamily: "Inter", fontWeight: 900, color: "#fff" }}>SUBJECTS</Text>
-                        </View>
-                        {["C.A.\n40", "EXAM\n60", "TOTAL\n100", "GRADE", "REMARK", "CL.AVG"].map((h) => (
-                            <ColHeader key={h} primary={primary} width={h === "REMARK" ? 32 : 22}>{h}</ColHeader>
-                        ))}
-                    </View>
-                    {/* Rows */}
-                    {data.subjectScores.map((s, i) => (
-                        <View key={s.subjectId} style={{ flexDirection: "row", backgroundColor: i % 2 === 0 ? "#fff" : primaryLight, borderBottomWidth: 0.5, borderBottomColor: "#ddd" }}>
-                            <View style={{ ...cell, width: 14, alignItems: "center" }}><Text style={{ fontSize: 7, fontFamily: "Inter" }}>{i + 1}</Text></View>
-                            <View style={{ ...cell, flex: 1 }}><Text style={{ fontSize: 7, fontFamily: "Inter", fontWeight: 700, textTransform: "uppercase" }}>{s.subjectName}</Text></View>
-                            {[s.ca, s.exam].map((v, vi) => (
-                                <View key={vi} style={{ ...cell, width: 22, alignItems: "center" }}><Text style={{ fontSize: 7, fontFamily: "Inter" }}>{v ?? ""}</Text></View>
-                            ))}
-                            <View style={{ ...cell, width: 22, alignItems: "center" }}><Text style={{ fontSize: 7.5, fontFamily: "Inter", fontWeight: 900, color: primary }}>{s.total ?? ""}</Text></View>
-                            <View style={{ ...cell, width: 22, alignItems: "center" }}><Text style={{ fontSize: 7.5, fontFamily: "Inter", fontWeight: 900, color: secondary }}>{s.grade}</Text></View>
-                            <View style={{ ...cell, width: 32, alignItems: "center" }}><Text style={{ fontSize: 6.5, fontFamily: "Inter" }}>{s.remark}</Text></View>
-                            <View style={{ ...cell, width: 22, alignItems: "center" }}><Text style={{ fontSize: 7, fontFamily: "Inter" }}>{s.classAvg ?? ""}</Text></View>
-                        </View>
-                    ))}
-
-                    {/* Bar Chart */}
-                    <BarChart scores={data.subjectScores} primary={primary} />
-                </View>
-
-                {/* RIGHT — Affective + Psychomotor + Grade Scale + Rating */}
-                <View style={{ flex: 2 }}>
-                    {/* Affective Domain */}
-                    <SectionHeader title="Affective Domain" primary={primary} />
-                    <View style={{ borderWidth: 0.75, borderColor: primary, marginBottom: 3 }}>
-                        {traitHeaderRow}
-                        {AFFECTIVE_LABELS.map((t) => (
-                            <TraitRow key={t.key} label={t.label} value={data.affective[t.key] ?? null} primary={primary} />
-                        ))}
-                    </View>
-
-                    {/* Psychomotor Skills */}
-                    <SectionHeader title="Psychomotor Skills" primary={primary} />
-                    <View style={{ borderWidth: 0.75, borderColor: primary, marginBottom: 3 }}>
-                        {traitHeaderRow}
-                        {PSYCHOMOTOR_LABELS.map((t) => (
-                            <TraitRow key={t.key} label={t.label} value={data.psychomotor[t.key] ?? null} primary={primary} />
-                        ))}
-                    </View>
-
-                    {/* Academic Logic Setting */}
-                    <SectionHeader title="Academic Logic Setting" primary={primary} />
-                    <View style={{ borderWidth: 0.75, borderColor: primary, marginBottom: 3 }}>
-                        <View style={{ flexDirection: "row", backgroundColor: primaryLight, borderBottomWidth: 0.5, borderBottomColor: "#ccc" }}>
-                            {["GRD", "RANGE", "REMARK"].map((h) => (
-                                <View key={h} style={{ flex: h === "GRD" ? 0.6 : 1, padding: "1.5pt 2pt", borderRightWidth: h !== "REMARK" ? 0.5 : 0, borderRightColor: "#ccc" }}>
-                                    <Text style={{ fontSize: 6.5, fontFamily: "Inter", fontWeight: 900, color: primary, textAlign: "center" }}>{h}</Text>
-                                </View>
-                            ))}
-                        </View>
-                        {sortedRules.map((r, i) => (
-                            <View key={i} style={{ flexDirection: "row", backgroundColor: i % 2 === 0 ? "#fff" : primaryLight, borderBottomWidth: 0.5, borderBottomColor: "#eee" }}>
-                                <View style={{ flex: 0.6, padding: "1pt 2pt", borderRightWidth: 0.5, borderRightColor: "#ccc", alignItems: "center" }}>
-                                    <Text style={{ fontSize: 7, fontFamily: "Inter", fontWeight: 900, color: primary }}>{r.grade}</Text>
-                                </View>
-                                <View style={{ flex: 1, padding: "1pt 2pt", borderRightWidth: 0.5, borderRightColor: "#ccc" }}>
-                                    <Text style={{ fontSize: 6.5, fontFamily: "Inter", fontWeight: 700 }}>{r.minScore}–{r.maxScore}%</Text>
-                                </View>
-                                <View style={{ flex: 1, padding: "1pt 2pt" }}>
-                                    <Text style={{ fontSize: 6.5, fontFamily: "Inter", fontWeight: 800 }}>{r.remark}</Text>
-                                </View>
-                            </View>
-                        ))}
-                        {sortedRules.length === 0 && (
-                            <View style={{ padding: 4 }}><Text style={{ fontSize: 6.5, color: "#aaa", textAlign: "center" }}>No grade rules defined</Text></View>
+            <View
+                style={{
+                    paddingVertical: isDense ? 14 : 20,
+                    paddingHorizontal: isDense ? 18 : 24,
+                    gap: isDense ? 5 : 7,
+                }}
+            >
+                {/* Executive School Masthead */}
+                <View
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 10,
+                        paddingBottom: isDense ? 5 : 7,
+                        borderBottomWidth: 1,
+                        borderBottomColor: primaryMid,
+                    }}
+                >
+                    <View
+                        style={{
+                            width: isDense ? 44 : 52,
+                            height: isDense ? 44 : 52,
+                            borderRadius: 9,
+                            backgroundColor: primarySoft,
+                            borderWidth: 0.75,
+                            borderColor: primaryMid,
+                            alignItems: "center",
+                            justifyContent: "center",
+                        }}
+                    >
+                        {data.school.logoUrl ? (
+                            <Image
+                                src={data.school.logoUrl}
+                                style={{ width: isDense ? 36 : 44, height: isDense ? 36 : 44, objectFit: "contain" }}
+                            />
+                        ) : (
+                            <Text style={{ fontSize: 6, fontWeight: 700, color: primary }}>LOGO</Text>
                         )}
                     </View>
 
-                    {/* Rating Indices */}
-                    <View style={{ backgroundColor: primaryLight, borderWidth: 0.75, borderColor: withAlpha(primary, 0.2), padding: "5pt 4pt", flex: 1 }}>
-                        <Text style={{ fontSize: 6.5, fontFamily: "Inter", fontWeight: 900, color: primary, marginBottom: 3 }}>Rating Indices</Text>
-                        {RATING_INDICES.map((r) => (
-                            <View key={r.n} style={{ flexDirection: "row", marginBottom: 2 }}>
-                                <Text style={{ fontSize: 6, fontFamily: "Inter", fontWeight: 900, color: primary, marginRight: 2 }}>{r.n}</Text>
-                                <Text style={{ fontSize: 6, fontFamily: "Inter", color: "#444", flex: 1 }}>— {r.text}</Text>
+                    <View style={{ flex: 1, alignItems: "center" }}>
+                        <Text
+                            style={{
+                                fontSize: isDense ? 13 : 14.5,
+                                fontWeight: 900,
+                                color: primary,
+                                textTransform: "uppercase",
+                                letterSpacing: 0.5,
+                                textAlign: "center",
+                            }}
+                        >
+                            {data.school.name}
+                        </Text>
+                        {data.school.slogan && (
+                            <View
+                                style={{
+                                    marginTop: 2,
+                                    paddingVertical: 1.5,
+                                    paddingHorizontal: 8,
+                                    borderRadius: 99,
+                                    backgroundColor: secondarySoft,
+                                }}
+                            >
+                                <Text style={{ fontSize: 6.5, fontWeight: 700, color: accentText }}>
+                                    MOTTO: {data.school.slogan}
+                                </Text>
+                            </View>
+                        )}
+                        {data.school.address && (
+                            <Text style={{ fontSize: 6.5, fontWeight: 700, color: "#475569", marginTop: 2, textAlign: "center" }}>
+                                {data.school.address}
+                            </Text>
+                        )}
+                        {(data.school.telephone || data.school.email) && (
+                            <Text style={{ fontSize: 6.2, fontWeight: 400, color: "#64748b", marginTop: 1, textAlign: "center" }}>
+                                {data.school.telephone ? `Tel: ${data.school.telephone}` : ""}
+                                {data.school.telephone && data.school.email ? "  •  " : ""}
+                                {data.school.email || ""}
+                            </Text>
+                        )}
+                    </View>
+
+                    <View
+                        style={{
+                            width: isDense ? 48 : 58,
+                            height: isDense ? 58 : 70,
+                            borderRadius: 8,
+                            borderWidth: 1.5,
+                            borderColor: primaryMid,
+                            backgroundColor: "#f8fafc",
+                            overflow: "hidden",
+                            alignItems: "center",
+                            justifyContent: "center",
+                        }}
+                    >
+                        {data.student.passportPhoto ? (
+                            <Image
+                                src={data.student.passportPhoto}
+                                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                            />
+                        ) : (
+                            <Text style={{ fontSize: 6, fontWeight: 700, color: "#94a3b8" }}>PHOTO</Text>
+                        )}
+                    </View>
+                </View>
+
+                {/* Term & Class Banner */}
+                <View
+                    style={{
+                        backgroundColor: primary,
+                        borderRadius: 6,
+                        paddingVertical: isDense ? 3.5 : 4.5,
+                        paddingHorizontal: 9,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                    }}
+                >
+                    <Text style={{ fontSize: isDense ? 7 : 7.8, fontWeight: 900, color: "#fff", textTransform: "uppercase" }}>
+                        {data.session.name} Academic Session — {data.term.name} Performance Report
+                    </Text>
+                    <View
+                        style={{
+                            backgroundColor: secondary,
+                            borderRadius: 4,
+                            paddingVertical: 1.5,
+                            paddingHorizontal: 6,
+                        }}
+                    >
+                        <Text style={{ fontSize: 6.5, fontWeight: 900, color: "#0f172a", textTransform: "uppercase" }}>
+                            {classLabel || `${data.subjectScores.length} Subjects`}
+                            {classLabel && isDense ? ` · ${data.subjectScores.length} SUBJ` : ""}
+                        </Text>
+                    </View>
+                </View>
+
+                {/* KPI Strip */}
+                {isThird ? (
+                    <View style={{ flexDirection: "row", gap: 5 }}>
+                        <View
+                            style={{
+                                flex: 1.3,
+                                borderRadius: 6,
+                                borderWidth: 0.75,
+                                borderColor: primaryMid,
+                                backgroundColor: primarySoft,
+                                paddingVertical: 4,
+                                paddingHorizontal: 6,
+                            }}
+                        >
+                            <Text style={{ fontSize: 5.5, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                                Annual Cumulative Avg
+                            </Text>
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 }}>
+                                <Text style={{ fontSize: 11.5, fontWeight: 900, color: primary }}>
+                                    {effectiveAvg.toFixed(1)}%
+                                </Text>
+                                <View
+                                    style={{
+                                        backgroundColor: overallBadge.bg,
+                                        borderWidth: 0.5,
+                                        borderColor: overallBadge.border,
+                                        borderRadius: 99,
+                                        paddingVertical: 0.5,
+                                        paddingHorizontal: 4,
+                                    }}
+                                >
+                                    <Text style={{ fontSize: 6, fontWeight: 900, color: overallBadge.fg }}>
+                                        {effectiveGrade}
+                                    </Text>
+                                </View>
+                            </View>
+                        </View>
+                        {[
+                            {
+                                label: "1st Term Avg",
+                                value:
+                                    data.summary.firstTermAverage !== null &&
+                                    data.summary.firstTermAverage !== undefined
+                                        ? `${data.summary.firstTermAverage.toFixed(1)}%`
+                                        : "—",
+                                color: "#334155",
+                            },
+                            {
+                                label: "2nd Term Avg",
+                                value:
+                                    data.summary.secondTermAverage !== null &&
+                                    data.summary.secondTermAverage !== undefined
+                                        ? `${data.summary.secondTermAverage.toFixed(1)}%`
+                                        : "—",
+                                color: "#334155",
+                            },
+                            {
+                                label: "3rd Term Avg",
+                                value: `${data.summary.percentage.toFixed(1)}%`,
+                                color: primary,
+                            },
+                            {
+                                label: "Annual Position",
+                                value: data.summary.classPosition
+                                    ? `${ordinal(data.summary.classPosition)} of ${data.summary.classSize}`
+                                    : `— / ${data.summary.classSize}`,
+                                color: primary,
+                            },
+                        ].map((item) => (
+                            <View
+                                key={item.label}
+                                style={{
+                                    flex: 0.9,
+                                    borderRadius: 6,
+                                    borderWidth: 0.75,
+                                    borderColor: "#e2e8f0",
+                                    backgroundColor: "#fff",
+                                    paddingVertical: 4,
+                                    paddingHorizontal: 6,
+                                }}
+                            >
+                                <Text style={{ fontSize: 5.5, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                                    {item.label}
+                                </Text>
+                                <Text style={{ fontSize: 9.5, fontWeight: 900, color: item.color, marginTop: 2 }}>
+                                    {item.value}
+                                </Text>
                             </View>
                         ))}
                     </View>
-                </View>
-            </View>
+                ) : (
+                    <View style={{ flexDirection: "row", gap: 5 }}>
+                        <View
+                            style={{
+                                flex: 1.15,
+                                borderRadius: 6,
+                                borderWidth: 0.75,
+                                borderColor: primaryMid,
+                                backgroundColor: primarySoft,
+                                paddingVertical: isDense ? 4 : 5,
+                                paddingHorizontal: 7,
+                            }}
+                        >
+                            <Text style={{ fontSize: 5.8, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                                Overall Average
+                            </Text>
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 }}>
+                                <Text style={{ fontSize: isDense ? 12 : 13.5, fontWeight: 900, color: primary }}>
+                                    {data.summary.percentage.toFixed(1)}%
+                                </Text>
+                                <View
+                                    style={{
+                                        backgroundColor: overallBadge.bg,
+                                        borderWidth: 0.5,
+                                        borderColor: overallBadge.border,
+                                        borderRadius: 99,
+                                        paddingVertical: 0.5,
+                                        paddingHorizontal: 4.5,
+                                    }}
+                                >
+                                    <Text style={{ fontSize: 6.2, fontWeight: 900, color: overallBadge.fg }}>
+                                        {effectiveGrade}
+                                    </Text>
+                                </View>
+                            </View>
+                        </View>
+                        <View
+                            style={{
+                                flex: 1,
+                                borderRadius: 6,
+                                borderWidth: 0.75,
+                                borderColor: "#e2e8f0",
+                                backgroundColor: "#fff",
+                                paddingVertical: isDense ? 4 : 5,
+                                paddingHorizontal: 7,
+                            }}
+                        >
+                            <Text style={{ fontSize: 5.8, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                                Cumulative Score
+                            </Text>
+                            <Text style={{ fontSize: isDense ? 10 : 11, fontWeight: 900, color: "#0f172a", marginTop: 2 }}>
+                                {data.summary.totalObtained.toFixed(1)} / {data.summary.totalObtainable}
+                            </Text>
+                        </View>
+                        <View
+                            style={{
+                                flex: 1,
+                                borderRadius: 6,
+                                borderWidth: 0.75,
+                                borderColor: "#e2e8f0",
+                                backgroundColor: "#fff",
+                                paddingVertical: isDense ? 4 : 5,
+                                paddingHorizontal: 7,
+                            }}
+                        >
+                            <Text style={{ fontSize: 5.8, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                                Class Standing
+                            </Text>
+                            <Text style={{ fontSize: isDense ? 10 : 11, fontWeight: 900, color: primary, marginTop: 2 }}>
+                                {data.summary.classPosition ? ordinal(data.summary.classPosition) : "—"} of{" "}
+                                {data.summary.classSize}
+                            </Text>
+                        </View>
+                        <View
+                            style={{
+                                flex: 0.95,
+                                borderRadius: 6,
+                                borderWidth: 0.75,
+                                borderColor: "#e2e8f0",
+                                backgroundColor: "#fff",
+                                paddingVertical: isDense ? 4 : 5,
+                                paddingHorizontal: 7,
+                            }}
+                        >
+                            <Text style={{ fontSize: 5.8, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                                Subjects Passed
+                            </Text>
+                            <Text style={{ fontSize: isDense ? 10 : 11, fontWeight: 900, color: "#0f172a", marginTop: 2 }}>
+                                {passedCount} of {data.subjectScores.length}
+                            </Text>
+                        </View>
+                    </View>
+                )}
 
-            {/* ── Comments ──────────────────────────────────────────────────── */}
-            <View style={{ borderWidth: 1, borderColor: primary, marginBottom: 4 }}>
-                {/* Teacher row — full width */}
-                <View style={{ padding: "4pt 6pt", borderBottomWidth: mgtComments.length > 0 ? 0.5 : 0, borderBottomColor: "#bbb" }}>
-                    <Text style={{ fontSize: 7, fontFamily: "Inter", fontWeight: 900, color: primary, marginBottom: 2 }}>Class Teacher's Remark</Text>
-                    <Text style={{ fontSize: 7.5, fontFamily: "Inter", color: "#333" }}>{data.teacherComment || "—"}</Text>
+                {/* Student Profile + Attendance Analysis Bar (Strictly Times Opened / Present / Absent — no dates) */}
+                <View
+                    style={{
+                        borderRadius: 6,
+                        borderWidth: 0.75,
+                        borderColor: "#e2e8f0",
+                        backgroundColor: "#f8fafc",
+                        paddingVertical: isDense || isThird ? 4 : 5.5,
+                        paddingHorizontal: 8,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 8,
+                    }}
+                >
+                    <View style={{ flex: 1.4 }}>
+                        <Text style={{ fontSize: 5.5, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                            Student Name
+                        </Text>
+                        <Text style={{ fontSize: 8, fontWeight: 900, color: primary }}>{fullName}</Text>
+                        <Text style={{ fontSize: 6.3, color: "#475569", marginTop: 1 }}>
+                            Admission No: {data.student.admissionNumber}  •  Gender: {data.student.gender || "—"}
+                        </Text>
+                    </View>
+
+                    <View style={{ flex: 0.95, gap: 1.5 }}>
+                        <Text style={{ fontSize: 6.3, color: "#334155" }}>
+                            <Text style={{ fontWeight: 700 }}>D.O.B.: </Text>
+                            {fmtReportDate(data.student.dateOfBirth)}
+                        </Text>
+                        <Text style={{ fontSize: 6.3, color: "#334155" }}>
+                            <Text style={{ fontWeight: 700 }}>Club: </Text>
+                            {data.clubs.join(", ") || "—"}
+                        </Text>
+                        <Text style={{ fontSize: 6.3, color: "#334155" }}>
+                            <Text style={{ fontWeight: 700 }}>Leadership: </Text>
+                            {data.prefectRoles.join(", ") || "—"}
+                            {data.classPosition ? ` (${data.classPosition})` : ""}
+                        </Text>
+                    </View>
+
+                    <View
+                        style={{
+                            flex: 1.15,
+                            borderLeftWidth: 0.75,
+                            borderLeftColor: "#cbd5e1",
+                            paddingLeft: 8,
+                        }}
+                    >
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 2 }}>
+                            <Text style={{ fontSize: 5.5, fontWeight: 900, color: primary, textTransform: "uppercase" }}>
+                                Attendance Analysis
+                            </Text>
+                            {attPct !== null && (
+                                <Text style={{ fontSize: 5.5, fontWeight: 900, color: "#059669" }}>{attPct}%</Text>
+                            )}
+                        </View>
+                        <View style={{ flexDirection: "row", gap: 3 }}>
+                            {[
+                                { label: "Opened", val: String(data.attendance.daysOpened || "—"), bg: "#fff", border: "#e2e8f0", lColor: "#64748b", vColor: "#0f172a" },
+                                { label: "Present", val: String(data.attendance.daysPresent ?? "—"), bg: "#ecfdf5", border: "#a7f3d0", lColor: "#065f46", vColor: "#059669" },
+                                { label: "Absent", val: String(data.attendance.daysAbsent ?? "—"), bg: "#fef2f2", border: "#fecaca", lColor: "#991b1b", vColor: "#dc2626" },
+                            ].map((box) => (
+                                <View
+                                    key={box.label}
+                                    style={{
+                                        flex: 1,
+                                        backgroundColor: box.bg,
+                                        borderWidth: 0.5,
+                                        borderColor: box.border,
+                                        borderRadius: 4,
+                                        paddingVertical: 2,
+                                        alignItems: "center",
+                                    }}
+                                >
+                                    <Text style={{ fontSize: 5, fontWeight: 700, color: box.lColor, textTransform: "uppercase" }}>
+                                        {box.label}
+                                    </Text>
+                                    <Text style={{ fontSize: 8.5, fontWeight: 900, color: box.vColor }}>{box.val}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    </View>
                 </View>
-                {/* Management comments in pairs */}
-                {Array.from({ length: Math.ceil(mgtComments.length / 2) }, (_, rowIdx) => {
-                    const c1 = mgtComments[rowIdx * 2];
-                    const c2 = mgtComments[rowIdx * 2 + 1];
-                    return (
-                        <View key={rowIdx} style={{ flexDirection: "row", borderTopWidth: 0.5, borderTopColor: "#bbb" }}>
-                            {[c1, c2].map((c, ci) => c ? (
-                                <View key={ci} style={{ flex: 1, padding: "4pt 6pt", borderRightWidth: ci === 0 && c2 ? 0.5 : 0, borderRightColor: "#bbb" }}>
-                                    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
-                                        <View style={{ flex: 1 }}>
-                                            <Text style={{ fontSize: 7, fontFamily: "Inter", fontWeight: 900, color: primary, marginBottom: 2 }}>{c.name || "Remark"}</Text>
-                                            <Text style={{ fontSize: 7.5, fontFamily: "Inter", color: "#333" }}>{c.content || "—"}</Text>
+
+                {/* Main Cognitive + Traits Block */}
+                {isThird ? (
+                    <>
+                        {/* Full-Width 3rd Term Cumulative Table */}
+                        <View style={{ borderRadius: 6, borderWidth: 0.75, borderColor: "#cbd5e1", overflow: "hidden" }}>
+                            <View
+                                style={{
+                                    backgroundColor: primary,
+                                    paddingVertical: 3,
+                                    paddingHorizontal: 7,
+                                    flexDirection: "row",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                }}
+                            >
+                                <Text style={{ fontSize: 6.8, fontWeight: 900, color: "#fff", textTransform: "uppercase" }}>
+                                    Third Term &amp; Annual Cumulative Academic Analysis
+                                </Text>
+                                <Text style={{ fontSize: 5.8, color: "#e2e8f0" }}>
+                                    1st + 2nd + 3rd Terms Cumulative Breakdown
+                                </Text>
+                            </View>
+
+                            {/* Grouped Subheaders */}
+                            <View style={{ flexDirection: "row", backgroundColor: "#e2e8f0", borderBottomWidth: 0.5, borderBottomColor: "#cbd5e1" }}>
+                                <View style={{ flex: 2.4, padding: "2pt 4pt", borderRightWidth: 0.5, borderRightColor: "#cbd5e1" }}>
+                                    <Text style={{ fontSize: 5.5, fontWeight: 900, color: "#0f172a" }}>SUBJECT</Text>
+                                </View>
+                                <View style={{ flex: 1.9, padding: "2pt 3pt", backgroundColor: primaryMid, borderRightWidth: 0.5, borderRightColor: "#cbd5e1", alignItems: "center" }}>
+                                    <Text style={{ fontSize: 5.5, fontWeight: 900, color: primary }}>CURRENT TERM (3RD)</Text>
+                                </View>
+                                <View style={{ flex: 4.5, padding: "2pt 3pt", backgroundColor: secondarySoft, alignItems: "center" }}>
+                                    <Text style={{ fontSize: 5.5, fontWeight: 900, color: accentText }}>SESSION CUMULATIVE (1ST + 2ND + 3RD)</Text>
+                                </View>
+                            </View>
+
+                            {/* Column Headers */}
+                            <View style={{ flexDirection: "row", backgroundColor: "#f1f5f9", borderBottomWidth: 0.5, borderBottomColor: "#cbd5e1" }}>
+                                <View style={{ width: 16, padding: `${rowPadY}pt 2pt`, alignItems: "center" }}>
+                                    <Text style={{ fontSize: 5.6, fontWeight: 700, color: "#334155" }}>#</Text>
+                                </View>
+                                <View style={{ flex: 2.1, padding: `${rowPadY}pt 3pt`, borderRightWidth: 0.5, borderRightColor: "#cbd5e1" }}>
+                                    <Text style={{ fontSize: 5.6, fontWeight: 700, color: "#334155" }}>SUBJECT TITLE</Text>
+                                </View>
+                                {[
+                                    { label: "CA", flex: 0.55 },
+                                    { label: "EXAM", flex: 0.6 },
+                                    { label: "3RD", flex: 0.65, borderRight: true },
+                                    { label: "1ST", flex: 0.55 },
+                                    { label: "2ND", flex: 0.55 },
+                                    { label: "CUM.TOT", flex: 0.72 },
+                                    { label: "CUM.AVG", flex: 0.72 },
+                                    { label: "GRD", flex: 0.55 },
+                                    { label: "CL.AVG", flex: 0.65 },
+                                    { label: "REMARK", flex: 0.9, left: true },
+                                ].map((col) => (
+                                    <View
+                                        key={col.label}
+                                        style={{
+                                            flex: col.flex,
+                                            padding: `${rowPadY}pt 2pt`,
+                                            alignItems: col.left ? "flex-start" : "center",
+                                            borderRightWidth: col.borderRight ? 0.5 : 0,
+                                            borderRightColor: "#cbd5e1",
+                                        }}
+                                    >
+                                        <Text style={{ fontSize: 5.5, fontWeight: 700, color: "#334155" }}>{col.label}</Text>
+                                    </View>
+                                ))}
+                            </View>
+
+                            {/* Rows */}
+                            {data.subjectScores.map((sub, i) => {
+                                const evalScore = sub.cumulativeAverage ?? sub.total;
+                                const refAvg = sub.cumulativeClassAvg ?? sub.classAvg;
+                                const aboveAvg =
+                                    evalScore !== null &&
+                                    evalScore !== undefined &&
+                                    refAvg !== null &&
+                                    refAvg !== undefined
+                                        ? evalScore >= refAvg
+                                        : null;
+                                const g = sub.cumulativeGrade ?? sub.grade;
+                                const r = sub.cumulativeRemark ?? sub.remark;
+                                const badge = getGradeBadgePalette(g);
+
+                                return (
+                                    <View
+                                        key={sub.subjectId}
+                                        style={{
+                                            flexDirection: "row",
+                                            alignItems: "center",
+                                            backgroundColor: i % 2 === 0 ? "#fff" : "#f8fafc",
+                                            borderBottomWidth: 0.5,
+                                            borderBottomColor: "#e2e8f0",
+                                        }}
+                                    >
+                                        <View style={{ width: 16, padding: `${rowPadY}pt 2pt`, alignItems: "center" }}>
+                                            <Text style={{ fontSize: rowFont, color: "#64748b" }}>{i + 1}</Text>
                                         </View>
-                                        {(c.commenterName || c.signatureUrl) && (
-                                            <View style={{ alignItems: "flex-end", marginLeft: 6, minWidth: 45 }}>
-                                                {c.signatureUrl && <Image src={c.signatureUrl} style={{ height: 20, width: 45, objectFit: "contain" }} />}
-                                                {c.commenterName && (
-                                                    <Text style={{ fontSize: 6, fontFamily: "Inter", fontWeight: 700, color: "#555", marginTop: 2, textAlign: "right" }}>{c.commenterName}</Text>
-                                                )}
+                                        <View style={{ flex: 2.1, padding: `${rowPadY}pt 3pt`, borderRightWidth: 0.5, borderRightColor: "#e2e8f0" }}>
+                                            <Text style={{ fontSize: rowFont, fontWeight: 700, color: "#0f172a", textTransform: "uppercase" }}>
+                                                {sub.subjectName}
+                                            </Text>
+                                        </View>
+                                        <View style={{ flex: 0.55, padding: `${rowPadY}pt 1pt`, alignItems: "center" }}>
+                                            <Text style={{ fontSize: rowFont }}>{sub.ca ?? "—"}</Text>
+                                        </View>
+                                        <View style={{ flex: 0.6, padding: `${rowPadY}pt 1pt`, alignItems: "center" }}>
+                                            <Text style={{ fontSize: rowFont }}>{sub.exam ?? "—"}</Text>
+                                        </View>
+                                        <View style={{ flex: 0.65, padding: `${rowPadY}pt 1pt`, alignItems: "center", borderRightWidth: 0.5, borderRightColor: "#e2e8f0" }}>
+                                            <Text style={{ fontSize: rowFont, fontWeight: 700, color: "#334155" }}>{sub.total ?? "—"}</Text>
+                                        </View>
+                                        <View style={{ flex: 0.55, padding: `${rowPadY}pt 1pt`, alignItems: "center" }}>
+                                            <Text style={{ fontSize: rowFont, color: "#64748b" }}>{sub.firstTermTotal ?? "—"}</Text>
+                                        </View>
+                                        <View style={{ flex: 0.55, padding: `${rowPadY}pt 1pt`, alignItems: "center" }}>
+                                            <Text style={{ fontSize: rowFont, color: "#64748b" }}>{sub.secondTermTotal ?? "—"}</Text>
+                                        </View>
+                                        <View style={{ flex: 0.72, padding: `${rowPadY}pt 1pt`, alignItems: "center" }}>
+                                            <Text style={{ fontSize: rowFont, fontWeight: 700 }}>{sub.cumulativeTotal ?? "—"}</Text>
+                                        </View>
+                                        <View style={{ flex: 0.72, padding: `${rowPadY}pt 1pt`, alignItems: "center" }}>
+                                            <Text style={{ fontSize: rowFont, fontWeight: 900, color: primary }}>
+                                                {evalScore !== null && evalScore !== undefined ? evalScore.toFixed(1) : "—"}
+                                            </Text>
+                                        </View>
+                                        <View style={{ flex: 0.55, padding: `${rowPadY}pt 1pt`, alignItems: "center" }}>
+                                            <View
+                                                style={{
+                                                    backgroundColor: badge.bg,
+                                                    borderWidth: 0.5,
+                                                    borderColor: badge.border,
+                                                    borderRadius: 3,
+                                                    paddingVertical: 0.5,
+                                                    paddingHorizontal: 3,
+                                                }}
+                                            >
+                                                <Text style={{ fontSize: 5.5, fontWeight: 900, color: badge.fg }}>{g}</Text>
                                             </View>
-                                        )}
+                                        </View>
+                                        <View style={{ flex: 0.65, padding: `${rowPadY}pt 1pt`, alignItems: "center" }}>
+                                            <Text
+                                                style={{
+                                                    fontSize: rowFont,
+                                                    fontWeight: 700,
+                                                    color: aboveAvg === null ? "#64748b" : aboveAvg ? "#059669" : "#d97706",
+                                                }}
+                                            >
+                                                {refAvg ?? "—"}{aboveAvg !== null ? (aboveAvg ? "↑" : "↓") : ""}
+                                            </Text>
+                                        </View>
+                                        <View style={{ flex: 0.9, padding: `${rowPadY}pt 2pt` }}>
+                                            <Text style={{ fontSize: 5.5, fontWeight: 700, color: "#475569" }}>{r}</Text>
+                                        </View>
+                                    </View>
+                                );
+                            })}
+
+                            {/* Summary Footer Row */}
+                            <View style={{ flexDirection: "row", backgroundColor: primarySoft, paddingVertical: 3, paddingHorizontal: 4 }}>
+                                <View style={{ flex: 3.4, alignItems: "flex-end", paddingRight: 6 }}>
+                                    <Text style={{ fontSize: 6, fontWeight: 900, color: primary }}>
+                                        {data.subjectScores.length} SUBJECTS SUMMARY:
+                                    </Text>
+                                </View>
+                                <View style={{ flex: 0.65, alignItems: "center" }}>
+                                    <Text style={{ fontSize: 6, fontWeight: 900, color: primary }}>
+                                        {data.summary.percentage.toFixed(1)}%
+                                    </Text>
+                                </View>
+                                <View style={{ flex: 0.55, alignItems: "center" }}>
+                                    <Text style={{ fontSize: 6, fontWeight: 700, color: "#64748b" }}>
+                                        {data.summary.firstTermAverage !== null && data.summary.firstTermAverage !== undefined
+                                            ? data.summary.firstTermAverage.toFixed(1)
+                                            : "—"}
+                                    </Text>
+                                </View>
+                                <View style={{ flex: 0.55, alignItems: "center" }}>
+                                    <Text style={{ fontSize: 6, fontWeight: 700, color: "#64748b" }}>
+                                        {data.summary.secondTermAverage !== null && data.summary.secondTermAverage !== undefined
+                                            ? data.summary.secondTermAverage.toFixed(1)
+                                            : "—"}
+                                    </Text>
+                                </View>
+                                <View style={{ flex: 0.72, alignItems: "center" }}>
+                                    <Text style={{ fontSize: 6 }}>—</Text>
+                                </View>
+                                <View style={{ flex: 0.72, alignItems: "center" }}>
+                                    <Text style={{ fontSize: 6, fontWeight: 900, color: primary }}>
+                                        {effectiveAvg.toFixed(1)}%
+                                    </Text>
+                                </View>
+                                <View style={{ flex: 0.55, alignItems: "center" }}>
+                                    <Text style={{ fontSize: 6, fontWeight: 900, color: primary }}>{effectiveGrade}</Text>
+                                </View>
+                                <View style={{ flex: 1.55, paddingLeft: 4 }}>
+                                    <Text style={{ fontSize: 6, fontWeight: 900, color: primary }}>
+                                        Pass: {passedCount}/{data.subjectScores.length}
+                                    </Text>
+                                </View>
+                            </View>
+                        </View>
+
+                        {/* 3-Column Bottom Analytics & Traits Band */}
+                        <View style={{ flexDirection: "row", gap: 5 }} wrap={false}>
+                            {/* Col 1: Chart + Highlights */}
+                            <View
+                                style={{
+                                    flex: 1.35,
+                                    borderRadius: 6,
+                                    borderWidth: 0.75,
+                                    borderColor: "#cbd5e1",
+                                    backgroundColor: "#fff",
+                                    padding: 5,
+                                    justifyContent: "space-between",
+                                }}
+                            >
+                                <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 2 }}>
+                                    <Text style={{ fontSize: 5.8, fontWeight: 900, color: primary, textTransform: "uppercase" }}>
+                                        Annual Cumulative vs. Class Avg
+                                    </Text>
+                                    <Text style={{ fontSize: 5.5, fontWeight: 700, color: "#64748b" }}>Bar=Cum | Dot=Avg</Text>
+                                </View>
+                                <PdfSubjectComparisonChart
+                                    scores={data.subjectScores}
+                                    primary={primary}
+                                    secondary={secondary}
+                                    isThird={true}
+                                    isDense={isDense}
+                                />
+                                {bestSubject && lowestSubject && (
+                                    <View
+                                        style={{
+                                            flexDirection: "row",
+                                            justifyContent: "space-between",
+                                            backgroundColor: primarySoft,
+                                            borderRadius: 4,
+                                            paddingVertical: 2,
+                                            paddingHorizontal: 5,
+                                            marginTop: 2,
+                                        }}
+                                    >
+                                        <Text style={{ fontSize: 5.6, fontWeight: 700, color: "#059669" }}>
+                                            Best: {abbreviateSubject(bestSubject.sub.subjectName)} ({bestSubject.score.toFixed(1)}%)
+                                        </Text>
+                                        <Text style={{ fontSize: 5.6, fontWeight: 700, color: "#d97706" }}>
+                                            Low: {abbreviateSubject(lowestSubject.sub.subjectName)} ({lowestSubject.score.toFixed(1)}%)
+                                        </Text>
+                                    </View>
+                                )}
+                            </View>
+
+                            {/* Col 2: Psychomotor + Key */}
+                            <View style={{ flex: 0.95, gap: 4 }}>
+                                <View style={{ borderRadius: 6, borderWidth: 0.75, borderColor: "#cbd5e1", overflow: "hidden", backgroundColor: "#fff", flex: 1 }}>
+                                    <View style={{ backgroundColor: primary, paddingVertical: 2.5, paddingHorizontal: 5, flexDirection: "row", justifyContent: "space-between" }}>
+                                        <Text style={{ fontSize: 5.8, fontWeight: 900, color: "#fff", textTransform: "uppercase" }}>Psychomotor</Text>
+                                        <Text style={{ fontSize: 5.8, fontWeight: 700, color: "#fff" }}>5 → 1</Text>
+                                    </View>
+                                    {PSYCHOMOTOR_LABELS.map((t) => (
+                                        <TraitPillRow
+                                            key={t.key}
+                                            label={t.label}
+                                            value={data.psychomotor[t.key] ?? null}
+                                            primary={primary}
+                                            compact
+                                        />
+                                    ))}
+                                </View>
+                                <View style={{ borderRadius: 5, backgroundColor: primarySoft, borderWidth: 0.5, borderColor: primaryMid, padding: 3 }}>
+                                    <Text style={{ fontSize: 5.3, color: "#334155" }}>
+                                        {RATING_INDICES.map((r) => `${r.n}=${r.text}`).join(" · ")}
+                                    </Text>
+                                </View>
+                            </View>
+
+                            {/* Col 3: Affective + Grading Scale */}
+                            <View style={{ flex: 0.95, gap: 4 }}>
+                                <View style={{ borderRadius: 6, borderWidth: 0.75, borderColor: "#cbd5e1", overflow: "hidden", backgroundColor: "#fff" }}>
+                                    <View style={{ backgroundColor: primary, paddingVertical: 2.5, paddingHorizontal: 5, flexDirection: "row", justifyContent: "space-between" }}>
+                                        <Text style={{ fontSize: 5.8, fontWeight: 900, color: "#fff", textTransform: "uppercase" }}>Affective</Text>
+                                        <Text style={{ fontSize: 5.8, fontWeight: 700, color: "#fff" }}>5 → 1</Text>
+                                    </View>
+                                    {AFFECTIVE_LABELS.map((t) => (
+                                        <TraitPillRow
+                                            key={t.key}
+                                            label={t.label}
+                                            value={data.affective[t.key] ?? null}
+                                            primary={primary}
+                                            compact
+                                        />
+                                    ))}
+                                </View>
+                                <View style={{ borderRadius: 6, borderWidth: 0.75, borderColor: "#cbd5e1", overflow: "hidden", backgroundColor: "#fff", flex: 1 }}>
+                                    <View style={{ backgroundColor: primary, paddingVertical: 2, paddingHorizontal: 5 }}>
+                                        <Text style={{ fontSize: 5.6, fontWeight: 900, color: "#fff", textTransform: "uppercase" }}>Grading Scale</Text>
+                                    </View>
+                                    {sortedRules.map((r, i) => (
+                                        <View
+                                            key={i}
+                                            style={{
+                                                flexDirection: "row",
+                                                backgroundColor: i % 2 === 0 ? "#fff" : "#f8fafc",
+                                                borderBottomWidth: 0.5,
+                                                borderBottomColor: "#f1f5f9",
+                                                paddingVertical: 1,
+                                                paddingHorizontal: 4,
+                                            }}
+                                        >
+                                            <Text style={{ fontSize: 5.4, fontWeight: 900, color: primary, width: 22 }}>{r.grade}</Text>
+                                            <Text style={{ fontSize: 5.4, fontWeight: 700, flex: 1 }}>{r.minScore}–{r.maxScore}%</Text>
+                                            <Text style={{ fontSize: 5.2, fontWeight: 700, color: "#64748b" }}>{r.remark}</Text>
+                                        </View>
+                                    ))}
+                                </View>
+                            </View>
+                        </View>
+                    </>
+                ) : (
+                    /* 1st / 2nd Term Two-Column Layout */
+                    <View style={{ flexDirection: "row", gap: 6, alignItems: "flex-start" }}>
+                        {/* Left Column (~64%) */}
+                        <View style={{ flex: 1.78 }}>
+                            <View style={{ borderRadius: 6, borderWidth: 0.75, borderColor: "#cbd5e1", overflow: "hidden", marginBottom: isDense ? 5 : 7 }}>
+                                <View
+                                    style={{
+                                        backgroundColor: primary,
+                                        paddingVertical: 3.5,
+                                        paddingHorizontal: 7,
+                                        flexDirection: "row",
+                                        justifyContent: "space-between",
+                                    }}
+                                >
+                                    <Text style={{ fontSize: 6.8, fontWeight: 900, color: "#fff", textTransform: "uppercase" }}>
+                                        Academic Cognitive Performance
+                                    </Text>
+                                    <Text style={{ fontSize: 5.8, color: "#e2e8f0" }}>CA (40) + Exam (60) = 100</Text>
+                                </View>
+                                <View style={{ flexDirection: "row", backgroundColor: "#f1f5f9", borderBottomWidth: 0.5, borderBottomColor: "#cbd5e1" }}>
+                                    <View style={{ width: 16, padding: `${rowPadY}pt 2pt`, alignItems: "center" }}>
+                                        <Text style={{ fontSize: 5.8, fontWeight: 700, color: "#334155" }}>#</Text>
+                                    </View>
+                                    <View style={{ flex: 2.2, padding: `${rowPadY}pt 3pt` }}>
+                                        <Text style={{ fontSize: 5.8, fontWeight: 700, color: "#334155" }}>SUBJECT</Text>
+                                    </View>
+                                    {[
+                                        { label: "CA", flex: 0.65 },
+                                        { label: "EXAM", flex: 0.65 },
+                                        { label: "TOTAL", flex: 0.75 },
+                                        { label: "GRD", flex: 0.65 },
+                                        { label: "CL.AVG", flex: 0.75 },
+                                        { label: "REMARK", flex: 1.05, left: true },
+                                    ].map((c) => (
+                                        <View key={c.label} style={{ flex: c.flex, padding: `${rowPadY}pt 2pt`, alignItems: c.left ? "flex-start" : "center" }}>
+                                            <Text style={{ fontSize: 5.8, fontWeight: 700, color: "#334155" }}>{c.label}</Text>
+                                        </View>
+                                    ))}
+                                </View>
+                                {data.subjectScores.map((sub, i) => {
+                                    const aboveAvg =
+                                        sub.total !== null &&
+                                        sub.total !== undefined &&
+                                        sub.classAvg !== null &&
+                                        sub.classAvg !== undefined
+                                            ? sub.total >= sub.classAvg
+                                            : null;
+                                    const badge = getGradeBadgePalette(sub.grade);
+                                    return (
+                                        <View
+                                            key={sub.subjectId}
+                                            style={{
+                                                flexDirection: "row",
+                                                alignItems: "center",
+                                                backgroundColor: i % 2 === 0 ? "#fff" : "#f8fafc",
+                                                borderBottomWidth: 0.5,
+                                                borderBottomColor: "#e2e8f0",
+                                            }}
+                                        >
+                                            <View style={{ width: 16, padding: `${rowPadY}pt 2pt`, alignItems: "center" }}>
+                                                <Text style={{ fontSize: rowFont, color: "#64748b" }}>{i + 1}</Text>
+                                            </View>
+                                            <View style={{ flex: 2.2, padding: `${rowPadY}pt 3pt` }}>
+                                                <Text style={{ fontSize: rowFont, fontWeight: 700, color: "#0f172a", textTransform: "uppercase" }}>
+                                                    {sub.subjectName}
+                                                </Text>
+                                            </View>
+                                            <View style={{ flex: 0.65, padding: `${rowPadY}pt 2pt`, alignItems: "center" }}>
+                                                <Text style={{ fontSize: rowFont }}>{sub.ca ?? "—"}</Text>
+                                            </View>
+                                            <View style={{ flex: 0.65, padding: `${rowPadY}pt 2pt`, alignItems: "center" }}>
+                                                <Text style={{ fontSize: rowFont }}>{sub.exam ?? "—"}</Text>
+                                            </View>
+                                            <View style={{ flex: 0.75, padding: `${rowPadY}pt 2pt`, alignItems: "center" }}>
+                                                <Text style={{ fontSize: rowFont, fontWeight: 900, color: primary }}>{sub.total ?? "—"}</Text>
+                                            </View>
+                                            <View style={{ flex: 0.65, padding: `${rowPadY}pt 2pt`, alignItems: "center" }}>
+                                                <View
+                                                    style={{
+                                                        backgroundColor: badge.bg,
+                                                        borderWidth: 0.5,
+                                                        borderColor: badge.border,
+                                                        borderRadius: 3.5,
+                                                        paddingVertical: 0.5,
+                                                        paddingHorizontal: 3.5,
+                                                    }}
+                                                >
+                                                    <Text style={{ fontSize: 5.8, fontWeight: 900, color: badge.fg }}>{sub.grade}</Text>
+                                                </View>
+                                            </View>
+                                            <View style={{ flex: 0.75, padding: `${rowPadY}pt 2pt`, alignItems: "center" }}>
+                                                <Text
+                                                    style={{
+                                                        fontSize: rowFont,
+                                                        fontWeight: 700,
+                                                        color: aboveAvg === null ? "#64748b" : aboveAvg ? "#059669" : "#d97706",
+                                                    }}
+                                                >
+                                                    {sub.classAvg ?? "—"}{aboveAvg !== null ? (aboveAvg ? "↑" : "↓") : ""}
+                                                </Text>
+                                            </View>
+                                            <View style={{ flex: 1.05, padding: `${rowPadY}pt 2pt` }}>
+                                                <Text style={{ fontSize: 5.8, fontWeight: 700, color: "#475569" }}>{sub.remark}</Text>
+                                            </View>
+                                        </View>
+                                    );
+                                })}
+                                <View style={{ flexDirection: "row", backgroundColor: primarySoft, paddingVertical: 3, paddingHorizontal: 5 }}>
+                                    <View style={{ flex: 3.5, alignItems: "flex-end", paddingRight: 6 }}>
+                                        <Text style={{ fontSize: 6.2, fontWeight: 900, color: primary }}>
+                                            {data.subjectScores.length} SUBJECTS TOTAL / AVG:
+                                        </Text>
+                                    </View>
+                                    <View style={{ flex: 0.75, alignItems: "center" }}>
+                                        <Text style={{ fontSize: 6.2, fontWeight: 900, color: primary }}>
+                                            {data.summary.totalObtained.toFixed(0)}
+                                        </Text>
+                                    </View>
+                                    <View style={{ flex: 0.65, alignItems: "center" }}>
+                                        <Text style={{ fontSize: 6.2, fontWeight: 900, color: primary }}>{effectiveGrade}</Text>
+                                    </View>
+                                    <View style={{ flex: 1.8, paddingLeft: 4 }}>
+                                        <Text style={{ fontSize: 6.2, fontWeight: 900, color: primary }}>
+                                            {data.summary.percentage.toFixed(1)}% Overall
+                                        </Text>
                                     </View>
                                 </View>
-                            ) : <View key={ci} style={{ flex: 1 }} />)}
-                        </View>
-                    );
-                })}
-            </View>
+                            </View>
 
-            {/* ── Footer ────────────────────────────────────────────────────── */}
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderWidth: 1, borderColor: primary, paddingVertical: 4, paddingHorizontal: 8, backgroundColor: primaryLight }}>
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <Text style={{ fontSize: 7.5, fontFamily: "Inter", fontWeight: 900, color: primary }}>Promotion Status: </Text>
-                    <Text style={{
-                        fontSize: 7.5, fontFamily: "Inter", fontWeight: 700,
-                        color: data.summary.isThirdTerm
-                            ? (data.summary.isPromoted ? "#15803d" : "#b91c1c")
-                            : "#92400e"
-                    }}>
-                        {data.summary.isThirdTerm
-                            ? (data.summary.isPromoted ? "Promoted to Next Class" : "Repeat the class")
-                            : "Pending"}
-                    </Text>
-                    {data.school.nextTermDate && (
-                        <>
-                            <Text style={{ fontSize: 7.5, fontFamily: "Inter", fontWeight: 900, color: primary, marginLeft: 12 }}>Next Term Begins: </Text>
-                            <Text style={{ fontSize: 7.5, fontFamily: "Inter", fontWeight: 700 }}>{data.school.nextTermDate}</Text>
-                        </>
+                            <View style={{ borderRadius: 6, borderWidth: 0.75, borderColor: "#cbd5e1", backgroundColor: "#fff", padding: 5 }}>
+                                <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 2 }}>
+                                    <Text style={{ fontSize: 6, fontWeight: 900, color: primary, textTransform: "uppercase" }}>
+                                        Subject Score vs. Class Average
+                                    </Text>
+                                    <Text style={{ fontSize: 5.6, fontWeight: 700, color: "#64748b" }}>Bar=Student | Dot=Class Avg</Text>
+                                </View>
+                                <PdfSubjectComparisonChart
+                                    scores={data.subjectScores}
+                                    primary={primary}
+                                    secondary={secondary}
+                                    isThird={false}
+                                    isDense={isDense}
+                                />
+                            </View>
+                        </View>
+
+                        {/* Right Column (~36%) */}
+                        <View style={{ flex: 1, gap: isDense ? 5 : 6 }}>
+                            <View style={{ borderRadius: 6, borderWidth: 0.75, borderColor: "#cbd5e1", overflow: "hidden", backgroundColor: "#fff" }}>
+                                <View style={{ backgroundColor: primary, paddingVertical: 2.8, paddingHorizontal: 5, flexDirection: "row", justifyContent: "space-between" }}>
+                                    <Text style={{ fontSize: 6, fontWeight: 900, color: "#fff", textTransform: "uppercase" }}>Affective Traits</Text>
+                                    <Text style={{ fontSize: 6, fontWeight: 700, color: "#fff" }}>5 → 1</Text>
+                                </View>
+                                {AFFECTIVE_LABELS.map((t) => (
+                                    <TraitPillRow
+                                        key={t.key}
+                                        label={t.label}
+                                        value={data.affective[t.key] ?? null}
+                                        primary={primary}
+                                        compact={isDense}
+                                    />
+                                ))}
+                            </View>
+
+                            <View style={{ borderRadius: 6, borderWidth: 0.75, borderColor: "#cbd5e1", overflow: "hidden", backgroundColor: "#fff" }}>
+                                <View style={{ backgroundColor: primary, paddingVertical: 2.8, paddingHorizontal: 5, flexDirection: "row", justifyContent: "space-between" }}>
+                                    <Text style={{ fontSize: 6, fontWeight: 900, color: "#fff", textTransform: "uppercase" }}>Psychomotor Skills</Text>
+                                    <Text style={{ fontSize: 6, fontWeight: 700, color: "#fff" }}>5 → 1</Text>
+                                </View>
+                                {PSYCHOMOTOR_LABELS.map((t) => (
+                                    <TraitPillRow
+                                        key={t.key}
+                                        label={t.label}
+                                        value={data.psychomotor[t.key] ?? null}
+                                        primary={primary}
+                                        compact={isDense}
+                                    />
+                                ))}
+                            </View>
+
+                            <View style={{ borderRadius: 6, borderWidth: 0.75, borderColor: "#cbd5e1", overflow: "hidden", backgroundColor: "#fff" }}>
+                                <View style={{ backgroundColor: primary, paddingVertical: 2.8, paddingHorizontal: 5 }}>
+                                    <Text style={{ fontSize: 6, fontWeight: 900, color: "#fff", textTransform: "uppercase" }}>
+                                        Grading Scale &amp; Key
+                                    </Text>
+                                </View>
+                                {sortedRules.map((r, i) => (
+                                    <View
+                                        key={i}
+                                        style={{
+                                            flexDirection: "row",
+                                            backgroundColor: i % 2 === 0 ? "#fff" : "#f8fafc",
+                                            borderBottomWidth: 0.5,
+                                            borderBottomColor: "#f1f5f9",
+                                            paddingVertical: isDense ? 1.5 : 2,
+                                            paddingHorizontal: 5,
+                                        }}
+                                    >
+                                        <Text style={{ fontSize: 5.8, fontWeight: 900, color: primary, width: 24 }}>{r.grade}</Text>
+                                        <Text style={{ fontSize: 5.8, fontWeight: 700, flex: 1 }}>{r.minScore}–{r.maxScore}%</Text>
+                                        <Text style={{ fontSize: 5.6, fontWeight: 700, color: "#64748b" }}>{r.remark}</Text>
+                                    </View>
+                                ))}
+                            </View>
+
+                            <View style={{ borderRadius: 5, backgroundColor: primarySoft, borderWidth: 0.5, borderColor: primaryMid, padding: 4 }}>
+                                <Text style={{ fontSize: 5.8, fontWeight: 900, color: primary, marginBottom: 1.5, textTransform: "uppercase" }}>
+                                    Observable Trait Key
+                                </Text>
+                                <Text style={{ fontSize: 5.5, color: "#334155" }}>
+                                    {RATING_INDICES.map((r) => `${r.n}=${r.text}`).join(" · ")}
+                                </Text>
+                            </View>
+
+                            {isDense && bestSubject && lowestSubject && (
+                                <View style={{ borderRadius: 6, borderWidth: 0.75, borderColor: "#cbd5e1", backgroundColor: "#f8fafc", padding: 5, gap: 2 }}>
+                                    <Text style={{ fontSize: 5.8, fontWeight: 900, color: primary, textTransform: "uppercase" }}>
+                                        Term Highlights ({data.subjectScores.length})
+                                    </Text>
+                                    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                                        <Text style={{ fontSize: 5.8, color: "#64748b" }}>Highest</Text>
+                                        <Text style={{ fontSize: 5.8, fontWeight: 900, color: "#059669" }}>
+                                            {abbreviateSubject(bestSubject.sub.subjectName)} ({bestSubject.score.toFixed(1)}%)
+                                        </Text>
+                                    </View>
+                                    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                                        <Text style={{ fontSize: 5.8, color: "#64748b" }}>Lowest</Text>
+                                        <Text style={{ fontSize: 5.8, fontWeight: 900, color: "#d97706" }}>
+                                            {abbreviateSubject(lowestSubject.sub.subjectName)} ({lowestSubject.score.toFixed(1)}%)
+                                        </Text>
+                                    </View>
+                                    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                                        <Text style={{ fontSize: 5.8, color: "#64748b" }}>Passed</Text>
+                                        <Text style={{ fontSize: 5.8, fontWeight: 900, color: primary }}>
+                                            {passedCount} / {data.subjectScores.length}
+                                        </Text>
+                                    </View>
+                                </View>
+                            )}
+                        </View>
+                    </View>
+                )}
+
+                {/* Teacher + Management Remarks & Endorsement Signatures */}
+                <View style={{ gap: isDense || isThird ? 4 : 5 }} wrap={false}>
+                    <View
+                        style={{
+                            borderRadius: 6,
+                            borderWidth: 0.75,
+                            borderColor: "#cbd5e1",
+                            borderLeftWidth: 3,
+                            borderLeftColor: primary,
+                            backgroundColor: "#f8fafc",
+                            paddingVertical: isDense || isThird ? 3.5 : 4.5,
+                            paddingHorizontal: 7,
+                        }}
+                    >
+                        <Text style={{ fontSize: 5.8, fontWeight: 900, color: primary, textTransform: "uppercase", marginBottom: 1 }}>
+                            Class Teacher's Remark
+                        </Text>
+                        <Text style={{ fontSize: 6.8, color: "#1e293b" }}>
+                            {data.teacherComment ? `“${data.teacherComment}”` : "—"}
+                        </Text>
+                    </View>
+
+                    {mgtComments.length > 0 && (
+                        <View style={{ flexDirection: "row", gap: 6 }}>
+                            {mgtComments.map((c, ci) => (
+                                <View
+                                    key={ci}
+                                    style={{
+                                        flex: 1,
+                                        borderRadius: 6,
+                                        borderWidth: 0.75,
+                                        borderColor: "#cbd5e1",
+                                        backgroundColor: "#fff",
+                                        paddingVertical: isDense || isThird ? 4 : 5,
+                                        paddingHorizontal: 7,
+                                        flexDirection: "row",
+                                        justifyContent: "space-between",
+                                        alignItems: "flex-end",
+                                        gap: 6,
+                                    }}
+                                >
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={{ fontSize: 5.8, fontWeight: 900, color: primary, textTransform: "uppercase", marginBottom: 1.5 }}>
+                                            {c.name || "Management Remark"}
+                                        </Text>
+                                        <Text style={{ fontSize: 6.5, color: "#334155" }}>
+                                            {c.content ? `“${c.content}”` : "—"}
+                                        </Text>
+                                    </View>
+                                    {(c.commenterName || c.signatureUrl) && (
+                                        <View style={{ alignItems: "flex-end", minWidth: 55 }}>
+                                            {c.signatureUrl && (
+                                                <Image src={c.signatureUrl} style={{ height: 20, width: 58, objectFit: "contain" }} />
+                                            )}
+                                            {c.commenterName && (
+                                                <View
+                                                    style={{
+                                                        borderTopWidth: c.signatureUrl ? 0.5 : 0,
+                                                        borderTopColor: "#cbd5e1",
+                                                        paddingTop: c.signatureUrl ? 1.5 : 0,
+                                                        marginTop: 1.5,
+                                                    }}
+                                                >
+                                                    <Text style={{ fontSize: 5.6, fontWeight: 700, color: "#475569", textAlign: "right" }}>
+                                                        {c.commenterName}
+                                                    </Text>
+                                                </View>
+                                            )}
+                                        </View>
+                                    )}
+                                </View>
+                            ))}
+                        </View>
                     )}
                 </View>
-                <Text style={{ fontSize: 6.5, fontFamily: "Inter", color: "#888" }}>Print Date: {new Date().toLocaleDateString("en-GB")}</Text>
+
+                {/* Official Decision & Verification Footer */}
+                <View
+                    wrap={false}
+                    style={{
+                        borderRadius: 6,
+                        backgroundColor: primarySoft,
+                        borderWidth: 0.75,
+                        borderColor: primaryMid,
+                        paddingVertical: isDense || isThird ? 3.5 : 4.5,
+                        paddingHorizontal: 8,
+                        flexDirection: "row",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                    }}
+                >
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                        <View
+                            style={{
+                                borderRadius: 99,
+                                paddingVertical: 1.5,
+                                paddingHorizontal: 6,
+                                backgroundColor: isThird
+                                    ? data.summary.isPromoted
+                                        ? "#dcfce7"
+                                        : "#fee2e2"
+                                    : "#fef3c7",
+                            }}
+                        >
+                            <Text
+                                style={{
+                                    fontSize: 6.2,
+                                    fontWeight: 900,
+                                    color: isThird
+                                        ? data.summary.isPromoted
+                                            ? "#166534"
+                                            : "#991b1b"
+                                        : "#92400e",
+                                }}
+                            >
+                                {isThird
+                                    ? data.summary.isPromoted
+                                        ? "Promoted to Next Class"
+                                        : "Repeat the Class"
+                                    : "Promotion Pending"}
+                            </Text>
+                        </View>
+                        {data.school.nextTermDate && (
+                            <Text style={{ fontSize: 6.5, color: "#0f172a" }}>
+                                <Text style={{ fontWeight: 900, color: primary }}>Next Term Begins: </Text>
+                                {data.school.nextTermDate}
+                            </Text>
+                        )}
+                    </View>
+                    <Text style={{ fontSize: 5.8, color: "#64748b" }}>
+                        Issued {new Date().toLocaleDateString("en-GB")} • Official Institutional Transcript
+                    </Text>
+                </View>
             </View>
         </Page>
     );
 }
 
-// Need to reference traitHeaderRow inside the component — move it inline
-// Fix: use a local variable approach in the page component above
-// (The traitHeaderRow variable is defined inside ReportSheetPage scope - this is fine)
-
-// ── Main exported Document ────────────────────────────────────────────────────
 export function ReportSheetPDF({ reports }: { reports: ReportSheetProps[] }) {
     return (
         <Document title="Student Report Sheets" author="SchMgtPortal" creator="GenAlpha EdTech Solution">
             {reports.map((data, i) => (
-                <ReportSheetPage key={data.student.admissionNumber + i} data={data} isFirst={i === 0} />
+                <ReportSheetPage key={(data.student.admissionNumber || "rep") + i} data={data} />
             ))}
         </Document>
     );

@@ -347,8 +347,8 @@ export function StudentPortalDashboard({
                                         type="button"
                                         onClick={() => setCbtSubTab("TEST_EXAM")}
                                         className={`px-3.5 py-2 rounded-xl text-xs font-bold ${cbtSubTab === "TEST_EXAM"
-                                                ? "bg-primary text-white"
-                                                : "bg-slate-100 dark:bg-slate-800"
+                                            ? "bg-primary text-white"
+                                            : "bg-slate-100 dark:bg-slate-800"
                                             }`}
                                     >
                                         Tests & Exams
@@ -357,8 +357,8 @@ export function StudentPortalDashboard({
                                         type="button"
                                         onClick={() => setCbtSubTab("ASSIGNMENT")}
                                         className={`px-3.5 py-2 rounded-xl text-xs font-bold ${cbtSubTab === "ASSIGNMENT"
-                                                ? "bg-primary text-white"
-                                                : "bg-slate-100 dark:bg-slate-800"
+                                            ? "bg-primary text-white"
+                                            : "bg-slate-100 dark:bg-slate-800"
                                             }`}
                                     >
                                         Assignments
@@ -479,8 +479,8 @@ export function StudentPortalDashboard({
                                         type="button"
                                         onClick={() => setReportSessionFilter("ALL")}
                                         className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${reportSessionFilter === "ALL"
-                                                ? "bg-primary text-white border-primary"
-                                                : "border-slate-200 dark:border-slate-700"
+                                            ? "bg-primary text-white border-primary"
+                                            : "border-slate-200 dark:border-slate-700"
                                             }`}
                                     >
                                         All Sessions
@@ -491,8 +491,8 @@ export function StudentPortalDashboard({
                                             type="button"
                                             onClick={() => setReportSessionFilter(s.id)}
                                             className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${reportSessionFilter === s.id
-                                                    ? "bg-primary text-white border-primary"
-                                                    : "border-slate-200 dark:border-slate-700"
+                                                ? "bg-primary text-white border-primary"
+                                                : "border-slate-200 dark:border-slate-700"
                                                 }`}
                                         >
                                             {s.name}
@@ -622,13 +622,51 @@ export function StudentPortalDashboard({
                                     {previewReport.school?.name}
                                 </h4>
                                 <p className="font-bold">
-                                    {previewReport.term?.name} ({previewReport.session?.name}) • Average: {previewReport.summary?.percentage}%
+                                    {previewReport.term?.name} ({previewReport.session?.name})
+                                    {previewReport.student?.className
+                                        ? ` • ${[previewReport.student.className, previewReport.student.classArmName].filter(Boolean).join(" ")}`
+                                        : ""}{" "}
+                                    •{" "}
+                                    {previewReport.summary?.isThirdTerm
+                                        ? `Annual Cumulative: ${previewReport.summary?.annualAverage ?? previewReport.summary?.percentage}% (${previewReport.summary?.grade})`
+                                        : `Average: ${previewReport.summary?.percentage}%`}
                                 </p>
                             </div>
                             <button type="button" onClick={() => setPreviewReport(null)}>
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
+
+                        {previewReport.summary?.isThirdTerm && (
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-900">
+                                    <span className="text-slate-500">1st Term Avg</span>
+                                    <p className="font-black text-sm">
+                                        {previewReport.summary?.firstTermAverage !== null && previewReport.summary?.firstTermAverage !== undefined
+                                            ? `${previewReport.summary.firstTermAverage}%`
+                                            : "—"}
+                                    </p>
+                                </div>
+                                <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-900">
+                                    <span className="text-slate-500">2nd Term Avg</span>
+                                    <p className="font-black text-sm">
+                                        {previewReport.summary?.secondTermAverage !== null && previewReport.summary?.secondTermAverage !== undefined
+                                            ? `${previewReport.summary.secondTermAverage}%`
+                                            : "—"}
+                                    </p>
+                                </div>
+                                <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-900">
+                                    <span className="text-slate-500">3rd Term Avg</span>
+                                    <p className="font-black text-sm">{previewReport.summary?.percentage}%</p>
+                                </div>
+                                <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-900">
+                                    <span className="text-slate-500">Annual Cum. Avg</span>
+                                    <p className="font-black text-sm text-primary dark:text-cyan-300">
+                                        {previewReport.summary?.annualAverage ?? previewReport.summary?.percentage}% ({previewReport.summary?.grade})
+                                    </p>
+                                </div>
+                            </div>
+                        )}
 
                         <div className="overflow-x-auto border rounded-xl border-slate-200 dark:border-slate-800">
                             <table className="w-full text-xs text-left">
@@ -637,7 +675,14 @@ export function StudentPortalDashboard({
                                         <th className="p-2.5">Subject</th>
                                         <th className="p-2.5 text-center">CA</th>
                                         <th className="p-2.5 text-center">Exam</th>
-                                        <th className="p-2.5 text-center">Total</th>
+                                        <th className="p-2.5 text-center">{previewReport.summary?.isThirdTerm ? "3rd Tot" : "Total"}</th>
+                                        {previewReport.summary?.isThirdTerm && (
+                                            <>
+                                                <th className="p-2.5 text-center">1st</th>
+                                                <th className="p-2.5 text-center">2nd</th>
+                                                <th className="p-2.5 text-center">Cum.Avg</th>
+                                            </>
+                                        )}
                                         <th className="p-2.5 text-center">Grade</th>
                                         <th className="p-2.5">Remark</th>
                                     </tr>
@@ -649,8 +694,21 @@ export function StudentPortalDashboard({
                                             <td className="p-2.5 text-center">{s.ca ?? "-"}</td>
                                             <td className="p-2.5 text-center">{s.exam ?? "-"}</td>
                                             <td className="p-2.5 text-center font-black">{s.total ?? "-"}</td>
-                                            <td className="p-2.5 text-center font-black">{s.grade}</td>
-                                            <td className="p-2.5">{s.remark}</td>
+                                            {previewReport.summary?.isThirdTerm && (
+                                                <>
+                                                    <td className="p-2.5 text-center">{s.firstTermTotal ?? "-"}</td>
+                                                    <td className="p-2.5 text-center">{s.secondTermTotal ?? "-"}</td>
+                                                    <td className="p-2.5 text-center font-black text-primary dark:text-cyan-300">
+                                                        {s.cumulativeAverage ?? "-"}
+                                                    </td>
+                                                </>
+                                            )}
+                                            <td className="p-2.5 text-center font-black">
+                                                {previewReport.summary?.isThirdTerm ? (s.cumulativeGrade ?? s.grade) : s.grade}
+                                            </td>
+                                            <td className="p-2.5">
+                                                {previewReport.summary?.isThirdTerm ? (s.cumulativeRemark ?? s.remark) : s.remark}
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
