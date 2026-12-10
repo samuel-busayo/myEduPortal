@@ -30,6 +30,7 @@ export async function GET(
             prisma.schoolGroup.findFirst({
                 where: { subdomain: { equals: cleanSub, mode: "insensitive" } },
                 select: {
+                    id: true,
                     subdomain: true,
                     name: true,
                     status: true,
@@ -39,7 +40,15 @@ export async function GET(
                     campuses: {
                         where: { status: "ACTIVE", deletedAt: null },
                         orderBy: { createdAt: "asc" },
-                        select: { id: true, name: true, campusName: true },
+                        select: {
+                            id: true,
+                            name: true,
+                            campusName: true,
+                            subdomain: true,
+                            logoUrl: true,
+                            themePrimary: true,
+                            themeSecondary: true,
+                        },
                     },
                 },
             }),
@@ -56,6 +65,9 @@ export async function GET(
                     themeSecondary: true,
                     group: {
                         select: {
+                            id: true,
+                            name: true,
+                            subdomain: true,
                             status: true,
                             logoUrl: true,
                             themePrimary: true,
@@ -75,6 +87,9 @@ export async function GET(
             }
             return portalJson({
                 isMultiCampus: true,
+                schoolId: group.campuses[0]?.id || "",
+                groupId: group.id,
+                groupName: group.name,
                 subdomain: group.subdomain,
                 name: group.name,
                 logoUrl: group.logoUrl,
@@ -84,6 +99,10 @@ export async function GET(
                     id: c.id,
                     name: c.name,
                     campusName: c.campusName || c.name || "Main Campus",
+                    subdomain: c.subdomain,
+                    logoUrl: c.logoUrl || group.logoUrl || null,
+                    themePrimary: c.themePrimary || group.themePrimary || null,
+                    themeSecondary: c.themeSecondary || group.themeSecondary || null,
                 })),
             });
         }
@@ -104,6 +123,9 @@ export async function GET(
 
         return portalJson({
             isMultiCampus: false,
+            schoolId: school.id,
+            groupId: school.group?.id || null,
+            groupName: school.group?.name || null,
             subdomain: school.subdomain,
             name: school.name,
             campusName: school.campusName || null,

@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import {
     Document, Paragraph, TextRun, HeadingLevel, Packer
 } from "docx";
+import { portalJson, portalOptionsResponse, withPortalCors } from "@/lib/portal-cors";
+
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
 
 const SAMPLE_QUESTIONS = [
     {
@@ -95,13 +100,13 @@ export async function GET(req: NextRequest) {
                 practicalIdx++;
             }
 
-            return new NextResponse(lines.join("\n"), {
+            return withPortalCors(new NextResponse(lines.join("\n"), {
                 status: 200,
                 headers: {
                     "Content-Type": "text/plain; charset=utf-8",
                     "Content-Disposition": 'attachment; filename="sample_combined_cbe_questions.txt"',
                 },
-            });
+            }));
         }
 
         if (format === "docx") {
@@ -221,13 +226,13 @@ export async function GET(req: NextRequest) {
             const doc = new Document({ sections: [{ children }] });
             const buffer = await Packer.toBuffer(doc);
 
-            return new NextResponse(new Uint8Array(buffer), {
+            return withPortalCors(new NextResponse(new Uint8Array(buffer), {
                 status: 200,
                 headers: {
                     "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     "Content-Disposition": 'attachment; filename="sample_combined_cbe_questions.docx"',
                 },
-            });
+            }));
         }
     }
 
@@ -242,13 +247,13 @@ export async function GET(req: NextRequest) {
                 lines.push("");
             }
 
-            return new NextResponse(lines.join("\n"), {
+            return withPortalCors(new NextResponse(lines.join("\n"), {
                 status: 200,
                 headers: {
                     "Content-Type": "text/plain; charset=utf-8",
                     "Content-Disposition": "attachment; filename=\"sample_practical_tasks.txt\"",
                 },
-            });
+            }));
         }
 
         if (format === "docx") {
@@ -310,13 +315,13 @@ export async function GET(req: NextRequest) {
             const doc = new Document({ sections: [{ children }] });
             const buffer = await Packer.toBuffer(doc);
 
-            return new NextResponse(new Uint8Array(buffer), {
+            return withPortalCors(new NextResponse(new Uint8Array(buffer), {
                 status: 200,
                 headers: {
                     "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     "Content-Disposition": "attachment; filename=\"sample_practical_tasks.docx\"",
                 },
-            });
+            }));
         }
     }
 
@@ -332,13 +337,13 @@ export async function GET(req: NextRequest) {
             lines.push("");
         }
 
-        return new NextResponse(lines.join("\n"), {
+        return withPortalCors(new NextResponse(lines.join("\n"), {
             status: 200,
             headers: {
                 "Content-Type": "text/plain; charset=utf-8",
                 "Content-Disposition": "attachment; filename=\"sample_questions.txt\"",
             },
-        });
+        }));
     }
 
     if (format === "docx") {
@@ -418,14 +423,14 @@ export async function GET(req: NextRequest) {
         const doc = new Document({ sections: [{ children }] });
         const buffer = await Packer.toBuffer(doc);
 
-        return new NextResponse(new Uint8Array(buffer), {
+        return withPortalCors(new NextResponse(new Uint8Array(buffer), {
             status: 200,
             headers: {
                 "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 "Content-Disposition": "attachment; filename=\"sample_questions.docx\"",
             },
-        });
+        }));
     }
 
-    return NextResponse.json({ error: "format must be txt or docx" }, { status: 400 });
+    return portalJson({ error: "format must be txt or docx" }, { status: 400 });
 }

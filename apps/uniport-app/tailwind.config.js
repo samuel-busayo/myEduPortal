@@ -14,13 +14,19 @@ export default {
     extend: {
       colors: {
         primary: {
-          DEFAULT: "var(--primary-color, #1e293b)",
+          DEFAULT: "rgb(var(--primary-rgb, 20 31 82) / <alpha-value>)",
           foreground: "var(--primary-foreground, #ffffff)",
+          accent: "rgb(var(--primary-accent-rgb, 108 124 198) / <alpha-value>)",
         },
         secondary: {
-          DEFAULT: "var(--secondary-color, #c8a84b)",
+          DEFAULT: "rgb(var(--secondary-rgb, 255 214 51) / <alpha-value>)",
           foreground: "var(--secondary-foreground, #0f172a)",
         },
+        accent: {
+          DEFAULT: "rgb(var(--secondary-rgb, 255 214 51) / <alpha-value>)",
+          foreground: "var(--secondary-foreground, #0f172a)",
+        },
+        ring: "rgb(var(--primary-rgb, 20 31 82) / <alpha-value>)",
       },
     },
   },

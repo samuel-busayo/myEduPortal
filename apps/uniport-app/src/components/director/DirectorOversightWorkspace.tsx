@@ -20,9 +20,10 @@ import {
 import type { PortalSessionState } from "../../lib/auth";
 import { ENDPOINTS, resolvePortalAssetUrl } from "../../lib/config";
 import { buildCsvBlob, prepareBlobDownload } from "../../lib/csvExport";
-import { portalFetch } from "../../lib/portalApi";
+import { portalFetch, portalFetchBlob } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
+import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
 import { InAppBroadsheetView } from "../shared/InAppBroadsheetView";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
 
@@ -39,6 +40,7 @@ export type DirectorOversightSection =
 
 interface DirectorOversightWorkspaceProps {
     section: DirectorOversightSection;
+    initialAnalyticsTab?: "students" | "academics" | "cbt" | "reports" | "staff";
     session: PortalSessionState;
     data: any;
     onReloadBootstrap: () => void;
@@ -50,6 +52,7 @@ interface DirectorOversightWorkspaceProps {
 
 export function DirectorOversightWorkspace({
     section,
+    initialAnalyticsTab,
     session,
     data,
     onReloadBootstrap,
@@ -83,16 +86,31 @@ export function DirectorOversightWorkspace({
     const [resetPasswordInput, setResetPasswordInput] = useState("");
     const [resetting, setResetting] = useState(false);
 
-    // Exams oversight
+    // Exams oversight (matching Web /director/exams)
     const [examsData, setExamsData] = useState<any[]>([]);
+    const [examsKpis, setExamsKpis] = useState<any>(null);
+    const [campusExamSummaries, setCampusExamSummaries] = useState<any[]>([]);
     const [examStatusFilter, setExamStatusFilter] = useState("ALL");
+    const [examCategoryFilter, setExamCategoryFilter] = useState("ALL");
+    const [examSearch, setExamSearch] = useState("");
+    const [inspectExamDetail, setInspectExamDetail] = useState<any | null>(null);
+    const [inspectExamTab, setInspectExamTab] = useState<"QUESTIONS" | "SUBMISSIONS">("QUESTIONS");
+    const [loadingExamDetail, setLoadingExamDetail] = useState(false);
 
     // Report cards oversight
     const [reportCardsData, setReportCardsData] = useState<any[]>([]);
 
     // Analytics oversight
-    const [analyticsTab, setAnalyticsTab] = useState<"students" | "academics" | "cbt" | "reports" | "staff">("students");
+    const [analyticsTab, setAnalyticsTab] = useState<"students" | "academics" | "cbt" | "reports" | "staff">(
+        initialAnalyticsTab || "students"
+    );
     const [analyticsPayload, setAnalyticsPayload] = useState<any>(null);
+
+    useEffect(() => {
+        if (initialAnalyticsTab) {
+            setAnalyticsTab(initialAnalyticsTab);
+        }
+    }, [initialAnalyticsTab]);
 
     // Group Branding Settings
     const [groupNameDraft, setGroupNameDraft] = useState(data?.group?.name || "");
@@ -136,6 +154,8 @@ export function DirectorOversightWorkspace({
                     { token: session.token }
                 );
                 setExamsData(res?.exams || []);
+                setExamsKpis(res?.kpis || null);
+                setCampusExamSummaries(res?.campusSummaries || []);
             } else if (section === "report_cards") {
                 const res = await portalFetch<any>(
                     PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({ view: "report_cards" }),
@@ -185,6 +205,71 @@ export function DirectorOversightWorkspace({
         } catch (err: any) {
             onToast(err?.message || "Failed to update administrator approval.");
         }
+    };
+
+    const handleInspectExamReadOnly = async (examId: string) => {
+        setLoadingExamDetail(true);
+        try {
+            const res = await portalFetch<any>(
+                PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({ view: "exam_detail", examId }),
+                { token: session.token }
+            );
+            setInspectExamDetail(res);
+            setInspectExamTab("QUESTIONS");
+        } catch (err: any) {
+            onToast(err?.message || "Failed to load exam details.");
+        } finally {
+            setLoadingExamDetail(false);
+        }
+    };
+
+    const handleDownloadExamPaperPdf = (ex: any) => {
+        armNextPreviewAutoSave();
+        onOpenDocument(
+            {
+                title: `${ex.title} — Paper`,
+                subtitle: `${ex.campusName} • ${ex.subject?.name || ""}`,
+                filename: `${(ex.title || "Exam_Paper").replace(/\s+/g, "_")}.pdf`,
+                mimeType: "application/pdf",
+            },
+            () => portalFetchBlob(PORTAL_ENDPOINTS.CBT_PAPER(ex.id, ex.schoolId), { token: session.token })
+        );
+    };
+
+    const handleExportDirectorExamsCsv = (rowsToExport: any[]) => {
+        const headers = [
+            "Campus",
+            "Exam Title",
+            "Category",
+            "Status",
+            "Subject",
+            "Class",
+            "Examiner",
+            "Questions",
+            "Submissions",
+            "Mean %",
+            "Pass Rate %",
+        ];
+        const rows = rowsToExport.map((ex) => [
+            ex.campusName,
+            ex.title,
+            ex.category || "CBT",
+            ex.status,
+            ex.subject?.name || "",
+            ex.class?.name || "",
+            ex.creatorName || "",
+            ex.questionCount ?? ex._count?.questions ?? 0,
+            ex.submissionsCount ?? ex._count?.submissions ?? 0,
+            `${ex.avgPercentage ?? 0}%`,
+            `${ex.passRate ?? 0}%`,
+        ]);
+        const dl = prepareBlobDownload({
+            blob: buildCsvBlob(headers, rows),
+            title: "Cross-Campus Exams Summary",
+            filename: "Director_Cross_Campus_Exams_Summary.csv",
+            mimeType: "text/csv;charset=utf-8",
+        });
+        onOpenDocument(dl.doc, dl.fetchFn);
     };
 
     const handleResetPasswordSubmit = async (e: React.FormEvent) => {
@@ -321,10 +406,10 @@ export function DirectorOversightWorkspace({
                                 cascadeToCampuses: cascadeCampuses,
                                 ...(logoBase64 && logoMeta
                                     ? {
-                                          logoBase64,
-                                          logoMimeType: logoMeta.mimeType,
-                                          logoFileName: logoMeta.fileName,
-                                      }
+                                        logoBase64,
+                                        logoMimeType: logoMeta.mimeType,
+                                        logoFileName: logoMeta.fileName,
+                                    }
                                     : {}),
                             }),
                         });
@@ -608,192 +693,383 @@ export function DirectorOversightWorkspace({
                     )}
 
                     {section === "admins" && (
-                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                                <thead className="bg-slate-50 dark:bg-slate-900 uppercase text-[11px] text-slate-500">
-                                    <tr>
-                                        <th className="p-3">Administrator</th>
-                                        <th className="p-3">Campus</th>
-                                        <th className="p-3">Status</th>
-                                        <th className="p-3">Credential Vault</th>
-                                        <th className="p-3 text-right">Control</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                    {filterStaffRows(vaultData?.admins || []).map((a) => (
-                                        <tr key={a.userId}>
-                                            <td className="p-3">
-                                                <p className="font-bold">{a.name}</p>
-                                                <p className="text-[11px] text-slate-500">
-                                                    {a.email} • {a.roleTitle}
-                                                </p>
-                                            </td>
-                                            <td className="p-3 font-semibold">{a.campusName}</td>
-                                            <td className="p-3">
-                                                <span
-                                                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                                                        a.isApproved
+                        <div className="space-y-4">
+                            <div className="grid grid-cols-3 gap-3">
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-3.5">
+                                    <p className="text-[10px] font-bold uppercase text-slate-500">Total Admins</p>
+                                    <p className="text-xl font-black mt-0.5">{(vaultData?.admins || []).length}</p>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-3.5">
+                                    <p className="text-[10px] font-bold uppercase text-emerald-600">Approved</p>
+                                    <p className="text-xl font-black text-emerald-600 mt-0.5">
+                                        {(vaultData?.admins || []).filter((a) => a.isApproved).length}
+                                    </p>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-3.5">
+                                    <p className="text-[10px] font-bold uppercase text-amber-600">Pending Approval</p>
+                                    <p className="text-xl font-black text-amber-600 mt-0.5">
+                                        {(vaultData?.admins || []).filter((a) => !a.isApproved).length}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-x-auto">
+                                <table className="w-full text-left text-xs">
+                                    <thead className="bg-slate-50 dark:bg-slate-900 uppercase text-[11px] text-slate-500">
+                                        <tr>
+                                            <th className="p-3">Administrator</th>
+                                            <th className="p-3">Campus</th>
+                                            <th className="p-3">Status</th>
+                                            <th className="p-3">Credential Vault</th>
+                                            <th className="p-3 text-right">Control</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                        {filterStaffRows(vaultData?.admins || []).map((a) => (
+                                            <tr key={a.userId}>
+                                                <td className="p-3">
+                                                    <p className="font-bold">{a.name}</p>
+                                                    <p className="text-[11px] text-slate-500">
+                                                        {a.email} • {a.roleTitle}
+                                                    </p>
+                                                </td>
+                                                <td className="p-3 font-semibold">{a.campusName}</td>
+                                                <td className="p-3">
+                                                    <span
+                                                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${a.isApproved
                                                             ? "bg-emerald-100 text-emerald-700"
                                                             : "bg-amber-100 text-amber-800"
-                                                    }`}
-                                                >
-                                                    {a.isApproved ? "Approved" : "Pending"}
-                                                </span>
-                                            </td>
-                                            <td className="p-3">
-                                                {renderPasswordVaultCell(a.userId, a.name, a.email, a.password)}
-                                            </td>
-                                            <td className="p-3 text-right space-x-2 whitespace-nowrap">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => void handleApproveAdmin(a.adminProfileId, !a.isApproved)}
-                                                    className={`px-2.5 py-1 rounded-lg font-bold text-white ${
-                                                        a.isApproved ? "bg-rose-600" : "bg-emerald-600"
-                                                    }`}
-                                                >
-                                                    {a.isApproved ? "Suspend" : "Approve"}
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                                            }`}
+                                                    >
+                                                        {a.isApproved ? "Approved" : "Pending"}
+                                                    </span>
+                                                </td>
+                                                <td className="p-3">
+                                                    {renderPasswordVaultCell(a.userId, a.name, a.email, a.password)}
+                                                </td>
+                                                <td className="p-3 text-right space-x-2 whitespace-nowrap">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => void handleApproveAdmin(a.adminProfileId, !a.isApproved)}
+                                                        className={`px-2.5 py-1 rounded-lg font-bold text-white ${a.isApproved ? "bg-rose-600" : "bg-emerald-600"
+                                                            }`}
+                                                    >
+                                                        {a.isApproved ? "Suspend" : "Approve"}
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     )}
 
                     {section === "teachers" && (
-                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                                <thead className="bg-slate-50 dark:bg-slate-900 uppercase text-[11px] text-slate-500">
-                                    <tr>
-                                        <th className="p-3">Teacher</th>
-                                        <th className="p-3">Campus</th>
-                                        <th className="p-3">Allocations</th>
-                                        <th className="p-3">Credential Vault</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                    {filterStaffRows(vaultData?.teachers || []).map((t) => (
-                                        <tr key={t.userId}>
-                                            <td className="p-3">
-                                                <p className="font-bold">{t.name}</p>
-                                                <p className="text-[11px] text-slate-500">
-                                                    {t.email} {t.phone ? `• ${t.phone}` : ""}
-                                                </p>
-                                            </td>
-                                            <td className="p-3 font-semibold">{t.campusName}</td>
-                                            <td className="p-3 max-w-xs">
-                                                <p className="font-semibold">{t.subjectsCount} subject(s)</p>
-                                                {t.classTeacherOf?.length > 0 && (
-                                                    <p className="text-[11px] text-primary dark:text-cyan-300">
-                                                        Class Teacher: {t.classTeacherOf.join(", ")}
-                                                    </p>
-                                                )}
-                                                {t.subjectsSummary?.length > 0 && (
-                                                    <p className="text-[11px] text-slate-400 truncate">
-                                                        {t.subjectsSummary.join(" • ")}
-                                                    </p>
-                                                )}
-                                            </td>
-                                            <td className="p-3">
-                                                {renderPasswordVaultCell(t.userId, t.name, t.email, t.password)}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {filterStaffRows(vaultData?.teachers || []).length === 0 && (
+                        <div className="space-y-4">
+                            <div className="grid grid-cols-3 gap-3">
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-3.5">
+                                    <p className="text-[10px] font-bold uppercase text-slate-500">Total Teachers</p>
+                                    <p className="text-xl font-black mt-0.5">{(vaultData?.teachers || []).length}</p>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-3.5">
+                                    <p className="text-[10px] font-bold uppercase text-primary">Class Teachers</p>
+                                    <p className="text-xl font-black text-primary mt-0.5">
+                                        {(vaultData?.teachers || []).filter((t) => (t.classTeacherOf || []).length > 0).length}
+                                    </p>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-3.5">
+                                    <p className="text-[10px] font-bold uppercase text-indigo-600">Subject Allocations</p>
+                                    <p className="text-xl font-black text-indigo-600 mt-0.5">
+                                        {(vaultData?.teachers || []).reduce((sum, t) => sum + Number(t.subjectsCount || 0), 0)}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-x-auto">
+                                <table className="w-full text-left text-xs">
+                                    <thead className="bg-slate-50 dark:bg-slate-900 uppercase text-[11px] text-slate-500">
                                         <tr>
-                                            <td colSpan={4} className="p-8 text-center text-slate-400">
-                                                No teachers matched your search.
-                                            </td>
+                                            <th className="p-3">Teacher</th>
+                                            <th className="p-3">Campus</th>
+                                            <th className="p-3">Allocations</th>
+                                            <th className="p-3">Credential Vault</th>
                                         </tr>
-                                    )}
-                                </tbody>
-                            </table>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                        {filterStaffRows(vaultData?.teachers || []).map((t) => (
+                                            <tr key={t.userId}>
+                                                <td className="p-3">
+                                                    <p className="font-bold">{t.name}</p>
+                                                    <p className="text-[11px] text-slate-500">
+                                                        {t.email} {t.phone ? `• ${t.phone}` : ""}
+                                                    </p>
+                                                </td>
+                                                <td className="p-3 font-semibold">{t.campusName}</td>
+                                                <td className="p-3 max-w-xs">
+                                                    <p className="font-semibold">{t.subjectsCount} subject(s)</p>
+                                                    {t.classTeacherOf?.length > 0 && (
+                                                        <p className="text-[11px] text-primary dark:text-cyan-300">
+                                                            Class Teacher: {t.classTeacherOf.join(", ")}
+                                                        </p>
+                                                    )}
+                                                    {t.subjectsSummary?.length > 0 && (
+                                                        <p className="text-[11px] text-slate-400 truncate">
+                                                            {t.subjectsSummary.join(" • ")}
+                                                        </p>
+                                                    )}
+                                                </td>
+                                                <td className="p-3">
+                                                    {renderPasswordVaultCell(t.userId, t.name, t.email, t.password)}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                        {filterStaffRows(vaultData?.teachers || []).length === 0 && (
+                                            <tr>
+                                                <td colSpan={4} className="p-8 text-center text-slate-400">
+                                                    No teachers matched your search.
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     )}
                 </div>
             )}
 
-            {/* Cross-Campus CBT / Exams Oversight */}
-            {section === "exams" && (
-                <div className="space-y-4">
-                    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4">
-                        <select
-                            value={campusFilter}
-                            onChange={(e) => setCampusFilter(e.target.value)}
-                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
-                        >
-                            <option value="ALL">All Campuses</option>
-                            {campuses.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.campusName}
-                                </option>
-                            ))}
-                        </select>
-                        <select
-                            value={examStatusFilter}
-                            onChange={(e) => setExamStatusFilter(e.target.value)}
-                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
-                        >
-                            <option value="ALL">All Statuses</option>
-                            <option value="PUBLISHED">Published</option>
-                            <option value="ACTIVE">Active</option>
-                            <option value="DRAFT">Draft</option>
-                            <option value="ARCHIVED">Archived</option>
-                        </select>
-                        <button
-                            type="button"
-                            onClick={() => void loadSectionData()}
-                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1"
-                        >
-                            <RefreshCw className="w-3.5 h-3.5" /> Refresh
-                        </button>
-                    </div>
+            {/* Cross-Campus CBT / Exams Oversight (Web /director/exams Parity) */}
+            {section === "exams" && (() => {
+                const q = examSearch.trim().toLowerCase();
+                const filteredExams = examsData.filter((ex) => {
+                    if (examCategoryFilter !== "ALL" && ex.category !== examCategoryFilter) return false;
+                    if (!q) return true;
+                    const hay = `${ex.title || ""} ${ex.subject?.name || ""} ${ex.class?.name || ""} ${ex.creatorName || ""} ${ex.campusName || ""}`.toLowerCase();
+                    return hay.includes(q);
+                });
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                        {examsData.map((ex) => (
-                            <div
-                                key={ex.id}
-                                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-2"
-                            >
-                                <div className="flex items-start justify-between gap-2">
-                                    <div>
-                                        <span className="px-2 py-0.5 rounded bg-primary/10 text-primary dark:bg-cyan-950 dark:text-cyan-300 text-[10px] font-bold">
-                                            {ex.campusName}
-                                        </span>
-                                        <h4 className="font-black text-sm mt-1">{ex.title}</h4>
-                                        <p className="text-slate-500">
-                                            {ex.subject?.name} • {ex.class?.name} • {ex.assessmentType || "CBT"}
-                                        </p>
-                                    </div>
-                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 dark:bg-slate-800">
-                                        {ex.status}
+                return (
+                    <div className="space-y-4">
+                        {/* Executive Audit Header + 6-KPI Strip */}
+                        <div className="rounded-2xl bg-slate-900 text-white p-5 space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">
+                                        Executive Academic Oversight • Strict Read-Only Audit
                                     </span>
+                                    <h3 className="text-lg font-black mt-0.5">
+                                        Cross-Campus Exams &amp; CBT Analytics
+                                    </h3>
                                 </div>
-                                <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
-                                    <span className="text-slate-500">
-                                        {ex._count?.questions ?? 0} questions • {ex._count?.submissions ?? 0} submissions
-                                    </span>
-                                    {onInspectCampus && (
-                                        <button
-                                            type="button"
-                                            onClick={() => onInspectCampus({ id: ex.schoolId, name: ex.campusName })}
-                                            className="px-3 py-1 rounded-lg bg-primary text-white font-bold"
-                                        >
-                                            Manage in Campus
-                                        </button>
-                                    )}
-                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => handleExportDirectorExamsCsv(filteredExams)}
+                                    className="px-3.5 py-2 rounded-xl bg-white text-slate-900 font-bold inline-flex items-center gap-1.5"
+                                >
+                                    <Download className="w-3.5 h-3.5" /> Export Summary CSV
+                                </button>
                             </div>
-                        ))}
-                        {examsData.length === 0 && (
-                            <div className="md:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-8 text-center text-slate-400">
-                                No assessments matched your filter across campuses.
+
+                            {examsKpis && (
+                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-3 border-t border-white/10">
+                                    {[
+                                        ["Total Exams", examsKpis.totalExams],
+                                        ["Live / Published", examsKpis.activeOrPublished],
+                                        ["Question Bank", examsKpis.totalQuestions],
+                                        ["Scripts Submitted", examsKpis.totalSubmissions],
+                                        ["Group Mean Score", `${examsKpis.overallMeanPct}%`],
+                                        ["Overall Pass Rate", `${examsKpis.overallPassRate}%`],
+                                    ].map(([lbl, val]) => (
+                                        <div key={String(lbl)} className="rounded-xl bg-white/5 border border-white/10 p-3">
+                                            <p className="text-[10px] font-bold uppercase text-slate-400">{lbl}</p>
+                                            <p className="text-lg font-black mt-0.5">{val}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Campus Statistical Comparison Cards */}
+                        {campusExamSummaries.length > 0 && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                {campusExamSummaries.map((c) => {
+                                    const active = campusFilter === c.campusId;
+                                    return (
+                                        <button
+                                            key={c.campusId}
+                                            type="button"
+                                            onClick={() => setCampusFilter(active ? "ALL" : c.campusId)}
+                                            className={`text-left rounded-2xl border p-4 bg-white dark:bg-[#090f24] transition ${
+                                                active
+                                                    ? "border-primary ring-2 ring-primary/20"
+                                                    : "border-slate-200 dark:border-slate-800 hover:border-primary/40"
+                                            }`}
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="font-black text-sm">{c.campusName}</span>
+                                                <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold">
+                                                    {c.totalExams} Exams
+                                                </span>
+                                            </div>
+                                            <div className="grid grid-cols-4 gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-center">
+                                                <div>
+                                                    <p className="text-[10px] text-slate-400 uppercase">Items</p>
+                                                    <p className="font-black">{c.totalQuestions}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[10px] text-slate-400 uppercase">Scripts</p>
+                                                    <p className="font-black">{c.totalSubmissions}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[10px] text-slate-400 uppercase">Mean</p>
+                                                    <p className="font-black text-primary">{c.meanPercentage}%</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[10px] text-slate-400 uppercase">Pass</p>
+                                                    <p className="font-black text-emerald-600">{c.passRate}%</p>
+                                                </div>
+                                            </div>
+                                        </button>
+                                    );
+                                })}
                             </div>
                         )}
+
+                        {/* Filter Toolbar */}
+                        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4">
+                            <div className="relative flex-1 min-w-[200px]">
+                                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                                <input
+                                    value={examSearch}
+                                    onChange={(e) => setExamSearch(e.target.value)}
+                                    placeholder="Search exam title, subject, class, examiner..."
+                                    className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                />
+                            </div>
+                            <select
+                                value={campusFilter}
+                                onChange={(e) => setCampusFilter(e.target.value)}
+                                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
+                            >
+                                <option value="ALL">All Campuses</option>
+                                {campuses.map((c) => (
+                                    <option key={c.id} value={c.id}>
+                                        {c.campusName}
+                                    </option>
+                                ))}
+                            </select>
+                            <select
+                                value={examCategoryFilter}
+                                onChange={(e) => setExamCategoryFilter(e.target.value)}
+                                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
+                            >
+                                <option value="ALL">All Types</option>
+                                <option value="CBT">CBT (Objective)</option>
+                                <option value="CBP">CBP (Practical)</option>
+                                <option value="CBE">CBE (Combined)</option>
+                            </select>
+                            <select
+                                value={examStatusFilter}
+                                onChange={(e) => setExamStatusFilter(e.target.value)}
+                                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
+                            >
+                                <option value="ALL">All Statuses</option>
+                                <option value="PUBLISHED">Published</option>
+                                <option value="ACTIVE">Active</option>
+                                <option value="CLOSED">Closed</option>
+                                <option value="DRAFT">Draft</option>
+                            </select>
+                            <button
+                                type="button"
+                                onClick={() => void loadSectionData()}
+                                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1"
+                            >
+                                <RefreshCw className="w-3.5 h-3.5" /> Refresh
+                            </button>
+                        </div>
+
+                        {/* Exams Grid */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                            {filteredExams.map((ex) => (
+                                <div
+                                    key={ex.id}
+                                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-3"
+                                >
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <span className="px-2 py-0.5 rounded bg-primary/10 text-primary dark:bg-cyan-950 dark:text-cyan-300 text-[10px] font-bold">
+                                                    {ex.campusName}
+                                                </span>
+                                                <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black">
+                                                    {ex.category || "CBT"}
+                                                </span>
+                                            </div>
+                                            <h4 className="font-black text-sm mt-1">{ex.title}</h4>
+                                            <p className="text-slate-500">
+                                                {ex.subject?.name} • {ex.class?.name} ({ex.targetArmsLabel || "All Arms"}) • {ex.creatorName || "Staff"}
+                                            </p>
+                                        </div>
+                                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 dark:bg-slate-800">
+                                            {ex.status}
+                                        </span>
+                                    </div>
+
+                                    <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 text-center">
+                                        <div>
+                                            <p className="text-[10px] text-slate-400">Questions</p>
+                                            <p className="font-black">{ex.questionCount ?? ex._count?.questions ?? 0}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] text-slate-400">Submissions</p>
+                                            <p className="font-black">{ex.submissionsCount ?? ex._count?.submissions ?? 0}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] text-slate-400">Mean / Pass</p>
+                                            <p className="font-black text-emerald-600">
+                                                {ex.avgPercentage ?? 0}% / {ex.passRate ?? 0}%
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                disabled={loadingExamDetail}
+                                                onClick={() => void handleInspectExamReadOnly(ex.id)}
+                                                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1"
+                                            >
+                                                <Eye className="w-3.5 h-3.5" /> Inspect Paper &amp; Stats
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDownloadExamPaperPdf(ex)}
+                                                className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1"
+                                            >
+                                                <Download className="w-3.5 h-3.5" /> PDF
+                                            </button>
+                                        </div>
+                                        {onInspectCampus && (
+                                            <button
+                                                type="button"
+                                                onClick={() => onInspectCampus({ id: ex.schoolId, name: ex.campusName })}
+                                                className="px-3 py-1.5 rounded-xl bg-primary text-white font-bold"
+                                            >
+                                                Open Campus
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                            {filteredExams.length === 0 && (
+                                <div className="md:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-8 text-center text-slate-400">
+                                    No assessments matched your filter across campuses.
+                                </div>
+                            )}
+                        </div>
                     </div>
-                </div>
-            )}
+                );
+            })()}
 
             {/* Report Cards Publishing Oversight */}
             {section === "report_cards" && (
@@ -863,11 +1139,10 @@ export function DirectorOversightWorkspace({
                                 key={key}
                                 type="button"
                                 onClick={() => setAnalyticsTab(key)}
-                                className={`px-3.5 py-2 rounded-xl font-bold border inline-flex items-center gap-1.5 ${
-                                    analyticsTab === key
-                                        ? "bg-primary text-white border-primary"
-                                        : "border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090f24]"
-                                }`}
+                                className={`px-3.5 py-2 rounded-xl font-bold border inline-flex items-center gap-1.5 ${analyticsTab === key
+                                    ? "bg-primary text-white border-primary"
+                                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090f24]"
+                                    }`}
                             >
                                 <BarChart3 className="w-3.5 h-3.5" />
                                 {label}
@@ -997,6 +1272,147 @@ export function DirectorOversightWorkspace({
                                 ))}
                             </tbody>
                         </table>
+                    </div>
+                </div>
+            )}
+
+            {/* Read-Only Exam Paper & Submissions Inspector Modal */}
+            {inspectExamDetail?.exam && (
+                <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+                    <div className="max-w-3xl w-full max-h-[88vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#090f24] border border-slate-200 dark:border-slate-700 p-5 space-y-4 text-xs">
+                        <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                            <div>
+                                <div className="flex items-center gap-1.5">
+                                    <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-[10px]">
+                                        {inspectExamDetail.exam.campusName}
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold text-[10px]">
+                                        {inspectExamDetail.exam.category} • Read-Only Audit
+                                    </span>
+                                </div>
+                                <h4 className="text-base font-black mt-1">{inspectExamDetail.exam.title}</h4>
+                                <p className="text-slate-500">
+                                    {inspectExamDetail.exam.subjectName} • {inspectExamDetail.exam.className} •{" "}
+                                    {inspectExamDetail.exam.totalScore} marks • {inspectExamDetail.exam.duration} mins
+                                </p>
+                            </div>
+                            <button type="button" onClick={() => setInspectExamDetail(null)}>
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-900 rounded-xl gap-1">
+                            <button
+                                type="button"
+                                onClick={() => setInspectExamTab("QUESTIONS")}
+                                className={`px-3.5 py-1.5 rounded-lg font-bold ${
+                                    inspectExamTab === "QUESTIONS"
+                                        ? "bg-primary text-white"
+                                        : "text-slate-600 dark:text-slate-300"
+                                }`}
+                            >
+                                Questions &amp; Answer Keys ({inspectExamDetail.questions?.length || 0})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setInspectExamTab("SUBMISSIONS")}
+                                className={`px-3.5 py-1.5 rounded-lg font-bold ${
+                                    inspectExamTab === "SUBMISSIONS"
+                                        ? "bg-primary text-white"
+                                        : "text-slate-600 dark:text-slate-300"
+                                }`}
+                            >
+                                Student Submissions ({inspectExamDetail.submissions?.length || 0})
+                            </button>
+                        </div>
+
+                        {inspectExamTab === "QUESTIONS" ? (
+                            <div className="space-y-3">
+                                {(inspectExamDetail.questions || []).map((q: any) => (
+                                    <div
+                                        key={q.id}
+                                        className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-2"
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <p className="font-bold">
+                                                Q{q.number}. <span dangerouslySetInnerHTML={{ __html: q.body || "" }} />
+                                            </p>
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold">
+                                                    {q.scoreValue} mk
+                                                </span>
+                                                {q.facilityRate !== null && (
+                                                    <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                                                        {q.facilityRate}% facility
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                        {q.options?.length > 0 && (
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                                {q.options.map((opt: any) => (
+                                                    <div
+                                                        key={opt.id}
+                                                        className={`px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 ${
+                                                            opt.isCorrect
+                                                                ? "border-emerald-300 bg-emerald-50/70 text-emerald-800 font-bold"
+                                                                : "border-slate-200 dark:border-slate-800"
+                                                        }`}
+                                                    >
+                                                        <span>
+                                                            ({opt.label}) <span dangerouslySetInnerHTML={{ __html: opt.body }} />
+                                                        </span>
+                                                        <span className="text-[10px] text-slate-400">
+                                                            {opt.selectedCount}x
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="overflow-x-auto border rounded-xl border-slate-200 dark:border-slate-800">
+                                <table className="w-full text-left">
+                                    <thead className="bg-slate-50 dark:bg-slate-800/70 uppercase text-[10px] text-slate-500">
+                                        <tr>
+                                            <th className="p-2.5">Student</th>
+                                            <th className="p-2.5">Arm</th>
+                                            <th className="p-2.5 text-center">Score</th>
+                                            <th className="p-2.5 text-center">%</th>
+                                            <th className="p-2.5 text-center">Grade</th>
+                                            <th className="p-2.5 text-center">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                        {(inspectExamDetail.submissions || []).map((s: any) => (
+                                            <tr key={s.id}>
+                                                <td className="p-2.5 font-bold">
+                                                    {s.student?.lastName}, {s.student?.firstName}
+                                                    <span className="block text-[10px] font-mono text-slate-400">
+                                                        {s.student?.admissionNumber}
+                                                    </span>
+                                                </td>
+                                                <td className="p-2.5">{s.student?.armName || "-"}</td>
+                                                <td className="p-2.5 text-center font-bold">{s.score ?? "-"}</td>
+                                                <td className="p-2.5 text-center font-bold">
+                                                    {s.percentage !== null && s.percentage !== undefined
+                                                        ? `${Math.round(Number(s.percentage))}%`
+                                                        : "-"}
+                                                </td>
+                                                <td className="p-2.5 text-center font-black">{s.grade || "-"}</td>
+                                                <td className="p-2.5 text-center">
+                                                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold uppercase">
+                                                        {s.status}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

@@ -22,7 +22,7 @@ export async function GET(req: Request) {
         const requestedSessionId = searchParams.get("sessionId") || undefined;
 
         const [
-            school,
+            rawSchool,
             sessions,
             activeSession,
             classes,
@@ -41,16 +41,46 @@ export async function GET(req: Request) {
                     themePrimary: true,
                     themeSecondary: true,
                     status: true,
+                    group: {
+                        select: {
+                            name: true,
+                            subdomain: true,
+                            logoUrl: true,
+                            themePrimary: true,
+                            themeSecondary: true,
+                        },
+                    },
                 },
             }),
             prisma.academicSession.findMany({
                 where: { schoolId },
-                include: { terms: { orderBy: { startDate: "asc" } } },
+                include: {
+                    terms: {
+                        orderBy: { startDate: "asc" },
+                        include: {
+                            mockExams: {
+                                orderBy: { name: "asc" },
+                                include: { gradingSystem: { select: { id: true, name: true } } },
+                            },
+                        },
+                    },
+                },
                 orderBy: { startDate: "desc" },
             }),
             prisma.academicSession.findFirst({
                 where: { schoolId, isActive: true },
-                include: { terms: { where: { isActive: true }, take: 1 } },
+                include: {
+                    terms: {
+                        where: { isActive: true },
+                        take: 1,
+                        include: {
+                            mockExams: {
+                                orderBy: { name: "asc" },
+                                include: { gradingSystem: { select: { id: true, name: true } } },
+                            },
+                        },
+                    },
+                },
             }),
             prisma.class.findMany({
                 where: { schoolId },
@@ -60,13 +90,22 @@ export async function GET(req: Request) {
                         where: { status: "ACTIVE" },
                         orderBy: { name: "asc" },
                     },
+                    _count: { select: { students: true } },
                 },
                 orderBy: { name: "asc" },
             }),
             prisma.teacherProfile.findMany({
                 where: { user: { schoolId } },
                 include: {
-                    user: { select: { id: true, name: true, email: true } },
+                    user: {
+                        select: {
+                            id: true,
+                            name: true,
+                            email: true,
+                            createdAt: true,
+                            mustChangePassword: true,
+                        },
+                    },
                     subjectAssignments: {
                         include: {
                             subject: { select: { id: true, name: true } },
@@ -81,7 +120,7 @@ export async function GET(req: Request) {
                         },
                     },
                 },
-                orderBy: { user: { createdAt: "desc" } },
+                orderBy: { user: { name: "asc" } },
             }),
         ]);
 
@@ -102,17 +141,34 @@ export async function GET(req: Request) {
                     middleName: true,
                     gender: true,
                     dateOfBirth: true,
+                    enrollmentDate: true,
+                    createdAt: true,
                     status: true,
                     passportPhoto: true,
                     classId: true,
                     classArmId: true,
+                    parentId: true,
                     parentName: true,
                     parentPhone: true,
                     parentEmail: true,
                     parentAddress: true,
                     address: true,
+                    user: { select: { email: true } },
+                    parent: {
+                        select: {
+                            id: true,
+                            user: { select: { name: true, email: true } },
+                        },
+                    },
                     class: { select: { id: true, name: true } },
                     classArm: { select: { id: true, name: true } },
+                    _count: {
+                        select: {
+                            scores: true,
+                            examSubmissions: true,
+                            reportStatuses: true,
+                        },
+                    },
                 },
                 orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
             }),
@@ -235,6 +291,24 @@ export async function GET(req: Request) {
                 createdAt: m.createdAt,
             };
         });
+
+        const school = rawSchool
+            ? {
+                id: rawSchool.id,
+                name: rawSchool.campusName
+                    ? `${rawSchool.group?.name || rawSchool.name} — ${rawSchool.campusName}`
+                    : rawSchool.name,
+                campusName: rawSchool.campusName || null,
+                groupId: rawSchool.groupId || null,
+                subdomain: rawSchool.group?.subdomain || rawSchool.subdomain,
+                email: rawSchool.email,
+                logoUrl: rawSchool.logoUrl || rawSchool.group?.logoUrl || null,
+                themePrimary: rawSchool.themePrimary || rawSchool.group?.themePrimary || null,
+                themeSecondary:
+                    rawSchool.themeSecondary || rawSchool.group?.themeSecondary || null,
+                status: rawSchool.status,
+            }
+            : null;
 
         return portalJson({
             school,

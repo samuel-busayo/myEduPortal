@@ -31,7 +31,7 @@ export async function GET(req: Request) {
         const requestedSessionId = searchParams.get("sessionId") || undefined;
 
         const [
-            school,
+            rawSchool,
             sessions,
             activeSession,
             teacherProfile,
@@ -42,10 +42,21 @@ export async function GET(req: Request) {
                 select: {
                     id: true,
                     name: true,
+                    campusName: true,
+                    groupId: true,
                     subdomain: true,
                     logoUrl: true,
                     themePrimary: true,
                     themeSecondary: true,
+                    group: {
+                        select: {
+                            name: true,
+                            subdomain: true,
+                            logoUrl: true,
+                            themePrimary: true,
+                            themeSecondary: true,
+                        },
+                    },
                 },
             }),
             prisma.academicSession.findMany({
@@ -360,6 +371,21 @@ export async function GET(req: Request) {
                 };
             })
             .filter(Boolean);
+
+        const school = rawSchool
+            ? {
+                  id: rawSchool.id,
+                  name: rawSchool.campusName
+                      ? `${rawSchool.group?.name || rawSchool.name} — ${rawSchool.campusName}`
+                      : rawSchool.name,
+                  campusName: rawSchool.campusName || null,
+                  groupId: rawSchool.groupId || null,
+                  subdomain: rawSchool.group?.subdomain || rawSchool.subdomain,
+                  logoUrl: rawSchool.logoUrl || rawSchool.group?.logoUrl || null,
+                  themePrimary: rawSchool.themePrimary || rawSchool.group?.themePrimary || null,
+                  themeSecondary: rawSchool.themeSecondary || rawSchool.group?.themeSecondary || null,
+              }
+            : null;
 
         return portalJson({
             teacher: {

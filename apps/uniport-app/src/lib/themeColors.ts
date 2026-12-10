@@ -1,3 +1,6 @@
+export const DEFAULT_SCHOOL_PRIMARY = "#141f52";
+export const DEFAULT_SCHOOL_SECONDARY = "#FFD633";
+
 export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
     const clean = (hex || "").trim().replace(/^#/, "");
     if (/^[0-9a-f]{3}$/i.test(clean)) {
@@ -16,6 +19,20 @@ export function hexToRgb(hex: string): { r: number; g: number; b: number } | nul
     return null;
 }
 
+export function normalizeHexColor(
+    raw: string | null | undefined,
+    fallback: string
+): string {
+    const clean = (raw || "").trim();
+    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(clean)) {
+        return clean;
+    }
+    if (/^#([0-9a-f]{8})$/i.test(clean)) {
+        return clean.slice(0, 7);
+    }
+    return fallback;
+}
+
 export function getContrastTextColor(hexColor: string): string {
     const rgb = hexToRgb(hexColor);
     if (!rgb) return "#ffffff";
@@ -23,15 +40,29 @@ export function getContrastTextColor(hexColor: string): string {
     return luminance > 0.62 ? "#0f172a" : "#ffffff";
 }
 
-export function getDarkSafeAccent(hexColor: string, fallback = "#60a5fa"): string {
+export function getDarkSafeAccentRgb(
+    hexColor: string,
+    fallbackRgb = { r: 108, g: 124, b: 198 }
+): { r: number; g: number; b: number } {
+    const rgb = hexToRgb(hexColor);
+    if (!rgb) return fallbackRgb;
+    const luminance = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+    if (luminance < 0.45) {
+        const lift = luminance < 0.2 ? 0.52 : 0.35;
+        return {
+            r: Math.min(255, Math.round(rgb.r + (255 - rgb.r) * lift)),
+            g: Math.min(255, Math.round(rgb.g + (255 - rgb.g) * lift)),
+            b: Math.min(255, Math.round(rgb.b + (255 - rgb.b) * lift)),
+        };
+    }
+    return rgb;
+}
+
+export function getDarkSafeAccent(hexColor: string, fallback = "#6c7cc6"): string {
     const rgb = hexToRgb(hexColor);
     if (!rgb) return fallback;
-    const luminance = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
-    if (luminance < 0.28) {
-        const boost = (v: number) => Math.min(255, Math.round(v + (255 - v) * 0.55));
-        return `rgb(${boost(rgb.r)}, ${boost(rgb.g)}, ${boost(rgb.b)})`;
-    }
-    return hexColor;
+    const safe = getDarkSafeAccentRgb(hexColor);
+    return `rgb(${safe.r}, ${safe.g}, ${safe.b})`;
 }
 
 export function applySchoolThemeCssVars(
@@ -39,11 +70,27 @@ export function applySchoolThemeCssVars(
     secondary?: string | null
 ): void {
     if (typeof document === "undefined") return;
-    const p = primary && /^#[0-9a-f]{3,6}$/i.test(primary) ? primary : "#1e3a5f";
-    const s = secondary && /^#[0-9a-f]{3,6}$/i.test(secondary) ? secondary : "#c8a84b";
-    document.documentElement.style.setProperty("--primary-color", p);
-    document.documentElement.style.setProperty("--primary-foreground", getContrastTextColor(p));
-    document.documentElement.style.setProperty("--secondary-color", s);
-    document.documentElement.style.setProperty("--secondary-foreground", getContrastTextColor(s));
+    const p = normalizeHexColor(primary, DEFAULT_SCHOOL_PRIMARY);
+    const s = normalizeHexColor(secondary, DEFAULT_SCHOOL_SECONDARY);
+
+    const pRgb = hexToRgb(p) || { r: 20, g: 31, b: 82 };
+    const sRgb = hexToRgb(s) || { r: 255, g: 214, b: 51 };
+    const darkAccentRgb = getDarkSafeAccentRgb(p);
+
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty("--primary-color", p);
+    rootStyle.setProperty("--primary-rgb", `${pRgb.r} ${pRgb.g} ${pRgb.b}`);
+    rootStyle.setProperty("--primary-foreground", getContrastTextColor(p));
+    rootStyle.setProperty(
+        "--primary-accent-rgb",
+        `${darkAccentRgb.r} ${darkAccentRgb.g} ${darkAccentRgb.b}`
+    );
+    rootStyle.setProperty("--secondary-color", s);
+    rootStyle.setProperty("--secondary-rgb", `${sRgb.r} ${sRgb.g} ${sRgb.b}`);
+    rootStyle.setProperty("--secondary-foreground", getContrastTextColor(s));
+}
+
+export function resetDefaultSchoolThemeCssVars(): void {
+    applySchoolThemeCssVars(DEFAULT_SCHOOL_PRIMARY, DEFAULT_SCHOOL_SECONDARY);
 }
 

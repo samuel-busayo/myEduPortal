@@ -795,10 +795,38 @@ async function applyMutationInTx(
             if (!firstName || !lastName || !p.classId) {
                 throw new Error("First name, last name, and class are required");
             }
+            const rawStatus = String(p.status || "ACTIVE").trim().toUpperCase();
+            const nextStatus =
+                rawStatus === "SUSPENDED"
+                    ? "INACTIVE"
+                    : ["ACTIVE", "INACTIVE", "GRADUATED", "EXPELLED"].includes(rawStatus)
+                        ? rawStatus
+                        : "ACTIVE";
+
+            let uploadedPhotoUrl: string | undefined;
+            if (typeof p.passportPhoto === "string" && p.passportPhoto.startsWith("data:image/")) {
+                const { storeFileAsset } = await import("@/lib/file-asset-storage");
+                const parts = p.passportPhoto.split(",");
+                const mimeType = (parts[0] || "").split(":")[1]?.split(";")[0] || "image/png";
+                const buf = Buffer.from(parts[1] || "", "base64");
+                if (buf.byteLength <= 2 * 1024 * 1024) {
+                    const stored = await storeFileAsset({
+                        buffer: buf,
+                        fileName: `passport-${student.id}-${Date.now()}.${mimeType.split("/")[1] || "png"}`,
+                        mimeType,
+                        schoolFolder: schoolId,
+                        subFolder: "passports",
+                    });
+                    uploadedPhotoUrl = stored.fileUrl;
+                }
+            }
+
             await tx.user.update({
                 where: { id: student.userId },
                 data: { name: `${firstName} ${lastName}`.trim() },
             });
+            const dobDate = p.dateOfBirth ? new Date(p.dateOfBirth) : null;
+            const enrollDate = p.enrollmentDate ? new Date(p.enrollmentDate) : undefined;
             const updated = await tx.studentProfile.update({
                 where: { id: student.id },
                 data: {
@@ -806,16 +834,19 @@ async function applyMutationInTx(
                     lastName,
                     middleName: p.middleName ? String(p.middleName).trim() : null,
                     gender: String(p.gender || "Male"),
-                    status:
-                        String(p.status || "ACTIVE").toUpperCase() === "SUSPENDED"
-                            ? "INACTIVE"
-                            : String(p.status || "ACTIVE").toUpperCase(),
+                    status: nextStatus,
+                    dateOfBirth: dobDate && !Number.isNaN(dobDate.getTime()) ? dobDate : null,
+                    ...(enrollDate && !Number.isNaN(enrollDate.getTime())
+                        ? { enrollmentDate: enrollDate }
+                        : {}),
                     classId: p.classId,
                     classArmId: normalizeArm(p.classArmId),
                     parentName: String(p.parentName || "").trim(),
                     parentPhone: String(p.parentPhone || "").trim(),
                     parentEmail: p.parentEmail ? String(p.parentEmail).trim() : null,
+                    parentAddress: p.parentAddress ? String(p.parentAddress).trim() : null,
                     address: p.address ? String(p.address).trim() : null,
+                    ...(uploadedPhotoUrl ? { passportPhoto: uploadedPhotoUrl } : {}),
                 },
                 select: { id: true, firstName: true, lastName: true, status: true },
             });

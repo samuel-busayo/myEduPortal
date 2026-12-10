@@ -1,9 +1,12 @@
 @echo off
+setlocal
 set PATH=%PATH%;C:\Users\sammy_coord\.cargo\bin
+set "VERSION=0.0.4"
+for /f "delims=" %%v in ('node -p "require('%~dp0package.json'.replace(/\\/g,'/')).version" 2^>nul') do set "VERSION=%%v"
 
 echo.
 echo ==========================================
-echo  BUILDING SchMgt UniPort x64 (v0.0.1)
+echo  BUILDING SchMgt UniPort x64 (v%VERSION%)
 echo ==========================================
 del /s /q src-tauri\*.db 2>nul
 call ..\..\node_modules\.bin\tauri.cmd build
@@ -15,7 +18,7 @@ echo [OK] x64 build COMPLETE
 
 echo.
 echo ==========================================
-echo  BUILDING SchMgt UniPort x86 (v0.0.1)
+echo  BUILDING SchMgt UniPort x86 (v%VERSION%)
 echo ==========================================
 call ..\..\node_modules\.bin\tauri.cmd build --target i686-pc-windows-msvc
 if %ERRORLEVEL% NEQ 0 (
@@ -25,5 +28,5 @@ if %ERRORLEVEL% NEQ 0 (
 echo [OK] x86 build COMPLETE
 
 echo.
-echo [DONE] Desktop x64 and x86 builds finished successfully.
+echo [DONE] Desktop x64 and x86 builds (v%VERSION%) finished successfully.
 

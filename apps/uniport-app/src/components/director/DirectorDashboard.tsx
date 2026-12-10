@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-    Award,
     BarChart3,
+    BookOpen,
     Building2,
     CheckCircle2,
     Download,
@@ -23,6 +23,7 @@ import type { PortalSessionState } from "../../lib/auth";
 import { ENDPOINTS } from "../../lib/config";
 import { portalFetch, portalFetchBlob, portalFetchWithVault, runtimeFetch } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS, resolveAbsolutePortalUrl } from "../../lib/portalEndpoints";
+import { applySchoolThemeCssVars } from "../../lib/themeColors";
 import { AdminDashboard } from "../admin/AdminDashboard";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
 import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
@@ -126,15 +127,26 @@ export function DirectorDashboard({
                         token: session.token,
                     });
                     setData(fresh);
+                    if (fresh?.group && onSchoolBrandingUpdated) {
+                        onSchoolBrandingUpdated(fresh.group);
+                    }
                 } else {
                     const res = await portalFetchWithVault<any>(
                         scope,
                         "bootstrap",
                         ENDPOINTS.DIRECTOR_BOOTSTRAP(),
                         { token: session.token },
-                        (fresh) => setData(fresh)
+                        (fresh) => {
+                            setData(fresh);
+                            if (fresh?.group && onSchoolBrandingUpdated) {
+                                onSchoolBrandingUpdated(fresh.group);
+                            }
+                        }
                     );
                     setData(res.data);
+                    if (res.data?.group && onSchoolBrandingUpdated) {
+                        onSchoolBrandingUpdated(res.data.group);
+                    }
                 }
             } catch (err: any) {
                 setError(err?.message || "Failed to load director workspace");
@@ -157,15 +169,28 @@ export function DirectorDashboard({
         }
     }, [activeTab, loadTargetAdmins]);
 
-    // Seamless in-app campus drill-down into AdminDashboard
+    // Seamless in-app campus drill-down into AdminDashboard (previews campus colors cleanly without mutating group session)
     if (inspectCampus) {
         return (
             <AdminDashboard
                 session={session}
                 isOnline={isOnline}
                 campusOverride={inspectCampus}
-                onExitCampusDrillDown={() => setInspectCampus(null)}
-                onSchoolBrandingUpdated={onSchoolBrandingUpdated}
+                onExitCampusDrillDown={() => {
+                    setInspectCampus(null);
+                    applySchoolThemeCssVars(
+                        data?.group?.themePrimary || session.school?.themePrimary,
+                        data?.group?.themeSecondary || session.school?.themeSecondary
+                    );
+                }}
+                onSchoolBrandingUpdated={(campusSchool) => {
+                    if (campusSchool) {
+                        applySchoolThemeCssVars(
+                            campusSchool.themePrimary || data?.group?.themePrimary || session.school?.themePrimary,
+                            campusSchool.themeSecondary || data?.group?.themeSecondary || session.school?.themeSecondary
+                        );
+                    }
+                }}
                 onSwitchAccount={onSwitchAccount}
                 onSignOut={onSignOut}
             />
@@ -324,11 +349,12 @@ export function DirectorDashboard({
         }
     };
 
+    // Identical menu grouping and labels to Web Portal (`apps/web/components/sidebar.tsx` NAV_ITEMS.director)
     const navItems: ShellNavItem[] = [
-        { id: "overview", label: "Directorate", icon: <LayoutDashboard className="w-4 h-4" /> },
+        { id: "overview", label: "Executive Overview", icon: <LayoutDashboard className="w-4 h-4" /> },
         {
             id: "announcements",
-            label: "Executive Circulars",
+            label: "Announcements",
             icon: <Megaphone className="w-4 h-4" />,
             badge: announcements.length || undefined,
         },
@@ -339,46 +365,62 @@ export function DirectorDashboard({
             badge: summary.campusesCount ?? campuses.length,
         },
         {
-            id: "personnel_group",
-            label: "Staff & Vault",
+            id: "campus_personnel",
+            label: "Campus Personnel",
             icon: <Users className="w-4 h-4" />,
             children: [
-                { id: "admins", label: "Campus Admins" },
-                { id: "teachers", label: "Teachers Directory" },
+                { id: "admins", label: "Campus Administrators" },
+                { id: "teachers", label: "Teachers & Class Teachers" },
                 {
                     id: "approvals",
-                    label: "Pending Approvals",
+                    label: "Co-Admin Approvals",
                     badge: summary.pendingAdminApprovals || undefined,
                 },
             ],
         },
         {
-            id: "oversight_group",
+            id: "academic_oversight",
             label: "Academic Oversight",
-            icon: <Award className="w-4 h-4" />,
+            icon: <BookOpen className="w-4 h-4" />,
             children: [
-                { id: "exams", label: "Exams & CBT" },
-                { id: "enotes", label: "E-Notes Library" },
-                { id: "broadsheet", label: "Master Broadsheet" },
+                { id: "exams", label: "Exams & CBT Hub" },
+                { id: "enotes", label: "E-Notes Oversight" },
+                { id: "broadsheet", label: "Master Broadsheets" },
                 { id: "report_cards", label: "Report Cards" },
             ],
         },
-        { id: "analytics", label: "Group Analytics", icon: <BarChart3 className="w-4 h-4" /> },
-        { id: "settings", label: "Group Branding", icon: <Settings className="w-4 h-4" /> },
+        {
+            id: "campus_analytics",
+            label: "Campus Analytics",
+            icon: <BarChart3 className="w-4 h-4" />,
+            children: [
+                { id: "analytics_students", label: "Students & Enrollment" },
+                { id: "analytics_academics", label: "Academic Progress" },
+                { id: "analytics_cbt", label: "CBT & Exams" },
+                { id: "analytics_reports", label: "Report Cards" },
+                { id: "analytics_staff", label: "Staff & Admins" },
+            ],
+        },
+        {
+            id: "institution",
+            label: "Institution",
+            icon: <Settings className="w-4 h-4" />,
+            children: [{ id: "settings", label: "Platform Settings" }],
+        },
     ];
 
     const sessionForShell: PortalSessionState = profileOverride
         ? {
-              ...session,
-              user: {
-                  ...session.user,
-                  name: profileOverride.name ?? session.user.name,
-                  email: profileOverride.email ?? session.user.email,
-                  ...(profileOverride.mustChangePassword !== undefined
-                      ? { mustChangePassword: profileOverride.mustChangePassword }
-                      : {}),
-              },
-          }
+            ...session,
+            user: {
+                ...session.user,
+                name: profileOverride.name ?? session.user.name,
+                email: profileOverride.email ?? session.user.email,
+                ...(profileOverride.mustChangePassword !== undefined
+                    ? { mustChangePassword: profileOverride.mustChangePassword }
+                    : {}),
+            },
+        }
         : session;
 
     const oversightSections: DirectorOversightSection[] = [
@@ -392,7 +434,15 @@ export function DirectorDashboard({
         "analytics",
         "settings",
     ];
-    const isOversightTab = oversightSections.includes(activeTab as DirectorOversightSection);
+    const resolvedAnalyticsTab = activeTab.startsWith("analytics_")
+        ? (activeTab.replace("analytics_", "") as "students" | "academics" | "cbt" | "reports" | "staff")
+        : undefined;
+    const oversightSection: DirectorOversightSection | null = activeTab.startsWith("analytics")
+        ? "analytics"
+        : oversightSections.includes(activeTab as DirectorOversightSection)
+            ? (activeTab as DirectorOversightSection)
+            : null;
+    const isOversightTab = Boolean(oversightSection);
 
     return (
         <UnifiedShellLayout
@@ -436,7 +486,7 @@ export function DirectorDashboard({
                                     </h2>
                                     <p className="text-xs text-slate-500 mt-0.5">
                                         Institution Portal:{" "}
-                                        <span className="font-mono font-bold text-primary dark:text-cyan-300">
+                                        <span className="font-mono font-bold text-primary dark:text-primary-accent">
                                             {data?.group?.subdomain || session.school?.subdomain}
                                         </span>{" "}
                                         • Campus Quota:{" "}
@@ -456,32 +506,60 @@ export function DirectorDashboard({
                                 </button>
                             </div>
 
-                            {/* KPI Grid */}
+                            {/* Pending Approvals Alert Banner matching Web /director */}
+                            {(summary.pendingAdminApprovals ?? 0) > 0 && (
+                                <div className="rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                    <div>
+                                        <p className="font-black text-amber-900 dark:text-amber-200">
+                                            {summary.pendingAdminApprovals} Co-Admin Registration
+                                            {summary.pendingAdminApprovals === 1 ? "" : "s"} Awaiting Approval
+                                        </p>
+                                        <p className="text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+                                            Campus administrators have registered co-admins awaiting your authorization.
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("approvals")}
+                                        className="px-3.5 py-2 rounded-xl bg-amber-600 text-white font-bold"
+                                    >
+                                        Review Approvals →
+                                    </button>
+                                </div>
+                            )}
+
+                            {/* KPI Grid matching Web /director */}
                             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                                 {[
                                     {
-                                        label: "Active Campuses",
-                                        value: summary.campusesCount ?? campuses.length,
+                                        label: "Campus Quota",
+                                        value: `${campuses.length} / ${maxCampuses}`,
                                         tab: "campuses",
-                                        sub: `Quota ${campuses.length}/${maxCampuses}`,
+                                        sub: `${Math.max(0, maxCampuses - campuses.length)} allocation remaining`,
                                     },
                                     {
                                         label: "Group Students",
-                                        value: summary.totalStudents ?? summary.studentsCount ?? 0,
-                                        tab: "analytics",
-                                        sub: "View student analytics",
+                                        value: (summary.totalStudents ?? summary.studentsCount ?? 0).toLocaleString(),
+                                        tab: "analytics_students",
+                                        sub: "Active across all campuses",
                                     },
                                     {
-                                        label: "Pending Admin Approvals",
-                                        value: summary.pendingAdminApprovals ?? 0,
-                                        tab: "approvals",
-                                        sub: "Review co-admin requests",
+                                        label: "Total Staff & Faculty",
+                                        value: (summary.totalTeachers ?? 0).toLocaleString(),
+                                        tab: "teachers",
+                                        sub: "Educators on active rosters",
                                     },
                                     {
-                                        label: "Executive Circulars",
-                                        value: announcements.length,
-                                        tab: "announcements",
-                                        sub: "Send to campus admins",
+                                        label: "Compliance & Approvals",
+                                        value:
+                                            (summary.pendingAdminApprovals ?? 0) === 0
+                                                ? "100%"
+                                                : `${summary.pendingAdminApprovals} Pending`,
+                                        tab: (summary.pendingAdminApprovals ?? 0) > 0 ? "approvals" : "admins",
+                                        sub:
+                                            (summary.pendingAdminApprovals ?? 0) === 0
+                                                ? "All admin accounts verified"
+                                                : "Action required in Approvals",
                                     },
                                 ].map((card) => (
                                     <button
@@ -493,7 +571,7 @@ export function DirectorDashboard({
                                         <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                                             {card.label}
                                         </p>
-                                        <p className="text-2xl font-black text-primary dark:text-cyan-300">
+                                        <p className="text-2xl font-black text-primary dark:text-primary-accent tabular-nums">
                                             {card.value}
                                         </p>
                                         <p className="text-[11px] text-slate-400">{card.sub}</p>
@@ -508,54 +586,69 @@ export function DirectorDashboard({
                                     <button
                                         type="button"
                                         onClick={() => setActiveTab("campuses")}
-                                        className="text-xs font-bold text-primary dark:text-cyan-400"
+                                        className="text-xs font-bold text-primary dark:text-primary-accent"
                                     >
                                         Provision / Manage All
                                     </button>
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {campuses.map((c) => (
-                                        <div
-                                            key={c.id}
-                                            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-3"
-                                        >
-                                            <div className="flex items-start justify-between gap-2">
-                                                <div>
-                                                    <h4 className="font-black text-sm">
-                                                        {c.campusName || c.name}
-                                                    </h4>
-                                                    <p className="text-[11px] text-slate-500 font-mono">
-                                                        {c.subdomain}
-                                                    </p>
-                                                </div>
-                                                <span
-                                                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                                                        c.status === "ACTIVE"
-                                                            ? "bg-emerald-100 text-emerald-700"
-                                                            : "bg-rose-100 text-rose-700"
-                                                    }`}
-                                                >
-                                                    {c.status}
-                                                </span>
-                                            </div>
-                                            <div className="flex gap-4 text-xs text-slate-500">
-                                                <span>{c._count?.students ?? c.studentsCount ?? 0} students</span>
-                                                <span>{c._count?.teachers ?? c.teachersCount ?? 0} teachers</span>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setInspectCampus({
-                                                        id: c.id,
-                                                        name: c.campusName || c.name,
-                                                    })
-                                                }
-                                                className="w-full py-2 rounded-xl bg-primary text-white text-xs font-bold hover:opacity-95"
+                                    {campuses.map((c) => {
+                                        const studentsCount =
+                                            c.stats?.activeStudents ?? c._count?.students ?? c.studentsCount ?? 0;
+                                        const teachersCount =
+                                            c.stats?.teachers ?? c._count?.teachers ?? c.teachersCount ?? 0;
+                                        const classesCount = c.stats?.classes ?? c._count?.classes ?? 0;
+                                        return (
+                                            <div
+                                                key={c.id}
+                                                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-3"
                                             >
-                                                Manage Campus In-App
-                                            </button>
-                                        </div>
-                                    ))}
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div>
+                                                        <h4 className="font-black text-sm">
+                                                            {c.campusName || c.name}
+                                                        </h4>
+                                                        <p className="text-[11px] text-slate-500 font-mono">
+                                                            {c.subdomain}
+                                                        </p>
+                                                        {c.activeTerm && (
+                                                            <p className="text-[11px] text-primary dark:text-primary-accent font-semibold mt-0.5">
+                                                                {c.activeTerm} • {c.activeSession || ""}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    <span
+                                                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                                            c.status === "ACTIVE"
+                                                                ? "bg-emerald-100 text-emerald-700"
+                                                                : "bg-rose-100 text-rose-700"
+                                                        }`}
+                                                    >
+                                                        {c.status}
+                                                    </span>
+                                                </div>
+                                                <div className="flex flex-wrap gap-3 text-xs text-slate-600 dark:text-slate-300 font-semibold">
+                                                    <span>{studentsCount} students</span>
+                                                    <span>•</span>
+                                                    <span>{teachersCount} teachers</span>
+                                                    <span>•</span>
+                                                    <span>{classesCount} classes</span>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setInspectCampus({
+                                                            id: c.id,
+                                                            name: c.campusName || c.name,
+                                                        })
+                                                    }
+                                                    className="w-full py-2 rounded-xl bg-primary text-white text-xs font-bold hover:opacity-95"
+                                                >
+                                                    Manage Campus In-App
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         </div>
@@ -660,13 +753,17 @@ export function DirectorDashboard({
                                             <div>
                                                 <h4 className="font-black text-sm">{c.campusName || c.name}</h4>
                                                 <p className="text-[11px] font-mono text-slate-500">{c.subdomain}</p>
+                                                <p className="text-[11px] text-slate-500 mt-1">
+                                                    {c.stats?.activeStudents ?? 0} students • {c.stats?.teachers ?? 0} teachers •{" "}
+                                                    {c.stats?.classes ?? 0} classes
+                                                    {c.activeTerm ? ` • ${c.activeTerm}` : ""}
+                                                </p>
                                             </div>
                                             <span
-                                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                                                    c.status === "ACTIVE"
+                                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${c.status === "ACTIVE"
                                                         ? "bg-emerald-100 text-emerald-700"
                                                         : "bg-rose-100 text-rose-700"
-                                                }`}
+                                                    }`}
                                             >
                                                 {c.status}
                                             </span>
@@ -725,11 +822,10 @@ export function DirectorDashboard({
                                             <button
                                                 type="button"
                                                 onClick={() => void handleToggleCampusStatus(c.id)}
-                                                className={`px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1 ${
-                                                    c.status === "ACTIVE"
+                                                className={`px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1 ${c.status === "ACTIVE"
                                                         ? "border border-rose-200 text-rose-600"
                                                         : "bg-emerald-600 text-white"
-                                                }`}
+                                                    }`}
                                             >
                                                 <Power className="w-3 h-3" />
                                                 {c.status === "ACTIVE" ? "Suspend" : "Activate"}
@@ -778,7 +874,7 @@ export function DirectorDashboard({
                                                         targetAdminsList.map((a) => a.userId)
                                                     )
                                                 }
-                                                className="font-bold text-primary dark:text-cyan-400"
+                                                className="font-bold text-primary dark:text-primary-accent"
                                             >
                                                 Select All
                                             </button>
@@ -805,11 +901,10 @@ export function DirectorDashboard({
                                                                 : [...prev, a.userId]
                                                         )
                                                     }
-                                                    className={`px-2.5 py-1 rounded-lg border font-semibold ${
-                                                        checked
+                                                    className={`px-2.5 py-1 rounded-lg border font-semibold ${checked
                                                             ? "bg-primary text-white border-primary"
                                                             : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {a.name} ({a.campusName})
                                                 </button>
@@ -942,9 +1037,10 @@ export function DirectorDashboard({
                         </div>
                     )}
 
-                    {isOversightTab && (
+                    {isOversightTab && oversightSection && (
                         <DirectorOversightWorkspace
-                            section={activeTab as DirectorOversightSection}
+                            section={oversightSection}
+                            initialAnalyticsTab={resolvedAnalyticsTab}
                             session={session}
                             data={data}
                             onReloadBootstrap={() => void loadBootstrap(true)}

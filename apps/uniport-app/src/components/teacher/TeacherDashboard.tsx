@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     Bell,
     BookOpen,
+    CheckCircle2,
     Download,
-    FileSpreadsheet,
     GraduationCap,
     LayoutDashboard,
     Loader2,
     Monitor,
     Save,
+    Search,
     Send,
     Upload,
     Users,
@@ -17,6 +18,7 @@ import type { PortalSessionState } from "../../lib/auth";
 import { buildCsvBlob, parseCsvText, prepareBlobDownload } from "../../lib/csvExport";
 import { ENDPOINTS } from "../../lib/config";
 import { uniportSyncEngine } from "../../lib/offlineSync";
+import { clampScoreValue, parseTeacherScoreCsv } from "../../lib/parityHelpers";
 import { portalFetch, portalFetchWithVault } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import { unifiedDb } from "../../lib/unifiedDb";
@@ -32,6 +34,7 @@ interface TeacherDashboardProps {
     session: PortalSessionState;
     isOnline: boolean;
     onSwitchActiveClass: (classTeacherId: string) => void;
+    onSchoolBrandingUpdated?: (school: any) => void;
     onSwitchAccount: () => void;
     onSignOut: () => void;
 }
@@ -40,6 +43,7 @@ export function TeacherDashboard({
     session,
     isOnline,
     onSwitchActiveClass,
+    onSchoolBrandingUpdated,
     onSwitchAccount,
     onSignOut,
 }: TeacherDashboardProps) {
@@ -53,6 +57,8 @@ export function TeacherDashboard({
     const [selectedAssignmentId, setSelectedAssignmentId] = useState("");
     const [scoreMode, setScoreMode] = useState<"TERMLY" | "MOCK">("TERMLY");
     const [selectedMockId, setSelectedMockId] = useState("");
+    const [scoreSearch, setScoreSearch] = useState("");
+    const [savingStudentId, setSavingStudentId] = useState<string | null>(null);
     const [scoreDrafts, setScoreDrafts] = useState<
         Record<string, { caScore: string; examScore: string }>
     >({});
@@ -90,9 +96,17 @@ export function TeacherDashboard({
                     token: session.token,
                     activeClassId: session.activeClassId || undefined,
                 },
-                (fresh) => setData(fresh)
+                (fresh) => {
+                    setData(fresh);
+                    if (fresh?.school && onSchoolBrandingUpdated) {
+                        onSchoolBrandingUpdated(fresh.school);
+                    }
+                }
             );
             setData(res.data);
+            if (res.data?.school && onSchoolBrandingUpdated) {
+                onSchoolBrandingUpdated(res.data.school);
+            }
             setSelectedAssignmentId(
                 (prev) => prev || res.data?.subjectAssignments?.[0]?.id || ""
             );
@@ -287,17 +301,81 @@ export function TeacherDashboard({
         showToast(res.syncedImmediately ? "Score sheet submitted for Admin approval." : "Submission queued offline.");
     };
 
+    const filteredSubjectStudents = useMemo(() => {
+        const q = scoreSearch.trim().toLowerCase();
+        if (!q) return subjectStudents;
+        return subjectStudents.filter(
+            (st) =>
+                `${st.lastName} ${st.firstName} ${st.middleName || ""}`.toLowerCase().includes(q) ||
+                String(st.admissionNumber || "").toLowerCase().includes(q)
+        );
+    }, [scoreSearch, subjectStudents]);
+
+    const handleSingleStudentScoreSave = async (st: any) => {
+        if (!currentAssignment || !data?.selectedTermId || !data?.selectedSessionId) return;
+        const subjectId = currentAssignment.subjectId;
+        const termId = data.selectedTermId;
+        const sessionId = data.selectedSessionId;
+        const d = scoreDrafts[st.id] || { caScore: "", examScore: "" };
+        setSavingStudentId(st.id);
+        try {
+            if (scoreMode === "TERMLY") {
+                const caVal = d.caScore === "" ? null : Number(d.caScore);
+                const examVal = d.examScore === "" ? null : Number(d.examScore);
+                const res = await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: session.activeCampusId,
+                    activeClassId: session.activeClassId,
+                    action: "SCORE_BULK_SAVE",
+                    label: `Save ${st.firstName} ${st.lastName} score`,
+                    payload: {
+                        subjectId,
+                        termId,
+                        sessionId,
+                        entries: [{ studentId: st.id, caScore: caVal, examScore: examVal }],
+                    },
+                    token: session.token,
+                });
+                showToast(
+                    res.syncedImmediately
+                        ? `Saved score for ${st.firstName} ${st.lastName}.`
+                        : `Queued score offline for ${st.firstName}.`
+                );
+            } else if (selectedMockId) {
+                const val = Number(d.examScore || 0);
+                const res = await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: session.activeCampusId,
+                    activeClassId: session.activeClassId,
+                    action: "MOCK_SCORE_SAVE",
+                    label: `Mock score: ${st.firstName} ${st.lastName}`,
+                    payload: { studentId: st.id, subjectId, mockId: selectedMockId, examScore: val },
+                    token: session.token,
+                });
+                showToast(
+                    res.syncedImmediately
+                        ? `Saved mock score for ${st.firstName} ${st.lastName}.`
+                        : `Queued mock score offline.`
+                );
+            }
+        } finally {
+            setSavingStudentId(null);
+        }
+    };
+
     const handleDownloadScoreTemplate = () => {
         if (!currentAssignment) return;
         const headers =
             scoreMode === "MOCK"
-                ? ["AdmissionNumber", "StudentName", "MockScore"]
-                : ["AdmissionNumber", "StudentName", "CAScore", "ExamScore"];
+                ? ["Admission Number", "Last Name", "First Name", "Exam Score (100)"]
+                : ["Admission Number", "Last Name", "First Name", "CA Score (40)", "Exam Score (60)"];
         const rows = subjectStudents.map((st) => {
             const d = scoreDrafts[st.id] || { caScore: "", examScore: "" };
             return scoreMode === "MOCK"
-                ? [st.admissionNumber, `${st.lastName} ${st.firstName}`, d.examScore]
-                : [st.admissionNumber, `${st.lastName} ${st.firstName}`, d.caScore, d.examScore];
+                ? [st.admissionNumber, st.lastName, st.firstName, d.examScore]
+                : [st.admissionNumber, st.lastName, st.firstName, d.caScore, d.examScore];
         });
         const { doc, fetchFn } = prepareBlobDownload({
             blob: buildCsvBlob(headers, rows),
@@ -313,16 +391,11 @@ export function TeacherDashboard({
         if (!currentAssignment || !data?.selectedTermId || !data?.selectedSessionId) return;
         const text = await file.text();
         const rows = parseCsvText(text);
-        if (rows.length < 2) {
-            showToast("CSV appears empty.");
+        const parsedRows = parseTeacherScoreCsv(rows, scoreMode);
+        if (parsedRows.length === 0) {
+            showToast("CSV appears empty or missing valid student rows.");
             return;
         }
-        const parsedRows = rows.slice(1).map((cols) => ({
-            admissionNumber: cols[0] || "",
-            ...(scoreMode === "MOCK"
-                ? { examScore: cols[2] ?? cols[1] }
-                : { caScore: cols[2] ?? "", examScore: cols[3] ?? "" }),
-        }));
         try {
             const res = await portalFetch<any>(PORTAL_ENDPOINTS.TEACHER_ACTIONS(), {
                 method: "POST",
@@ -363,29 +436,34 @@ export function TeacherDashboard({
         );
     }, [currentAssignment, data, scoreMode, selectedMockId]);
 
+    // Identical menu grouping and labels to Web Portal (`apps/web/components/sidebar.tsx`)
     const navItems: ShellNavItem[] = isClassTeacher
         ? [
               { id: "overview", label: "Dashboard", icon: <LayoutDashboard className="w-4 h-4" /> },
               {
-                  id: "my_class",
-                  label: "My Class",
-                  icon: <Users className="w-4 h-4" />,
+                  id: "class_room",
+                  label: "Class Room",
+                  icon: <GraduationCap className="w-4 h-4" />,
                   children: [
-                      { id: "class_students", label: "Class Students", badge: classStudents.length },
-                      { id: "class_subjects", label: "Subjects & Exclusions" },
+                      { id: "class_students", label: "Students", badge: classStudents.length },
+                      { id: "class_subjects", label: "Subjects" },
                       { id: "class_scores", label: "Class Scores" },
-                      { id: "broadsheet", label: "Broadsheet" },
                       { id: "reports", label: "Report Sheets" },
                   ],
               },
               {
                   id: "subject_teaching",
                   label: "Subject Teaching",
-                  icon: <GraduationCap className="w-4 h-4" />,
+                  icon: <BookOpen className="w-4 h-4" />,
                   children: [
+                      {
+                          id: "my_classes",
+                          label: "My Classes",
+                          badge: subjectAssignments.length || undefined,
+                      },
                       { id: "scores", label: "Upload Scores" },
-                      { id: "cbt", label: "CBT Assessments" },
-                      { id: "enotes", label: "E-Notes Library" },
+                      { id: "cbt", label: "Assessment Hub" },
+                      { id: "enotes", label: "E-Notes" },
                   ],
               },
               {
@@ -398,18 +476,19 @@ export function TeacherDashboard({
         : [
               { id: "overview", label: "Dashboard", icon: <LayoutDashboard className="w-4 h-4" /> },
               {
-                  id: "my_classes",
-                  label: "My Classes",
-                  icon: <Users className="w-4 h-4" />,
-                  badge: subjectAssignments.length,
-              },
-              { id: "scores", label: "Upload Scores", icon: <FileSpreadsheet className="w-4 h-4" /> },
-              { id: "cbt", label: "Assessment Hub", icon: <Monitor className="w-4 h-4" /> },
-              {
-                  id: "enotes",
-                  label: "E-Notes",
+                  id: "teaching_hub",
+                  label: "Teaching Hub",
                   icon: <BookOpen className="w-4 h-4" />,
-                  badge: data?.eNotes?.length || 0,
+                  children: [
+                      {
+                          id: "my_classes",
+                          label: "My Classes",
+                          badge: subjectAssignments.length || undefined,
+                      },
+                      { id: "scores", label: "Upload Scores" },
+                      { id: "cbt", label: "Assessment Hub" },
+                      { id: "enotes", label: "E-Notes" },
+                  ],
               },
               {
                   id: "notifications",
@@ -473,61 +552,86 @@ export function TeacherDashboard({
                             />
                         ) : null)}
 
-                    {!isClassTeacher && activeTab === "overview" && (
-                        <div className="space-y-5">
-                            <div className="rounded-3xl border-2 border-primary/25 bg-white dark:bg-[#090f24] p-5 sm:p-6">
-                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-primary/10 text-primary dark:bg-cyan-950/60 dark:text-cyan-300">
-                                    Subject Teacher Portal
-                                </span>
-                                <h2 className="text-xl font-black mt-1">
-                                    Welcome, {data?.teacher?.name || session.user.name}
-                                </h2>
-                                <p className="text-xs text-slate-500">
-                                    {data?.activeTerm?.name || "Current Term"} • {data?.activeSession?.name || ""}{" "}
-                                    • {subjectAssignments.length} subject allocations
-                                </p>
-                            </div>
+                    {!isClassTeacher && activeTab === "overview" && (() => {
+                        const totalSubmissions = (data?.scoreSubmissions || []).length;
+                        const approvedSubmissions = (data?.scoreSubmissions || []).filter(
+                            (s: any) => s.status === "APPROVED"
+                        ).length;
+                        const uniqueStudentIds = new Set<string>();
+                        for (const sa of subjectAssignments) {
+                            for (const st of data?.students || []) {
+                                if (
+                                    st.classId === sa.classId &&
+                                    (!sa.classArmId || st.classArmId === sa.classArmId)
+                                ) {
+                                    uniqueStudentIds.add(st.id);
+                                }
+                            }
+                        }
+                        return (
+                            <div className="space-y-5">
+                                <div className="rounded-3xl border-2 border-primary bg-white dark:bg-[#090f24] p-5 sm:p-6 shadow-sm">
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent border border-primary/20">
+                                        Subject Teacher Portal
+                                    </span>
+                                    <h2 className="text-xl sm:text-2xl font-black mt-1.5 text-slate-900 dark:text-white">
+                                        Welcome, {data?.teacher?.name || session.user.name}
+                                    </h2>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        {data?.activeTerm?.name || "Current Term"} • {data?.activeSession?.name || ""}{" "}
+                                        • {subjectAssignments.length} subject allocation{subjectAssignments.length === 1 ? "" : "s"}
+                                    </p>
+                                </div>
 
-                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab("my_classes")}
-                                    className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4"
-                                >
-                                    <Users className="w-4 h-4 text-primary" />
-                                    <p className="text-xs text-slate-500 mt-2">Assigned Subjects</p>
-                                    <p className="text-2xl font-black">{subjectAssignments.length}</p>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab("scores")}
-                                    className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4"
-                                >
-                                    <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                                    <p className="text-xs text-slate-500 mt-2">Scores Sheet</p>
-                                    <p className="text-base font-black mt-0.5">Enter Marks →</p>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab("cbt")}
-                                    className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4"
-                                >
-                                    <Monitor className="w-4 h-4 text-indigo-600" />
-                                    <p className="text-xs text-slate-500 mt-2">Assessment Hub</p>
-                                    <p className="text-base font-black mt-0.5">Create / Grade →</p>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab("enotes")}
-                                    className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4"
-                                >
-                                    <BookOpen className="w-4 h-4 text-amber-600" />
-                                    <p className="text-xs text-slate-500 mt-2">Uploaded E-Notes</p>
-                                    <p className="text-2xl font-black">{data?.eNotes?.length ?? 0}</p>
-                                </button>
+                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("my_classes")}
+                                        className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-primary bg-white dark:bg-[#090f24] p-4 shadow-sm"
+                                    >
+                                        <Users className="w-4 h-4 text-primary" />
+                                        <p className="text-xs text-slate-500 mt-2">Assigned Subjects</p>
+                                        <p className="text-2xl font-black mt-0.5">{subjectAssignments.length}</p>
+                                        <p className="text-[11px] text-slate-400 mt-0.5">
+                                            {uniqueStudentIds.size} total students
+                                        </p>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("scores")}
+                                        className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-600 bg-white dark:bg-[#090f24] p-4 shadow-sm"
+                                    >
+                                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                                        <p className="text-xs text-slate-500 mt-2">Approved Score Sheets</p>
+                                        <p className="text-2xl font-black mt-0.5">
+                                            {approvedSubmissions}{" "}
+                                            <span className="text-sm font-semibold text-slate-400">
+                                                / {totalSubmissions} submitted
+                                            </span>
+                                        </p>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("cbt")}
+                                        className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-indigo-600 bg-white dark:bg-[#090f24] p-4 shadow-sm"
+                                    >
+                                        <Monitor className="w-4 h-4 text-indigo-600" />
+                                        <p className="text-xs text-slate-500 mt-2">Assessment Hub</p>
+                                        <p className="text-base font-black mt-1">Create / Grade →</p>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("enotes")}
+                                        className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-amber-500 bg-white dark:bg-[#090f24] p-4 shadow-sm"
+                                    >
+                                        <BookOpen className="w-4 h-4 text-amber-600" />
+                                        <p className="text-xs text-slate-500 mt-2">Uploaded E-Notes</p>
+                                        <p className="text-2xl font-black mt-0.5">{data?.eNotes?.length ?? 0}</p>
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                    )}
+                        );
+                    })()}
 
                     {activeTab === "my_classes" && (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -612,11 +716,39 @@ export function TeacherDashboard({
                                     </div>
 
                                     <div className="flex items-center gap-2 flex-wrap">
-                                        {currentSubmission && (
-                                            <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-bold uppercase text-[10px]">
-                                                Sheet Status: {currentSubmission.status}
-                                            </span>
-                                        )}
+                                        {(() => {
+                                            const st = currentSubmission?.status || "DRAFT";
+                                            const cls =
+                                                st === "APPROVED"
+                                                    ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                                    : st === "PENDING"
+                                                      ? "bg-amber-50 text-amber-800 border-amber-200"
+                                                      : st === "REJECTED"
+                                                        ? "bg-rose-50 text-rose-800 border-rose-200"
+                                                        : "bg-slate-100 text-slate-700 border-slate-200";
+                                            const lbl =
+                                                st === "APPROVED"
+                                                    ? "Approved by Admin"
+                                                    : st === "PENDING"
+                                                      ? "Awaiting Admin Review"
+                                                      : st === "REJECTED"
+                                                        ? "Rejected — Please Revise"
+                                                        : "Draft Mode";
+                                            return (
+                                                <span className={`px-2.5 py-1 rounded-lg border font-bold text-[10px] ${cls}`}>
+                                                    {lbl}
+                                                </span>
+                                            );
+                                        })()}
+                                        <div className="relative">
+                                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                                            <input
+                                                value={scoreSearch}
+                                                onChange={(e) => setScoreSearch(e.target.value)}
+                                                placeholder="Filter student or ID..."
+                                                className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 w-44"
+                                            />
+                                        </div>
                                         <button
                                             type="button"
                                             onClick={handleDownloadScoreTemplate}
@@ -642,7 +774,7 @@ export function TeacherDashboard({
                                             onClick={() => void handleSaveAllScores()}
                                             className="px-3.5 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5"
                                         >
-                                            <Save className="w-3.5 h-3.5" /> Save Scores
+                                            <Save className="w-3.5 h-3.5" /> Save All
                                         </button>
                                         <button
                                             type="button"
@@ -659,24 +791,30 @@ export function TeacherDashboard({
                                 <table className="w-full text-xs text-left">
                                     <thead className="bg-slate-50 dark:bg-slate-800/70 uppercase text-slate-500">
                                         <tr>
+                                            <th className="p-3">#</th>
                                             <th className="p-3">Student</th>
                                             <th className="p-3">Adm No.</th>
-                                            {scoreMode === "TERMLY" && <th className="p-3">CA Score</th>}
-                                            <th className="p-3">{scoreMode === "MOCK" ? "Mock Score" : "Exam Score"}</th>
+                                            {scoreMode === "TERMLY" && <th className="p-3">CA Score (Max 40)</th>}
+                                            <th className="p-3">
+                                                {scoreMode === "MOCK" ? "Mock Score (Max 100)" : "Exam Score (Max 60)"}
+                                            </th>
                                             <th className="p-3">Total</th>
+                                            <th className="p-3 text-right">Quick Save</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                        {subjectStudents.map((st) => {
+                                        {filteredSubjectStudents.map((st, idx) => {
                                             const d = scoreDrafts[st.id] || { caScore: "", examScore: "" };
                                             const total =
                                                 scoreMode === "MOCK"
                                                     ? Number(d.examScore || 0)
                                                     : Number(d.caScore || 0) + Number(d.examScore || 0);
+                                            const isRowSaving = savingStudentId === st.id;
                                             return (
-                                                <tr key={st.id}>
+                                                <tr key={st.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40">
+                                                    <td className="p-3 text-slate-400 font-bold">{idx + 1}</td>
                                                     <td className="p-3 font-bold">
-                                                        {st.lastName}, {st.firstName}
+                                                        {st.lastName}, {st.firstName} {st.middleName || ""}
                                                     </td>
                                                     <td className="p-3 font-mono text-slate-500">
                                                         {st.admissionNumber}
@@ -685,31 +823,75 @@ export function TeacherDashboard({
                                                         <td className="p-3">
                                                             <input
                                                                 type="number"
+                                                                min={0}
+                                                                max={40}
+                                                                step="0.5"
                                                                 value={d.caScore}
-                                                                onChange={(e) =>
+                                                                onChange={(e) => {
+                                                                    const raw = e.target.value;
+                                                                    if (raw !== "") {
+                                                                        const clamped = clampScoreValue("ca", Number(raw));
+                                                                        if (clamped === null) return;
+                                                                    }
                                                                     setScoreDrafts((prev) => ({
                                                                         ...prev,
-                                                                        [st.id]: { ...d, caScore: e.target.value },
-                                                                    }))
-                                                                }
-                                                                className="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                                                        [st.id]: { ...d, caScore: raw },
+                                                                    }));
+                                                                }}
+                                                                className="w-24 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
                                                             />
                                                         </td>
                                                     )}
                                                     <td className="p-3">
                                                         <input
                                                             type="number"
+                                                            min={0}
+                                                            max={scoreMode === "MOCK" ? 100 : 60}
+                                                            step="0.5"
                                                             value={d.examScore}
-                                                            onChange={(e) =>
+                                                            onChange={(e) => {
+                                                                const raw = e.target.value;
+                                                                if (raw !== "") {
+                                                                    const clamped = clampScoreValue(
+                                                                        scoreMode === "MOCK" ? "mock" : "exam",
+                                                                        Number(raw)
+                                                                    );
+                                                                    if (clamped === null) return;
+                                                                }
                                                                 setScoreDrafts((prev) => ({
                                                                     ...prev,
-                                                                    [st.id]: { ...d, examScore: e.target.value },
-                                                                }))
-                                                            }
-                                                            className="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                                                    [st.id]: { ...d, examScore: raw },
+                                                                }));
+                                                            }}
+                                                            className="w-24 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
                                                         />
                                                     </td>
-                                                    <td className="p-3 font-black">{total}</td>
+                                                    <td className="p-3">
+                                                        <span
+                                                            className={`px-2 py-0.5 rounded-md font-black tabular-nums ${
+                                                                total >= 50
+                                                                    ? "bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent"
+                                                                    : "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
+                                                            }`}
+                                                        >
+                                                            {total}
+                                                        </span>
+                                                    </td>
+                                                    <td className="p-3 text-right">
+                                                        <button
+                                                            type="button"
+                                                            disabled={isRowSaving}
+                                                            onClick={() => void handleSingleStudentScoreSave(st)}
+                                                            className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                                        >
+                                                            {isRowSaving ? (
+                                                                <Loader2 className="w-3 h-3 animate-spin" />
+                                                            ) : (
+                                                                <Save className="w-3 h-3" />
+                                                            )}
+                                                            Save
+                                                        </button>
+                                                    </td>
                                                 </tr>
                                             );
                                         })}

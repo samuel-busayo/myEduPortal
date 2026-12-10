@@ -1,26 +1,29 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-    CheckCircle2,
-    Copy,
-    Download,
-    KeyRound,
-    Link2,
-    Loader2,
-    Plus,
-    RefreshCw,
-    Search,
-    ShieldCheck,
-    Trash2,
-    Upload,
-    UserPlus,
-    X,
-} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Loader2 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
-import { buildCsvBlob, parseCsvText, prepareBlobDownload } from "../../lib/csvExport";
-import { uniportSyncEngine } from "../../lib/offlineSync";
-import { portalFetch } from "../../lib/portalApi";
+import { resolvePortalAssetUrl } from "../../lib/config";
+import { buildCsvBlob, prepareBlobDownload } from "../../lib/csvExport";
+import { portalFetch, portalFetchBlob } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
+import {
+    formatStudentFullName,
+    formatStudentListName,
+    studentStatusBadgeClass,
+} from "../../lib/studentUtils";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
+import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
+import { AdminAdminsSection } from "./personnel/AdminAdminsSection";
+import { AdminParentsSection } from "./personnel/AdminParentsSection";
+import { AdminTeachersSection } from "./personnel/AdminTeachersSection";
+import {
+    AdminBulkRemoveModal,
+    AdminBulkUploadModal,
+    AdminRemoveStudentDialog,
+} from "./students/AdminStudentBulkModals";
+import { AdminStudentEnrollView } from "./students/AdminStudentEnrollView";
+import { AdminStudentProfileView } from "./students/AdminStudentProfileView";
+
+const PAGE_SIZE = 30;
 
 interface AdminUsersWorkspaceProps {
     section: "students" | "teachers" | "parents" | "administrators";
@@ -28,6 +31,7 @@ interface AdminUsersWorkspaceProps {
     data: any;
     campusId?: string;
     onReloadBootstrap: () => void;
+    onNavigateSection?: (tabId: string) => void;
     onOpenDocument: (doc: DocumentViewerItem, fetchFn: () => Promise<Blob>) => void;
     onToast: (msg: string) => void;
 }
@@ -38,62 +42,40 @@ export function AdminUsersWorkspace({
     data,
     campusId,
     onReloadBootstrap,
+    onNavigateSection,
     onOpenDocument,
     onToast,
 }: AdminUsersWorkspaceProps) {
-    // Students state
-    const [studentSearch, setStudentSearch] = useState("");
+    // Students Directory state (full Web parity)
+    const [studentSubView, setStudentSubView] = useState<
+        { mode: "list" } | { mode: "new" } | { mode: "profile"; studentId: string }
+    >({ mode: "list" });
+    const [searchInput, setSearchInput] = useState("");
+    const [debouncedQuery, setDebouncedQuery] = useState("");
     const [studentClassFilter, setStudentClassFilter] = useState("ALL");
-    const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
-    const [showNewStudent, setShowNewStudent] = useState(false);
-    const [editStudent, setEditStudent] = useState<any | null>(null);
-    const [newStudentForm, setNewStudentForm] = useState({
-        firstName: "",
-        lastName: "",
-        middleName: "",
-        admissionNumber: "",
-        gender: "Male",
-        classId: data?.classes?.[0]?.id || "",
-        classArmId: "",
-        parentName: "",
-        parentPhone: "",
-        parentEmail: "",
-        address: "",
-        dateOfBirth: "",
-        password: "",
-    });
+    const [studentArmFilter, setStudentArmFilter] = useState("ALL");
+    const [studentGenderFilter, setStudentGenderFilter] = useState("ALL");
+    const [studentStatusFilter, setStudentStatusFilter] = useState("ALL");
+    const [studentPage, setStudentPage] = useState(1);
+    const [showBulkUpload, setShowBulkUpload] = useState(false);
+    const [showBulkRemove, setShowBulkRemove] = useState(false);
+    const [removeTargetStudent, setRemoveTargetStudent] = useState<any | null>(null);
+    const [exportingPdf, setExportingPdf] = useState(false);
+    const [studentOverrides, setStudentOverrides] = useState<Record<string, any>>({});
 
-    // Teachers state
-    const [teacherSearch, setTeacherSearch] = useState("");
-    const [showNewTeacher, setShowNewTeacher] = useState(false);
-    const [newTeacherForm, setNewTeacherForm] = useState({
-        firstName: "",
-        lastName: "",
-        email: "",
-        phone: "",
-        gender: "Female",
-        password: "",
-    });
-    const [allocTeacher, setAllocTeacher] = useState<any | null>(null);
-    const [allocSubjectId, setAllocSubjectId] = useState("");
-    const [allocClassId, setAllocClassId] = useState(data?.classes?.[0]?.id || "");
-    const [allocArmIds, setAllocArmIds] = useState<string[]>(["ALL"]);
-    const [ctClassId, setCtClassId] = useState(data?.classes?.[0]?.id || "");
-    const [ctArmId, setCtArmId] = useState("");
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (searchInput.trim() !== debouncedQuery) {
+                setDebouncedQuery(searchInput.trim());
+                setStudentPage(1);
+            }
+        }, 250);
+        return () => clearTimeout(timer);
+    }, [debouncedQuery, searchInput]);
 
-    // Parents & Admins directory state
-    const [parentsData, setParentsData] = useState<{ parents: any[]; registrationUrl: string; subdomain: string } | null>(null);
-    const [adminsData, setAdminsData] = useState<{ admins: any[]; isMultiCampus: boolean } | null>(null);
-    const [dirLoading, setDirLoading] = useState(false);
-    const [linkParentTarget, setLinkParentTarget] = useState<any | null>(null);
-    const [linkAdmNumber, setLinkAdmNumber] = useState("");
-    const [newAdminForm, setNewAdminForm] = useState({
-        name: "",
-        email: "",
-        roleTitle: "Vice Principal",
-        password: "",
-    });
-    const [showNewAdmin, setShowNewAdmin] = useState(false);
+    useEffect(() => {
+        setStudentSubView({ mode: "list" });
+    }, [section, campusId]);
 
     const postAdmin = async (payload: Record<string, any>) => {
         return portalFetch<any>(PORTAL_ENDPOINTS.ADMIN_ACTIONS({ campusId }), {
@@ -104,231 +86,358 @@ export function AdminUsersWorkspace({
         });
     };
 
-    const loadDirectory = useCallback(async () => {
-        if (section !== "parents" && section !== "administrators") return;
-        setDirLoading(true);
-        try {
-            const res = await portalFetch<any>(
-                PORTAL_ENDPOINTS.ADMIN_ACTIONS({ view: section, campusId }),
-                { token: session.token, campusId }
-            );
-            if (section === "parents") setParentsData(res);
-            else setAdminsData(res);
-        } catch (err: any) {
-            onToast(err?.message || `Failed to load ${section}.`);
-        } finally {
-            setDirLoading(false);
-        }
-    }, [campusId, onToast, section, session.token]);
-
-    useEffect(() => {
-        void loadDirectory();
-    }, [loadDirectory]);
-
     const classes: any[] = data?.classes || [];
+    const schoolDisplayName =
+        data?.school?.name || session.school?.schoolName || "your school";
+
+    const allStudents: any[] = useMemo(() => {
+        const base: any[] = data?.students || [];
+        return base.map((st) => (studentOverrides[st.id] ? { ...st, ...studentOverrides[st.id] } : st));
+    }, [data?.students, studentOverrides]);
+
+    const directoryStats = useMemo(() => {
+        let active = 0;
+        let inactive = 0;
+        let graduated = 0;
+        for (const s of allStudents) {
+            if (s.status === "ACTIVE") active += 1;
+            else if (s.status === "INACTIVE") inactive += 1;
+            else if (s.status === "GRADUATED") graduated += 1;
+        }
+        return {
+            total: allStudents.length,
+            active,
+            inactive,
+            graduated,
+        };
+    }, [allStudents]);
+
+    const selectedClassObj = classes.find((c) => c.id === studentClassFilter);
+    const availableFilterArms: any[] = selectedClassObj?.arms || [];
 
     const filteredStudents = useMemo(() => {
-        const list: any[] = data?.students || [];
-        return list.filter((s) => {
+        const q = debouncedQuery.toLowerCase();
+        return allStudents.filter((s) => {
             if (studentClassFilter !== "ALL" && s.classId !== studentClassFilter) return false;
-            if (studentSearch.trim()) {
-                const q = studentSearch.toLowerCase();
-                return (
-                    `${s.firstName} ${s.lastName} ${s.middleName || ""}`.toLowerCase().includes(q) ||
-                    (s.admissionNumber || "").toLowerCase().includes(q)
-                );
+            if (studentArmFilter !== "ALL" && s.classArmId !== studentArmFilter) return false;
+            if (studentGenderFilter !== "ALL" && s.gender !== studentGenderFilter) return false;
+            if (studentStatusFilter !== "ALL" && s.status !== studentStatusFilter) return false;
+            if (q) {
+                const haystack = `${s.firstName || ""} ${s.lastName || ""} ${s.middleName || ""} ${s.admissionNumber || ""
+                    } ${s.parentName || ""}`.toLowerCase();
+                if (!haystack.includes(q)) return false;
             }
             return true;
         });
-    }, [data?.students, studentClassFilter, studentSearch]);
+    }, [
+        allStudents,
+        debouncedQuery,
+        studentArmFilter,
+        studentClassFilter,
+        studentGenderFilter,
+        studentStatusFilter,
+    ]);
 
-    const filteredTeachers = useMemo(() => {
-        const list: any[] = data?.teachers || [];
-        const q = teacherSearch.trim().toLowerCase();
-        if (!q) return list;
-        return list.filter(
-            (t) =>
-                (t.user?.name || "").toLowerCase().includes(q) ||
-                (t.user?.email || "").toLowerCase().includes(q)
-        );
-    }, [data?.teachers, teacherSearch]);
+    const totalCount = filteredStudents.length;
+    const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+    const safePage = Math.min(studentPage, totalPages);
+    const pagedStudents = useMemo(
+        () => filteredStudents.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+        [filteredStudents, safePage]
+    );
 
-    const handleCreateStudent = async (e: React.FormEvent) => {
-        e.preventDefault();
-        try {
-            const res = await postAdmin({ action: "CREATE_STUDENT", ...newStudentForm });
-            setShowNewStudent(false);
-            setNewStudentForm({
-                firstName: "",
-                lastName: "",
-                middleName: "",
-                admissionNumber: "",
-                gender: "Male",
-                classId: classes[0]?.id || "",
-                classArmId: "",
-                parentName: "",
-                parentPhone: "",
-                parentEmail: "",
-                address: "",
-                dateOfBirth: "",
-                password: "",
+    const hasActiveFilters =
+        Boolean(searchInput.trim()) ||
+        studentClassFilter !== "ALL" ||
+        studentArmFilter !== "ALL" ||
+        studentGenderFilter !== "ALL" ||
+        studentStatusFilter !== "ALL";
+
+    const resetAllFilters = () => {
+        setSearchInput("");
+        setDebouncedQuery("");
+        setStudentClassFilter("ALL");
+        setStudentArmFilter("ALL");
+        setStudentGenderFilter("ALL");
+        setStudentStatusFilter("ALL");
+        setStudentPage(1);
+    };
+
+    const handleExportStudentsPdf = () => {
+        if (totalCount === 0) {
+            onToast("No student data available to export with current filters.");
+            return;
+        }
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+            const { doc, fetchFn } = prepareBlobDownload({
+                blob: buildCsvBlob(
+                    ["Adm No.", "Full Name", "Class", "Arm", "Gender", "Status", "Parent Name", "Parent Phone"],
+                    filteredStudents.map((s) => [
+                        s.admissionNumber,
+                        formatStudentFullName(s.lastName, s.firstName, s.middleName),
+                        s.class?.name || "",
+                        s.classArm?.name || "",
+                        s.gender,
+                        s.status,
+                        s.parentName,
+                        s.parentPhone,
+                    ])
+                ),
+                title: "Student Roster (Offline CSV Fallback)",
+                filename: "Students_Roster.csv",
+                mimeType: "text/csv",
             });
-            onToast(`Enrolled ${res?.student?.firstName || "Student"} (Password: ${res?.tempPassword}).`);
-            onReloadBootstrap();
-        } catch (err: any) {
-            onToast(err?.message || "Failed to enroll student.");
+            onOpenDocument(doc, fetchFn);
+            return;
         }
-    };
-
-    const handleSaveEditedStudent = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!editStudent) return;
-        const normalizedStatus =
-            editStudent.status === "SUSPENDED" ? "INACTIVE" : editStudent.status || "ACTIVE";
-        const res = await uniportSyncEngine.enqueueAndMaybeSync({
-            userId: session.user.id,
-            role: session.user.role,
-            campusId: campusId || null,
-            action: "STUDENT_ADMIN_UPDATE",
-            label: `Update student ${editStudent.firstName} ${editStudent.lastName}`,
-            payload: {
-                studentId: editStudent.id,
-                firstName: editStudent.firstName,
-                lastName: editStudent.lastName,
-                middleName: editStudent.middleName,
-                gender: editStudent.gender,
-                status: normalizedStatus,
-                classId: editStudent.classId,
-                classArmId: editStudent.classArmId || null,
-                parentName: editStudent.parentName,
-                parentPhone: editStudent.parentPhone,
-                parentEmail: editStudent.parentEmail,
-                address: editStudent.address,
+        setExportingPdf(true);
+        const dateStr = new Date().toLocaleDateString().replace(/\//g, "-");
+        const safeName = `${schoolDisplayName.replace(/[^a-zA-Z0-9._-]/g, "_")}_Full_Roster_${dateStr}.pdf`;
+        armNextPreviewAutoSave();
+        onOpenDocument(
+            {
+                title: "Complete Student Master Directory & Credentials",
+                subtitle: `${totalCount} matching student records`,
+                filename: safeName,
+                mimeType: "application/pdf",
             },
-            token: session.token,
-        });
-        setEditStudent(null);
-        onToast(res.syncedImmediately ? "Student record updated." : "Edit queued offline.");
-        onReloadBootstrap();
-    };
-
-    const handleImportStudentsCsv = async (file: File) => {
-        const rows = parseCsvText(await file.text());
-        if (rows.length < 2) {
-            onToast("CSV needs header row + student rows.");
-            return;
-        }
-        const students = rows.slice(1).map((cols) => ({
-            admissionNumber: cols[0] || "",
-            firstName: cols[1] || "",
-            lastName: cols[2] || "",
-            gender: cols[3] || "Male",
-            className: cols[4] || "",
-            armName: cols[5] || "",
-            parentName: cols[6] || "Parent / Guardian",
-            parentPhone: cols[7] || "08000000000",
-            parentEmail: cols[8] || "",
-        }));
-        try {
-            const res = await postAdmin({ action: "BULK_IMPORT_STUDENTS", students });
-            onToast(`Imported ${res?.createdCount ?? 0} students (${res?.skipped?.length || 0} skipped).`);
-            if (res?.credentials?.length > 0) {
-                const { doc, fetchFn } = prepareBlobDownload({
-                    blob: buildCsvBlob(
-                        ["AdmissionNumber", "StudentName", "TemporaryPassword"],
-                        res.credentials.map((c: any) => [c.admissionNumber, c.name, c.password])
-                    ),
-                    title: "Imported Student Credentials",
-                    filename: "New_Student_Credentials.csv",
-                    mimeType: "text/csv",
-                });
-                onOpenDocument(doc, fetchFn);
+            async () => {
+                try {
+                    return await portalFetchBlob(PORTAL_ENDPOINTS.EXPORT_STUDENTS_PDF(), {
+                        method: "POST",
+                        token: session.token,
+                        campusId,
+                        body: JSON.stringify({
+                            campusId,
+                            q: debouncedQuery || undefined,
+                            classId: studentClassFilter,
+                            classArmId: studentArmFilter,
+                            gender: studentGenderFilter,
+                            status: studentStatusFilter,
+                        }),
+                    });
+                } finally {
+                    setExportingPdf(false);
+                }
             }
-            onReloadBootstrap();
-        } catch (err: any) {
-            onToast(err?.message || "Bulk CSV import failed.");
-        }
-    };
-
-    const handleImportTeachersCsv = async (file: File) => {
-        const rows = parseCsvText(await file.text());
-        if (rows.length < 2) {
-            onToast("CSV needs header row + teacher rows.");
-            return;
-        }
-        const teachers = rows.slice(1).map((cols) => ({
-            firstName: cols[0] || "",
-            lastName: cols[1] || "",
-            email: cols[2] || "",
-            phone: cols[3] || "",
-            gender: cols[4] || "Female",
-        }));
-        try {
-            const res = await postAdmin({ action: "BULK_IMPORT_TEACHERS", teachers });
-            onToast(`Imported ${res?.createdCount ?? 0} teachers (${res?.skipped?.length || 0} skipped).`);
-            if (res?.credentials?.length > 0) {
-                const { doc, fetchFn } = prepareBlobDownload({
-                    blob: buildCsvBlob(
-                        ["Name", "Email", "TemporaryPassword"],
-                        res.credentials.map((c: any) => [c.name, c.email, c.password])
-                    ),
-                    title: "Imported Teacher Credentials",
-                    filename: "New_Teacher_Credentials.csv",
-                    mimeType: "text/csv",
-                });
-                onOpenDocument(doc, fetchFn);
-            }
-            onReloadBootstrap();
-        } catch (err: any) {
-            onToast(err?.message || "Bulk teacher CSV import failed.");
-        }
-    };
-
-    const handleExportStudentRoster = () => {
-        const { doc, fetchFn } = prepareBlobDownload({
-            blob: buildCsvBlob(
-                ["Adm No.", "Full Name", "Class", "Arm", "Gender", "Status", "Parent Name", "Parent Phone"],
-                filteredStudents.map((s) => [
-                    s.admissionNumber,
-                    `${s.lastName} ${s.firstName} ${s.middleName || ""}`.trim(),
-                    s.class?.name || "",
-                    s.classArm?.name || "",
-                    s.gender,
-                    s.status,
-                    s.parentName,
-                    s.parentPhone,
-                ])
-            ),
-            title: "Student Roster CSV",
-            filename: "Students_Roster.csv",
-            mimeType: "text/csv",
-        });
-        onOpenDocument(doc, fetchFn);
+        );
+        setTimeout(() => setExportingPdf(false), 1200);
     };
 
     if (section === "students") {
-        const newCls = classes.find((c) => c.id === newStudentForm.classId);
-        const editCls = classes.find((c) => c.id === editStudent?.classId);
+        if (studentSubView.mode === "new") {
+            return (
+                <AdminStudentEnrollView
+                    classes={classes}
+                    schoolName={schoolDisplayName}
+                    postAdmin={postAdmin}
+                    onBack={() => setStudentSubView({ mode: "list" })}
+                    onViewProfile={(sid) => setStudentSubView({ mode: "profile", studentId: sid })}
+                    onReloadBootstrap={onReloadBootstrap}
+                    onToast={onToast}
+                />
+            );
+        }
+
+        if (studentSubView.mode === "profile") {
+            const profileTarget = allStudents.find((s) => s.id === studentSubView.studentId);
+            if (!profileTarget) {
+                return (
+                    <div className="space-y-4">
+                        <button
+                            type="button"
+                            onClick={() => setStudentSubView({ mode: "list" })}
+                            className="text-sm font-bold text-primary dark:text-primary-accent hover:underline"
+                        >
+                            &larr; Back to Student Directory
+                        </button>
+                        <div className="p-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] text-center text-sm font-semibold text-slate-500">
+                            Student profile record was not found or may have been removed.
+                        </div>
+                    </div>
+                );
+            }
+            return (
+                <AdminStudentProfileView
+                    key={profileTarget.id}
+                    student={profileTarget}
+                    classes={classes}
+                    schoolName={schoolDisplayName}
+                    session={session}
+                    campusId={campusId}
+                    postAdmin={postAdmin}
+                    onBack={() => setStudentSubView({ mode: "list" })}
+                    onStudentUpdated={(updated) =>
+                        setStudentOverrides((prev) => ({ ...prev, [updated.id]: updated }))
+                    }
+                    onReloadBootstrap={onReloadBootstrap}
+                    onToast={onToast}
+                />
+            );
+        }
+
+        const startItem = totalCount === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+        const endItem = Math.min(safePage * PAGE_SIZE, totalCount);
+        const pageNumbers: number[] = [];
+        const pStart = Math.max(1, safePage - 2);
+        const pEnd = Math.min(totalPages, pStart + 4);
+        const adjStart = Math.max(1, pEnd - 4);
+        for (let p = adjStart; p <= pEnd; p++) pageNumbers.push(p);
+
         return (
-            <div className="space-y-4">
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-3 text-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2 flex-1">
-                            <div className="relative flex-1 min-w-[180px]">
-                                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <div className="space-y-6 pb-8">
+                {/* Hero Banner matching Web /admin/students */}
+                <div className="rounded-3xl bg-white dark:bg-[#090f24] shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div className="space-y-1.5">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary dark:text-primary-accent border border-primary/20">
+                            School Personnel
+                        </span>
+                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+                            Student Directory
+                        </h1>
+                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed max-w-2xl">
+                            Manage enrolled student records, academic placements, and guardian links for{" "}
+                            <span className="font-bold text-primary dark:text-primary-accent">
+                                {schoolDisplayName}
+                            </span>
+                            .
+                        </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <button
+                            type="button"
+                            onClick={handleExportStudentsPdf}
+                            disabled={exportingPdf || totalCount === 0}
+                            className="bg-white dark:bg-slate-900 hover:bg-primary/5 text-primary dark:text-primary-accent border border-primary/25 hover:border-primary/50 font-bold text-xs sm:text-sm px-4 h-10 sm:h-11 rounded-xl disabled:opacity-50 inline-flex items-center gap-2"
+                        >
+                            {exportingPdf ? (
+                                <>
+                                    <Loader2 className="h-4 w-4 animate-spin text-primary" /> Exporting...
+                                </>
+                            ) : (
+                                "Export PDF"
+                            )}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setShowBulkRemove(true)}
+                            className="h-10 sm:h-11 px-4 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 hover:border-rose-400 text-xs sm:text-sm font-bold"
+                        >
+                            Bulk Remove
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setShowBulkUpload(true)}
+                            className="bg-white dark:bg-slate-900 hover:bg-primary/5 text-primary dark:text-primary-accent border border-primary/25 hover:border-primary/50 font-bold text-xs sm:text-sm px-4 h-10 sm:h-11 rounded-xl"
+                        >
+                            Bulk Enroll
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setStudentSubView({ mode: "new" })}
+                            className="bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm inline-flex items-center"
+                        >
+                            Enroll Student
+                        </button>
+                    </div>
+                </div>
+
+                {/* Enrollment KPI Stat Cards matching Web /admin/students */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div className="bg-white dark:bg-[#090f24] rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-primary shadow-sm p-4">
+                        <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Total Registered
+                        </p>
+                        <p className="text-2xl sm:text-3xl font-black tracking-tight text-primary dark:text-primary-accent mt-1 tabular-nums">
+                            {directoryStats.total.toLocaleString()}
+                        </p>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                            Cumulative student roster
+                        </p>
+                    </div>
+
+                    <div className="bg-white dark:bg-[#090f24] rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-600 shadow-sm p-4">
+                        <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                            Active Enrollment
+                        </p>
+                        <p className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums">
+                            {directoryStats.active.toLocaleString()}
+                        </p>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                            Currently attending classes
+                        </p>
+                    </div>
+
+                    <div className="bg-white dark:bg-[#090f24] rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-amber-500 shadow-sm p-4">
+                        <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                            Inactive / Deferred
+                        </p>
+                        <p className="text-2xl sm:text-3xl font-black tracking-tight text-amber-700 dark:text-amber-300 mt-1 tabular-nums">
+                            {directoryStats.inactive.toLocaleString()}
+                        </p>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                            Paused or deferred status
+                        </p>
+                    </div>
+
+                    <div className="bg-white dark:bg-[#090f24] rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-violet-600 shadow-sm p-4">
+                        <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-violet-700 dark:text-violet-400">
+                            Graduated Alumni
+                        </p>
+                        <p className="text-2xl sm:text-3xl font-black tracking-tight text-violet-700 dark:text-violet-300 mt-1 tabular-nums">
+                            {directoryStats.graduated.toLocaleString()}
+                        </p>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                            Completed final class level
+                        </p>
+                    </div>
+                </div>
+
+                {/* Search & Filters matching Web directory-filters.tsx */}
+                <div className="bg-white dark:bg-[#090f24] rounded-2xl border border-primary/15 shadow-sm p-5 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+                        <div className="lg:col-span-4 space-y-1.5">
+                            <label className="block text-sm font-bold text-slate-800 dark:text-slate-200">
+                                Search Student
+                            </label>
+                            <div className="relative">
                                 <input
-                                    value={studentSearch}
-                                    onChange={(e) => setStudentSearch(e.target.value)}
-                                    placeholder="Search name or admission no..."
-                                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                    value={searchInput}
+                                    onChange={(e) => setSearchInput(e.target.value)}
+                                    placeholder="Name, admission number, or guardian..."
+                                    className="w-full h-11 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 pr-16 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                                 />
+                                {searchInput && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSearchInput("");
+                                            setDebouncedQuery("");
+                                            setStudentPage(1);
+                                        }}
+                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-primary dark:text-primary-accent hover:bg-primary/10 px-2 py-1 rounded-lg transition-colors"
+                                    >
+                                        Clear
+                                    </button>
+                                )}
                             </div>
+                        </div>
+
+                        <div className="lg:col-span-2 space-y-1.5">
+                            <label className="block text-sm font-bold text-slate-800 dark:text-slate-200">
+                                Class
+                            </label>
                             <select
                                 value={studentClassFilter}
-                                onChange={(e) => setStudentClassFilter(e.target.value)}
-                                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                onChange={(e) => {
+                                    setStudentClassFilter(e.target.value);
+                                    setStudentArmFilter("ALL");
+                                    setStudentPage(1);
+                                }}
+                                className="w-full h-11 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 text-sm font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                             >
-                                <option value="ALL">All Classes ({data?.students?.length || 0})</option>
+                                <option value="ALL">All Classes</option>
                                 {classes.map((c) => (
                                     <option key={c.id} value={c.id}>
                                         {c.name}
@@ -337,723 +446,433 @@ export function AdminUsersWorkspace({
                             </select>
                         </div>
 
-                        <div className="flex items-center gap-2 flex-wrap">
-                            {selectedStudentIds.length > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={async () => {
-                                        await postAdmin({ action: "BULK_REMOVE_STUDENTS", studentIds: selectedStudentIds });
-                                        setSelectedStudentIds([]);
-                                        onToast("Selected students removed.");
-                                        onReloadBootstrap();
-                                    }}
-                                    className="px-3 py-2 rounded-xl bg-rose-600 text-white font-bold inline-flex items-center gap-1"
-                                >
-                                    <Trash2 className="w-3.5 h-3.5" /> Remove ({selectedStudentIds.length})
-                                </button>
-                            )}
-                            <label className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1.5 cursor-pointer">
-                                <Upload className="w-3.5 h-3.5" /> Bulk CSV
-                                <input
-                                    type="file"
-                                    accept=".csv,text/csv"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                        const f = e.target.files?.[0];
-                                        if (f) void handleImportStudentsCsv(f);
-                                        e.currentTarget.value = "";
-                                    }}
-                                />
+                        <div className="lg:col-span-2 space-y-1.5">
+                            <label className="block text-sm font-bold text-slate-800 dark:text-slate-200">
+                                Arm
                             </label>
-                            <button
-                                type="button"
-                                onClick={handleExportStudentRoster}
-                                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1"
+                            <select
+                                value={studentArmFilter}
+                                disabled={
+                                    studentClassFilter === "ALL" || availableFilterArms.length === 0
+                                }
+                                onChange={(e) => {
+                                    setStudentArmFilter(e.target.value);
+                                    setStudentPage(1);
+                                }}
+                                className="w-full h-11 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 text-sm font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:bg-slate-100/80 dark:disabled:bg-slate-900 disabled:text-slate-600 disabled:cursor-not-allowed"
                             >
-                                <Download className="w-3.5 h-3.5" /> Export CSV
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setShowNewStudent(true)}
-                                className="px-3.5 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5"
+                                <option value="ALL">All Arms</option>
+                                {availableFilterArms.map((a: any) => (
+                                    <option key={a.id} value={a.id}>
+                                        {a.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="lg:col-span-2 space-y-1.5">
+                            <label className="block text-sm font-bold text-slate-800 dark:text-slate-200">
+                                Gender
+                            </label>
+                            <select
+                                value={studentGenderFilter}
+                                onChange={(e) => {
+                                    setStudentGenderFilter(e.target.value);
+                                    setStudentPage(1);
+                                }}
+                                className="w-full h-11 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 text-sm font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                             >
-                                <UserPlus className="w-3.5 h-3.5" /> Enroll Student
-                            </button>
+                                <option value="ALL">All Genders</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
+                        </div>
+
+                        <div className="lg:col-span-2 space-y-1.5">
+                            <label className="block text-sm font-bold text-slate-800 dark:text-slate-200">
+                                Status
+                            </label>
+                            <select
+                                value={studentStatusFilter}
+                                onChange={(e) => {
+                                    setStudentStatusFilter(e.target.value);
+                                    setStudentPage(1);
+                                }}
+                                className="w-full h-11 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 text-sm font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                            >
+                                <option value="ALL">All Statuses</option>
+                                <option value="ACTIVE">Active</option>
+                                <option value="INACTIVE">Inactive</option>
+                                <option value="GRADUATED">Graduated</option>
+                                <option value="EXPELLED">Expelled</option>
+                            </select>
                         </div>
                     </div>
+
+                    {hasActiveFilters && (
+                        <div className="flex items-center justify-between pt-3 border-t border-primary/10 text-sm">
+                            <span className="text-slate-700 dark:text-slate-300 font-semibold">
+                                Filtered view active
+                            </span>
+                            <button
+                                type="button"
+                                onClick={resetAllFilters}
+                                className="h-9 px-3.5 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 hover:bg-primary/5 text-primary dark:text-primary-accent border border-primary/25 hover:border-primary/50 rounded-xl"
+                            >
+                                Reset all filters
+                            </button>
+                        </div>
+                    )}
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-x-auto">
-                    <table className="w-full text-xs text-left">
-                        <thead className="bg-slate-50 dark:bg-slate-800/70 uppercase text-slate-500">
-                            <tr>
-                                <th className="p-3 w-8">
-                                    <input
-                                        type="checkbox"
-                                        checked={
-                                            filteredStudents.length > 0 &&
-                                            filteredStudents.every((s) => selectedStudentIds.includes(s.id))
-                                        }
-                                        onChange={(e) =>
-                                            setSelectedStudentIds(
-                                                e.target.checked ? filteredStudents.map((s) => s.id) : []
-                                            )
-                                        }
-                                    />
-                                </th>
-                                <th className="p-3">Student</th>
-                                <th className="p-3">Adm No.</th>
-                                <th className="p-3">Class</th>
-                                <th className="p-3">Status</th>
-                                <th className="p-3 text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                            {filteredStudents.map((st) => (
-                                <tr key={st.id}>
-                                    <td className="p-3">
-                                        <input
-                                            type="checkbox"
-                                            checked={selectedStudentIds.includes(st.id)}
-                                            onChange={(e) =>
-                                                setSelectedStudentIds((prev) =>
-                                                    e.target.checked ? [...prev, st.id] : prev.filter((x) => x !== st.id)
-                                                )
-                                            }
-                                        />
-                                    </td>
-                                    <td className="p-3 font-bold">
-                                        {st.lastName}, {st.firstName} {st.middleName || ""}
-                                    </td>
-                                    <td className="p-3 font-mono text-slate-500">{st.admissionNumber}</td>
-                                    <td className="p-3">
-                                        {st.class?.name} {st.classArm?.name || ""}
-                                    </td>
-                                    <td className="p-3">
-                                        <span
-                                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${st.status === "ACTIVE"
-                                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                                                    : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                                                }`}
-                                        >
-                                            {st.status}
-                                        </span>
-                                    </td>
-                                    <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditStudent({ ...st })}
-                                            className="px-2.5 py-1 rounded-lg bg-primary text-white font-bold"
-                                        >
-                                            Edit
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={async () => {
-                                                const r = await postAdmin({
-                                                    action: "RESET_STUDENT_PASSWORD",
-                                                    studentId: st.id,
-                                                });
-                                                onToast(`New temp password for ${st.admissionNumber}: ${r.tempPassword}`);
-                                            }}
-                                            className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 font-bold"
-                                            title="Reset Student Password"
-                                        >
-                                            <KeyRound className="w-3 h-3 inline" />
-                                        </button>
-                                    </td>
+                {/* Enrolled Students Section matching Web /admin/students */}
+                <div className="bg-white dark:bg-[#090f24] border border-primary/15 rounded-2xl shadow-sm overflow-hidden">
+                    {/* Section Header + Quick Status Segmented Tabs */}
+                    <div className="px-6 py-5 border-b border-primary/15 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 className="text-lg md:text-xl font-black tracking-tight text-slate-900 dark:text-white">
+                                Enrolled Students
+                            </h2>
+                            <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 mt-0.5">
+                                {totalCount === 0
+                                    ? "0 matching records"
+                                    : `Showing ${startItem}–${endItem} of ${totalCount.toLocaleString()} student${totalCount === 1 ? "" : "s"
+                                    }`}
+                            </p>
+                        </div>
+
+                        <div className="inline-flex flex-wrap items-center bg-primary/[0.06] border border-primary/15 p-1 rounded-xl gap-1 self-start md:self-auto">
+                            {[
+                                { key: "ALL", label: "All" },
+                                { key: "ACTIVE", label: "Active" },
+                                { key: "INACTIVE", label: "Inactive" },
+                                { key: "GRADUATED", label: "Graduated" },
+                            ].map((tab) => {
+                                const isCurrent = studentStatusFilter === tab.key;
+                                return (
+                                    <button
+                                        key={tab.key}
+                                        type="button"
+                                        onClick={() => {
+                                            setStudentStatusFilter(tab.key);
+                                            setStudentPage(1);
+                                        }}
+                                        className={`h-9 px-3.5 inline-flex items-center rounded-lg text-sm transition-colors ${isCurrent
+                                            ? "bg-primary text-white font-bold shadow-sm"
+                                            : "text-slate-700 dark:text-slate-300 hover:text-primary hover:bg-white/80 dark:hover:bg-slate-800 font-semibold"
+                                            }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {/* Enrolled Students Table */}
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left">
+                            <thead>
+                                <tr className="bg-primary/[0.05] border-b border-primary/15">
+                                    <th className="py-3.5 px-6 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary dark:text-primary-accent">
+                                        Student Name
+                                    </th>
+                                    <th className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary dark:text-primary-accent">
+                                        Admission No.
+                                    </th>
+                                    <th className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary dark:text-primary-accent">
+                                        Class &amp; Arm
+                                    </th>
+                                    <th className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary dark:text-primary-accent">
+                                        Gender
+                                    </th>
+                                    <th className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary dark:text-primary-accent">
+                                        Guardian Contact
+                                    </th>
+                                    <th className="py-3.5 px-4 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary dark:text-primary-accent">
+                                        Status
+                                    </th>
+                                    <th className="py-3.5 px-6 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-primary dark:text-primary-accent text-right">
+                                        Actions
+                                    </th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-[#090f24]">
+                                {pagedStudents.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={7} className="py-16 text-center px-4">
+                                            <p className="text-base font-bold text-slate-900 dark:text-white">
+                                                No student records found
+                                            </p>
+                                            <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mt-1">
+                                                {hasActiveFilters
+                                                    ? "Try adjusting or resetting your search filters above."
+                                                    : "Get started by enrolling an individual student or uploading an Excel/CSV roster."}
+                                            </p>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    pagedStudents.map((st) => {
+                                        const listName = formatStudentListName(
+                                            st.lastName,
+                                            st.firstName,
+                                            st.middleName
+                                        );
+                                        const fullName = formatStudentFullName(
+                                            st.lastName,
+                                            st.firstName,
+                                            st.middleName
+                                        );
+                                        const initials = `${st.firstName?.[0] || ""}${st.lastName?.[0] || ""
+                                            }`.toUpperCase();
+                                        const photoSrc = resolvePortalAssetUrl(st.passportPhoto);
+
+                                        return (
+                                            <tr
+                                                key={st.id}
+                                                className="hover:bg-primary/[0.03] transition-colors"
+                                            >
+                                                <td className="px-6 py-4">
+                                                    <div className="flex items-center gap-3">
+                                                        {photoSrc ? (
+                                                            <div className="h-10 w-10 overflow-hidden rounded-full border border-primary/20 shrink-0 bg-primary/5">
+                                                                <img
+                                                                    src={photoSrc}
+                                                                    alt={fullName}
+                                                                    className="h-full w-full object-cover"
+                                                                />
+                                                            </div>
+                                                        ) : (
+                                                            <div className="h-10 w-10 rounded-full bg-primary/10 border border-primary/20 text-primary dark:text-primary-accent flex items-center justify-center font-bold text-sm shrink-0">
+                                                                {initials}
+                                                            </div>
+                                                        )}
+                                                        <div className="min-w-0">
+                                                            <button
+                                                                type="button"
+                                                                title={fullName}
+                                                                onClick={() =>
+                                                                    setStudentSubView({
+                                                                        mode: "profile",
+                                                                        studentId: st.id,
+                                                                    })
+                                                                }
+                                                                className="text-left text-sm sm:text-[15px] font-bold text-slate-900 dark:text-white hover:text-primary dark:hover:text-primary-accent transition-colors block truncate"
+                                                            >
+                                                                {listName}
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                <td className="px-4 py-4">
+                                                    <span className="inline-block bg-violet-50/80 dark:bg-violet-950/50 text-violet-900 dark:text-violet-200 border border-violet-200 dark:border-violet-800 font-mono text-xs font-bold px-2.5 py-1 rounded-lg">
+                                                        {st.admissionNumber}
+                                                    </span>
+                                                </td>
+
+                                                <td className="px-4 py-4">
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        <span className="inline-flex items-center bg-indigo-50 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 text-xs font-bold px-2.5 py-1 rounded-lg">
+                                                            {st.class?.name || "Unassigned"}
+                                                        </span>
+                                                        {st.classArm?.name && (
+                                                            <span className="inline-flex items-center bg-sky-50 dark:bg-sky-950/50 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800 text-xs font-bold px-2.5 py-1 rounded-lg">
+                                                                {st.classArm.name}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </td>
+
+                                                <td className="px-4 py-4 text-sm font-medium text-slate-700 dark:text-slate-300">
+                                                    {st.gender || "—"}
+                                                </td>
+
+                                                <td className="px-4 py-4">
+                                                    <div className="min-w-0">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[170px]">
+                                                                {st.parentName || "—"}
+                                                            </span>
+                                                            {st.parentId && (
+                                                                <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-lg">
+                                                                    Linked
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        {st.parentPhone && (
+                                                            <span className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 block mt-0.5">
+                                                                {st.parentPhone}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </td>
+
+                                                <td className="px-4 py-4">
+                                                    <span
+                                                        className={`inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-lg border ${studentStatusBadgeClass(
+                                                            st.status
+                                                        )}`}
+                                                    >
+                                                        {st.status}
+                                                    </span>
+                                                </td>
+
+                                                <td className="px-6 py-4 text-right whitespace-nowrap">
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setStudentSubView({
+                                                                    mode: "profile",
+                                                                    studentId: st.id,
+                                                                })
+                                                            }
+                                                            className="h-9 px-3.5 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 hover:bg-primary/5 text-primary dark:text-primary-accent border border-primary/25 hover:border-primary/50 rounded-xl transition-colors"
+                                                        >
+                                                            View Record
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setRemoveTargetStudent(st)}
+                                                            className="h-9 px-3.5 text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-300 bg-rose-50/70 dark:bg-rose-950/40 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 rounded-xl transition-colors"
+                                                        >
+                                                            Remove
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Pagination Footer matching Web /admin/students */}
+                    {totalPages > 1 && (
+                        <div className="border-t border-primary/15 bg-primary/[0.03] px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                                Page{" "}
+                                <span className="font-black text-slate-900 dark:text-white">
+                                    {safePage}
+                                </span>{" "}
+                                of{" "}
+                                <span className="font-black text-slate-900 dark:text-white">
+                                    {totalPages}
+                                </span>{" "}
+                                ({totalCount.toLocaleString()} total records)
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    disabled={safePage <= 1}
+                                    onClick={() => setStudentPage((p) => Math.max(1, p - 1))}
+                                    className="h-9 px-3.5 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 hover:bg-primary/5 text-primary dark:text-primary-accent border border-primary/25 hover:border-primary/50 rounded-xl disabled:opacity-50"
+                                >
+                                    Previous
+                                </button>
+
+                                {pageNumbers.map((p) => (
+                                    <button
+                                        key={p}
+                                        type="button"
+                                        onClick={() => setStudentPage(p)}
+                                        className={`h-9 min-w-[36px] px-3 text-xs sm:text-sm font-bold rounded-xl ${p === safePage
+                                            ? "bg-primary hover:bg-primary/90 text-white shadow-sm"
+                                            : "bg-white dark:bg-slate-900 hover:bg-primary/5 text-primary dark:text-primary-accent border border-primary/25 hover:border-primary/50"
+                                            }`}
+                                    >
+                                        {p}
+                                    </button>
+                                ))}
+
+                                <button
+                                    type="button"
+                                    disabled={safePage >= totalPages}
+                                    onClick={() =>
+                                        setStudentPage((p) => Math.min(totalPages, p + 1))
+                                    }
+                                    className="h-9 px-3.5 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 hover:bg-primary/5 text-primary dark:text-primary-accent border border-primary/25 hover:border-primary/50 rounded-xl disabled:opacity-50"
+                                >
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
-                {showNewStudent && (
-                    <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-                        <form
-                            onSubmit={handleCreateStudent}
-                            className="max-w-lg w-full max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#090f24] border border-slate-200 dark:border-slate-700 p-5 space-y-3 text-xs"
-                        >
-                            <div className="flex justify-between items-center">
-                                <h4 className="text-sm font-black">Enroll New Student</h4>
-                                <button type="button" onClick={() => setShowNewStudent(false)}>
-                                    <X className="w-4 h-4" />
-                                </button>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <input required placeholder="First Name" value={newStudentForm.firstName} onChange={(e) => setNewStudentForm({ ...newStudentForm, firstName: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                                <input required placeholder="Last Name" value={newStudentForm.lastName} onChange={(e) => setNewStudentForm({ ...newStudentForm, lastName: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                                <input required placeholder="Admission No. (e.g. SCH/2026/001)" value={newStudentForm.admissionNumber} onChange={(e) => setNewStudentForm({ ...newStudentForm, admissionNumber: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                                <select value={newStudentForm.gender} onChange={(e) => setNewStudentForm({ ...newStudentForm, gender: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
-                                    <option value="Male">Male</option>
-                                    <option value="Female">Female</option>
-                                </select>
-                                <select required value={newStudentForm.classId} onChange={(e) => setNewStudentForm({ ...newStudentForm, classId: e.target.value, classArmId: "" })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
-                                    {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                                </select>
-                                <select value={newStudentForm.classArmId} onChange={(e) => setNewStudentForm({ ...newStudentForm, classArmId: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
-                                    <option value="">No Specific Arm</option>
-                                    {(newCls?.arms || []).map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                                </select>
-                                <input placeholder="Parent Name" value={newStudentForm.parentName} onChange={(e) => setNewStudentForm({ ...newStudentForm, parentName: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                                <input placeholder="Parent Phone" value={newStudentForm.parentPhone} onChange={(e) => setNewStudentForm({ ...newStudentForm, parentPhone: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                                <input type="date" value={newStudentForm.dateOfBirth} onChange={(e) => setNewStudentForm({ ...newStudentForm, dateOfBirth: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                                <input placeholder="Initial Password (auto if blank)" value={newStudentForm.password} onChange={(e) => setNewStudentForm({ ...newStudentForm, password: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                            </div>
-                            <button type="submit" className="w-full py-2.5 rounded-xl bg-primary text-white font-bold">
-                                Enroll Student
-                            </button>
-                        </form>
-                    </div>
-                )}
+                {/* Web-Parity Modals */}
+                <AdminBulkUploadModal
+                    open={showBulkUpload}
+                    onClose={() => setShowBulkUpload(false)}
+                    postAdmin={postAdmin}
+                    onOpenDocument={onOpenDocument}
+                    onReloadBootstrap={onReloadBootstrap}
+                />
 
-                {editStudent && (
-                    <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-                        <form
-                            onSubmit={handleSaveEditedStudent}
-                            className="max-w-lg w-full rounded-2xl bg-white dark:bg-[#090f24] border border-slate-200 dark:border-slate-700 p-5 space-y-3 text-xs"
-                        >
-                            <div className="flex justify-between items-center">
-                                <h4 className="text-sm font-black">Edit Student — {editStudent.admissionNumber}</h4>
-                                <button type="button" onClick={() => setEditStudent(null)}>
-                                    <X className="w-4 h-4" />
-                                </button>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <input required value={editStudent.firstName || ""} onChange={(e) => setEditStudent({ ...editStudent, firstName: e.target.value })} placeholder="First Name" className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                                <input required value={editStudent.lastName || ""} onChange={(e) => setEditStudent({ ...editStudent, lastName: e.target.value })} placeholder="Last Name" className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                                <select value={editStudent.classId || ""} onChange={(e) => setEditStudent({ ...editStudent, classId: e.target.value, classArmId: "" })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
-                                    {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                                </select>
-                                <select value={editStudent.classArmId || ""} onChange={(e) => setEditStudent({ ...editStudent, classArmId: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
-                                    <option value="">No Specific Arm</option>
-                                    {(editCls?.arms || []).map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                                </select>
-                                <select value={editStudent.status || "ACTIVE"} onChange={(e) => setEditStudent({ ...editStudent, status: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
-                                    <option value="ACTIVE">ACTIVE</option>
-                                    <option value="INACTIVE">INACTIVE</option>
-                                </select>
-                                <input value={editStudent.parentPhone || ""} onChange={(e) => setEditStudent({ ...editStudent, parentPhone: e.target.value })} placeholder="Parent Phone" className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                            </div>
-                            <button type="submit" className="w-full py-2.5 rounded-xl bg-primary text-white font-bold">
-                                Save Student Changes
-                            </button>
-                        </form>
-                    </div>
-                )}
+                <AdminBulkRemoveModal
+                    open={showBulkRemove}
+                    onClose={() => setShowBulkRemove(false)}
+                    classes={classes}
+                    postAdmin={postAdmin}
+                    onReloadBootstrap={onReloadBootstrap}
+                />
+
+                <AdminRemoveStudentDialog
+                    student={removeTargetStudent}
+                    onClose={() => setRemoveTargetStudent(null)}
+                    postAdmin={postAdmin}
+                    onRemoved={(name) => {
+                        onToast(`${name} removed from student directory.`);
+                        onReloadBootstrap();
+                    }}
+                />
             </div>
         );
     }
 
     if (section === "teachers") {
-        const allocCls = classes.find((c) => c.id === allocClassId) || classes[0];
-        const ctCls = classes.find((c) => c.id === ctClassId) || classes[0];
         return (
-            <div className="space-y-4">
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="relative flex-1 min-w-[200px]">
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                            value={teacherSearch}
-                            onChange={(e) => setTeacherSearch(e.target.value)}
-                            placeholder="Search teacher name or email..."
-                            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                        />
-                    </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <label className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1.5 cursor-pointer">
-                            <Upload className="w-3.5 h-3.5" /> Bulk CSV
-                            <input
-                                type="file"
-                                accept=".csv,text/csv"
-                                className="hidden"
-                                onChange={(e) => {
-                                    const f = e.target.files?.[0];
-                                    if (f) void handleImportTeachersCsv(f);
-                                    e.currentTarget.value = "";
-                                }}
-                            />
-                        </label>
-                        <button
-                            type="button"
-                            onClick={() => setShowNewTeacher(true)}
-                            className="px-3.5 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5"
-                        >
-                            <Plus className="w-3.5 h-3.5" /> Add Teacher
-                        </button>
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    {filteredTeachers.map((t) => (
-                        <div
-                            key={t.id}
-                            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-2.5 text-xs"
-                        >
-                            <div className="flex items-start justify-between gap-2">
-                                <div>
-                                    <h4 className="text-sm font-black">{t.user?.name}</h4>
-                                    <p className="text-slate-500">{t.user?.email} {t.phone ? `• ${t.phone}` : ""}</p>
-                                </div>
-                                <div className="flex gap-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setAllocTeacher(t);
-                                            setAllocSubjectId(allocCls?.subjects?.[0]?.id || "");
-                                        }}
-                                        className="px-2.5 py-1 rounded-lg bg-primary text-white font-bold"
-                                    >
-                                        Assign Classes
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={async () => {
-                                            const r = await postAdmin({ action: "RESET_TEACHER_PASSWORD", teacherProfileId: t.id });
-                                            onToast(`Temp password for ${t.user?.name}: ${r.tempPassword}`);
-                                        }}
-                                        className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700"
-                                        title="Reset Password"
-                                    >
-                                        <KeyRound className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={async () => {
-                                            await postAdmin({ action: "DELETE_TEACHER", teacherProfileId: t.id });
-                                            onToast("Teacher removed.");
-                                            onReloadBootstrap();
-                                        }}
-                                        className="p-1.5 rounded-lg text-rose-600"
-                                        title="Delete Teacher"
-                                    >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="flex flex-wrap gap-1.5">
-                                {(t.classTeacherRoles || []).map((ct: any) => (
-                                    <span key={ct.id} className="px-2 py-0.5 rounded bg-secondary/20 font-bold text-[10px]">
-                                        Class Teacher: {ct.class?.name} {ct.classArm?.name || ""}
-                                    </span>
-                                ))}
-                                {(t.subjectAssignments || []).map((sa: any) => (
-                                    <span key={sa.id} className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">
-                                        {sa.subject?.name} ({sa.class?.name} {sa.classArm?.name || ""})
-                                    </span>
-                                ))}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                {showNewTeacher && (
-                    <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-                        <form
-                            onSubmit={async (e) => {
-                                e.preventDefault();
-                                try {
-                                    const res = await postAdmin({ action: "CREATE_TEACHER", ...newTeacherForm });
-                                    setShowNewTeacher(false);
-                                    setNewTeacherForm({ firstName: "", lastName: "", email: "", phone: "", gender: "Female", password: "" });
-                                    onToast(`Teacher onboarded (Password: ${res.tempPassword}).`);
-                                    onReloadBootstrap();
-                                } catch (err: any) {
-                                    onToast(err?.message || "Failed to onboard teacher.");
-                                }
-                            }}
-                            className="max-w-md w-full rounded-2xl bg-white dark:bg-[#090f24] border border-slate-200 dark:border-slate-700 p-5 space-y-3 text-xs"
-                        >
-                            <div className="flex justify-between items-center">
-                                <h4 className="text-sm font-black">Add Teacher Account</h4>
-                                <button type="button" onClick={() => setShowNewTeacher(false)}><X className="w-4 h-4" /></button>
-                            </div>
-                            <input required placeholder="First Name" value={newTeacherForm.firstName} onChange={(e) => setNewTeacherForm({ ...newTeacherForm, firstName: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                            <input required placeholder="Last Name" value={newTeacherForm.lastName} onChange={(e) => setNewTeacherForm({ ...newTeacherForm, lastName: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                            <input required type="email" placeholder="Email Address" value={newTeacherForm.email} onChange={(e) => setNewTeacherForm({ ...newTeacherForm, email: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                            <input placeholder="Phone Number" value={newTeacherForm.phone} onChange={(e) => setNewTeacherForm({ ...newTeacherForm, phone: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                            <input placeholder="Initial Password (auto strong if blank)" value={newTeacherForm.password} onChange={(e) => setNewTeacherForm({ ...newTeacherForm, password: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                            <button type="submit" className="w-full py-2.5 rounded-xl bg-primary text-white font-bold">Onboard Teacher</button>
-                        </form>
-                    </div>
-                )}
-
-                {allocTeacher && (
-                    <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-                        <div className="max-w-lg w-full max-h-[88vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#090f24] border border-slate-200 dark:border-slate-700 p-5 space-y-4 text-xs">
-                            <div className="flex justify-between items-center">
-                                <h4 className="text-sm font-black">Allocations — {allocTeacher.user?.name}</h4>
-                                <button type="button" onClick={() => setAllocTeacher(null)}><X className="w-4 h-4" /></button>
-                            </div>
-
-                            <div className="space-y-2 border rounded-xl p-3 border-slate-200 dark:border-slate-800">
-                                <p className="font-bold">Assign Subject Teaching</p>
-                                <div className="grid grid-cols-2 gap-2">
-                                    <select value={allocClassId} onChange={(e) => {
-                                        const c = classes.find((x) => x.id === e.target.value);
-                                        setAllocClassId(e.target.value);
-                                        setAllocSubjectId(c?.subjects?.[0]?.id || "");
-                                        setAllocArmIds(["ALL"]);
-                                    }} className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
-                                        {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                                    </select>
-                                    <select value={allocSubjectId} onChange={(e) => setAllocSubjectId(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
-                                        {(allocCls?.subjects || []).map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                                    </select>
-                                </div>
-                                {(allocCls?.arms || []).length > 0 && (
-                                    <div className="flex flex-wrap gap-1.5">
-                                        <button
-                                            type="button"
-                                            onClick={() => setAllocArmIds(["ALL"])}
-                                            className={`px-2 py-1 rounded-lg border text-[11px] font-bold ${allocArmIds.includes("ALL")
-                                                    ? "bg-primary text-white border-primary"
-                                                    : "border-slate-200 dark:border-slate-700"
-                                                }`}
-                                        >
-                                            All Arms
-                                        </button>
-                                        {(allocCls?.arms || []).map((a: any) => {
-                                            const selected = !allocArmIds.includes("ALL") && allocArmIds.includes(a.id);
-                                            return (
-                                                <button
-                                                    key={a.id}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setAllocArmIds((prev) => {
-                                                            const clean = prev.filter((id) => id !== "ALL");
-                                                            const next = clean.includes(a.id)
-                                                                ? clean.filter((id) => id !== a.id)
-                                                                : [...clean, a.id];
-                                                            return next.length > 0 ? next : ["ALL"];
-                                                        })
-                                                    }
-                                                    className={`px-2 py-1 rounded-lg border text-[11px] font-bold ${selected
-                                                            ? "bg-primary text-white border-primary"
-                                                            : "border-slate-200 dark:border-slate-700"
-                                                        }`}
-                                                >
-                                                    {a.name}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={async () => {
-                                        await postAdmin({
-                                            action: "ASSIGN_TEACHER_SUBJECT",
-                                            teacherProfileId: allocTeacher.id,
-                                            subjectId: allocSubjectId,
-                                            classId: allocClassId,
-                                            classArmIds: allocArmIds,
-                                        });
-                                        onToast("Subject assigned.");
-                                        onReloadBootstrap();
-                                        setAllocTeacher(null);
-                                    }}
-                                    className="px-3 py-1.5 rounded-lg bg-primary text-white font-bold"
-                                >
-                                    Add Subject Assignment
-                                </button>
-                            </div>
-
-                            <div className="space-y-2 border rounded-xl p-3 border-slate-200 dark:border-slate-800">
-                                <p className="font-bold">Assign Class Teacher Role</p>
-                                <div className="grid grid-cols-2 gap-2">
-                                    <select value={ctClassId} onChange={(e) => { setCtClassId(e.target.value); setCtArmId(""); }} className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
-                                        {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                                    </select>
-                                    <select value={ctArmId} onChange={(e) => setCtArmId(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
-                                        <option value="">Class-Wide (All Arms)</option>
-                                        {(ctCls?.arms || []).map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                                    </select>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={async () => {
-                                        await postAdmin({
-                                            action: "ASSIGN_CLASS_TEACHER",
-                                            teacherProfileId: allocTeacher.id,
-                                            classId: ctClassId,
-                                            classArmId: ctArmId || null,
-                                        });
-                                        onToast("Class Teacher assigned.");
-                                        onReloadBootstrap();
-                                        setAllocTeacher(null);
-                                    }}
-                                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold"
-                                >
-                                    Set as Class Teacher
-                                </button>
-                            </div>
-
-                            <div className="space-y-1.5">
-                                <p className="font-bold">Current Assignments (Tap × to remove)</p>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {(allocTeacher.classTeacherRoles || []).map((ct: any) => (
-                                        <button
-                                            key={ct.id}
-                                            type="button"
-                                            onClick={async () => {
-                                                await postAdmin({ action: "REMOVE_CLASS_TEACHER", assignmentId: ct.id });
-                                                onToast("Class teacher role removed.");
-                                                onReloadBootstrap();
-                                                setAllocTeacher(null);
-                                            }}
-                                            className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold"
-                                        >
-                                            CT: {ct.class?.name} {ct.classArm?.name || ""} ×
-                                        </button>
-                                    ))}
-                                    {(allocTeacher.subjectAssignments || []).map((sa: any) => (
-                                        <button
-                                            key={sa.id}
-                                            type="button"
-                                            onClick={async () => {
-                                                await postAdmin({ action: "REMOVE_TEACHER_SUBJECT", assignmentId: sa.id });
-                                                onToast("Subject removed.");
-                                                onReloadBootstrap();
-                                                setAllocTeacher(null);
-                                            }}
-                                            className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold"
-                                        >
-                                            {sa.subject?.name} ({sa.class?.name} {sa.classArm?.name || ""}) ×
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
+            <AdminTeachersSection
+                session={session}
+                data={data}
+                campusId={campusId}
+                schoolDisplayName={schoolDisplayName}
+                postAdmin={postAdmin}
+                onReloadBootstrap={onReloadBootstrap}
+                onOpenDocument={onOpenDocument}
+                onToast={onToast}
+            />
         );
     }
 
     if (section === "parents") {
         return (
-            <div className="space-y-4">
-                {parentsData?.registrationUrl && (
-                    <div className="rounded-2xl border border-primary/25 bg-white dark:bg-[#090f24] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-                        <div>
-                            <p className="font-black text-primary dark:text-cyan-400">Parent Self-Onboarding Link</p>
-                            <p className="text-slate-500 font-mono truncate">{parentsData.registrationUrl}</p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                void navigator.clipboard?.writeText(parentsData.registrationUrl);
-                                onToast("Parent onboarding URL copied.");
-                            }}
-                            className="px-3 py-1.5 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5"
-                        >
-                            <Copy className="w-3.5 h-3.5" /> Copy URL
-                        </button>
-                    </div>
-                )}
-
-                {dirLoading && !parentsData ? (
-                    <div className="py-10 flex justify-center gap-2 text-xs text-slate-500">
-                        <Loader2 className="w-4 h-4 animate-spin" /> Loading Parents Directory...
-                    </div>
-                ) : (
-                    <div className="space-y-3">
-                        {(parentsData?.parents || []).map((p: any) => (
-                            <div
-                                key={p.id}
-                                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-2.5 text-xs"
-                            >
-                                <div className="flex items-start justify-between gap-2 flex-wrap">
-                                    <div>
-                                        <h4 className="text-sm font-black">{p.user?.name}</h4>
-                                        <p className="text-slate-500">{p.user?.email}</p>
-                                    </div>
-                                    <div className="flex gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setLinkParentTarget(p);
-                                                setLinkAdmNumber("");
-                                            }}
-                                            className="px-3 py-1 rounded-lg bg-primary text-white font-bold inline-flex items-center gap-1"
-                                        >
-                                            <Link2 className="w-3.5 h-3.5" /> Link Child
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={async () => {
-                                                await postAdmin({ action: "DELETE_PARENT", parentProfileId: p.id });
-                                                onToast("Parent account deleted.");
-                                                void loadDirectory();
-                                            }}
-                                            className="p-1.5 rounded-lg text-rose-600"
-                                        >
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                        </button>
-                                    </div>
-                                </div>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {(p.students || []).map((st: any) => (
-                                        <span key={st.id} className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold inline-flex items-center gap-1.5">
-                                            {st.firstName} {st.lastName} ({st.class?.name})
-                                            <button
-                                                type="button"
-                                                onClick={async () => {
-                                                    await postAdmin({ action: "UNLINK_STUDENT_FROM_PARENT", studentId: st.id });
-                                                    onToast("Student unlinked.");
-                                                    void loadDirectory();
-                                                }}
-                                                className="text-rose-600 font-black"
-                                                title="Unlink"
-                                            >
-                                                ×
-                                            </button>
-                                        </span>
-                                    ))}
-                                    {(!p.students || p.students.length === 0) && (
-                                        <span className="text-slate-400">No linked students yet.</span>
-                                    )}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-
-                {linkParentTarget && (
-                    <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-                        <div className="max-w-sm w-full rounded-2xl bg-white dark:bg-[#090f24] border border-slate-200 dark:border-slate-700 p-5 space-y-3 text-xs">
-                            <div className="flex justify-between items-center">
-                                <h4 className="text-sm font-black">Link Child to {linkParentTarget.user?.name}</h4>
-                                <button type="button" onClick={() => setLinkParentTarget(null)}><X className="w-4 h-4" /></button>
-                            </div>
-                            <input
-                                value={linkAdmNumber}
-                                onChange={(e) => setLinkAdmNumber(e.target.value)}
-                                placeholder="Student Admission Number"
-                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                            />
-                            <button
-                                type="button"
-                                onClick={async () => {
-                                    try {
-                                        await postAdmin({
-                                            action: "LINK_STUDENT_TO_PARENT",
-                                            parentProfileId: linkParentTarget.id,
-                                            admissionNumber: linkAdmNumber.trim(),
-                                        });
-                                        setLinkParentTarget(null);
-                                        onToast("Student linked to parent.");
-                                        void loadDirectory();
-                                    } catch (err: any) {
-                                        onToast(err?.message || "Link failed.");
-                                    }
-                                }}
-                                className="w-full py-2.5 rounded-xl bg-primary text-white font-bold"
-                            >
-                                Confirm Link
-                            </button>
-                        </div>
-                    </div>
-                )}
-            </div>
+            <AdminParentsSection
+                session={session}
+                data={data}
+                campusId={campusId}
+                schoolDisplayName={schoolDisplayName}
+                postAdmin={postAdmin}
+                onReloadBootstrap={onReloadBootstrap}
+                onNavigateSection={onNavigateSection}
+                onToast={onToast}
+            />
         );
     }
 
     // section === "administrators"
     return (
-        <div className="space-y-4">
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div>
-                    <h3 className="text-sm font-black flex items-center gap-2">
-                        <ShieldCheck className="w-4 h-4 text-primary" /> Campus Administrators
-                    </h3>
-                    {adminsData?.isMultiCampus && (
-                        <p className="text-amber-700 dark:text-amber-300 mt-0.5">
-                            Multi-Campus Mode: New co-admins added by a Campus Admin require Director approval.
-                        </p>
-                    )}
-                </div>
-                <div className="flex gap-2">
-                    <button type="button" onClick={() => void loadDirectory()} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700">
-                        <RefreshCw className={`w-3.5 h-3.5 ${dirLoading ? "animate-spin" : ""}`} />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setShowNewAdmin(true)}
-                        className="px-3.5 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5"
-                    >
-                        <Plus className="w-3.5 h-3.5" /> Add Administrator
-                    </button>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {(adminsData?.admins || []).map((a) => (
-                    <div key={a.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex items-center justify-between gap-3 text-xs">
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <span className="font-black text-sm">{a.name}</span>
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${a.isApproved ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
-                                    {a.isApproved ? "Approved" : "Pending Director Approval"}
-                                </span>
-                            </div>
-                            <p className="text-slate-500 mt-0.5">{a.email} • {a.roleTitle}</p>
-                        </div>
-                        {a.id !== session.user.id && (
-                            <button
-                                type="button"
-                                onClick={async () => {
-                                    await postAdmin({ action: "DELETE_ADMIN", userId: a.id });
-                                    onToast("Administrator removed.");
-                                    void loadDirectory();
-                                }}
-                                className="p-2 rounded-lg text-rose-600"
-                            >
-                                <Trash2 className="w-4 h-4" />
-                            </button>
-                        )}
-                    </div>
-                ))}
-            </div>
-
-            {showNewAdmin && (
-                <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-                    <form
-                        onSubmit={async (e) => {
-                            e.preventDefault();
-                            try {
-                                const r = await postAdmin({ action: "CREATE_ADMIN", ...newAdminForm });
-                                setShowNewAdmin(false);
-                                setNewAdminForm({ name: "", email: "", roleTitle: "Vice Principal", password: "" });
-                                onToast(
-                                    r.isApproved
-                                        ? `Admin created (Temp password: ${r.tempPassword}).`
-                                        : `Co-Admin created & queued for Director approval (Temp password: ${r.tempPassword}).`
-                                );
-                                void loadDirectory();
-                            } catch (err: any) {
-                                onToast(err?.message || "Failed to add administrator.");
-                            }
-                        }}
-                        className="max-w-md w-full rounded-2xl bg-white dark:bg-[#090f24] border border-slate-200 dark:border-slate-700 p-5 space-y-3 text-xs"
-                    >
-                        <div className="flex justify-between items-center">
-                            <h4 className="text-sm font-black">Add Co-Administrator</h4>
-                            <button type="button" onClick={() => setShowNewAdmin(false)}><X className="w-4 h-4" /></button>
-                        </div>
-                        <input required placeholder="Full Name" value={newAdminForm.name} onChange={(e) => setNewAdminForm({ ...newAdminForm, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                        <input required type="email" placeholder="Email Address" value={newAdminForm.email} onChange={(e) => setNewAdminForm({ ...newAdminForm, email: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                        <input placeholder="Role Title (e.g. Vice Principal, Bursar)" value={newAdminForm.roleTitle} onChange={(e) => setNewAdminForm({ ...newAdminForm, roleTitle: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                        <input placeholder="Temp Password (auto strong if blank)" value={newAdminForm.password} onChange={(e) => setNewAdminForm({ ...newAdminForm, password: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
-                        <button type="submit" className="w-full py-2.5 rounded-xl bg-primary text-white font-bold inline-flex items-center justify-center gap-1.5">
-                            <CheckCircle2 className="w-4 h-4" /> Create Administrator
-                        </button>
-                    </form>
-                </div>
-            )}
-        </div>
+        <AdminAdminsSection
+            session={session}
+            campusId={campusId}
+            schoolDisplayName={schoolDisplayName}
+            campusName={data?.school?.campusName}
+            postAdmin={postAdmin}
+            onToast={onToast}
+        />
     );
 }
 

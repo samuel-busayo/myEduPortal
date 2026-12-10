@@ -55,7 +55,7 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
     const [status, setStatus] = useState<"idle" | "checking" | "available" | "up-to-date" | "error">("idle");
     const [errorMessage, setErrorMessage] = useState("");
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
-    const [currentVersion, setCurrentVersion] = useState("0.0.3");
+    const [currentVersion, setCurrentVersion] = useState("0.0.4");
     const [isDownloading, setIsDownloading] = useState(false);
     const [progress, setProgress] = useState<UpdateProgressPayload | null>(null);
     const [arch, setArch] = useState<"x64" | "x86">("x64");

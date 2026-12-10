@@ -122,6 +122,13 @@ export async function PATCH(req: Request) {
             },
         });
 
+        try {
+            const { updateTag } = await import("next/cache");
+            updateTag("tenant-branding");
+        } catch {
+            // Non-blocking cache invalidation
+        }
+
         return portalJson({ success: true, school: updated });
     } catch (error) {
         console.error("[portal/admin/school PATCH] Error:", error);

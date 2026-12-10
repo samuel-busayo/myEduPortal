@@ -121,6 +121,7 @@ export async function portalFetch<T = any>(
                 data?.error || data?.message || `Request failed (HTTP ${res.status})`;
             const err: any = new Error(errMsg);
             err.status = res.status;
+            err.data = data;
             throw err;
         }
 

@@ -5,6 +5,113 @@ import { sendAdminWelcomeEmail, sendTeacherWelcomeEmail } from "@/lib/email";
 import { storeFileAsset } from "@/lib/file-asset-storage";
 import { encryptPassword } from "@/lib/password-vault";
 
+const ALLOWED_STUDENT_STATUSES = new Set(["ACTIVE", "INACTIVE", "GRADUATED", "EXPELLED"]);
+
+const FULL_STUDENT_PROFILE_SELECT = {
+    id: true,
+    admissionNumber: true,
+    firstName: true,
+    lastName: true,
+    middleName: true,
+    gender: true,
+    dateOfBirth: true,
+    enrollmentDate: true,
+    createdAt: true,
+    status: true,
+    passportPhoto: true,
+    classId: true,
+    classArmId: true,
+    parentId: true,
+    parentName: true,
+    parentPhone: true,
+    parentEmail: true,
+    parentAddress: true,
+    address: true,
+    user: { select: { email: true } },
+    parent: {
+        select: {
+            id: true,
+            user: { select: { name: true, email: true } },
+        },
+    },
+    class: { select: { id: true, name: true } },
+    classArm: { select: { id: true, name: true } },
+    _count: {
+        select: {
+            scores: true,
+            examSubmissions: true,
+            reportStatuses: true,
+        },
+    },
+} as const;
+
+export function buildStudentDefaultPassword(firstName: string, lastName: string): string {
+    const firstInitial = (firstName || "s").trim().charAt(0).toLowerCase() || "s";
+    const lastNameClean = (lastName || "student").trim().toLowerCase().replace(/\s+/g, "");
+    return `${firstInitial}.${lastNameClean}`;
+}
+
+export function buildStudentPortalEmail(admissionNumber: string, subdomain?: string | null): string {
+    const emailPrefix = (admissionNumber || "").trim().toLowerCase().replace(/\//g, "");
+    return `${emailPrefix}@${subdomain || "portal"}.edu.ng`;
+}
+
+export function normalizeStudentGender(raw: unknown, fallback = "Male"): string {
+    const g = String(raw || "").trim();
+    if (/^(m|male|boy)$/i.test(g)) return "Male";
+    if (/^(f|female|girl)$/i.test(g)) return "Female";
+    return g || fallback;
+}
+
+export function normalizeStudentStatus(raw: unknown): string {
+    const clean = String(raw || "ACTIVE").trim().toUpperCase();
+    if (clean === "SUSPENDED") return "INACTIVE";
+    return ALLOWED_STUDENT_STATUSES.has(clean) ? clean : "ACTIVE";
+}
+
+async function saveBase64PassportAsset(
+    dataUrl: unknown,
+    schoolId: string,
+    fileStem: string
+): Promise<{ url: string | null; error?: string }> {
+    if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
+        return { url: null };
+    }
+    const parts = dataUrl.split(",");
+    const header = parts[0] || "";
+    const base64Data = parts[1] || "";
+    const mimeType = header.split(":")[1]?.split(";")[0] || "image/png";
+    const buf = Buffer.from(base64Data, "base64");
+    if (buf.byteLength > 2 * 1024 * 1024) {
+        return { url: null, error: "Passport image exceeds the 2 MB file size limit." };
+    }
+    const stored = await storeFileAsset({
+        buffer: buf,
+        fileName: `${fileStem}-${Date.now()}.${mimeType.split("/")[1] || "png"}`,
+        mimeType,
+        schoolFolder: schoolId,
+        subFolder: "passports",
+    });
+    return { url: stored.fileUrl };
+}
+
+async function getSequentialAdmSeed(schoolId: string): Promise<{ prefix: string; nextNum: number }> {
+    const yearStr = new Date().getFullYear().toString().substring(2);
+    const prefix = `STD/${yearStr}/`;
+    const lastStudent = await db.studentProfile.findFirst({
+        where: { schoolId, admissionNumber: { startsWith: prefix } },
+        orderBy: { admissionNumber: "desc" },
+        select: { admissionNumber: true },
+    });
+    let nextNum = 1;
+    if (lastStudent) {
+        const parts = lastStudent.admissionNumber.split("/");
+        const parsed = parseInt(parts[parts.length - 1] || "0", 10);
+        if (!Number.isNaN(parsed)) nextNum = parsed + 1;
+    }
+    return { prefix, nextNum };
+}
+
 function generateTempPassword(length = 8): string {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
     let out = "";
@@ -20,7 +127,7 @@ function generateStrongStaffPassword(): string {
 }
 
 export async function getParentsDirectory(schoolId: string) {
-    const [school, parents] = await Promise.all([
+    const [school, parents, broadcastsCount] = await Promise.all([
         db.school.findUnique({
             where: { id: schoolId },
             select: { id: true, name: true, subdomain: true, group: { select: { subdomain: true } } },
@@ -30,11 +137,11 @@ export async function getParentsDirectory(schoolId: string) {
             include: {
                 user: { select: { id: true, name: true, email: true, createdAt: true } },
                 students: {
-                    where: { status: "ACTIVE" },
                     select: {
                         id: true,
                         firstName: true,
                         lastName: true,
+                        middleName: true,
                         admissionNumber: true,
                         class: { select: { id: true, name: true } },
                         classArm: { select: { id: true, name: true } },
@@ -44,14 +151,21 @@ export async function getParentsDirectory(schoolId: string) {
             },
             orderBy: { user: { createdAt: "desc" } },
         }),
+        db.parentMessage.count({ where: { schoolId } }).catch(() => 0),
     ]);
 
-    const subdomain = school?.group?.subdomain || school?.subdomain || "";
+    const subdomain = school?.group?.subdomain || school?.subdomain || "portal";
     const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
-    const registrationUrl = subdomain ? `https://${subdomain}.${rootDomain}/register/parent` : "";
+    const isDev = process.env.NODE_ENV === "development";
+    const registrationUrl = subdomain
+        ? isDev
+            ? `http://${subdomain}.localhost:3000/parent`
+            : `https://${subdomain}.${rootDomain}/parent`
+        : "";
 
     return {
         parents,
+        broadcastsCount,
         registrationUrl,
         subdomain,
     };
@@ -69,6 +183,7 @@ export async function getAdminsDirectory(schoolId: string) {
                 id: true,
                 name: true,
                 email: true,
+                mustChangePassword: true,
                 createdAt: true,
                 adminProfile: {
                     select: { id: true, roleTitle: true, isApproved: true },
@@ -87,6 +202,7 @@ export async function getAdminsDirectory(schoolId: string) {
             email: a.email,
             roleTitle: a.adminProfile?.roleTitle || "Administrator",
             isApproved: a.adminProfile?.isApproved ?? true,
+            mustChangePassword: Boolean(a.mustChangePassword),
             createdAt: a.createdAt,
         })),
     };
@@ -165,25 +281,45 @@ export async function handleUsersAdminAction(
             const firstName = String(body?.firstName || "").trim();
             const lastName = String(body?.lastName || "").trim();
             const middleName = body?.middleName ? String(body.middleName).trim() : null;
-            const admissionNumber = String(body?.admissionNumber || "").trim();
-            const gender = String(body?.gender || "Male").trim();
+            let admissionNumber = String(body?.admissionNumber || "").trim();
+            const gender = normalizeStudentGender(body?.gender, "");
             const classId = String(body?.classId || "").trim();
             const classArmId =
                 body?.classArmId && body.classArmId !== "NONE"
                     ? String(body.classArmId).trim()
                     : null;
-            const parentName = String(body?.parentName || "Parent / Guardian").trim();
-            const parentPhone = String(body?.parentPhone || "08000000000").trim();
+            const parentName = String(body?.parentName || "").trim();
+            const parentPhone = String(body?.parentPhone || "").trim();
             const parentEmail = body?.parentEmail ? String(body.parentEmail).trim() : null;
+            const parentAddress = body?.parentAddress ? String(body.parentAddress).trim() : null;
             const address = body?.address ? String(body.address).trim() : null;
             const dateOfBirth = body?.dateOfBirth ? new Date(body.dateOfBirth) : null;
+            const enrollmentDate = body?.enrollmentDate ? new Date(body.enrollmentDate) : new Date();
             const customPassword = String(body?.password || "").trim();
 
-            if (!firstName || !lastName || !admissionNumber || !classId) {
+            if (!firstName || !lastName || !gender || !classId || !parentName || !parentPhone) {
                 return {
                     status: 400,
-                    payload: { error: "First name, last name, admission number, and class are required." },
+                    payload: {
+                        error: "Required core fields are missing (First Name, Last Name, Gender, Class, Guardian Name, Phone).",
+                    },
                 };
+            }
+
+            const targetClass = await db.class.findFirst({
+                where: { id: classId, schoolId },
+                select: { id: true },
+            });
+            if (!targetClass) {
+                return {
+                    status: 400,
+                    payload: { error: "Invalid class selection or unauthorized." },
+                };
+            }
+
+            if (!admissionNumber) {
+                const seed = await getSequentialAdmSeed(schoolId);
+                admissionNumber = `${seed.prefix}${String(seed.nextNum).padStart(4, "0")}`;
             }
 
             const existingAdm = await db.studentProfile.findFirst({
@@ -193,7 +329,9 @@ export async function handleUsersAdminAction(
             if (existingAdm) {
                 return {
                     status: 409,
-                    payload: { error: `Admission Number "${admissionNumber}" is already assigned.` },
+                    payload: {
+                        error: `The Admission ID (${admissionNumber}) is already registered. Please use a unique ID.`,
+                    },
                 };
             }
 
@@ -204,32 +342,20 @@ export async function handleUsersAdminAction(
             const slugAdm = admissionNumber.toLowerCase().replace(/[^a-z0-9]/g, "");
             const rawEmail = body?.email
                 ? String(body.email).trim().toLowerCase()
-                : `${slugAdm}.${school?.subdomain || "school"}.${Date.now().toString(36)}@student.schmgt.local`;
+                : buildStudentPortalEmail(admissionNumber, school?.subdomain);
 
             const emailExists = await db.user.findUnique({ where: { email: rawEmail }, select: { id: true } });
             if (emailExists) {
                 return { status: 409, payload: { error: "Login email already exists." } };
             }
 
-            let passportPhotoUrl: string | null = null;
-            if (typeof body?.passportPhoto === "string" && body.passportPhoto.startsWith("data:image/")) {
-                const parts = body.passportPhoto.split(",");
-                const mimeType = (parts[0] || "").split(":")[1]?.split(";")[0] || "image/png";
-                const buf = Buffer.from(parts[1] || "", "base64");
-                if (buf.byteLength <= 2 * 1024 * 1024) {
-                    const stored = await storeFileAsset({
-                        buffer: buf,
-                        fileName: `passport-${slugAdm}.${mimeType.split("/")[1] || "png"}`,
-                        mimeType,
-                        schoolFolder: schoolId,
-                        subFolder: "passports",
-                    });
-                    passportPhotoUrl = stored.fileUrl;
-                }
+            const photoRes = await saveBase64PassportAsset(body?.passportPhoto, schoolId, `passport-${slugAdm}`);
+            if (photoRes.error) {
+                return { status: 400, payload: { error: photoRes.error } };
             }
 
-            const rawPassword = customPassword || generateTempPassword(8);
-            const hashedPassword = await bcrypt.hash(rawPassword, 12);
+            const rawPassword = customPassword || buildStudentDefaultPassword(firstName, lastName);
+            const hashedPassword = await bcrypt.hash(rawPassword, 10);
             const encryptedPassword = encryptPassword(rawPassword);
 
             const student = await db.$transaction(async (tx) => {
@@ -241,7 +367,7 @@ export async function handleUsersAdminAction(
                         encryptedPassword,
                         role: "STUDENT",
                         schoolId,
-                        mustChangePassword: true,
+                        mustChangePassword: Boolean(customPassword),
                     },
                 });
                 return tx.studentProfile.create({
@@ -253,27 +379,133 @@ export async function handleUsersAdminAction(
                         lastName,
                         middleName,
                         gender,
-                        dateOfBirth,
+                        dateOfBirth:
+                            dateOfBirth && !Number.isNaN(dateOfBirth.getTime()) ? dateOfBirth : null,
+                        enrollmentDate:
+                            enrollmentDate && !Number.isNaN(enrollmentDate.getTime())
+                                ? enrollmentDate
+                                : new Date(),
                         classId,
                         classArmId,
                         parentName,
                         parentPhone,
                         parentEmail,
+                        parentAddress,
                         address,
-                        passportPhoto: passportPhotoUrl,
+                        passportPhoto: photoRes.url,
                         status: "ACTIVE",
                     },
-                    include: {
-                        class: { select: { id: true, name: true } },
-                        classArm: { select: { id: true, name: true } },
-                    },
+                    select: FULL_STUDENT_PROFILE_SELECT,
                 });
             });
 
             return {
                 status: 201,
-                payload: { success: true, student, tempPassword: rawPassword },
+                payload: {
+                    success: true,
+                    student,
+                    studentId: student.id,
+                    admissionNumber,
+                    tempPassword: rawPassword,
+                },
             };
+        }
+
+        case "UPDATE_STUDENT": {
+            const studentId = String(body?.studentId || "").trim();
+            const firstName = String(body?.firstName || "").trim();
+            const lastName = String(body?.lastName || "").trim();
+            const middleName = body?.middleName ? String(body.middleName).trim() : null;
+            const gender = normalizeStudentGender(body?.gender, "");
+            const status = normalizeStudentStatus(body?.status);
+            const classId = String(body?.classId || "").trim();
+            const classArmId =
+                body?.classArmId && body.classArmId !== "NONE"
+                    ? String(body.classArmId).trim()
+                    : null;
+            const parentName = String(body?.parentName || "").trim();
+            const parentPhone = String(body?.parentPhone || "").trim();
+            const parentEmail = body?.parentEmail ? String(body.parentEmail).trim() : null;
+            const parentAddress = body?.parentAddress ? String(body.parentAddress).trim() : null;
+            const address = body?.address ? String(body.address).trim() : null;
+            const dateOfBirth = body?.dateOfBirth ? new Date(body.dateOfBirth) : null;
+            const enrollmentDate = body?.enrollmentDate ? new Date(body.enrollmentDate) : null;
+
+            if (!studentId || !firstName || !lastName || !gender || !classId || !parentName || !parentPhone) {
+                return {
+                    status: 400,
+                    payload: { error: "Required core fields are missing." },
+                };
+            }
+
+            const existingStudent = await db.studentProfile.findFirst({
+                where: { id: studentId, schoolId },
+                select: { id: true, userId: true, admissionNumber: true },
+            });
+            if (!existingStudent) {
+                return { status: 404, payload: { error: "Student not found or unauthorized." } };
+            }
+
+            const photoRes = await saveBase64PassportAsset(
+                body?.passportPhoto,
+                schoolId,
+                `passport-${existingStudent.id}`
+            );
+            if (photoRes.error) {
+                return { status: 400, payload: { error: photoRes.error } };
+            }
+
+            const school = await db.school.findUnique({
+                where: { id: schoolId },
+                select: { subdomain: true },
+            });
+            const expectedEmail = buildStudentPortalEmail(
+                existingStudent.admissionNumber,
+                school?.subdomain
+            );
+            const emailOwner = await db.user.findUnique({
+                where: { email: expectedEmail },
+                select: { id: true },
+            });
+
+            const updated = await db.$transaction(async (tx) => {
+                await tx.user.update({
+                    where: { id: existingStudent.userId },
+                    data: {
+                        name: `${firstName} ${lastName}`.trim(),
+                        ...(!emailOwner || emailOwner.id === existingStudent.userId
+                            ? { email: expectedEmail }
+                            : {}),
+                    },
+                });
+                return tx.studentProfile.update({
+                    where: { id: existingStudent.id },
+                    data: {
+                        firstName,
+                        lastName,
+                        middleName,
+                        gender,
+                        status,
+                        dateOfBirth:
+                            dateOfBirth && !Number.isNaN(dateOfBirth.getTime()) ? dateOfBirth : null,
+                        enrollmentDate:
+                            enrollmentDate && !Number.isNaN(enrollmentDate.getTime())
+                                ? enrollmentDate
+                                : new Date(),
+                        classId,
+                        classArmId,
+                        parentName,
+                        parentPhone,
+                        parentEmail,
+                        parentAddress,
+                        address,
+                        ...(photoRes.url ? { passportPhoto: photoRes.url } : {}),
+                    },
+                    select: FULL_STUDENT_PROFILE_SELECT,
+                });
+            });
+
+            return { payload: { success: true, student: updated } };
         }
 
         case "BULK_IMPORT_STUDENTS": {
@@ -281,85 +513,165 @@ export async function handleUsersAdminAction(
             if (rows.length === 0) {
                 return { status: 400, payload: { error: "No student rows provided." } };
             }
-            const [school, classes] = await Promise.all([
+
+            const [school, classes, seed] = await Promise.all([
                 db.school.findUnique({ where: { id: schoolId }, select: { subdomain: true } }),
                 db.class.findMany({ where: { schoolId }, include: { arms: true } }),
+                getSequentialAdmSeed(schoolId),
             ]);
 
-            const classByName = new Map(classes.map((c) => [c.name.trim().toLowerCase(), c]));
-            let createdCount = 0;
-            const skipped: Array<{ admissionNumber: string; reason: string }> = [];
-            const credentials: Array<{ admissionNumber: string; name: string; password: string }> = [];
+            const stripSeparators = (s: string) => s.replace(/[\.\s_-]/g, "").toLowerCase();
+            let currentNextNum = seed.nextNum;
 
-            for (const row of rows) {
-                const adm = String(row?.admissionNumber || "").trim();
+            let createdCount = 0;
+            const errors: Array<{ row: number; name: string; error: string }> = [];
+            const skipped: Array<{ admissionNumber: string; reason: string }> = [];
+            const credentials: Array<{
+                admissionNumber: string;
+                name: string;
+                email: string;
+                password: string;
+            }> = [];
+
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                const rowNum = i + 1;
                 const firstName = String(row?.firstName || "").trim();
                 const lastName = String(row?.lastName || "").trim();
-                const className = String(row?.className || "").trim();
-                const armName = String(row?.armName || "").trim();
+                const classInput = String(row?.class || row?.className || "").trim();
+                const armInput = String(row?.classArm || row?.armName || "").trim();
+                const rawGender = String(row?.gender || "").trim();
+                const explicitAdm = String(row?.admissionNumber || "").trim();
+                const displayName = `${firstName} ${lastName}`.trim() || `Row ${rowNum}`;
 
-                if (!adm || !firstName || !lastName || !className) {
-                    skipped.push({ admissionNumber: adm || "(blank)", reason: "Missing required fields" });
-                    continue;
-                }
-                const cls = classByName.get(className.toLowerCase());
-                if (!cls) {
-                    skipped.push({ admissionNumber: adm, reason: `Class "${className}" not found` });
-                    continue;
-                }
-                const existing = await db.studentProfile.findFirst({
-                    where: { schoolId, admissionNumber: { equals: adm, mode: "insensitive" } },
-                    select: { id: true },
-                });
-                if (existing) {
-                    skipped.push({ admissionNumber: adm, reason: "Duplicate admission number" });
-                    continue;
-                }
-                const matchedArm = armName
-                    ? cls.arms.find((a) => a.name.trim().toLowerCase() === armName.toLowerCase())
-                    : null;
-                const pwd = generateTempPassword(8);
-                const hashedPassword = await bcrypt.hash(pwd, 12);
-                const slug = adm.toLowerCase().replace(/[^a-z0-9]/g, "");
-                const email = `${slug}.${school?.subdomain || "sch"}.${Date.now().toString(36)}${createdCount}@student.schmgt.local`;
+                try {
+                    if (!firstName || !lastName || !rawGender || !classInput) {
+                        throw new Error(
+                            "Missing required fields (First Name, Last Name, Gender, Class)"
+                        );
+                    }
 
-                await db.$transaction(async (tx) => {
-                    const u = await tx.user.create({
-                        data: {
-                            name: `${firstName} ${lastName}`,
-                            email,
-                            hashedPassword,
-                            encryptedPassword: encryptPassword(pwd),
-                            role: "STUDENT",
-                            schoolId,
-                            mustChangePassword: true,
-                        },
+                    const cleanClassLower = classInput.toLowerCase();
+                    const cleanClassStripped = stripSeparators(classInput);
+                    const targetClass = classes.find((c) => {
+                        const cName = c.name.toLowerCase();
+                        return cName === cleanClassLower || stripSeparators(cName) === cleanClassStripped;
                     });
-                    await tx.studentProfile.create({
-                        data: {
-                            userId: u.id,
-                            schoolId,
-                            admissionNumber: adm,
-                            firstName,
-                            lastName,
-                            middleName: row?.middleName ? String(row.middleName).trim() : null,
-                            gender: String(row?.gender || "Male"),
-                            classId: cls.id,
-                            classArmId: matchedArm?.id || null,
-                            parentName: String(row?.parentName || "Parent / Guardian"),
-                            parentPhone: String(row?.parentPhone || "08000000000"),
-                            parentEmail: row?.parentEmail ? String(row.parentEmail).trim() : null,
-                            status: "ACTIVE",
-                        },
-                    });
-                });
+                    if (!targetClass) {
+                        throw new Error(`Class "${classInput}" not found in system.`);
+                    }
 
-                createdCount += 1;
-                credentials.push({ admissionNumber: adm, name: `${firstName} ${lastName}`, password: pwd });
+                    let matchedArmId: string | null = null;
+                    if (armInput) {
+                        const cleanArmLower = armInput.toLowerCase();
+                        const cleanArmStripped = stripSeparators(armInput);
+                        const armMatch = targetClass.arms.find((a) => {
+                            const aName = a.name.toLowerCase();
+                            return (
+                                aName === cleanArmLower ||
+                                stripSeparators(aName) === cleanArmStripped
+                            );
+                        });
+                        if (armMatch) matchedArmId = armMatch.id;
+                    }
+
+                    const admissionNumber =
+                        explicitAdm || `${seed.prefix}${String(currentNextNum).padStart(4, "0")}`;
+
+                    if (explicitAdm) {
+                        const existing = await db.studentProfile.findFirst({
+                            where: {
+                                schoolId,
+                                admissionNumber: { equals: admissionNumber, mode: "insensitive" },
+                            },
+                            select: { id: true },
+                        });
+                        if (existing) {
+                            throw new Error(`Duplicate admission number (${admissionNumber})`);
+                        }
+                    }
+
+                    const genderNormalized = normalizeStudentGender(rawGender, "Male");
+                    let parsedDob: Date | null = null;
+                    if (row?.dateOfBirth) {
+                        const d = new Date(row.dateOfBirth);
+                        if (!Number.isNaN(d.getTime())) parsedDob = d;
+                    }
+
+                    let parsedEnrollDate = new Date();
+                    if (row?.enrollmentDate) {
+                        const d = new Date(row.enrollmentDate);
+                        if (!Number.isNaN(d.getTime())) parsedEnrollDate = d;
+                    }
+
+                    const pwd =
+                        (row?.password ? String(row.password).trim() : "") ||
+                        buildStudentDefaultPassword(firstName, lastName);
+                    const hashedPassword = await bcrypt.hash(pwd, 10);
+                    const encryptedPassword = encryptPassword(pwd);
+                    const portalEmail = buildStudentPortalEmail(admissionNumber, school?.subdomain);
+
+                    await db.$transaction(async (tx) => {
+                        const u = await tx.user.create({
+                            data: {
+                                name: `${firstName} ${lastName}`.trim(),
+                                email: portalEmail,
+                                hashedPassword,
+                                encryptedPassword,
+                                role: "STUDENT",
+                                schoolId,
+                            },
+                        });
+                        await tx.studentProfile.create({
+                            data: {
+                                userId: u.id,
+                                schoolId,
+                                admissionNumber,
+                                status: "ACTIVE",
+                                classId: targetClass.id,
+                                classArmId: matchedArmId,
+                                firstName,
+                                lastName,
+                                middleName: row?.middleName ? String(row.middleName).trim() : null,
+                                gender: genderNormalized,
+                                dateOfBirth: parsedDob,
+                                enrollmentDate: parsedEnrollDate,
+                                parentName: String(row?.parentName || "Primary Guardian").trim(),
+                                parentPhone: String(row?.parentPhone || "000").trim(),
+                                parentEmail: row?.parentEmail ? String(row.parentEmail).trim() : null,
+                                parentAddress: row?.parentAddress
+                                    ? String(row.parentAddress).trim()
+                                    : null,
+                                address: row?.address ? String(row.address).trim() : null,
+                            },
+                        });
+                    });
+
+                    createdCount += 1;
+                    if (!explicitAdm) currentNextNum += 1;
+                    credentials.push({
+                        admissionNumber,
+                        name: `${firstName} ${lastName}`.trim(),
+                        email: portalEmail,
+                        password: pwd,
+                    });
+                } catch (err: any) {
+                    const reason = err?.message || "Failed to import row";
+                    errors.push({ row: rowNum, name: displayName, error: reason });
+                    skipped.push({ admissionNumber: explicitAdm || `Row ${rowNum}`, reason });
+                }
             }
 
             return {
-                payload: { success: true, createdCount, skipped, credentials },
+                payload: {
+                    success: true,
+                    countSucceeded: createdCount,
+                    countFailed: errors.length,
+                    errors,
+                    createdCount,
+                    skipped,
+                    credentials,
+                },
             };
         }
 
@@ -367,39 +679,83 @@ export async function handleUsersAdminAction(
             const studentId = String(body?.studentId || "").trim();
             const student = await db.studentProfile.findFirst({
                 where: { id: studentId, schoolId },
-                select: { id: true, userId: true, firstName: true, lastName: true, admissionNumber: true },
+                select: {
+                    id: true,
+                    userId: true,
+                    firstName: true,
+                    lastName: true,
+                    admissionNumber: true,
+                },
             });
             if (!student) return { status: 404, payload: { error: "Student not found" } };
 
-            const nextPwd = String(body?.password || "").trim() || generateTempPassword(8);
-            if (nextPwd.length < 6) {
-                return { status: 400, payload: { error: "Student password must be at least 6 characters." } };
+            const customPassword = body?.password ? String(body.password).trim() : "";
+            if (customPassword && customPassword.length < 4) {
+                return { status: 400, payload: { error: "Student password must be at least 4 characters." } };
             }
+            const nextPwd =
+                customPassword || buildStudentDefaultPassword(student.firstName, student.lastName);
             await db.user.update({
                 where: { id: student.userId },
                 data: {
-                    hashedPassword: await bcrypt.hash(nextPwd, 12),
+                    hashedPassword: await bcrypt.hash(nextPwd, 10),
                     encryptedPassword: encryptPassword(nextPwd),
-                    mustChangePassword: true,
+                    mustChangePassword: Boolean(customPassword),
                 },
             });
-            return { payload: { success: true, tempPassword: nextPwd, admissionNumber: student.admissionNumber } };
+            return {
+                payload: {
+                    success: true,
+                    newPassword: nextPwd,
+                    tempPassword: nextPwd,
+                    admissionNumber: student.admissionNumber,
+                },
+            };
         }
 
         case "BULK_REMOVE_STUDENTS": {
+            const classId = body?.classId ? String(body.classId).trim() : "";
+            const classArmId =
+                body?.classArmId && body.classArmId !== "NONE" && body.classArmId !== "ALL"
+                    ? String(body.classArmId).trim()
+                    : null;
             const studentIds: string[] = Array.isArray(body?.studentIds) ? body.studentIds : [];
-            if (!studentIds.length) {
-                return { status: 400, payload: { error: "Select at least one student." } };
+
+            let targets: Array<{ id: string; userId: string }> = [];
+            if (classId) {
+                targets = await db.studentProfile.findMany({
+                    where: {
+                        schoolId,
+                        classId,
+                        ...(classArmId ? { classArmId } : {}),
+                    },
+                    select: { id: true, userId: true },
+                });
+            } else if (studentIds.length > 0) {
+                targets = await db.studentProfile.findMany({
+                    where: { id: { in: studentIds }, schoolId },
+                    select: { id: true, userId: true },
+                });
+            } else {
+                return {
+                    status: 400,
+                    payload: { error: "A class filter or selected student list is required for bulk removal." },
+                };
             }
-            const targets = await db.studentProfile.findMany({
-                where: { id: { in: studentIds }, schoolId },
-                select: { userId: true },
-            });
-            const userIds = targets.map((t) => t.userId);
+
+            if (targets.length === 0) {
+                return { payload: { success: true, count: 0, removedCount: 0 } };
+            }
+
+            const profileIds = targets.map((t) => t.id);
+            const userIds = targets.map((t) => t.userId).filter(Boolean);
+            await db.studentProfile.deleteMany({ where: { id: { in: profileIds }, schoolId } });
             if (userIds.length > 0) {
                 await db.user.deleteMany({ where: { id: { in: userIds } } });
             }
-            return { payload: { success: true, removedCount: userIds.length } };
+            return {
+                payload: { success: true, count: targets.length, removedCount: targets.length },
+            };
         }
 
         case "DELETE_STUDENT": {
@@ -452,7 +808,15 @@ export async function handleUsersAdminAction(
                 return tx.teacherProfile.create({
                     data: { userId: u.id, firstName, lastName, phone, gender, address },
                     include: {
-                        user: { select: { id: true, name: true, email: true } },
+                        user: {
+                            select: {
+                                id: true,
+                                name: true,
+                                email: true,
+                                createdAt: true,
+                                mustChangePassword: true,
+                            },
+                        },
                         subjectAssignments: true,
                         classTeacherRoles: true,
                     },
@@ -478,6 +842,10 @@ export async function handleUsersAdminAction(
             const lastName = String(body?.lastName || "").trim();
             const email = body?.email ? String(body.email).trim().toLowerCase() : undefined;
             const phone = String(body?.phone || "").trim();
+
+            if (!firstName || !lastName) {
+                return { status: 400, payload: { error: "First name and last name are required." } };
+            }
 
             const tp = await db.teacherProfile.findFirst({
                 where: { id: teacherProfileId, user: { schoolId } },
@@ -522,24 +890,45 @@ export async function handleUsersAdminAction(
                 select: { name: true, subdomain: true },
             });
             let createdCount = 0;
+            const errors: Array<{ row: number; name: string; error: string }> = [];
             const skipped: Array<{ email: string; reason: string }> = [];
             const credentials: Array<{ name: string; email: string; password: string }> = [];
 
-            for (const row of rows) {
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                const rowNum = i + 1;
                 const email = String(row?.email || "").trim().toLowerCase();
                 const firstName = String(row?.firstName || "").trim();
                 const lastName = String(row?.lastName || "").trim();
+                const displayName = `${firstName} ${lastName}`.trim() || email || `Row ${rowNum}`;
+
                 if (!email || !firstName || !lastName) {
-                    skipped.push({ email: email || "(blank)", reason: "Missing name or email" });
+                    const reason = "Missing required fields (First Name, Last Name, Email)";
+                    errors.push({ row: rowNum, name: displayName, error: reason });
+                    skipped.push({ email: email || "(blank)", reason });
+                    continue;
+                }
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    const reason = `Invalid email address (${email})`;
+                    errors.push({ row: rowNum, name: displayName, error: reason });
+                    skipped.push({ email, reason });
                     continue;
                 }
                 const exists = await db.user.findUnique({ where: { email }, select: { id: true } });
                 if (exists) {
+                    const reason = `Duplicate email (${email})`;
+                    errors.push({ row: rowNum, name: displayName, error: reason });
                     skipped.push({ email, reason: "Duplicate email" });
                     continue;
                 }
                 const pwd = generateStrongStaffPassword();
                 const hashedPassword = await bcrypt.hash(pwd, 12);
+                const rawGender = row?.gender ? String(row.gender).trim() : "";
+                const gender = /^(m|male|boy)$/i.test(rawGender)
+                    ? "MALE"
+                    : /^(f|female|girl)$/i.test(rawGender)
+                        ? "FEMALE"
+                        : rawGender || null;
                 await db.$transaction(async (tx) => {
                     const u = await tx.user.create({
                         data: {
@@ -557,8 +946,9 @@ export async function handleUsersAdminAction(
                             userId: u.id,
                             firstName,
                             lastName,
-                            phone: String(row?.phone || ""),
-                            gender: row?.gender ? String(row.gender) : null,
+                            phone: String(row?.phone || "").trim(),
+                            gender,
+                            address: row?.address ? String(row.address).trim() : null,
                         },
                     });
                 });
@@ -574,7 +964,17 @@ export async function handleUsersAdminAction(
                     }).catch(() => { });
                 }
             }
-            return { payload: { success: true, createdCount, skipped, credentials } };
+            return {
+                payload: {
+                    success: true,
+                    countSucceeded: createdCount,
+                    countFailed: errors.length,
+                    errors,
+                    createdCount,
+                    skipped,
+                    credentials,
+                },
+            };
         }
 
         case "RESET_TEACHER_PASSWORD": {
@@ -650,6 +1050,91 @@ export async function handleUsersAdminAction(
             return { payload: { success: true, count: createdCount } };
         }
 
+        case "ASSIGN_BULK_TEACHER_SUBJECT": {
+            const teacherProfileId = String(body?.teacherProfileId || "").trim();
+            const blocks: Array<{
+                subjectName?: string;
+                placements?: Array<{ classId?: string; armIds?: string[] }>;
+            }> = Array.isArray(body?.blocks) ? body.blocks : [];
+
+            const tp = await db.teacherProfile.findFirst({
+                where: { id: teacherProfileId, user: { schoolId } },
+                select: { id: true },
+            });
+            if (!tp) return { status: 404, payload: { error: "Teacher not found in this school." } };
+            if (blocks.length === 0) {
+                return { status: 400, payload: { error: "Provide at least one subject allocation block." } };
+            }
+
+            const schoolClasses = await db.class.findMany({
+                where: { schoolId },
+                include: {
+                    arms: { select: { id: true } },
+                    subjects: { select: { id: true, name: true, status: true } },
+                },
+            });
+            const classMap = new Map(schoolClasses.map((c) => [c.id, c]));
+
+            let createdCount = 0;
+            let skippedClasses = 0;
+            for (const block of blocks) {
+                const targetSubName = String(block?.subjectName || "").trim().toLowerCase();
+                if (!targetSubName) continue;
+                for (const placement of block.placements || []) {
+                    const classId = String(placement?.classId || "").trim();
+                    const cls = classMap.get(classId);
+                    if (!cls) {
+                        skippedClasses += 1;
+                        continue;
+                    }
+                    const subMatch =
+                        cls.subjects.find(
+                            (s) => s.status === "ACTIVE" && s.name.trim().toLowerCase() === targetSubName
+                        ) || cls.subjects.find((s) => s.name.trim().toLowerCase() === targetSubName);
+                    if (!subMatch) {
+                        skippedClasses += 1;
+                        continue;
+                    }
+                    const requestedArms = Array.isArray(placement.armIds)
+                        ? placement.armIds.filter(Boolean)
+                        : [];
+                    let targetArms: (string | null)[] = [];
+                    if (requestedArms.length === 0 || requestedArms.includes("ALL")) {
+                        targetArms = cls.arms.length > 0 ? cls.arms.map((a) => a.id) : [null];
+                    } else {
+                        const validArmSet = new Set(cls.arms.map((a) => a.id));
+                        targetArms = requestedArms.filter((id) => validArmSet.has(id));
+                        if (targetArms.length === 0) targetArms = [null];
+                    }
+
+                    for (const armId of targetArms) {
+                        const exists = await db.teacherSubject.findFirst({
+                            where: {
+                                teacherId: tp.id,
+                                subjectId: subMatch.id,
+                                classId,
+                                classArmId: armId,
+                            },
+                            select: { id: true },
+                        });
+                        if (!exists) {
+                            await db.teacherSubject.create({
+                                data: {
+                                    teacherId: tp.id,
+                                    subjectId: subMatch.id,
+                                    classId,
+                                    classArmId: armId,
+                                },
+                            });
+                            createdCount += 1;
+                        }
+                    }
+                }
+            }
+
+            return { payload: { success: true, count: createdCount, skippedClasses } };
+        }
+
         case "REMOVE_TEACHER_SUBJECT": {
             const assignmentId = String(body?.assignmentId || "").trim();
             await db.teacherSubject.deleteMany({
@@ -663,6 +1148,59 @@ export async function handleUsersAdminAction(
             const classId = String(body?.classId || "").trim();
             const classArmId =
                 body?.classArmId && body.classArmId !== "NONE" ? String(body.classArmId).trim() : null;
+            const replaceExisting = Boolean(body?.replaceExisting);
+
+            const tp = await db.teacherProfile.findFirst({
+                where: { id: teacherProfileId, user: { schoolId } },
+                select: { id: true },
+            });
+            const cls = await db.class.findFirst({
+                where: { id: classId, schoolId },
+                select: { id: true, name: true },
+            });
+            if (!tp || !cls) return { status: 404, payload: { error: "Teacher or class not found" } };
+
+            const existing = await db.classTeacher.findFirst({
+                where: { classId, classArmId },
+                include: {
+                    teacher: { include: { user: { select: { name: true } } } },
+                },
+            });
+
+            if (existing) {
+                if (existing.teacherId === tp.id) {
+                    return { payload: { success: true, classTeacher: existing, alreadyAssigned: true } };
+                }
+                if (!replaceExisting) {
+                    return {
+                        status: 409,
+                        payload: {
+                            error: `${existing.teacher?.user?.name || "Another teacher"} is already assigned as Class Teacher for this placement.`,
+                            conflict: {
+                                existingId: existing.id,
+                                teacherProfileId: existing.teacherId,
+                                teacherName: existing.teacher?.user?.name || "Existing Class Teacher",
+                            },
+                        },
+                    };
+                }
+            }
+
+            const created = await db.$transaction(async (tx) => {
+                await tx.classTeacher.deleteMany({ where: { classId, classArmId } });
+                return tx.classTeacher.create({
+                    data: { teacherId: tp.id, classId, classArmId },
+                });
+            });
+            return { payload: { success: true, classTeacher: created } };
+        }
+
+        case "REPLACE_CLASS_TEACHER": {
+            const teacherProfileId = String(body?.teacherProfileId || "").trim();
+            const classId = String(body?.classId || "").trim();
+            const classArmId =
+                body?.classArmId && body.classArmId !== "NONE" ? String(body.classArmId).trim() : null;
+            const existingId = body?.existingId ? String(body.existingId).trim() : "";
 
             const tp = await db.teacherProfile.findFirst({
                 where: { id: teacherProfileId, user: { schoolId } },
@@ -671,11 +1209,14 @@ export async function handleUsersAdminAction(
             const cls = await db.class.findFirst({ where: { id: classId, schoolId }, select: { id: true } });
             if (!tp || !cls) return { status: 404, payload: { error: "Teacher or class not found" } };
 
-            await db.classTeacher.deleteMany({
-                where: { classId, classArmId },
-            });
-            const created = await db.classTeacher.create({
-                data: { teacherId: tp.id, classId, classArmId },
+            const created = await db.$transaction(async (tx) => {
+                if (existingId) {
+                    await tx.classTeacher.deleteMany({ where: { id: existingId, class: { schoolId } } });
+                }
+                await tx.classTeacher.deleteMany({ where: { classId, classArmId } });
+                return tx.classTeacher.create({
+                    data: { teacherId: tp.id, classId, classArmId },
+                });
             });
             return { payload: { success: true, classTeacher: created } };
         }
@@ -701,6 +1242,9 @@ export async function handleUsersAdminAction(
             if (!parent) return { status: 404, payload: { error: "Parent profile not found" } };
             if (!student) {
                 return { status: 404, payload: { error: `No student found with admission "${admissionNumber}".` } };
+            }
+            if (student.parentId === parent.id) {
+                return { status: 400, payload: { error: "Student is already linked to this parent account." } };
             }
             if (student.parentId && student.parentId !== parent.id) {
                 return { status: 409, payload: { error: "Student is already linked to another parent." } };

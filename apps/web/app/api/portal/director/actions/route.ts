@@ -1,6 +1,11 @@
 import bcrypt from "bcryptjs";
 import { prisma as db } from "@/lib/db";
 import { MAX_ANNOUNCEMENT_FILE_BYTES } from "@/lib/announcements";
+import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import {
+    attachAnswerPresenceFlags,
+    LIGHTWEIGHT_ANSWER_SELECT,
+} from "@/lib/cbt-results-query";
 import { getPublicUrlFromPath, isProd } from "@/lib/enotes-storage";
 import { deleteStoredFileAsset } from "@/lib/file-asset-storage";
 import { uploadBrandingLogoAsset } from "@/lib/logo-storage";
@@ -50,7 +55,7 @@ export async function GET(req: Request) {
 
             case "exams": {
                 const status = searchParams.get("status");
-                const exams = campusIds.length
+                const rawExams = campusIds.length
                     ? await db.exam.findMany({
                           where: {
                               schoolId: { in: campusIds },
@@ -59,18 +64,231 @@ export async function GET(req: Request) {
                           include: {
                               subject: { select: { name: true } },
                               class: { select: { name: true } },
-                              _count: { select: { questions: true, submissions: true } },
+                              classArm: { select: { name: true } },
+                              creator: { select: { name: true, email: true } },
+                              questions: { select: { id: true, questionType: true } },
+                              submissions: { select: { status: true, percentage: true } },
                           },
                           orderBy: { createdAt: "desc" },
-                          take: 120,
+                          take: 200,
                       })
                     : [];
+
+                const formattedExams = rawExams.map((e) => {
+                    const category = resolveAssessmentCategory({
+                        assessmentType: e.assessmentType,
+                        allowFileUpload: e.allowFileUpload,
+                        questions: e.questions,
+                    });
+                    const mcqCount = e.questions.filter(
+                        (q) => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL"
+                    ).length;
+                    const practicalCount = e.questions.length - mcqCount;
+                    const gradedSubs = e.submissions.filter(
+                        (s) => s.percentage !== null && s.percentage !== undefined
+                    );
+                    const avgPercentage = gradedSubs.length
+                        ? Math.round(
+                              gradedSubs.reduce((acc, s) => acc + Number(s.percentage || 0), 0) /
+                                  gradedSubs.length
+                          )
+                        : 0;
+                    const passMark = e.passMark ?? 50;
+                    const passCount = gradedSubs.filter(
+                        (s) => Number(s.percentage || 0) >= passMark
+                    ).length;
+                    const passRate = gradedSubs.length
+                        ? Math.round((passCount / gradedSubs.length) * 100)
+                        : 0;
+                    return {
+                        id: e.id,
+                        schoolId: e.schoolId,
+                        campusName: campusMap.get(e.schoolId) || "Campus",
+                        title: e.title,
+                        status: e.status,
+                        category,
+                        assessmentType: e.assessmentType,
+                        allowFileUpload: e.allowFileUpload,
+                        duration: e.duration,
+                        totalScore: e.totalScore,
+                        passMark,
+                        startAt: e.startAt,
+                        endAt: e.endAt,
+                        createdAt: e.createdAt,
+                        subject: e.subject,
+                        class: e.class,
+                        targetArmsLabel: e.classArm?.name || "All Arms",
+                        creatorName: e.creator?.name || "Staff",
+                        creatorEmail: e.creator?.email || "",
+                        questionCount: e.questions.length,
+                        mcqCount,
+                        practicalCount,
+                        submissionsCount: e.submissions.length,
+                        gradedCount: gradedSubs.length,
+                        avgPercentage,
+                        passRate,
+                        _count: {
+                            questions: e.questions.length,
+                            submissions: e.submissions.length,
+                        },
+                    };
+                });
+
+                const campusSummaries = campuses.map((c) => {
+                    const rows = formattedExams.filter((x) => x.schoolId === c.id);
+                    const subsTotal = rows.reduce((s, x) => s + x.submissionsCount, 0);
+                    const scored = rows.filter((x) => x.gradedCount > 0);
+                    const meanPercentage = scored.length
+                        ? Math.round(scored.reduce((s, x) => s + x.avgPercentage, 0) / scored.length)
+                        : 0;
+                    const passRate = scored.length
+                        ? Math.round(scored.reduce((s, x) => s + x.passRate, 0) / scored.length)
+                        : 0;
+                    return {
+                        campusId: c.id,
+                        campusName: c.campusName || c.name,
+                        totalExams: rows.length,
+                        activeExams: rows.filter((x) => x.status === "ACTIVE" || x.status === "PUBLISHED").length,
+                        totalQuestions: rows.reduce((s, x) => s + x.questionCount, 0),
+                        totalSubmissions: subsTotal,
+                        meanPercentage,
+                        passRate,
+                    };
+                });
+
+                const scoredAll = formattedExams.filter((x) => x.gradedCount > 0);
+                const kpis = {
+                    totalExams: formattedExams.length,
+                    activeOrPublished: formattedExams.filter(
+                        (x) => x.status === "ACTIVE" || x.status === "PUBLISHED"
+                    ).length,
+                    totalQuestions: formattedExams.reduce((s, x) => s + x.questionCount, 0),
+                    totalSubmissions: formattedExams.reduce((s, x) => s + x.submissionsCount, 0),
+                    overallMeanPct: scoredAll.length
+                        ? Math.round(
+                              scoredAll.reduce((s, x) => s + x.avgPercentage, 0) / scoredAll.length
+                          )
+                        : 0,
+                    overallPassRate: scoredAll.length
+                        ? Math.round(scoredAll.reduce((s, x) => s + x.passRate, 0) / scoredAll.length)
+                        : 0,
+                };
+
                 return portalJson({
                     campuses: campuses.map((c) => ({ id: c.id, campusName: c.campusName || c.name })),
-                    exams: exams.map((e) => ({
-                        ...e,
-                        campusName: campusMap.get(e.schoolId) || "Campus",
-                    })),
+                    campusSummaries,
+                    kpis,
+                    exams: formattedExams,
+                });
+            }
+
+            case "exam_detail": {
+                const examId = searchParams.get("examId") || "";
+                if (!examId) {
+                    return portalJson({ error: "examId is required" }, { status: 400 });
+                }
+                const allCampusIds = campuses.map((c) => c.id);
+                const exam = await db.exam.findFirst({
+                    where: { id: examId, schoolId: { in: allCampusIds } },
+                    include: {
+                        subject: { select: { name: true } },
+                        class: { select: { name: true } },
+                        classArm: { select: { name: true } },
+                        creator: { select: { name: true, email: true } },
+                        questions: {
+                            include: { options: { orderBy: { label: "asc" } } },
+                            orderBy: { orderIndex: "asc" },
+                        },
+                        submissions: {
+                            include: {
+                                student: {
+                                    select: {
+                                        id: true,
+                                        admissionNumber: true,
+                                        firstName: true,
+                                        lastName: true,
+                                        gender: true,
+                                        classArm: { select: { name: true } },
+                                    },
+                                },
+                                answers: {
+                                    select: LIGHTWEIGHT_ANSWER_SELECT,
+                                },
+                            },
+                            orderBy: { submittedAt: "desc" },
+                        },
+                    },
+                });
+                if (!exam) {
+                    return portalJson({ error: "Assessment not found in your institution" }, { status: 404 });
+                }
+
+                const questionStats = exam.questions.map((q, idx) => {
+                    let attempts = 0;
+                    let correct = 0;
+                    const optCounts = new Map<string, number>();
+                    for (const sub of exam.submissions) {
+                        const ans = sub.answers.find((a) => a.questionId === q.id);
+                        if (ans) {
+                            attempts += 1;
+                            if (ans.isCorrect) correct += 1;
+                            if (ans.selectedOptionId) {
+                                optCounts.set(ans.selectedOptionId, (optCounts.get(ans.selectedOptionId) || 0) + 1);
+                            }
+                        }
+                    }
+                    const facilityRate = attempts > 0 ? Math.round((correct / attempts) * 100) : null;
+                    return {
+                        id: q.id,
+                        number: idx + 1,
+                        body: q.body,
+                        questionType: q.questionType || "MCQ",
+                        scoreValue: q.scoreValue || 1,
+                        attemptsCount: attempts,
+                        correctCount: correct,
+                        facilityRate,
+                        options: q.options.map((o) => ({
+                            ...o,
+                            selectedCount: optCounts.get(o.id) || 0,
+                        })),
+                    };
+                });
+
+                const formattedSubmissions = exam.submissions.map((sub) => ({
+                    id: sub.id,
+                    score: sub.score,
+                    percentage: sub.percentage,
+                    grade: sub.grade,
+                    status: sub.status,
+                    submittedAt: sub.submittedAt,
+                    student: {
+                        ...sub.student,
+                        armName: sub.student.classArm?.name || "General",
+                    },
+                    answers: attachAnswerPresenceFlags(sub.answers),
+                }));
+
+                return portalJson({
+                    exam: {
+                        id: exam.id,
+                        title: exam.title,
+                        status: exam.status,
+                        schoolId: exam.schoolId,
+                        campusName: campusMap.get(exam.schoolId) || "Campus",
+                        category: resolveAssessmentCategory({
+                            assessmentType: exam.assessmentType,
+                            allowFileUpload: exam.allowFileUpload,
+                            questions: exam.questions,
+                        }),
+                        totalScore: exam.totalScore,
+                        passMark: exam.passMark ?? 50,
+                        duration: exam.duration,
+                        subjectName: exam.subject?.name,
+                        className: exam.class?.name,
+                        creatorName: exam.creator?.name || "Staff",
+                    },
+                    questions: questionStats,
+                    submissions: formattedSubmissions,
                 });
             }
 
@@ -255,6 +473,13 @@ export async function POST(req: Request) {
                             logoUrl: nextLogoUrl,
                         },
                     });
+                }
+
+                try {
+                    const { updateTag } = await import("next/cache");
+                    updateTag("tenant-branding");
+                } catch {
+                    // Non-blocking cache invalidation
                 }
 
                 return portalJson({ success: true, group: updatedGroup });

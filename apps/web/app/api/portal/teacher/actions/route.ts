@@ -1,11 +1,69 @@
 import { prisma } from "@/lib/db";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { storeFileAsset } from "@/lib/file-asset-storage";
+import { compileClassBroadsheet } from "@/lib/portal-broadsheet";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
+}
+
+export async function GET(req: Request) {
+    try {
+        const { searchParams } = new URL(req.url);
+        const auth = await requireCampusPortalAuth(
+            req,
+            ["TEACHER", "ADMIN", "DIRECTOR", "SUPERADMIN"],
+            searchParams.get("campusId") || undefined
+        );
+        if (!auth.ok) return auth.response;
+
+        const view = String(searchParams.get("view") || "").toLowerCase();
+        if (view === "broadsheet") {
+            const classId = searchParams.get("classId") || "";
+            if (!classId) {
+                return portalJson({ error: "classId is required" }, { status: 400 });
+            }
+            if (auth.context.user.role === "TEACHER") {
+                const [ct, sa] = await Promise.all([
+                    prisma.classTeacher.findFirst({
+                        where: { teacher: { userId: auth.context.user.id }, classId },
+                        select: { id: true },
+                    }),
+                    prisma.teacherSubject.findFirst({
+                        where: { teacher: { userId: auth.context.user.id }, classId },
+                        select: { id: true },
+                    }),
+                ]);
+                if (!ct && !sa) {
+                    return portalJson(
+                        { error: "Not authorized to inspect broadsheet for this class" },
+                        { status: 403 }
+                    );
+                }
+            }
+            const compiled = await compileClassBroadsheet({
+                schoolId: auth.schoolId,
+                classId,
+                armId: searchParams.get("armId"),
+                sessionId: searchParams.get("sessionId"),
+                termId: searchParams.get("termId"),
+            });
+            if ("error" in compiled) {
+                return portalJson({ error: compiled.error }, { status: 400 });
+            }
+            return portalJson(compiled);
+        }
+
+        return portalJson({ error: `Unsupported teacher view: ${view}` }, { status: 400 });
+    } catch (error: any) {
+        console.error("[portal/teacher/actions GET] Error:", error);
+        return portalJson(
+            { error: error?.message || "Teacher broadsheet query failed" },
+            { status: 500 }
+        );
+    }
 }
 
 export async function POST(req: Request) {
@@ -176,7 +234,10 @@ export async function POST(req: Request) {
                     }
 
                     if (isMock && mockId) {
-                        const exam = Number(row?.examScore ?? row?.score ?? 0);
+                        const rawExam = Number(row?.examScore ?? row?.score ?? 0);
+                        const exam = Number.isNaN(rawExam)
+                            ? 0
+                            : Math.max(0, Math.min(100, rawExam));
                         await prisma.mockScore.upsert({
                             where: {
                                 studentId_subjectId_mockId: { studentId, subjectId, mockId },
@@ -185,14 +246,22 @@ export async function POST(req: Request) {
                             create: { studentId, subjectId, mockId, examScore: exam, totalScore: exam },
                         });
                     } else {
-                        const ca =
+                        const rawCa =
                             row?.caScore === null || row?.caScore === undefined || row?.caScore === ""
                                 ? null
                                 : Number(row.caScore);
-                        const exam =
+                        const rawExam =
                             row?.examScore === null || row?.examScore === undefined || row?.examScore === ""
                                 ? null
                                 : Number(row.examScore);
+                        const ca =
+                            rawCa !== null && !Number.isNaN(rawCa) && rawCa >= 0 && rawCa <= 40
+                                ? rawCa
+                                : null;
+                        const exam =
+                            rawExam !== null && !Number.isNaN(rawExam) && rawExam >= 0 && rawExam <= 60
+                                ? rawExam
+                                : null;
                         const total =
                             ca === null && exam === null ? null : (ca ?? 0) + (exam ?? 0);
                         await prisma.score.upsert({

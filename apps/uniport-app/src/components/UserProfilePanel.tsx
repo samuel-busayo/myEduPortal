@@ -112,7 +112,7 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
                     </div>
                     <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary dark:bg-cyan-950/60 dark:text-cyan-300 border border-primary/20 dark:border-cyan-800/60">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent border border-primary/20 dark:border-primary/40">
                                 {roleUpper}
                             </span>
                             {roleTitle && (
@@ -163,10 +163,10 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
 
             <form
                 onSubmit={handleSubmit}
-                className="rounded-2xl border border-slate-200 dark:border-cyan-900/40 bg-white dark:bg-[#090f24] p-5 sm:p-6 space-y-5 shadow-sm"
+                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-5 shadow-sm"
             >
                 <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                    <User className="w-4 h-4 text-primary dark:text-cyan-400" />
+                    <User className="w-4 h-4 text-primary dark:text-primary-accent" />
                     <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                         Account Identity
                     </h3>
@@ -226,7 +226,7 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
 
                 <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-4">
                     <div className="flex items-center gap-2">
-                        <ShieldCheck className="w-4 h-4 text-primary dark:text-cyan-400" />
+                        <ShieldCheck className="w-4 h-4 text-primary dark:text-primary-accent" />
                         <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                             Change Password (Optional)
                         </h3>

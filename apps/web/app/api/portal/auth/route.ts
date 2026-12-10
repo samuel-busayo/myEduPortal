@@ -337,7 +337,15 @@ export async function POST(req: Request) {
                         campuses: {
                             where: { status: "ACTIVE", deletedAt: null },
                             orderBy: { createdAt: "asc" },
-                            select: { id: true, name: true, campusName: true, subdomain: true },
+                            select: {
+                                id: true,
+                                name: true,
+                                campusName: true,
+                                subdomain: true,
+                                logoUrl: true,
+                                themePrimary: true,
+                                themeSecondary: true,
+                            },
                         },
                     },
                 }));
@@ -354,6 +362,9 @@ export async function POST(req: Request) {
                 name: c.name,
                 campusName: c.campusName || c.name || "Campus",
                 subdomain: c.subdomain,
+                logoUrl: c.logoUrl || directorGroup?.logoUrl || null,
+                themePrimary: c.themePrimary || directorGroup?.themePrimary || null,
+                themeSecondary: c.themeSecondary || directorGroup?.themeSecondary || null,
             }));
 
             return portalJson({
@@ -445,6 +456,14 @@ export async function POST(req: Request) {
             name: c.name,
             campusName: c.campusName || c.name || "Campus",
             subdomain: c.subdomain,
+            logoUrl: c.logoUrl || group?.logoUrl || targetSchool.group?.logoUrl || null,
+            themePrimary:
+                c.themePrimary || group?.themePrimary || targetSchool.group?.themePrimary || null,
+            themeSecondary:
+                c.themeSecondary ||
+                group?.themeSecondary ||
+                targetSchool.group?.themeSecondary ||
+                null,
         }));
 
         return portalJson({

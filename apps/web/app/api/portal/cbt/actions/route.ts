@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import {
+    extractCbeScores,
     injectCbeScores,
     resolveAssessmentCategory,
 } from "@/lib/cbt-category";
@@ -7,7 +8,7 @@ import {
     attachAnswerPresenceFlags,
     LIGHTWEIGHT_ANSWER_SELECT,
 } from "@/lib/cbt-results-query";
-import { deduplicateOpenAnswerAttachment } from "@/lib/cbt-storage";
+import { deduplicateOpenAnswerAttachment, offloadInlineHtmlImages } from "@/lib/cbt-storage";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
 
@@ -15,14 +16,83 @@ export async function OPTIONS() {
     return portalOptionsResponse();
 }
 
-async function rebalanceQuestions(examId: string, totalScore: number) {
-    const questions = await prisma.question.findMany({
-        where: { examId },
-        select: { id: true },
-        orderBy: { orderIndex: "asc" },
+function validateMcqOptionSet(options: { label: string; body: string }[]): string | null {
+    if (options.length < 2) return "A multiple-choice question needs at least 2 options.";
+    const labels = options.map((o) => o.label);
+    if (new Set(labels).size !== labels.length) return "Option labels must be unique.";
+    for (const opt of options) {
+        const hasImage = /<img\b/i.test(opt.body || "") || /ql-formula/i.test(opt.body || "");
+        const text = (opt.body || "").replace(/<[^>]*>?/gm, "").trim();
+        if (!text && !hasImage) return `Option ${opt.label} cannot be empty.`;
+    }
+    const indexes = labels.map((l) => "ABCD".indexOf(l));
+    if (indexes.some((i) => i < 0)) return "Option labels must be A, B, C or D.";
+    const sorted = [...indexes].sort((a, b) => a - b);
+    if (sorted.some((value, i) => value !== i)) {
+        return "Options must be consecutive starting from A (e.g. A, B, C, D).";
+    }
+    return null;
+}
+
+async function enforceDraftOnEdit(examId: string) {
+    await prisma.exam.updateMany({
+        where: { id: examId, status: "PUBLISHED" },
+        data: { status: "DRAFT" },
     });
-    if (questions.length === 0) return;
-    const scoreValue = parseFloat((totalScore / questions.length).toFixed(4));
+}
+
+async function rebalanceQuestions(examId: string, totalScore: number) {
+    const exam = await prisma.exam.findUnique({
+        where: { id: examId },
+        select: {
+            assessmentType: true,
+            allowFileUpload: true,
+            instructions: true,
+            totalScore: true,
+            questions: { select: { id: true, questionType: true } },
+        },
+    });
+    if (!exam || exam.questions.length === 0) return;
+
+    const examCat = resolveAssessmentCategory({
+        assessmentType: exam.assessmentType,
+        allowFileUpload: exam.allowFileUpload,
+        questions: exam.questions,
+    });
+
+    if (examCat === "CBE") {
+        const config = extractCbeScores({
+            totalScore: totalScore ?? exam.totalScore,
+            instructions: exam.instructions,
+        });
+        const mcqQuestions = exam.questions.filter(
+            (q) => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL"
+        );
+        const practicalQuestions = exam.questions.filter(
+            (q) => (q.questionType || "").toUpperCase() === "PRACTICAL"
+        );
+        const ops: Promise<any>[] = [];
+        if (mcqQuestions.length > 0) {
+            ops.push(
+                prisma.question.updateMany({
+                    where: { examId, questionType: { not: "PRACTICAL" } },
+                    data: { scoreValue: parseFloat((config.cbtScore / mcqQuestions.length).toFixed(4)) },
+                })
+            );
+        }
+        if (practicalQuestions.length > 0) {
+            ops.push(
+                prisma.question.updateMany({
+                    where: { examId, questionType: "PRACTICAL" },
+                    data: { scoreValue: parseFloat((config.practicalScore / practicalQuestions.length).toFixed(4)) },
+                })
+            );
+        }
+        if (ops.length > 0) await Promise.all(ops);
+        return;
+    }
+
+    const scoreValue = parseFloat((totalScore / exam.questions.length).toFixed(4));
     await prisma.question.updateMany({
         where: { examId },
         data: { scoreValue },
@@ -396,8 +466,18 @@ export async function POST(req: Request) {
                 const perm = await checkExamAccess(String(examId || ""), schoolId, user);
                 if (!perm.ok) return portalJson({ error: perm.error }, { status: perm.status });
 
+                if (perm.exam.status === "CLOSED" && perm.exam._count.submissions > 0) {
+                    return portalJson(
+                        { error: "Cannot edit a closed assessment that already has submissions." },
+                        { status: 400 }
+                    );
+                }
+
+                await enforceDraftOnEdit(perm.exam.id);
+
                 const data: Record<string, any> = {};
                 if (body.title) data.title = String(body.title).trim();
+                if (body.classId) data.classId = String(body.classId);
                 if (body.duration !== undefined) data.duration = Math.max(1, Number(body.duration));
                 if (body.totalScore !== undefined) data.totalScore = Number(body.totalScore);
                 if (body.passMark !== undefined) data.passMark = Number(body.passMark);
@@ -419,10 +499,13 @@ export async function POST(req: Request) {
                     body.practicalScore !== undefined &&
                     (data.assessmentType || perm.exam.assessmentType || "").toUpperCase().includes("CBE")
                 ) {
+                    const cbt = Number(body.cbtScore) || 0;
+                    const practical = Number(body.practicalScore) || 0;
+                    data.totalScore = cbt + practical;
                     data.instructions = injectCbeScores(
-                        data.instructions ?? perm.exam.instructions,
-                        Number(body.cbtScore),
-                        Number(body.practicalScore)
+                        data.instructions !== undefined ? data.instructions : perm.exam.instructions,
+                        cbt,
+                        practical
                     );
                 }
 
@@ -430,8 +513,11 @@ export async function POST(req: Request) {
                     where: { id: perm.exam.id },
                     data,
                 });
-                if (data.totalScore !== undefined) {
-                    await rebalanceQuestions(perm.exam.id, Number(data.totalScore));
+                if (
+                    data.totalScore !== undefined ||
+                    (body.cbtScore !== undefined && body.practicalScore !== undefined)
+                ) {
+                    await rebalanceQuestions(perm.exam.id, Number(data.totalScore ?? updated.totalScore));
                 }
 
                 return portalJson({ success: true, exam: updated });
@@ -487,28 +573,34 @@ export async function POST(req: Request) {
                             { status: 400 }
                         );
                     }
+                    const optErr = validateMcqOptionSet(opts);
+                    if (optErr) return portalJson({ error: optErr }, { status: 400 });
                 }
+
+                await enforceDraftOnEdit(perm.exam.id);
+                const imgCtx = { schoolId, examId: perm.exam.id };
+                const cleanBody = await offloadInlineHtmlImages(String(questionBody || "").trim(), imgCtx);
+                const cleanOpts =
+                    !isPractical && Array.isArray(options)
+                        ? await Promise.all(
+                              options.map(async (o: any) => ({
+                                  label: String(o.label),
+                                  body: await offloadInlineHtmlImages(String(o.body || ""), imgCtx),
+                                  isCorrect: Boolean(o.isCorrect),
+                              }))
+                          )
+                        : [];
 
                 const nextOrder = perm.exam._count.questions + 1;
                 const question = await prisma.question.create({
                     data: {
                         examId: perm.exam.id,
-                        body: String(questionBody || "").trim(),
+                        body: cleanBody,
                         orderIndex: nextOrder,
                         scoreValue: perm.exam.totalScore / nextOrder,
                         questionType: resolvedType,
                         filePrompt: filePrompt ? String(filePrompt).trim() : null,
-                        ...(!isPractical && Array.isArray(options)
-                            ? {
-                                  options: {
-                                      create: options.map((o: any) => ({
-                                          label: String(o.label),
-                                          body: String(o.body),
-                                          isCorrect: Boolean(o.isCorrect),
-                                      })),
-                                  },
-                              }
-                            : {}),
+                        ...(cleanOpts.length > 0 ? { options: { create: cleanOpts } } : {}),
                     },
                     include: { options: { orderBy: { label: "asc" } } },
                 });
@@ -545,13 +637,32 @@ export async function POST(req: Request) {
                             { status: 400 }
                         );
                     }
+                    const optErr = validateMcqOptionSet(options);
+                    if (optErr) return portalJson({ error: optErr }, { status: 400 });
                 }
+
+                await enforceDraftOnEdit(q.examId);
+                const imgCtx = { schoolId, examId: q.examId };
+                const cleanBody =
+                    questionBody !== undefined
+                        ? await offloadInlineHtmlImages(String(questionBody).trim(), imgCtx)
+                        : undefined;
+                const cleanOpts =
+                    !isPractical && Array.isArray(options)
+                        ? await Promise.all(
+                              options.map(async (o: any) => ({
+                                  label: String(o.label),
+                                  body: await offloadInlineHtmlImages(String(o.body || ""), imgCtx),
+                                  isCorrect: Boolean(o.isCorrect),
+                              }))
+                          )
+                        : undefined;
 
                 await prisma.$transaction(async (tx) => {
                     await tx.question.update({
                         where: { id: q.id },
                         data: {
-                            ...(questionBody !== undefined ? { body: String(questionBody).trim() } : {}),
+                            ...(cleanBody !== undefined ? { body: cleanBody } : {}),
                             questionType: resolvedType,
                             ...(filePrompt !== undefined
                                 ? { filePrompt: filePrompt ? String(filePrompt).trim() : null }
@@ -560,33 +671,33 @@ export async function POST(req: Request) {
                     });
                     if (isPractical) {
                         await tx.option.deleteMany({ where: { questionId: q.id } });
-                    } else if (Array.isArray(options)) {
+                    } else if (cleanOpts) {
                         const existingOpts = await tx.option.findMany({
                             where: { questionId: q.id },
                             select: { id: true, label: true },
                         });
                         const byLabel = new Map(existingOpts.map((o) => [o.label, o.id]));
-                        const incomingLabels = new Set(options.map((o: any) => String(o.label)));
+                        const incomingLabels = new Set(cleanOpts.map((o) => o.label));
                         const staleIds = existingOpts
                             .filter((o) => !incomingLabels.has(o.label))
                             .map((o) => o.id);
                         if (staleIds.length) {
                             await tx.option.deleteMany({ where: { id: { in: staleIds } } });
                         }
-                        for (const o of options) {
-                            const existingId = byLabel.get(String(o.label));
+                        for (const o of cleanOpts) {
+                            const existingId = byLabel.get(o.label);
                             if (existingId) {
                                 await tx.option.update({
                                     where: { id: existingId },
-                                    data: { body: String(o.body), isCorrect: Boolean(o.isCorrect) },
+                                    data: { body: o.body, isCorrect: o.isCorrect },
                                 });
                             } else {
                                 await tx.option.create({
                                     data: {
                                         questionId: q.id,
-                                        label: String(o.label),
-                                        body: String(o.body),
-                                        isCorrect: Boolean(o.isCorrect),
+                                        label: o.label,
+                                        body: o.body,
+                                        isCorrect: o.isCorrect,
                                     },
                                 });
                             }
@@ -594,6 +705,7 @@ export async function POST(req: Request) {
                     }
                 });
 
+                await rebalanceQuestions(q.examId, q.exam.totalScore);
                 return portalJson({ success: true });
             }
 
@@ -607,60 +719,111 @@ export async function POST(req: Request) {
                 const perm = await checkExamAccess(q.examId, schoolId, user);
                 if (!perm.ok) return portalJson({ error: perm.error }, { status: perm.status });
 
+                await enforceDraftOnEdit(q.examId);
                 await prisma.question.delete({ where: { id: q.id } });
                 await rebalanceQuestions(q.examId, q.exam.totalScore);
                 return portalJson({ success: true });
             }
 
             case "BULK_IMPORT_QUESTIONS": {
-                const { examId, items } = body || {};
+                const { examId, items, mode = "append" } = body || {};
                 const perm = await checkExamAccess(String(examId || ""), schoolId, user);
                 if (!perm.ok) return portalJson({ error: perm.error }, { status: perm.status });
                 if (!Array.isArray(items) || items.length === 0) {
                     return portalJson({ error: "Provide at least one question to import." }, { status: 400 });
                 }
 
-                let importedCount = 0;
-                let orderCursor = perm.exam._count.questions;
+                const resolvedMode: "replace" | "append" = mode === "replace" ? "replace" : "append";
+                const examCat = resolveAssessmentCategory(perm.exam);
+                const imgCtx = { schoolId, examId: perm.exam.id };
 
-                for (const item of items) {
-                    const bodyText = String(item?.body || "").trim();
-                    if (!bodyText) continue;
-                    const qType =
-                        String(item?.questionType || "MCQ").toUpperCase() === "PRACTICAL"
+                const prepared: Array<{
+                    body: string;
+                    questionType: "MCQ" | "PRACTICAL";
+                    filePrompt: string | null;
+                    options: Array<{ label: string; body: string; isCorrect: boolean }>;
+                }> = [];
+
+                for (let idx = 0; idx < items.length; idx++) {
+                    const item = items[idx];
+                    const rawBody = String(item?.body || "").trim();
+                    if (!rawBody) continue;
+                    const qType: "MCQ" | "PRACTICAL" =
+                        String(item?.questionType || (examCat === "CBP" ? "PRACTICAL" : "MCQ")).toUpperCase() === "PRACTICAL"
                             ? "PRACTICAL"
                             : "MCQ";
                     const opts: any[] = Array.isArray(item?.options) ? item.options : [];
-                    if (qType === "MCQ" && opts.filter((o) => o.isCorrect).length !== 1) {
-                        continue;
+                    if (qType === "MCQ") {
+                        if (opts.filter((o) => o.isCorrect).length !== 1) {
+                            return portalJson(
+                                { error: `Question ${idx + 1}: must have exactly one correct option.` },
+                                { status: 400 }
+                            );
+                        }
+                        const optErr = validateMcqOptionSet(opts);
+                        if (optErr) {
+                            return portalJson({ error: `Question ${idx + 1}: ${optErr}` }, { status: 400 });
+                        }
                     }
-                    orderCursor += 1;
-                    await prisma.question.create({
-                        data: {
-                            examId: perm.exam.id,
-                            body: bodyText,
-                            orderIndex: orderCursor,
-                            scoreValue: perm.exam.totalScore / orderCursor,
-                            questionType: qType,
-                            filePrompt: item?.filePrompt ? String(item.filePrompt).trim() : null,
-                            ...(qType === "MCQ"
-                                ? {
-                                      options: {
-                                          create: opts.map((o: any) => ({
-                                              label: String(o.label),
-                                              body: String(o.body),
-                                              isCorrect: Boolean(o.isCorrect),
-                                          })),
-                                      },
-                                  }
-                                : {}),
-                        },
+
+                    const [cleanBody, cleanOpts] = await Promise.all([
+                        offloadInlineHtmlImages(rawBody, imgCtx),
+                        qType === "MCQ"
+                            ? Promise.all(
+                                  opts.map(async (o) => ({
+                                      label: String(o.label),
+                                      body: await offloadInlineHtmlImages(String(o.body || ""), imgCtx),
+                                      isCorrect: Boolean(o.isCorrect),
+                                  }))
+                              )
+                            : Promise.resolve([]),
+                    ]);
+
+                    prepared.push({
+                        body: cleanBody,
+                        questionType: qType,
+                        filePrompt: item?.filePrompt ? String(item.filePrompt).trim() : null,
+                        options: cleanOpts,
                     });
-                    importedCount += 1;
                 }
 
+                if (prepared.length === 0) {
+                    return portalJson({ error: "No valid questions found in import batch." }, { status: 400 });
+                }
+
+                await enforceDraftOnEdit(perm.exam.id);
+
+                await prisma.$transaction(
+                    async (tx) => {
+                        let startOrder = 1;
+                        if (resolvedMode === "replace") {
+                            await tx.question.deleteMany({ where: { examId: perm.exam.id } });
+                        } else {
+                            startOrder = (await tx.question.count({ where: { examId: perm.exam.id } })) + 1;
+                        }
+
+                        for (let i = 0; i < prepared.length; i++) {
+                            const item = prepared[i]!;
+                            await tx.question.create({
+                                data: {
+                                    examId: perm.exam.id,
+                                    body: item.body,
+                                    orderIndex: startOrder + i,
+                                    scoreValue: 1,
+                                    questionType: item.questionType,
+                                    filePrompt: item.filePrompt,
+                                    ...(item.questionType === "MCQ" && item.options.length > 0
+                                        ? { options: { create: item.options } }
+                                        : {}),
+                                },
+                            });
+                        }
+                    },
+                    { timeout: 30000 }
+                );
+
                 await rebalanceQuestions(perm.exam.id, perm.exam.totalScore);
-                return portalJson({ success: true, importedCount }, { status: 201 });
+                return portalJson({ success: true, importedCount: prepared.length }, { status: 201 });
             }
 
             case "GRADE_SUBMISSION": {

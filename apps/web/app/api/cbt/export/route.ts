@@ -1,25 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { portalJson, portalOptionsResponse, withPortalCors } from "@/lib/portal-cors";
+import { requireCampusPortalAuth } from "@/lib/portal-token";
+
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
 
 // GET /api/cbt/export?examId=xxx
 // Returns a CSV of all synced submissions for an exam
 export async function GET(req: NextRequest) {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const user = session.user as any;
-    if (user.role !== "ADMIN" && user.role !== "SUPERADMIN" && user.role !== "TEACHER") {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
     const { searchParams } = new URL(req.url);
+    const auth = await requireCampusPortalAuth(
+        req,
+        ["ADMIN", "TEACHER", "DIRECTOR", "SUPERADMIN"],
+        searchParams.get("campusId") || undefined
+    );
+    if (!auth.ok) return auth.response;
+    const user = auth.context.user;
+    const schoolId = auth.schoolId;
+
     const examId = searchParams.get("examId");
-    if (!examId) return NextResponse.json({ error: "examId required" }, { status: 400 });
+    if (!examId) return portalJson({ error: "examId required" }, { status: 400 });
 
     const exam = await (prisma as any).exam.findFirst({
-        where: { id: examId, schoolId: user.schoolId },
+        where: { id: examId, schoolId },
         include: {
             subject: { select: { name: true } },
             class: { select: { name: true } },
@@ -27,7 +33,7 @@ export async function GET(req: NextRequest) {
             questions: { select: { questionType: true } },
         },
     });
-    if (!exam) return NextResponse.json({ error: "Exam not found" }, { status: 404 });
+    if (!exam) return portalJson({ error: "Exam not found" }, { status: 404 });
 
     const classArmId = searchParams.get("classArmId");
 
@@ -38,23 +44,29 @@ export async function GET(req: NextRequest) {
         const assignments = teacherProfile && await (prisma as any).teacherSubject.findMany({
             where: { teacherId: teacherProfile.id, subjectId: exam.subjectId, classId: exam.classId },
         });
-        if (!assignments || assignments.length === 0) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        if ((!assignments || assignments.length === 0) && exam.createdBy !== user.id) {
+            return portalJson({ error: "Forbidden" }, { status: 403 });
+        }
 
-        const isAssigned = assignments.some((a: any) => {
-            if (!a.classArmId) return true;
-            if (exam.targetArmIds && exam.targetArmIds.length > 0) return exam.targetArmIds.includes(a.classArmId);
-            if (exam.classArmId) return exam.classArmId === a.classArmId;
-            return true;
-        });
-        if (!isAssigned) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        if (assignments && assignments.length > 0) {
+            const isAssigned = assignments.some((a: any) => {
+                if (!a.classArmId) return true;
+                if (exam.targetArmIds && exam.targetArmIds.length > 0) return exam.targetArmIds.includes(a.classArmId);
+                if (exam.classArmId) return exam.classArmId === a.classArmId;
+                return true;
+            });
+            if (!isAssigned && exam.createdBy !== user.id) {
+                return portalJson({ error: "Forbidden" }, { status: 403 });
+            }
 
-        const hasFullClassAccess = assignments.some((a: any) => !a.classArmId);
-        const assignedArmIds = assignments.map((a: any) => a.classArmId).filter(Boolean);
+            const hasFullClassAccess = assignments.some((a: any) => !a.classArmId);
+            const assignedArmIds = assignments.map((a: any) => a.classArmId).filter(Boolean);
 
-        if (!hasFullClassAccess && assignedArmIds.length > 0) {
-            submissionWhere.student = {
-                classArmId: { in: assignedArmIds }
-            };
+            if (!hasFullClassAccess && assignedArmIds.length > 0) {
+                submissionWhere.student = {
+                    classArmId: { in: assignedArmIds }
+                };
+            }
         }
     }
 
@@ -157,11 +169,13 @@ export async function GET(req: NextRequest) {
     const csv = csvLines.map(line => line.join(",")).join("\n");
     const filename = `${exam.title.replace(/[^a-zA-Z0-9]/g, "_")}_results.csv`;
 
-    return new NextResponse(csv, {
-        status: 200,
-        headers: {
-            "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="${filename}"`,
-        },
-    });
+    return withPortalCors(
+        new NextResponse(csv, {
+            status: 200,
+            headers: {
+                "Content-Type": "text/csv; charset=utf-8",
+                "Content-Disposition": `attachment; filename="${filename}"`,
+            },
+        })
+    );
 }

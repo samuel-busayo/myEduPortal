@@ -1,4 +1,5 @@
 import { prisma as db } from "@/lib/db";
+import { calculateGrade, type GradingSystem } from "@/lib/grading";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
@@ -6,7 +7,7 @@ export async function OPTIONS() {
     return portalOptionsResponse();
 }
 
-function getPerformanceGrade(total: number | null): { grade: string; remark: string } {
+function getFallbackPerformanceGrade(total: number | null): { grade: string; remark: string } {
     if (total === null || total === undefined) return { grade: "N/A", remark: "Pending" };
     if (total >= 75) return { grade: "A", remark: "Excellent" };
     if (total >= 65) return { grade: "B", remark: "Good" };
@@ -35,6 +36,7 @@ export async function GET(req: Request) {
                         admissionNumber: true,
                         classId: true,
                         classArmId: true,
+                        schoolId: true,
                         class: { select: { name: true } },
                         classArm: { select: { name: true } },
                     },
@@ -55,7 +57,7 @@ export async function GET(req: Request) {
             return portalJson({ error: "Selected ward does not belong to this parent account" }, { status: 403 });
         }
 
-        const [scores, classTeacher] = await Promise.all([
+        const [scores, classTeacher, reportSettings, gradingSystems] = await Promise.all([
             db.score.findMany({
                 where: { studentId: activeStudent.id },
                 include: {
@@ -74,7 +76,17 @@ export async function GET(req: Request) {
                 },
                 include: { teacher: { include: { user: { select: { name: true, email: true } } } } },
             }),
+            db.reportSettings.findUnique({ where: { schoolId: activeStudent.schoolId } }),
+            db.gradingSystem.findMany({
+                where: { schoolId: activeStudent.schoolId },
+                include: { rules: { orderBy: { minScore: "desc" } } },
+            }),
         ]);
+        const preferredGrading: GradingSystem | null =
+            gradingSystems.find((g) => g.id === reportSettings?.gradingSystemId) ??
+            gradingSystems.find((g) => g.isDefault) ??
+            gradingSystems[0] ??
+            null;
 
         const groupsMap = new Map<
             string,
@@ -117,7 +129,10 @@ export async function GET(req: Request) {
                     : sc.caScore !== null || sc.examScore !== null
                       ? (sc.caScore || 0) + (sc.examScore || 0)
                       : null;
-            const graded = getPerformanceGrade(total);
+            const graded =
+                total !== null && preferredGrading
+                    ? calculateGrade(total, preferredGrading)
+                    : getFallbackPerformanceGrade(total);
             g.items.push({
                 subjectId: sc.subject.id,
                 subjectName: sc.subject.name,
@@ -130,13 +145,21 @@ export async function GET(req: Request) {
         }
 
         const termGroups = Array.from(groupsMap.values()).map((g) => {
-            const validTotals = g.items
-                .map((it) => it.totalScore)
-                .filter((v): v is number => v !== null);
+            const validItems = g.items.filter((it) => it.totalScore !== null);
+            const validTotals = validItems.map((it) => it.totalScore as number);
             const avg = validTotals.length
                 ? parseFloat((validTotals.reduce((a, b) => a + b, 0) / validTotals.length).toFixed(1))
                 : 0;
-            return { ...g, average: avg };
+            const bestItem = validItems.length
+                ? [...validItems].sort((a, b) => (b.totalScore ?? 0) - (a.totalScore ?? 0))[0]
+                : null;
+            return {
+                ...g,
+                average: avg,
+                bestSubject: bestItem
+                    ? { subjectName: bestItem.subjectName, score: bestItem.totalScore }
+                    : null,
+            };
         });
 
         return portalJson({

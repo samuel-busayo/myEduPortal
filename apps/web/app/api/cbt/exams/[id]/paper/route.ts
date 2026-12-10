@@ -1,44 +1,33 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { requireCampusPortalAuth } from "@/lib/portal-token";
+
+export async function OPTIONS() {
+    return portalOptionsResponse();
+}
 
 // GET /api/cbt/exams/[id]/paper — Fetch exam + formatted school metadata + ordered questions/options for PDF export
 export async function GET(
-    _req: NextRequest,
+    req: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-        return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-    }
+    const { searchParams } = new URL(req.url);
+    const auth = await requireCampusPortalAuth(
+        req,
+        ["ADMIN", "TEACHER", "DIRECTOR", "SUPERADMIN"],
+        searchParams.get("campusId") || undefined
+    );
+    if (!auth.ok) return auth.response;
 
-    const user = session.user as any;
-    const role = user.role as string;
-    const allowedRoles = ["ADMIN", "SUPERADMIN", "TEACHER", "CLASS_TEACHER", "DIRECTOR"];
-    if (!allowedRoles.includes(role)) {
-        return NextResponse.json({ error: "Forbidden." }, { status: 403 });
-    }
-
+    const user = auth.context.user;
+    const role = user.role;
+    const schoolId = auth.schoolId;
     const { id: examId } = await params;
 
     try {
-        let whereClause: any = { id: examId };
-        if (role === "DIRECTOR") {
-            const directorProfile = await (prisma as any).directorProfile.findUnique({
-                where: { userId: user.id },
-                select: { groupId: true },
-            });
-            if (!directorProfile?.groupId) {
-                return NextResponse.json({ error: "Forbidden." }, { status: 403 });
-            }
-            whereClause = {
-                id: examId,
-                school: { groupId: directorProfile.groupId },
-            };
-        } else if (role !== "SUPERADMIN") {
-            whereClause = { id: examId, schoolId: user.schoolId };
-        }
+        const whereClause: any =
+            role === "SUPERADMIN" ? { id: examId } : { id: examId, schoolId };
 
         const exam: any = await (prisma as any).exam.findFirst({
             where: whereClause,
@@ -82,17 +71,17 @@ export async function GET(
         });
 
         if (!exam) {
-            return NextResponse.json({ error: "Exam not found." }, { status: 404 });
+            return portalJson({ error: "Exam not found." }, { status: 404 });
         }
 
-        // Enforce subject assignment scope for Teachers / Class Teachers
-        if (role === "TEACHER" || role === "CLASS_TEACHER") {
+        // Enforce subject assignment scope for Teachers
+        if (role === "TEACHER" && exam.createdBy !== user.id) {
             const teacherProfile = await (prisma as any).teacherProfile.findUnique({
                 where: { userId: user.id },
                 include: { subjectAssignments: true },
             });
             if (!teacherProfile) {
-                return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+                return portalJson({ error: "Forbidden." }, { status: 403 });
             }
 
             const isAssigned = teacherProfile.subjectAssignments.some((a: any) => {
@@ -108,17 +97,16 @@ export async function GET(
             });
 
             if (!isAssigned) {
-                return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+                return portalJson({ error: "Forbidden." }, { status: 403 });
             }
         }
 
-        return NextResponse.json({ exam });
+        return portalJson({ exam });
     } catch (error) {
         console.error("[CBT Paper Export API] Error:", error);
-        return NextResponse.json(
+        return portalJson(
             { error: "Failed to load examination paper." },
             { status: 500 }
         );
     }
 }
-

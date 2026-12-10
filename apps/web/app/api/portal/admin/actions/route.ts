@@ -40,6 +40,7 @@ export async function GET(req: Request) {
                 return portalJson(await getParentsDirectory(schoolId));
 
             case "admins":
+            case "administrators":
                 return portalJson(await getAdminsDirectory(schoolId));
 
             case "submissions":

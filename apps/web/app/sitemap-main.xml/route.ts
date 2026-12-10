@@ -59,6 +59,14 @@ export async function GET() {
     <priority>0.9</priority>
   </url>
 
+  <!-- Native App Downloads: SchMgt UniPort for Windows & Android -->
+  <url>
+    <loc>${ROOT_DOMAIN}/uniport</loc>
+    <lastmod>${now}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
 </urlset>`;
 
   return new NextResponse(sitemap, {

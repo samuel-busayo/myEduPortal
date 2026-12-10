@@ -1,15 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import {
     AlertTriangle,
-    Award,
-    Bell,
     BookOpen,
-    BookOpenText,
     CheckCircle2,
-    ClipboardCheck,
-    ClipboardList,
-    CreditCard,
-    FileSpreadsheet,
+    FileText,
     LayoutDashboard,
     Loader2,
     Megaphone,
@@ -157,15 +151,20 @@ export function AdminDashboard({
         void loadBootstrap();
     }, [loadBootstrap]);
 
-    const summary = data?.summary || {};
-    const studentsCount = summary.studentsCount ?? data?.students?.length ?? 0;
-    const teachersCount = summary.teachersCount ?? data?.teachers?.length ?? 0;
-    const pendingSubmissionsCount = summary.pendingSubmissionsCount ?? 0;
+    const stats = data?.stats || {};
+    const studentsCount =
+        stats.activeStudentsCount ?? stats.totalStudentsCount ?? data?.students?.length ?? 0;
+    const teachersCount = stats.teachersCount ?? data?.teachers?.length ?? 0;
+    const pendingSubmissionsCount =
+        stats.pendingScoreApprovals ??
+        (data?.scoreSubmissions || []).filter((s: any) => s.status === "PENDING").length ??
+        0;
     const billsCount = data?.bills?.length ?? 0;
     const announcementsCount = data?.announcements?.length ?? 0;
 
+    // Identical menu grouping and labels to Web Portal (`apps/web/components/sidebar.tsx` NAV_ITEMS.admin)
     const navItems: ShellNavItem[] = [
-        { id: "overview", label: "Overview", icon: <LayoutDashboard className="w-4 h-4" /> },
+        { id: "overview", label: "Dashboard", icon: <LayoutDashboard className="w-4 h-4" /> },
         {
             id: "announcements",
             label: "Announcements",
@@ -173,63 +172,70 @@ export function AdminDashboard({
             badge: announcementsCount || undefined,
         },
         {
-            id: "users_group",
-            label: "Users Directory",
+            id: "school_personnel",
+            label: "School Personnel",
             icon: <Users className="w-4 h-4" />,
             children: [
                 { id: "students", label: "Students", badge: studentsCount },
                 { id: "teachers", label: "Teachers", badge: teachersCount },
-                { id: "parents", label: "Parents" },
+                { id: "parents", label: "Parents", badge: stats.parentsCount || undefined },
                 { id: "administrators", label: "Administrators" },
             ],
         },
-        { id: "academics", label: "Academics & Terms", icon: <BookOpen className="w-4 h-4" /> },
-        { id: "cbt", label: "CBT / Assessments", icon: <ClipboardList className="w-4 h-4" /> },
-        { id: "enotes", label: "E-Notes Library", icon: <BookOpenText className="w-4 h-4" /> },
         {
-            id: "submissions",
-            label: "Score Approvals",
-            icon: <ClipboardCheck className="w-4 h-4" />,
-            badge: pendingSubmissionsCount || undefined,
-        },
-        { id: "broadsheet", label: "Class Broadsheet", icon: <FileSpreadsheet className="w-4 h-4" /> },
-        {
-            id: "report_cards_group",
-            label: "Report Cards",
-            icon: <Award className="w-4 h-4" />,
+            id: "academics_group",
+            label: "Academics",
+            icon: <BookOpen className="w-4 h-4" />,
             children: [
-                { id: "report_sheets", label: "Publish Report Cards" },
-                { id: "reports_grading", label: "Grading & Preferences" },
-                { id: "comments", label: "Management Comments" },
+                { id: "academics", label: "Academic Setup" },
+                { id: "cbt", label: "Assessment Hub" },
+                { id: "enotes", label: "E-Notes" },
             ],
         },
         {
-            id: "bills",
-            label: "School Bills",
-            icon: <CreditCard className="w-4 h-4" />,
-            badge: billsCount || undefined,
+            id: "grades_reports",
+            label: "Grades & Reports",
+            icon: <FileText className="w-4 h-4" />,
+            children: [
+                {
+                    id: "submissions",
+                    label: "Score Approvals",
+                    badge: pendingSubmissionsCount || undefined,
+                },
+                { id: "broadsheet", label: "Broadsheet" },
+                { id: "report_sheets", label: "Report Cards" },
+                { id: "comments", label: "Management Comments" },
+                { id: "reports_grading", label: "Grading Logic" },
+            ],
         },
         {
-            id: "notifications",
-            label: "Notifications",
-            icon: <Bell className="w-4 h-4" />,
-            badge: unreadNotifications || undefined,
+            id: "management_group",
+            label: "Management",
+            icon: <Settings className="w-4 h-4" />,
+            children: [
+                { id: "bills", label: "School Bills", badge: billsCount || undefined },
+                {
+                    id: "notifications",
+                    label: "Notifications",
+                    badge: unreadNotifications || undefined,
+                },
+                { id: "settings", label: "Portal Settings" },
+            ],
         },
-        { id: "settings", label: "School & Branding", icon: <Settings className="w-4 h-4" /> },
     ];
 
     const sessionForShell: PortalSessionState = profileOverride
         ? {
-              ...session,
-              user: {
-                  ...session.user,
-                  name: profileOverride.name ?? session.user.name,
-                  email: profileOverride.email ?? session.user.email,
-                  ...(profileOverride.mustChangePassword !== undefined
-                      ? { mustChangePassword: profileOverride.mustChangePassword }
-                      : {}),
-              },
-          }
+            ...session,
+            user: {
+                ...session.user,
+                name: profileOverride.name ?? session.user.name,
+                email: profileOverride.email ?? session.user.email,
+                ...(profileOverride.mustChangePassword !== undefined
+                    ? { mustChangePassword: profileOverride.mustChangePassword }
+                    : {}),
+            },
+        }
         : session;
 
     const isUsersSection =
@@ -294,8 +300,8 @@ export function AdminDashboard({
                                                 {expiryAlert.type === "WIZARD_RESUME"
                                                     ? `Pending Session Transition Wizard (${expiryAlert.sessionName})`
                                                     : expiryAlert.type === "SESSION"
-                                                      ? `Academic Session "${expiryAlert.session?.name}" Has Expired`
-                                                      : `Academic Term "${expiryAlert.term?.name}" Has Expired`}
+                                                        ? `Academic Session "${expiryAlert.session?.name}" Has Expired`
+                                                        : `Academic Term "${expiryAlert.term?.name}" Has Expired`}
                                             </p>
                                             <p className="text-amber-800 dark:text-amber-200 mt-0.5">
                                                 {expiryAlert.type === "TERM"
@@ -493,6 +499,7 @@ export function AdminDashboard({
                             data={data}
                             campusId={effectiveCampusId}
                             onReloadBootstrap={() => void loadBootstrap(true)}
+                            onNavigateSection={(tabId) => setActiveTab(tabId)}
                             onOpenDocument={handleOpenDocument}
                             onToast={showToast}
                         />
@@ -502,17 +509,18 @@ export function AdminDashboard({
                         <AdminAcademicsWorkspace
                             section={
                                 activeTab as
-                                    | "academics"
-                                    | "submissions"
-                                    | "report_sheets"
-                                    | "reports_grading"
-                                    | "comments"
+                                | "academics"
+                                | "submissions"
+                                | "report_sheets"
+                                | "reports_grading"
+                                | "comments"
                             }
                             session={session}
                             data={data}
                             campusId={effectiveCampusId}
                             onReloadBootstrap={() => void loadBootstrap(true)}
                             onOpenDocument={handleOpenDocument}
+                            onNavigateSection={(tabId) => setActiveTab(tabId)}
                             onToast={showToast}
                         />
                     )}

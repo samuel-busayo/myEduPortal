@@ -22,10 +22,21 @@ export async function GET(req: Request) {
                     select: {
                         id: true,
                         name: true,
+                        campusName: true,
+                        groupId: true,
                         subdomain: true,
                         logoUrl: true,
                         themePrimary: true,
                         themeSecondary: true,
+                        group: {
+                            select: {
+                                name: true,
+                                subdomain: true,
+                                logoUrl: true,
+                                themePrimary: true,
+                                themeSecondary: true,
+                            },
+                        },
                     },
                 },
                 students: {
@@ -44,9 +55,8 @@ export async function GET(req: Request) {
                         class: { select: { id: true, name: true } },
                         classArm: { select: { id: true, name: true } },
                         reportStatuses: {
-                            where: { isPublished: true },
                             include: {
-                                term: { select: { id: true, name: true } },
+                                term: { select: { id: true, name: true, endDate: true } },
                                 session: { select: { id: true, name: true } },
                             },
                             orderBy: [
@@ -129,8 +139,12 @@ export async function GET(req: Request) {
                     b.classId === child.classId &&
                     (!b.classArmId || b.classArmId === child.classArmId)
             );
+            const allReportStatuses = child.reportStatuses || [];
+            const publishedOnly = allReportStatuses.filter((r) => Boolean(r.isPublished));
             return {
                 ...child,
+                reportStatuses: publishedOnly,
+                allReportStatuses,
                 bills: childBills.map((b) => ({
                     ...b,
                     totalAmount: (b.items || []).reduce(
@@ -142,6 +156,26 @@ export async function GET(req: Request) {
         });
 
         const activeTerm = activeSession?.terms?.[0] || null;
+        const resolvedSchool = parentProfile.school
+            ? {
+                id: parentProfile.school.id,
+                name: parentProfile.school.campusName
+                    ? `${parentProfile.school.group?.name || parentProfile.school.name} — ${parentProfile.school.campusName}`
+                    : parentProfile.school.name,
+                campusName: parentProfile.school.campusName || null,
+                groupId: parentProfile.school.groupId || null,
+                subdomain: parentProfile.school.group?.subdomain || parentProfile.school.subdomain,
+                logoUrl: parentProfile.school.logoUrl || parentProfile.school.group?.logoUrl || null,
+                themePrimary:
+                    parentProfile.school.themePrimary ||
+                    parentProfile.school.group?.themePrimary ||
+                    null,
+                themeSecondary:
+                    parentProfile.school.themeSecondary ||
+                    parentProfile.school.group?.themeSecondary ||
+                    null,
+            }
+            : null;
 
         return portalJson({
             parent: {
@@ -150,7 +184,7 @@ export async function GET(req: Request) {
                 email: auth.context.user.email,
                 phone: null,
             },
-            school: parentProfile.school,
+            school: resolvedSchool,
             activeSession: activeSession
                 ? { id: activeSession.id, name: activeSession.name }
                 : null,

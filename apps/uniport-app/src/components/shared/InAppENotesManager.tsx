@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     BookOpenText,
+    Check,
     Download,
     Eye,
     FileText,
@@ -8,12 +9,26 @@ import {
     Search,
     Trash2,
     Upload,
+    Users,
+    X,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
+import {
+    MAX_ENOTE_BATCH_BYTES,
+    computeENotesStats,
+    detectENoteFormat,
+    formatFileSize,
+} from "../../lib/parityHelpers";
 import { portalFetch, portalFetchBlob, runtimeFetch } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS, resolveAbsolutePortalUrl } from "../../lib/portalEndpoints";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
+
+interface StagedENoteFile {
+    file: File;
+    title: string;
+    description: string;
+}
 
 interface InAppENotesManagerProps {
     session: PortalSessionState;
@@ -25,13 +40,18 @@ interface InAppENotesManagerProps {
         id: string;
         name: string;
         arms?: Array<{ id: string; name: string }>;
-        subjects?: Array<{ id: string; name: string; classArmId?: string | null }>;
+        subjects?: Array<{
+            id: string;
+            name: string;
+            classArmId?: string | null;
+            allowedArmIds?: string[] | null;
+        }>;
     }>;
     teacherAssignments?: Array<{
         subjectId: string;
         classId: string;
         classArmId?: string | null;
-        subject?: { id: string; name: string };
+        subject?: { id: string; name: string; classArmId?: string | null };
         class?: { id: string; name: string };
         classArm?: { id: string; name: string } | null;
     }>;
@@ -39,22 +59,31 @@ interface InAppENotesManagerProps {
     onToast?: (msg: string) => void;
 }
 
-function detectFormatBucket(note: any): string {
-    const ext = String(note?.fileName || "").split(".").pop()?.toLowerCase() || "";
-    const mime = String(note?.mimeType || "").toLowerCase();
-    if (mime.includes("pdf") || ext === "pdf") return "PDF";
-    if (mime.includes("word") || ext === "docx" || ext === "doc") return "WORD";
-    if (mime.includes("sheet") || mime.includes("excel") || ext === "xlsx" || ext === "xls" || ext === "csv") return "SPREADSHEET";
-    if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "webp"].includes(ext)) return "IMAGE";
-    if (mime.startsWith("audio/") || mime.startsWith("video/") || ["mp3", "mp4", "wav", "webm"].includes(ext)) return "MEDIA";
-    return "OTHER";
+function resolveArmNames(targetArmIds: unknown, classArms: Array<{ id: string; name: string }> = []): string[] {
+    if (!Array.isArray(targetArmIds) || targetArmIds.length === 0) return [];
+    const byId = new Map(classArms.map((a) => [a.id, a.name]));
+    return targetArmIds
+        .map((id) => (typeof id === "string" ? byId.get(id) : undefined))
+        .filter((n): n is string => Boolean(n));
 }
 
-function formatSize(bytes?: number): string {
-    const n = Number(bytes || 0);
-    if (!n) return "0 KB";
-    if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
-    return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+function getFormatBadgeClass(bucket: string): string {
+    switch (bucket) {
+        case "PDF":
+            return "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800";
+        case "WORD":
+            return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-200 dark:border-blue-800";
+        case "SPREADSHEET":
+            return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800";
+        case "SLIDE":
+            return "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800";
+        case "IMAGE":
+            return "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/50 dark:text-purple-200 dark:border-purple-800";
+        case "MEDIA":
+            return "bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/50 dark:text-cyan-200 dark:border-cyan-800";
+        default:
+            return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700";
+    }
 }
 
 export function InAppENotesManager({
@@ -71,23 +100,234 @@ export function InAppENotesManager({
     const [notes, setNotes] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [uploadError, setUploadError] = useState<string | null>(null);
+
+    // Repository / Library Filters
     const [search, setSearch] = useState("");
     const [formatFilter, setFormatFilter] = useState<string>("ALL");
+    const [filterClassId, setFilterClassId] = useState<string>("");
+    const [filterArmId, setFilterArmId] = useState<string>("");
     const [subjectFilter, setSubjectFilter] = useState<string>("ALL");
     const [selectedCampusId, setSelectedCampusId] = useState(
-        propCampusId || directorCampuses?.[0]?.id || ""
+        directorCampuses && directorCampuses.length > 0 ? "ALL" : propCampusId || ""
     );
 
-    // Upload state for manage mode
-    const [uploadClassId, setUploadClassId] = useState(classes[0]?.id || "");
-    const [uploadSubjectId, setUploadSubjectId] = useState("");
+    // Staged Upload State (Manage Mode)
+    const [selectedClassId, setSelectedClassId] = useState<string>("");
+    const [selectedSubjectId, setSelectedSubjectId] = useState<string>("");
     const [targetArmIds, setTargetArmIds] = useState<string[]>([]);
-    const [noteTitle, setNoteTitle] = useState("");
-    const [noteDesc, setNoteDesc] = useState("");
-    const [pickedFiles, setPickedFiles] = useState<File[]>([]);
+    const [stagedFiles, setStagedFiles] = useState<StagedENoteFile[]>([]);
+    const [isDragging, setIsDragging] = useState(false);
     const [uploading, setUploading] = useState(false);
+    const [noteToDelete, setNoteToDelete] = useState<any | null>(null);
+    const [deletingId, setDeletingId] = useState<string | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const isDirectorOversight = Boolean(directorCampuses && directorCampuses.length > 0 && mode === "library");
+    const isDirectorOversight = Boolean(
+        directorCampuses && directorCampuses.length > 0 && mode === "library"
+    );
+    const isTeacher = session.user.role === "TEACHER";
+
+    // Build normalized class + subject + allowedArmIds list matching Web Teacher/Admin E-Notes scoping
+    const uploadClasses = useMemo(() => {
+        if (!teacherAssignments || teacherAssignments.length === 0) {
+            return classes.map((c) => ({
+                id: c.id,
+                name: c.name,
+                arms: c.arms || [],
+                subjects: c.subjects || [],
+            }));
+        }
+
+        const classMap = new Map<
+            string,
+            {
+                id: string;
+                name: string;
+                arms: Array<{ id: string; name: string }>;
+                subjects: Map<
+                    string,
+                    {
+                        id: string;
+                        name: string;
+                        classArmId?: string | null;
+                        allowedArmIds: string[] | null;
+                    }
+                >;
+            }
+        >();
+
+        for (const ta of teacherAssignments) {
+            const fullClass = classes.find((c) => c.id === ta.classId);
+            const className = fullClass?.name || ta.class?.name || "Class";
+            const arms =
+                fullClass?.arms ||
+                (ta.classArm ? [{ id: ta.classArm.id, name: ta.classArm.name }] : []);
+
+            if (!classMap.has(ta.classId)) {
+                classMap.set(ta.classId, {
+                    id: ta.classId,
+                    name: className,
+                    arms,
+                    subjects: new Map(),
+                });
+            }
+            const entry = classMap.get(ta.classId)!;
+            const existingSub = entry.subjects.get(ta.subjectId);
+            const subName = ta.subject?.name || "Subject";
+            if (!existingSub) {
+                entry.subjects.set(ta.subjectId, {
+                    id: ta.subjectId,
+                    name: subName,
+                    classArmId: ta.subject?.classArmId ?? ta.classArmId ?? null,
+                    allowedArmIds: ta.classArmId ? [ta.classArmId] : null,
+                });
+            } else if (!ta.classArmId) {
+                // Teacher holds whole-class assignment for this subject
+                existingSub.allowedArmIds = null;
+            } else if (existingSub.allowedArmIds !== null && !existingSub.allowedArmIds.includes(ta.classArmId)) {
+                existingSub.allowedArmIds.push(ta.classArmId);
+            }
+        }
+
+        return Array.from(classMap.values()).map((c) => ({
+            id: c.id,
+            name: c.name,
+            arms: c.arms,
+            subjects: Array.from(c.subjects.values()).sort((a, b) => a.name.localeCompare(b.name)),
+        }));
+    }, [classes, teacherAssignments]);
+
+    useEffect(() => {
+        if (!selectedClassId && uploadClasses[0]?.id) {
+            setSelectedClassId(uploadClasses[0].id);
+        }
+    }, [selectedClassId, uploadClasses]);
+
+    const activeUploadClass = useMemo(
+        () => uploadClasses.find((c) => c.id === selectedClassId),
+        [uploadClasses, selectedClassId]
+    );
+    const activeClassArms = useMemo(
+        () => activeUploadClass?.arms || [],
+        [activeUploadClass]
+    );
+
+    const selectableSubjects = useMemo(() => {
+        if (!activeUploadClass) return [];
+        return activeUploadClass.subjects.filter((s) => {
+            if (targetArmIds.length === 0) return true;
+            if (s.classArmId) return targetArmIds.includes(s.classArmId);
+            if (Array.isArray(s.allowedArmIds)) {
+                return s.allowedArmIds.some((id) => targetArmIds.includes(id));
+            }
+            return true;
+        });
+    }, [activeUploadClass, targetArmIds]);
+
+    const activeUploadSubject = activeUploadClass?.subjects.find(
+        (s) => s.id === selectedSubjectId
+    );
+
+    const selectableArms = useMemo(() => {
+        if (!activeUploadClass) return [];
+        if (activeUploadSubject?.classArmId) {
+            return activeClassArms.filter((a) => a.id === activeUploadSubject.classArmId);
+        }
+        if (activeUploadSubject && Array.isArray(activeUploadSubject.allowedArmIds)) {
+            return activeClassArms.filter((a) =>
+                activeUploadSubject.allowedArmIds!.includes(a.id)
+            );
+        }
+        if (isTeacher) {
+            const hasFullClassSubject = activeUploadClass.subjects.some(
+                (s) => !s.classArmId && !Array.isArray(s.allowedArmIds)
+            );
+            if (!hasFullClassSubject) {
+                const unionArmIds = new Set<string>();
+                for (const s of activeUploadClass.subjects) {
+                    if (s.classArmId) unionArmIds.add(s.classArmId);
+                    if (Array.isArray(s.allowedArmIds)) {
+                        s.allowedArmIds.forEach((id) => unionArmIds.add(id));
+                    }
+                }
+                return activeClassArms.filter((a) => unionArmIds.has(a.id));
+            }
+        }
+        return activeClassArms;
+    }, [activeClassArms, activeUploadClass, activeUploadSubject, isTeacher]);
+
+    const canTargetWholeClass = useMemo(() => {
+        if (!activeUploadClass) return true;
+        if (activeUploadSubject?.classArmId) return false;
+        if (activeUploadSubject && Array.isArray(activeUploadSubject.allowedArmIds)) return false;
+        if (isTeacher) {
+            return activeUploadClass.subjects.some(
+                (s) => !s.classArmId && !Array.isArray(s.allowedArmIds)
+            );
+        }
+        return true;
+    }, [activeUploadClass, activeUploadSubject, isTeacher]);
+
+    const armSelectionMissing =
+        Boolean(selectedClassId) &&
+        selectableArms.length > 0 &&
+        !canTargetWholeClass &&
+        targetArmIds.length === 0;
+
+    const allArmsSelected = canTargetWholeClass
+        ? targetArmIds.length === 0
+        : selectableArms.length > 0 &&
+          selectableArms.every((a) => targetArmIds.includes(a.id));
+
+    const handleUploadClassChange = (cid: string) => {
+        setSelectedClassId(cid);
+        setSelectedSubjectId("");
+        setTargetArmIds([]);
+    };
+
+    const handleUploadSubjectChange = (sid: string) => {
+        setSelectedSubjectId(sid);
+        if (!activeUploadClass || !sid) {
+            setTargetArmIds([]);
+            return;
+        }
+        const subj = activeUploadClass.subjects.find((s) => s.id === sid);
+        if (!subj) return;
+        if (subj.classArmId) {
+            setTargetArmIds([subj.classArmId]);
+            return;
+        }
+        if (Array.isArray(subj.allowedArmIds)) {
+            const validExisting = targetArmIds.filter((id) => subj.allowedArmIds!.includes(id));
+            setTargetArmIds(validExisting.length > 0 ? validExisting : subj.allowedArmIds);
+        }
+    };
+
+    const toggleArm = (armId: string) => {
+        setTargetArmIds((prev) => {
+            const next = prev.includes(armId) ? prev.filter((id) => id !== armId) : [...prev, armId];
+            if (selectedSubjectId && activeUploadClass && next.length > 0) {
+                const subj = activeUploadClass.subjects.find((s) => s.id === selectedSubjectId);
+                if (subj) {
+                    const stillValid =
+                        (!subj.classArmId || next.includes(subj.classArmId)) &&
+                        (!Array.isArray(subj.allowedArmIds) ||
+                            subj.allowedArmIds.some((id) => next.includes(id)));
+                    if (!stillValid) setSelectedSubjectId("");
+                }
+            }
+            return next;
+        });
+    };
+
+    const selectAllArms = () => {
+        if (canTargetWholeClass) {
+            setTargetArmIds([]);
+        } else {
+            setTargetArmIds(selectableArms.map((a) => a.id));
+        }
+    };
 
     const loadNotes = useCallback(async () => {
         setLoading(true);
@@ -123,50 +363,32 @@ export function InAppENotesManager({
         void loadNotes();
     }, [loadNotes]);
 
-    // Upload class/subject options scoped cleanly by Teacher assignments vs Admin all classes
-    const availableSubjectsForUpload = useMemo(() => {
-        if (teacherAssignments && teacherAssignments.length > 0) {
-            const seen = new Map<string, { id: string; name: string; classId: string; className: string }>();
-            for (const ta of teacherAssignments) {
-                if (!seen.has(ta.subjectId)) {
-                    seen.set(ta.subjectId, {
-                        id: ta.subjectId,
-                        name: `${ta.subject?.name || "Subject"} (${ta.class?.name || "Class"})`,
-                        classId: ta.classId,
-                        className: ta.class?.name || "",
-                    });
-                }
+    const addFilesToStage = useCallback(
+        (incoming: FileList | File[]) => {
+            const arr = Array.from(incoming);
+            const currentBytes = stagedFiles.reduce((s, f) => s + f.file.size, 0);
+            const incomingBytes = arr.reduce((s, f) => s + f.size, 0);
+            if (currentBytes + incomingBytes > MAX_ENOTE_BATCH_BYTES) {
+                setUploadError("Adding these files would exceed the 50 MB batch upload limit.");
+                return;
             }
-            return Array.from(seen.values());
-        }
-        const cls = classes.find((c) => c.id === uploadClassId) || classes[0];
-        return (cls?.subjects || []).map((s) => ({
-            id: s.id,
-            name: s.name,
-            classId: cls?.id || "",
-            className: cls?.name || "",
-        }));
-    }, [classes, teacherAssignments, uploadClassId]);
+            setUploadError(null);
+            setStagedFiles((prev) => [
+                ...prev,
+                ...arr.map((file) => ({
+                    file,
+                    title: file.name.replace(/\.[^.]+$/, ""),
+                    description: "",
+                })),
+            ]);
+        },
+        [stagedFiles]
+    );
 
-    useEffect(() => {
-        if (!uploadSubjectId && availableSubjectsForUpload[0]?.id) {
-            setUploadSubjectId(availableSubjectsForUpload[0].id);
-        }
-    }, [availableSubjectsForUpload, uploadSubjectId]);
-
-    const currentUploadClass = useMemo(() => {
-        if (teacherAssignments && teacherAssignments.length > 0) {
-            const match = teacherAssignments.find((ta) => ta.subjectId === uploadSubjectId);
-            return classes.find((c) => c.id === match?.classId) || null;
-        }
-        return classes.find((c) => c.id === uploadClassId) || classes[0] || null;
-    }, [classes, teacherAssignments, uploadClassId, uploadSubjectId]);
-
-    const handleUploadSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!uploadSubjectId || pickedFiles.length === 0) return;
-
+    const handleUploadSubmit = async () => {
+        if (!selectedSubjectId || stagedFiles.length === 0 || armSelectionMissing) return;
         setUploading(true);
+        setUploadError(null);
         try {
             const presignedRes = await portalFetch<{
                 provider: string;
@@ -177,9 +399,13 @@ export function InAppENotesManager({
                 campusId: propCampusId,
                 body: JSON.stringify({
                     campusId: propCampusId,
-                    subjectId: uploadSubjectId,
+                    subjectId: selectedSubjectId,
                     targetArmIds,
-                    files: pickedFiles.map((f) => ({ name: f.name, size: f.size, type: f.type })),
+                    files: stagedFiles.map((pf) => ({
+                        name: pf.file.name,
+                        size: pf.file.size,
+                        type: pf.file.type,
+                    })),
                 }),
             });
 
@@ -192,23 +418,24 @@ export function InAppENotesManager({
                 storagePath: string;
             }> = [];
 
-            for (let i = 0; i < pickedFiles.length; i++) {
-                const file = pickedFiles[i];
+            for (let i = 0; i < stagedFiles.length; i++) {
+                const pf = stagedFiles[i];
                 const slot = presignedRes.urls[i];
+                if (!pf || !slot) continue;
                 const putUrl = resolveAbsolutePortalUrl(slot.signedUrl);
                 const putRes = await runtimeFetch(putUrl, {
                     method: "PUT",
                     headers: {
-                        "Content-Type": file.type || "application/octet-stream",
+                        "Content-Type": pf.file.type || "application/octet-stream",
                         ...(slot.signedUrl.startsWith("/") || putUrl.includes("/api/enotes/local-upload")
                             ? { Authorization: `Bearer ${session.token}` }
                             : {}),
                     },
-                    body: file,
+                    body: pf.file,
                 });
                 if (!putRes.ok) {
                     const errTxt = await putRes.text().catch(() => "");
-                    throw new Error(`Upload failed for ${file.name}: ${errTxt || putRes.status}`);
+                    throw new Error(`Upload failed for ${pf.file.name}: ${errTxt || putRes.status}`);
                 }
                 let finalStoragePath = slot.storagePath;
                 if (putRes.headers.get("content-type")?.includes("application/json")) {
@@ -217,11 +444,11 @@ export function InAppENotesManager({
                 }
 
                 uploadedRecords.push({
-                    title: pickedFiles.length === 1 && noteTitle.trim() ? noteTitle.trim() : file.name,
-                    description: noteDesc.trim(),
-                    fileName: file.name,
-                    fileSize: file.size,
-                    mimeType: file.type || "application/octet-stream",
+                    title: pf.title.trim() || pf.file.name.replace(/\.[^.]+$/, ""),
+                    description: pf.description.trim(),
+                    fileName: pf.file.name,
+                    fileSize: pf.file.size,
+                    mimeType: pf.file.type || "application/octet-stream",
                     storagePath: finalStoragePath,
                 });
             }
@@ -232,36 +459,43 @@ export function InAppENotesManager({
                 campusId: propCampusId,
                 body: JSON.stringify({
                     campusId: propCampusId,
-                    subjectId: uploadSubjectId,
+                    subjectId: selectedSubjectId,
                     targetArmIds,
                     notes: uploadedRecords,
                 }),
             });
 
-            setPickedFiles([]);
-            setNoteTitle("");
-            setNoteDesc("");
-            setTargetArmIds([]);
-            onToast?.(`Uploaded ${uploadedRecords.length} E-Note file(s) successfully.`);
+            setStagedFiles([]);
+            onToast?.(
+                `Published ${uploadedRecords.length} E-Note resource${uploadedRecords.length > 1 ? "s" : ""} successfully.`
+            );
             void loadNotes();
         } catch (err: any) {
-            onToast?.(err?.message || "Failed to upload E-Note.");
+            const msg = err?.message || "Failed to publish E-Note resources.";
+            setUploadError(msg);
+            onToast?.(msg);
         } finally {
             setUploading(false);
         }
     };
 
-    const handleDeleteNote = async (noteId: string) => {
+    const confirmDeleteNote = async () => {
+        if (!noteToDelete) return;
+        const targetId = noteToDelete.id;
+        setDeletingId(targetId);
+        setNoteToDelete(null);
         try {
-            await portalFetch(PORTAL_ENDPOINTS.ENOTE_DELETE(noteId), {
+            await portalFetch(PORTAL_ENDPOINTS.ENOTE_DELETE(targetId), {
                 method: "DELETE",
                 token: session.token,
                 campusId: propCampusId,
             });
-            setNotes((prev) => prev.filter((n) => n.id !== noteId));
-            onToast?.("E-Note deleted.");
+            setNotes((prev) => prev.filter((n) => n.id !== targetId));
+            onToast?.("Study resource deleted.");
         } catch (err: any) {
             onToast?.(err?.message || "Failed to delete E-Note.");
+        } finally {
+            setDeletingId(null);
         }
     };
 
@@ -281,322 +515,735 @@ export function InAppENotesManager({
         );
     };
 
+    const stats = useMemo(
+        () => computeENotesStats(notes, uploadClasses.length),
+        [notes, uploadClasses.length]
+    );
+
     const uniqueSubjects = useMemo(() => {
-        const m = new Map<string, string>();
+        const m = new Map<string, { name: string; count: number }>();
         for (const n of notes) {
-            if (n.subject?.id && n.subject?.name) m.set(n.subject.id, n.subject.name);
+            const sid = n.subject?.id || n.subjectId;
+            const sname = n.subject?.name;
+            if (!sid || !sname) continue;
+            const cur = m.get(sid);
+            m.set(sid, { name: sname, count: (cur?.count || 0) + 1 });
         }
         return Array.from(m.entries());
     }, [notes]);
 
+    const filterClassObj = uploadClasses.find((c) => c.id === filterClassId);
+    const filterArms = filterClassObj?.arms || [];
+    const filterSubjects = filterClassObj?.subjects || [];
+
     const filteredNotes = useMemo(() => {
         const q = search.trim().toLowerCase();
         return notes.filter((n) => {
+            const noteClassId = n.subject?.class?.id || n.subject?.classId;
+            if (filterClassId && noteClassId !== filterClassId) return false;
+            if (
+                filterArmId &&
+                Array.isArray(n.targetArmIds) &&
+                n.targetArmIds.length > 0 &&
+                !n.targetArmIds.includes(filterArmId)
+            ) {
+                return false;
+            }
             if (subjectFilter !== "ALL" && n.subjectId !== subjectFilter && n.subject?.id !== subjectFilter) {
                 return false;
             }
-            if (formatFilter !== "ALL" && detectFormatBucket(n) !== formatFilter) {
+            if (
+                formatFilter !== "ALL" &&
+                detectENoteFormat(n.mimeType, n.fileName).bucket !== formatFilter
+            ) {
                 return false;
             }
             if (q) {
-                const hay = `${n.title || ""} ${n.description || ""} ${n.fileName || ""} ${n.subject?.name || ""}`.toLowerCase();
+                const hay = `${n.title || ""} ${n.description || ""} ${n.fileName || ""} ${n.subject?.name || ""} ${n.uploader?.name || ""}`.toLowerCase();
                 if (!hay.includes(q)) return false;
             }
             return true;
         });
-    }, [formatFilter, notes, search, subjectFilter]);
+    }, [filterArmId, filterClassId, formatFilter, notes, search, subjectFilter]);
+
+    const groupedByClass = useMemo(() => {
+        const map: Record<
+            string,
+            {
+                className: string;
+                subjects: Record<string, { subjectName: string; notes: any[] }>;
+            }
+        > = {};
+        for (const n of filteredNotes) {
+            const cid = n.subject?.class?.id || n.subject?.classId || "general";
+            const cname = n.subject?.class?.name || "Class Curriculum";
+            const sid = n.subject?.id || n.subjectId || "subject";
+            const sname = n.subject?.name || "Subject";
+            if (!map[cid]) map[cid] = { className: cname, subjects: {} };
+            if (!map[cid].subjects[sid]) {
+                map[cid].subjects[sid] = { subjectName: sname, notes: [] };
+            }
+            map[cid].subjects[sid].notes.push(n);
+        }
+        return map;
+    }, [filteredNotes]);
+
+    const stagedTotalBytes = stagedFiles.reduce((s, f) => s + f.file.size, 0);
+    const stagedPercent = Math.min(100, Math.round((stagedTotalBytes / MAX_ENOTE_BATCH_BYTES) * 100));
 
     return (
         <div className="space-y-5">
-            {mode === "manage" && (
-                <form
-                    onSubmit={handleUploadSubmit}
-                    className="rounded-2xl border border-slate-200 dark:border-cyan-900/40 bg-white dark:bg-[#090f24] p-5 space-y-4 text-xs"
-                >
-                    <h3 className="text-sm font-black flex items-center gap-2 text-slate-900 dark:text-slate-100">
-                        <Upload className="w-4 h-4 text-primary dark:text-cyan-400" />
-                        Upload Course E-Notes (PDF, DOCX, XLSX, Images, Audio/Video)
-                    </h3>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {(!teacherAssignments || teacherAssignments.length === 0) && (
-                            <label className="space-y-1">
-                                <span className="font-bold">Class</span>
-                                <select
-                                    value={uploadClassId}
-                                    onChange={(e) => {
-                                        setUploadClassId(e.target.value);
-                                        setUploadSubjectId("");
-                                        setTargetArmIds([]);
-                                    }}
-                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                                >
-                                    {classes.map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                        )}
-
-                        <label className="space-y-1">
-                            <span className="font-bold">Subject</span>
-                            <select
-                                required
-                                value={uploadSubjectId}
-                                onChange={(e) => setUploadSubjectId(e.target.value)}
-                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                            >
-                                <option value="">Select subject...</option>
-                                {availableSubjectsForUpload.map((s) => (
-                                    <option key={s.id} value={s.id}>
-                                        {s.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-
-                        <label className="space-y-1">
-                            <span className="font-bold">Note Title (Optional for single file)</span>
-                            <input
-                                value={noteTitle}
-                                onChange={(e) => setNoteTitle(e.target.value)}
-                                placeholder="e.g. Week 3 Quadratic Equations"
-                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                            />
-                        </label>
-                    </div>
-
-                    {currentUploadClass?.arms && currentUploadClass.arms.length > 0 && (
-                        <div className="space-y-1.5">
-                            <span className="font-bold block">Target Class Arms (leave unchecked for ALL arms)</span>
-                            <div className="flex flex-wrap gap-2">
-                                {currentUploadClass.arms.map((arm) => {
-                                    const checked = targetArmIds.includes(arm.id);
-                                    return (
-                                        <button
-                                            key={arm.id}
-                                            type="button"
-                                            onClick={() =>
-                                                setTargetArmIds((prev) =>
-                                                    checked ? prev.filter((x) => x !== arm.id) : [...prev, arm.id]
-                                                )
-                                            }
-                                            className={`px-3 py-1 rounded-lg border font-bold ${
-                                                checked
-                                                    ? "bg-primary text-white border-primary"
-                                                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                                            }`}
-                                        >
-                                            {arm.name}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                        <label className="space-y-1 block">
-                            <span className="font-bold">Description / Study Instructions</span>
-                            <input
-                                value={noteDesc}
-                                onChange={(e) => setNoteDesc(e.target.value)}
-                                placeholder="Brief topic notes for students..."
-                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                            />
-                        </label>
-
-                        <label className="space-y-1 block">
-                            <span className="font-bold">Select Document(s)</span>
-                            <input
-                                type="file"
-                                multiple
-                                onChange={(e) => setPickedFiles(Array.from(e.target.files || []))}
-                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                            />
-                        </label>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-slate-500">
-                            {pickedFiles.length > 0
-                                ? `${pickedFiles.length} file(s) selected (${pickedFiles
-                                      .map((f) => `${f.name} · ${formatSize(f.size)}`)
-                                      .join(", ")})`
-                                : "Pick PDF, DOCX, XLSX, PPTX, TXT, Image, or Media files."}
-                        </span>
-                        <button
-                            type="submit"
-                            disabled={uploading || pickedFiles.length === 0 || !uploadSubjectId}
-                            className="px-4 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-2 disabled:opacity-50"
-                        >
-                            {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                            Upload E-Note(s)
-                        </button>
-                    </div>
-                </form>
-            )}
-
-            {/* Search & Format Filter Strip */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-3 text-xs">
-                <div className="flex flex-wrap gap-2 items-center">
-                    <div className="relative flex-1 min-w-[200px]">
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search E-Notes by topic, subject, or file..."
-                            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                        />
-                    </div>
-
-                    {isDirectorOversight && (
-                        <select
-                            value={selectedCampusId}
-                            onChange={(e) => setSelectedCampusId(e.target.value)}
-                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                        >
-                            <option value="ALL">All Campuses</option>
-                            {directorCampuses!.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.campusName}
-                                </option>
-                            ))}
-                        </select>
-                    )}
-
-                    <select
-                        value={subjectFilter}
-                        onChange={(e) => setSubjectFilter(e.target.value)}
-                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                    >
-                        <option value="ALL">All Subjects ({notes.length})</option>
-                        {uniqueSubjects.map(([id, name]) => (
-                            <option key={id} value={id}>
-                                {name}
-                            </option>
-                        ))}
-                    </select>
+            {/* 4-Card Repository Overview Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-primary bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        {mode === "manage" ? "Published Resources" : "Available Study Guides"}
+                    </p>
+                    <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                        {stats.totalResources}
+                    </p>
                 </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                    {(["ALL", "PDF", "WORD", "SPREADSHEET", "IMAGE", "MEDIA"] as const).map((fmt) => (
-                        <button
-                            key={fmt}
-                            type="button"
-                            onClick={() => setFormatFilter(fmt)}
-                            className={`px-3 py-1 rounded-lg font-bold border ${
-                                formatFilter === fmt
-                                    ? "bg-primary text-white border-primary"
-                                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                            }`}
-                        >
-                            {fmt === "ALL" ? "All Formats" : fmt}
-                        </button>
-                    ))}
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-600 bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        {mode === "manage" ? "Classes Covered" : "Subjects Covered"}
+                    </p>
+                    <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                        {mode === "manage" ? (
+                            <>
+                                {stats.classesCovered}{" "}
+                                <span className="text-sm font-semibold text-slate-400">
+                                    / {uploadClasses.length}
+                                </span>
+                            </>
+                        ) : (
+                            stats.subjectsCovered
+                        )}
+                    </p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-indigo-600 bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        {mode === "manage" ? "Subjects with Notes" : "New This Week (7d)"}
+                    </p>
+                    <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                        {mode === "manage" ? stats.subjectsCovered : stats.recent7dCount}
+                    </p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-amber-500 bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        Repository Size
+                    </p>
+                    <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                        {formatFileSize(stats.totalSize)}
+                    </p>
                 </div>
             </div>
 
-            {loading ? (
-                <div className="py-12 flex items-center justify-center gap-2 text-xs text-slate-500">
-                    <Loader2 className="w-4 h-4 animate-spin" /> Loading E-Notes...
-                </div>
-            ) : error ? (
-                <div className="rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 p-4 text-xs text-rose-700 dark:text-rose-200">
-                    {error}
-                </div>
-            ) : filteredNotes.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-10 text-center text-xs text-slate-400">
-                    No E-Notes match your current filter.
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    {filteredNotes.map((note) => {
-                        const bucket = detectFormatBucket(note);
-                        const canDelete =
-                            mode === "manage" &&
-                            (["ADMIN", "DIRECTOR"].includes(session.user.role) ||
-                                note.uploaderId === session.user.id);
-                        return (
-                            <div
-                                key={note.id}
-                                className="rounded-2xl border border-slate-200 dark:border-cyan-900/40 bg-white dark:bg-[#090f24] p-4 flex flex-col justify-between gap-3"
-                            >
-                                <div className="flex items-start gap-3">
-                                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary dark:bg-cyan-950/60 dark:text-cyan-400 flex items-center justify-center shrink-0">
-                                        {bucket === "PDF" ? (
-                                            <BookOpenText className="w-5 h-5" />
-                                        ) : (
-                                            <FileText className="w-5 h-5" />
-                                        )}
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-secondary/20 text-slate-900 dark:text-amber-200">
-                                                {note.subject?.name || "Subject"}
-                                            </span>
-                                            {note.campusName && (
-                                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                                                    {note.campusName}
-                                                </span>
-                                            )}
-                                            <span className="text-[10px] font-bold text-slate-400 uppercase">
-                                                {bucket} • {formatSize(note.fileSize)}
-                                            </span>
-                                        </div>
-                                        <h4 className="text-sm font-black text-slate-900 dark:text-slate-100 mt-1 truncate">
-                                            {note.title}
-                                        </h4>
-                                        {note.description && (
-                                            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 line-clamp-2">
-                                                {note.description}
-                                            </p>
-                                        )}
-                                        <p className="text-[11px] text-slate-400 mt-1 truncate">
-                                            {note.fileName} • {note.uploader?.name || "Staff"}
-                                        </p>
-                                    </div>
-                                </div>
+            <div className={mode === "manage" ? "grid grid-cols-1 xl:grid-cols-12 gap-5 items-start" : "space-y-5"}>
+                {/* Left Column (Manage Mode): Staged Multi-File Upload Panel */}
+                {mode === "manage" && (
+                    <div className="xl:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-hidden text-xs">
+                        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                            <Upload className="w-4 h-4 text-primary dark:text-primary-accent" />
+                            <div>
+                                <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                                    Upload Study Resources
+                                </h3>
+                                <p className="text-[11px] text-slate-500">
+                                    Up to 50 MB total per batch · Edit title &amp; study notes per file.
+                                </p>
+                            </div>
+                        </div>
 
-                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => handlePreviewOrDownload(note, false)}
-                                            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
-                                        >
-                                            <Eye className="w-3.5 h-3.5" />
-                                            Preview
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => handlePreviewOrDownload(note, true)}
-                                            className="px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5"
-                                        >
-                                            <Download className="w-3.5 h-3.5" />
-                                            Download
-                                        </button>
-                                    </div>
+                        <div className="p-5 space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label className="space-y-1 block">
+                                    <span className="font-bold text-slate-700 dark:text-slate-300">
+                                        Target Class *
+                                    </span>
+                                    <select
+                                        value={selectedClassId}
+                                        onChange={(e) => handleUploadClassChange(e.target.value)}
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
+                                    >
+                                        <option value="">Select class...</option>
+                                        {uploadClasses.map((c) => (
+                                            <option key={c.id} value={c.id}>
+                                                {c.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
 
-                                    {canDelete && (
-                                        <button
-                                            type="button"
-                                            onClick={() => void handleDeleteNote(note.id)}
-                                            className="p-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-                                            title="Delete E-Note"
+                                <label className="space-y-1 block">
+                                    <span className="font-bold text-slate-700 dark:text-slate-300">
+                                        Subject *
+                                    </span>
+                                    <select
+                                        value={selectedSubjectId}
+                                        onChange={(e) => handleUploadSubjectChange(e.target.value)}
+                                        disabled={!selectedClassId}
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold disabled:opacity-50"
+                                    >
+                                        <option value="">Select subject...</option>
+                                        {selectableSubjects.map((s) => (
+                                            <option key={s.id} value={s.id}>
+                                                {s.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                            </div>
+
+                            {/* Interactive Arm Multi-Selector */}
+                            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <span className="font-bold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5">
+                                        <Users className="w-3.5 h-3.5" /> Target Class Arms
+                                    </span>
+                                    {activeUploadClass && selectableArms.length > 0 && (
+                                        <span
+                                            className={`text-[11px] font-bold px-2 py-0.5 rounded border ${
+                                                armSelectionMissing
+                                                    ? "bg-rose-50 border-rose-200 text-rose-700"
+                                                    : "bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                                            }`}
                                         >
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
+                                            {armSelectionMissing
+                                                ? "Select at least 1 arm"
+                                                : allArmsSelected
+                                                  ? `${canTargetWholeClass ? "All Arms" : "All Assigned Arms"} (${selectableArms.length})`
+                                                  : `${targetArmIds.length} of ${selectableArms.length} Arm(s)`}
+                                        </span>
                                     )}
                                 </div>
+
+                                {!activeUploadClass ? (
+                                    <p className="text-[11px] text-slate-500">
+                                        Choose a target class above to pick arms or publish to all arms.
+                                    </p>
+                                ) : selectableArms.length === 0 ? (
+                                    <p className="text-[11px] text-slate-500">
+                                        {activeUploadClass.name} has no sub-arms — all students in {activeUploadClass.name} will receive this resource.
+                                    </p>
+                                ) : (
+                                    <div className="flex flex-wrap gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={selectAllArms}
+                                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-bold border ${
+                                                allArmsSelected
+                                                    ? "bg-primary text-white border-primary"
+                                                    : "bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                                            }`}
+                                        >
+                                            <Check className={`w-3 h-3 ${allArmsSelected ? "opacity-100" : "opacity-25"}`} />
+                                            {canTargetWholeClass ? "All Arms" : "All Assigned Arms"}
+                                        </button>
+                                        {selectableArms.map((arm) => {
+                                            const active = targetArmIds.includes(arm.id);
+                                            return (
+                                                <button
+                                                    key={arm.id}
+                                                    type="button"
+                                                    onClick={() => toggleArm(arm.id)}
+                                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-bold border ${
+                                                        active
+                                                            ? "bg-slate-900 dark:bg-primary text-white border-slate-900 dark:border-primary"
+                                                            : "bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                                                    }`}
+                                                >
+                                                    <Check className={`w-3 h-3 ${active ? "opacity-100" : "opacity-25"}`} />
+                                                    {activeUploadClass.name} {arm.name}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
                             </div>
-                        );
-                    })}
+
+                            {/* Drag-and-Drop Dropzone */}
+                            <div
+                                onDragOver={(e) => {
+                                    e.preventDefault();
+                                    setIsDragging(true);
+                                }}
+                                onDragLeave={() => setIsDragging(false)}
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    setIsDragging(false);
+                                    if (e.dataTransfer.files.length) addFilesToStage(e.dataTransfer.files);
+                                }}
+                                onClick={() => fileInputRef.current?.click()}
+                                className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-colors ${
+                                    isDragging
+                                        ? "border-primary bg-primary/5"
+                                        : "border-slate-200 dark:border-slate-700 hover:border-primary/40 hover:bg-slate-50 dark:hover:bg-slate-900/50"
+                                }`}
+                            >
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    multiple
+                                    className="hidden"
+                                    onChange={(e) => {
+                                        if (e.target.files?.length) addFilesToStage(e.target.files);
+                                        e.currentTarget.value = "";
+                                    }}
+                                />
+                                <p className="font-bold text-slate-800 dark:text-slate-200">
+                                    Drop study files here or click to browse
+                                </p>
+                                <p className="text-[11px] text-slate-500 mt-1">
+                                    PDF, Word, PowerPoint, Excel, Images, Audio, or Video (max 50 MB)
+                                </p>
+                            </div>
+
+                            {/* Staged Files List with Per-File Title & Description */}
+                            {stagedFiles.length > 0 && (
+                                <div className="space-y-2.5">
+                                    <div className="flex items-center justify-between text-[11px]">
+                                        <span className="font-bold text-slate-700 dark:text-slate-300">
+                                            {stagedFiles.length} file{stagedFiles.length > 1 ? "s" : ""} staged (
+                                            {formatFileSize(stagedTotalBytes)} / 50 MB)
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setStagedFiles([])}
+                                            className="font-bold text-rose-600"
+                                        >
+                                            Clear all
+                                        </button>
+                                    </div>
+                                    <div className="h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div
+                                            className={`h-full rounded-full transition-all ${
+                                                stagedTotalBytes > MAX_ENOTE_BATCH_BYTES
+                                                    ? "bg-rose-600"
+                                                    : "bg-primary"
+                                            }`}
+                                            style={{ width: `${stagedPercent}%` }}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
+                                        {stagedFiles.map((pf, idx) => {
+                                            const fmt = detectENoteFormat(pf.file.type, pf.file.name);
+                                            return (
+                                                <div
+                                                    key={`${pf.file.name}-${idx}`}
+                                                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2"
+                                                >
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <div className="flex items-center gap-2 min-w-0">
+                                                            <span
+                                                                className={`px-1.5 py-0.5 rounded border text-[10px] font-bold shrink-0 ${getFormatBadgeClass(fmt.bucket)}`}
+                                                            >
+                                                                {fmt.label}
+                                                            </span>
+                                                            <span className="truncate text-slate-600 dark:text-slate-300 font-semibold">
+                                                                {pf.file.name} ({formatFileSize(pf.file.size)})
+                                                            </span>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setStagedFiles((prev) => prev.filter((_, i) => i !== idx))
+                                                            }
+                                                            className="text-slate-400 hover:text-rose-600 font-bold shrink-0"
+                                                        >
+                                                            Remove
+                                                        </button>
+                                                    </div>
+
+                                                    <input
+                                                        value={pf.title}
+                                                        onChange={(e) =>
+                                                            setStagedFiles((prev) =>
+                                                                prev.map((item, i) =>
+                                                                    i === idx ? { ...item, title: e.target.value } : item
+                                                                )
+                                                            )
+                                                        }
+                                                        placeholder="Resource title (e.g. Week 3 Algebra Handout)"
+                                                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold"
+                                                    />
+
+                                                    <textarea
+                                                        rows={2}
+                                                        value={pf.description}
+                                                        onChange={(e) =>
+                                                            setStagedFiles((prev) =>
+                                                                prev.map((item, i) =>
+                                                                    i === idx
+                                                                        ? { ...item, description: e.target.value }
+                                                                        : item
+                                                                )
+                                                            )
+                                                        }
+                                                        placeholder="Optional summary or study instructions..."
+                                                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 resize-none"
+                                                    />
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
+                            {uploadError && (
+                                <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 font-semibold">
+                                    {uploadError}
+                                </div>
+                            )}
+
+                            <button
+                                type="button"
+                                onClick={() => void handleUploadSubmit()}
+                                disabled={
+                                    uploading ||
+                                    !selectedSubjectId ||
+                                    armSelectionMissing ||
+                                    stagedFiles.length === 0 ||
+                                    stagedTotalBytes > MAX_ENOTE_BATCH_BYTES
+                                }
+                                className="w-full py-2.5 rounded-xl bg-primary text-white font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                            >
+                                {uploading ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                    <Upload className="w-4 h-4" />
+                                )}
+                                {uploading
+                                    ? "Publishing Resources..."
+                                    : stagedFiles.length > 0
+                                      ? `Publish ${stagedFiles.length} Resource${stagedFiles.length > 1 ? "s" : ""}`
+                                      : "Publish Resources"}
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* Right Column (or Full Width in Library Mode): Published E-Notes Repository */}
+                <div
+                    className={`${
+                        mode === "manage" ? "xl:col-span-7" : ""
+                    } rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-hidden text-xs`}
+                >
+                    <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                                    {mode === "manage"
+                                        ? "Published E-Notes Repository"
+                                        : "Digital E-Notes & Study Guides"}
+                                </h3>
+                                <p className="text-[11px] text-slate-500">
+                                    Showing {filteredNotes.length} of {notes.length} resource
+                                    {notes.length === 1 ? "" : "s"}
+                                </p>
+                            </div>
+                            {(search || formatFilter !== "ALL" || subjectFilter !== "ALL" || filterClassId || filterArmId) && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSearch("");
+                                        setFormatFilter("ALL");
+                                        setSubjectFilter("ALL");
+                                        setFilterClassId("");
+                                        setFilterArmId("");
+                                    }}
+                                    className="font-bold text-rose-600 hover:underline"
+                                >
+                                    Reset Filters
+                                </button>
+                            )}
+                        </div>
+
+                        <div className="flex flex-wrap gap-2 items-center">
+                            <div className="relative flex-1 min-w-[200px]">
+                                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                                <input
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="Search by title, subject, file, or uploader..."
+                                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                />
+                            </div>
+
+                            {isDirectorOversight && (
+                                <select
+                                    value={selectedCampusId}
+                                    onChange={(e) => setSelectedCampusId(e.target.value)}
+                                    className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
+                                >
+                                    <option value="ALL">All Campuses</option>
+                                    {directorCampuses!.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.campusName}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
+
+                            {mode === "manage" && uploadClasses.length > 0 && (
+                                <>
+                                    <select
+                                        value={filterClassId}
+                                        onChange={(e) => {
+                                            setFilterClassId(e.target.value);
+                                            setFilterArmId("");
+                                            setSubjectFilter("ALL");
+                                        }}
+                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
+                                    >
+                                        <option value="">All Classes</option>
+                                        {uploadClasses.map((c) => (
+                                            <option key={c.id} value={c.id}>
+                                                {c.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {filterArms.length > 0 && (
+                                        <select
+                                            value={filterArmId}
+                                            onChange={(e) => setFilterArmId(e.target.value)}
+                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
+                                        >
+                                            <option value="">All Arms</option>
+                                            {filterArms.map((a) => (
+                                                <option key={a.id} value={a.id}>
+                                                    {a.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    )}
+                                </>
+                            )}
+
+                            <select
+                                value={subjectFilter}
+                                onChange={(e) => setSubjectFilter(e.target.value)}
+                                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
+                            >
+                                <option value="ALL">All Subjects ({notes.length})</option>
+                                {(filterClassId ? filterSubjects : uniqueSubjects.map(([id, v]) => ({ id, name: `${v.name} (${v.count})` }))).map(
+                                    (s) => (
+                                        <option key={s.id} value={s.id}>
+                                            {s.name}
+                                        </option>
+                                    )
+                                )}
+                            </select>
+                        </div>
+
+                        {/* Format Filter Pills */}
+                        <div className="flex flex-wrap gap-1.5">
+                            {(["ALL", "PDF", "WORD", "SPREADSHEET", "SLIDE", "IMAGE", "MEDIA"] as const).map(
+                                (fmt) => (
+                                    <button
+                                        key={fmt}
+                                        type="button"
+                                        onClick={() => setFormatFilter(fmt)}
+                                        className={`px-3 py-1 rounded-lg font-bold border ${
+                                            formatFilter === fmt
+                                                ? "bg-primary text-white border-primary"
+                                                : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                        }`}
+                                    >
+                                        {fmt === "ALL" ? "All Formats" : fmt}
+                                    </button>
+                                )
+                            )}
+                        </div>
+                    </div>
+
+                    {loading ? (
+                        <div className="py-12 flex items-center justify-center gap-2 text-slate-500">
+                            <Loader2 className="w-4 h-4 animate-spin" /> Loading E-Notes...
+                        </div>
+                    ) : error ? (
+                        <div className="p-5 text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/30">
+                            {error}
+                        </div>
+                    ) : Object.keys(groupedByClass).length === 0 ? (
+                        <div className="py-14 px-6 text-center text-slate-400">
+                            No E-Notes match your current filter.
+                        </div>
+                    ) : (
+                        <div className="divide-y divide-slate-200 dark:divide-slate-800">
+                            {Object.entries(groupedByClass).map(([cid, classGroup]) => (
+                                <div key={cid}>
+                                    <div className="px-5 py-2 bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 font-bold uppercase tracking-wider text-[11px] text-slate-600 dark:text-slate-300">
+                                        {classGroup.className}
+                                    </div>
+                                    {Object.entries(classGroup.subjects).map(([sid, subjGroup]) => (
+                                        <div
+                                            key={sid}
+                                            className="divide-y divide-slate-100 dark:divide-slate-800 border-b border-slate-100 dark:border-slate-800 last:border-b-0"
+                                        >
+                                            <div className="px-5 py-2 bg-white dark:bg-[#090f24] flex items-center justify-between">
+                                                <span className="font-bold text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5">
+                                                    <BookOpenText className="w-3.5 h-3.5 text-primary" />
+                                                    {subjGroup.subjectName}
+                                                </span>
+                                                <span className="text-[11px] text-slate-500 font-semibold">
+                                                    {subjGroup.notes.length} resource
+                                                    {subjGroup.notes.length === 1 ? "" : "s"}
+                                                </span>
+                                            </div>
+
+                                            {subjGroup.notes.map((note) => {
+                                                const fmt = detectENoteFormat(note.mimeType, note.fileName);
+                                                const isDeleting = deletingId === note.id;
+                                                const canDelete =
+                                                    mode === "manage" &&
+                                                    (["ADMIN", "DIRECTOR", "SUPERADMIN"].includes(
+                                                        session.user.role
+                                                    ) ||
+                                                        note.uploaderId === session.user.id);
+                                                const classArmsForNote =
+                                                    note.subject?.class?.arms ||
+                                                    uploadClasses.find(
+                                                        (c) =>
+                                                            c.id ===
+                                                            (note.subject?.class?.id || note.subject?.classId)
+                                                    )?.arms ||
+                                                    [];
+                                                const armNames = resolveArmNames(
+                                                    note.targetArmIds,
+                                                    classArmsForNote
+                                                );
+
+                                                return (
+                                                    <div
+                                                        key={note.id}
+                                                        className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-900/40"
+                                                    >
+                                                        <div className="flex items-start gap-3 min-w-0">
+                                                            <span
+                                                                className={`px-2 py-0.5 rounded border text-[10px] font-bold shrink-0 mt-0.5 ${getFormatBadgeClass(fmt.bucket)}`}
+                                                            >
+                                                                {fmt.label}
+                                                            </span>
+                                                            <div className="min-w-0">
+                                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                                    <p className="text-sm font-black text-slate-900 dark:text-white truncate">
+                                                                        {note.title || note.fileName}
+                                                                    </p>
+                                                                    <span
+                                                                        className={`px-2 py-0.5 rounded border text-[10px] font-bold ${
+                                                                            armNames.length > 0
+                                                                                ? "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-800"
+                                                                                : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
+                                                                        }`}
+                                                                    >
+                                                                        {armNames.length > 0
+                                                                            ? armNames.join(", ")
+                                                                            : "All Arms"}
+                                                                    </span>
+                                                                    {note.campusName && (
+                                                                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                                                                            {note.campusName}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                {note.description && (
+                                                                    <p className="text-slate-600 dark:text-slate-300 mt-0.5 line-clamp-2">
+                                                                        {note.description}
+                                                                    </p>
+                                                                )}
+                                                                <p className="text-[11px] text-slate-400 mt-1 truncate">
+                                                                    {note.fileName} • {formatFileSize(note.fileSize)} •{" "}
+                                                                    {note.uploader?.name || "Staff"}
+                                                                    {note.createdAt
+                                                                        ? ` • ${new Date(note.createdAt).toLocaleDateString()}`
+                                                                        : ""}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handlePreviewOrDownload(note, false)}
+                                                                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                                            >
+                                                                <Eye className="w-3.5 h-3.5" /> Preview
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handlePreviewOrDownload(note, true)}
+                                                                className="px-3 py-1.5 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1"
+                                                            >
+                                                                <Download className="w-3.5 h-3.5" /> Download
+                                                            </button>
+                                                            {canDelete && (
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isDeleting}
+                                                                    onClick={() => setNoteToDelete(note)}
+                                                                    className="p-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                                                    title="Delete E-Note"
+                                                                >
+                                                                    {isDeleting ? (
+                                                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                                                    ) : (
+                                                                        <Trash2 className="w-4 h-4" />
+                                                                    )}
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    ))}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Delete Confirmation Modal */}
+            {noteToDelete && (
+                <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+                    <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#090f24] border border-slate-200 dark:border-slate-700 p-5 space-y-4 text-xs shadow-xl">
+                        <div className="flex items-center justify-between">
+                            <h4 className="text-sm font-black flex items-center gap-2 text-slate-900 dark:text-white">
+                                <FileText className="w-4 h-4 text-rose-600" />
+                                Delete Study Resource
+                            </h4>
+                            <button type="button" onClick={() => setNoteToDelete(null)}>
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <p className="text-slate-600 dark:text-slate-300">
+                            Permanently remove{" "}
+                            <strong className="text-slate-900 dark:text-white">
+                                {noteToDelete.title || noteToDelete.fileName}
+                            </strong>
+                            ? Students will no longer be able to download this file.
+                        </p>
+                        <div className="flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setNoteToDelete(null)}
+                                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => void confirmDeleteNote()}
+                                className="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold"
+                            >
+                                Delete Resource
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>
     );
 }
-

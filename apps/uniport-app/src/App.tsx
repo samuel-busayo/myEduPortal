@@ -34,7 +34,12 @@ import {
     type StudentEcosystem,
 } from "./lib/runtimePlatform";
 import { applyThemeMode, readSavedThemeMode } from "./lib/theme";
-import { applySchoolThemeCssVars } from "./lib/themeColors";
+import {
+    applySchoolThemeCssVars,
+    DEFAULT_SCHOOL_PRIMARY,
+    DEFAULT_SCHOOL_SECONDARY,
+    resetDefaultSchoolThemeCssVars,
+} from "./lib/themeColors";
 import { unifiedDb } from "./lib/unifiedDb";
 
 type GatewayScreen =
@@ -114,10 +119,14 @@ export default function App() {
                 storedSession?.school?.subdomain || storedSchool?.subdomain;
             if (subToRefresh && navigator.onLine) {
                 fetchSchoolMetadata(subToRefresh)
-                    .then((fresh) => {
+                    .then(async (fresh) => {
                         if (!mounted) return;
                         setSchool(fresh);
                         applySchoolThemeCssVars(fresh.themePrimary, fresh.themeSecondary);
+                        if (storedSession) {
+                            const updated = await updateActivePortalSession({ school: fresh });
+                            if (mounted && updated) setSession(updated);
+                        }
                     })
                     .catch(() => {});
             }
@@ -157,7 +166,13 @@ export default function App() {
         setSavedAccounts(accounts);
         setSession(null);
         applyRoleEcosystemOrientation(null, "PORTAL");
-        setScreen(school ? "login" : "welcome");
+        if (school) {
+            applySchoolThemeCssVars(school.themePrimary, school.themeSecondary);
+            setScreen("login");
+        } else {
+            resetDefaultSchoolThemeCssVars();
+            setScreen("welcome");
+        }
     }, [school]);
 
     const handleSwitchAccount = useCallback(async () => {
@@ -169,8 +184,11 @@ export default function App() {
         setSession(null);
         setPrefillIdentifier("");
         applyRoleEcosystemOrientation(null, "PORTAL");
+        if (school) {
+            applySchoolThemeCssVars(school.themePrimary, school.themeSecondary);
+        }
         setScreen("login");
-    }, []);
+    }, [school]);
 
     const handleSwitchStudentEcosystem = useCallback(
         async (target: StudentEcosystem) => {
@@ -201,19 +219,22 @@ export default function App() {
     const handleSchoolBrandingUpdated = useCallback(
         async (freshSchool: any) => {
             if (!freshSchool) return;
-            applySchoolThemeCssVars(freshSchool.themePrimary, freshSchool.themeSecondary);
+            const nextPrimary =
+                freshSchool.themePrimary ||
+                session?.school.themePrimary ||
+                DEFAULT_SCHOOL_PRIMARY;
+            const nextSecondary =
+                freshSchool.themeSecondary ||
+                session?.school.themeSecondary ||
+                DEFAULT_SCHOOL_SECONDARY;
+            applySchoolThemeCssVars(nextPrimary, nextSecondary);
             const updated = await updateActivePortalSession({
                 school: {
                     ...(session?.school || school!),
                     schoolName: freshSchool.name || session?.school.schoolName || "",
-                    themePrimary:
-                        freshSchool.themePrimary || session?.school.themePrimary || "#1e3a5f",
-                    themeSecondary:
-                        freshSchool.themeSecondary ||
-                        session?.school.themeSecondary ||
-                        "#c8a84b",
+                    themePrimary: nextPrimary,
+                    themeSecondary: nextSecondary,
                     logoUrl: freshSchool.logoUrl ?? session?.school.logoUrl,
-                    cachedLogoDataUrl: undefined,
                 },
             });
             if (updated) {
@@ -272,11 +293,12 @@ export default function App() {
                         schoolId: "",
                         schoolName: acc.schoolName,
                         subdomain: acc.subdomain,
-                        themePrimary: acc.themePrimary,
-                        themeSecondary: "#c8a84b",
+                        themePrimary: acc.themePrimary || DEFAULT_SCHOOL_PRIMARY,
+                        themeSecondary: acc.themeSecondary || DEFAULT_SCHOOL_SECONDARY,
                         logoUrl: acc.logoUrl || null,
                     };
                 setSchool(meta);
+                applySchoolThemeCssVars(meta.themePrimary, meta.themeSecondary);
                 setPrefillIdentifier(acc.identifier);
                 setScreen("login");
             } catch {
@@ -350,7 +372,10 @@ export default function App() {
                     savedAccounts={savedAccounts}
                     initialIdentifier={prefillIdentifier}
                     onSuccess={(s) => void handleAuthenticated(s)}
-                    onChangeSchool={() => setScreen("welcome")}
+                    onChangeSchool={() => {
+                        resetDefaultSchoolThemeCssVars();
+                        setScreen("welcome");
+                    }}
                     onOpenParentRegister={() => setScreen("register-parent")}
                     onRemoveSavedAccount={async (uid) => {
                         const updated = await removeSavedPortalAccount(uid);
@@ -386,6 +411,7 @@ export default function App() {
                             session={session}
                             isOnline={isOnline}
                             onSwitchActiveClass={(id) => void handleSwitchActiveClass(id)}
+                            onSchoolBrandingUpdated={(s) => void handleSchoolBrandingUpdated(s)}
                             onSwitchAccount={() => void handleSwitchAccount()}
                             onSignOut={() => void handleSignOut()}
                         />
@@ -395,6 +421,7 @@ export default function App() {
                         <ParentDashboard
                             session={session}
                             isOnline={isOnline}
+                            onSchoolBrandingUpdated={(s) => void handleSchoolBrandingUpdated(s)}
                             onSwitchAccount={() => void handleSwitchAccount()}
                             onSignOut={() => void handleSignOut()}
                         />
@@ -431,6 +458,7 @@ export default function App() {
                             <StudentPortalDashboard
                                 session={session}
                                 isOnline={isOnline}
+                                onSchoolBrandingUpdated={(s) => void handleSchoolBrandingUpdated(s)}
                                 onEnterExamRoom={() =>
                                     void handleSwitchStudentEcosystem("EXAM_ROOM")
                                 }

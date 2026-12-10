@@ -95,6 +95,21 @@ export async function handleAcademicsAdminAction(
             return { status: 201, payload: { success: true, session } };
         }
 
+        case "UPDATE_SESSION": {
+            const sessionId = String(body?.sessionId || "").trim();
+            const name = String(body?.name || "").trim();
+            const startDate = new Date(body?.startDate);
+            const endDate = new Date(body?.endDate);
+            if (!sessionId || !name || isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+                return { status: 400, payload: { error: "Session ID, name, start date, and end date are required." } };
+            }
+            await db.academicSession.updateMany({
+                where: { id: sessionId, schoolId },
+                data: { name, startDate, endDate },
+            });
+            return { payload: { success: true } };
+        }
+
         case "SET_ACTIVE_SESSION": {
             const sessionId = String(body?.sessionId || "").trim();
             await db.academicSession.updateMany({ where: { schoolId }, data: { isActive: false } });
@@ -116,6 +131,7 @@ export async function handleAcademicsAdminAction(
             const sessionId = String(body?.sessionId || "").trim();
             const startDate = new Date(body?.startDate);
             const endDate = new Date(body?.endDate);
+            const subType = String(body?.subType || "MAIN").toUpperCase();
             if (!name || !sessionId || isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
                 return { status: 400, payload: { error: "Term name, session, start date, and end date are required." } };
             }
@@ -123,8 +139,35 @@ export async function handleAcademicsAdminAction(
             if (isActive) {
                 await db.academicTerm.updateMany({ where: { schoolId }, data: { isActive: false } });
             }
+            if (subType === "BOTH") {
+                await db.academicTerm.createMany({
+                    data: [
+                        {
+                            name: `${name} - Mid-Term`,
+                            sessionId,
+                            schoolId,
+                            startDate,
+                            endDate,
+                            isActive: false,
+                        },
+                        {
+                            name,
+                            sessionId,
+                            schoolId,
+                            startDate,
+                            endDate,
+                            isActive,
+                        },
+                    ],
+                });
+                return { status: 201, payload: { success: true } };
+            }
+            const resolvedName =
+                subType === "MID" && !name.toLowerCase().includes("mid-term")
+                    ? `${name} - Mid-Term`
+                    : name;
             const term = await db.academicTerm.create({
-                data: { name, sessionId, schoolId, startDate, endDate, isActive },
+                data: { name: resolvedName, sessionId, schoolId, startDate, endDate, isActive },
             });
             return { status: 201, payload: { success: true, term } };
         }
@@ -191,14 +234,45 @@ export async function handleAcademicsAdminAction(
 
         case "CREATE_CLASS": {
             const name = String(body?.name || "").trim();
+            const armsInput: string[] = Array.isArray(body?.arms)
+                ? body.arms.map((a: any) => String(a || "").trim()).filter(Boolean)
+                : [];
             if (!name) return { status: 400, payload: { error: "Class name is required." } };
             const duplicate = await db.class.findFirst({
                 where: { schoolId, name: { equals: name, mode: "insensitive" } },
                 select: { id: true },
             });
-            if (duplicate) return { status: 409, payload: { error: `Class "${name}" already exists.` } };
-            const cls = await db.class.create({ data: { name, schoolId, status: "ACTIVE" } });
+            if (duplicate) return { status: 409, payload: { error: `A class named "${name}" already exists in this school.` } };
+            const cls = await db.$transaction(async (tx) => {
+                const created = await tx.class.create({ data: { name, schoolId, status: "ACTIVE" } });
+                if (armsInput.length > 0) {
+                    await tx.classArm.createMany({
+                        data: armsInput.map((armName) => ({ name: armName, classId: created.id })),
+                    });
+                }
+                return created;
+            });
             return { status: 201, payload: { success: true, class: cls } };
+        }
+
+        case "UPDATE_CLASS": {
+            const classId = String(body?.classId || "").trim();
+            const name = String(body?.name || "").trim();
+            if (!classId || !name) return { status: 400, payload: { error: "Class ID and name are required." } };
+            const conflict = await db.class.findFirst({
+                where: { schoolId, name: { equals: name, mode: "insensitive" }, NOT: { id: classId } },
+                select: { id: true },
+            });
+            if (conflict) return { status: 409, payload: { error: `A class named "${name}" already exists in this school.` } };
+            await db.class.updateMany({ where: { id: classId, schoolId }, data: { name } });
+            return { payload: { success: true } };
+        }
+
+        case "TOGGLE_CLASS_STATUS": {
+            const classId = String(body?.classId || "").trim();
+            const status = String(body?.status || "ACTIVE").toUpperCase();
+            await db.class.updateMany({ where: { id: classId, schoolId }, data: { status } });
+            return { payload: { success: true } };
         }
 
         case "DELETE_CLASS": {
@@ -223,6 +297,17 @@ export async function handleAcademicsAdminAction(
             return { status: 201, payload: { success: true, arm } };
         }
 
+        case "UPDATE_ARM": {
+            const armId = String(body?.armId || "").trim();
+            const name = String(body?.name || "").trim();
+            if (!armId || !name) return { status: 400, payload: { error: "Valid arm and name required." } };
+            await db.classArm.updateMany({
+                where: { id: armId, class: { schoolId } },
+                data: { name },
+            });
+            return { payload: { success: true } };
+        }
+
         case "DELETE_ARM": {
             const armId = String(body?.armId || "").trim();
             await db.classArm.deleteMany({ where: { id: armId, class: { schoolId } } });
@@ -230,37 +315,68 @@ export async function handleAcademicsAdminAction(
         }
 
         case "CREATE_SUBJECT": {
-            const name = String(body?.name || "").trim();
-            const placements: Array<{ classId: string; classArmId?: string | null }> = Array.isArray(
-                body?.placements
-            )
-                ? body.placements
-                : body?.classId
-                  ? [{ classId: body.classId, classArmId: body.classArmId || null }]
-                  : [];
+            const batchSubjects: Array<{ name: string; classId: string; classArmId?: string | null }> =
+                Array.isArray(body?.subjects)
+                    ? body.subjects
+                    : (() => {
+                          const name = String(body?.name || "").trim();
+                          const placements: Array<{ classId: string; classArmId?: string | null }> = Array.isArray(
+                              body?.placements
+                          )
+                              ? body.placements
+                              : body?.classId
+                                ? [{ classId: body.classId, classArmId: body.classArmId || null }]
+                                : [];
+                          return name ? placements.map((p) => ({ name, classId: p.classId, classArmId: p.classArmId })) : [];
+                      })();
 
-            if (!name || placements.length === 0) {
+            const cleanItems = batchSubjects
+                .map((s) => ({
+                    name: String(s.name || "").trim(),
+                    classId: String(s.classId || "").trim(),
+                    classArmId: s.classArmId && s.classArmId !== "NONE" ? String(s.classArmId).trim() : null,
+                }))
+                .filter((s) => s.name && s.classId);
+
+            if (cleanItems.length === 0) {
                 return { status: 400, payload: { error: "Subject name and at least one class placement required." } };
             }
 
             let created = 0;
-            for (const p of placements) {
-                const armId = p.classArmId && p.classArmId !== "NONE" ? p.classArmId : null;
+            const skippedDuplicates: string[] = [];
+            for (const p of cleanItems) {
+                const clsOwned = await db.class.findFirst({
+                    where: { id: p.classId, schoolId },
+                    select: { id: true },
+                });
+                if (!clsOwned) continue;
                 const exists = await db.subject.findFirst({
                     where: {
                         classId: p.classId,
-                        classArmId: armId,
-                        name: { equals: name, mode: "insensitive" },
+                        classArmId: p.classArmId,
+                        name: { equals: p.name, mode: "insensitive" },
                         class: { schoolId },
                     },
                     select: { id: true },
                 });
-                if (!exists) {
-                    await db.subject.create({
-                        data: { name, classId: p.classId, classArmId: armId, status: "ACTIVE" },
-                    });
-                    created += 1;
+                if (exists) {
+                    skippedDuplicates.push(p.name);
+                    continue;
                 }
+                await db.subject.create({
+                    data: { name: p.name, classId: p.classId, classArmId: p.classArmId, status: "ACTIVE" },
+                });
+                created += 1;
+            }
+            if (created === 0 && skippedDuplicates.length > 0) {
+                return {
+                    status: 409,
+                    payload: {
+                        error: `The subject(s) already exist in the selected classes: ${Array.from(
+                            new Set(skippedDuplicates)
+                        ).join(", ")}`,
+                    },
+                };
             }
             return { status: 201, payload: { success: true, createdCount: created } };
         }
@@ -275,10 +391,91 @@ export async function handleAcademicsAdminAction(
             return { payload: { success: true } };
         }
 
+        case "TOGGLE_SUBJECT_GROUP_STATUS": {
+            const name = String(body?.name || "").trim();
+            const status = String(body?.status || "ACTIVE").toUpperCase();
+            if (!name) return { status: 400, payload: { error: "Subject group name is required." } };
+            await db.subject.updateMany({
+                where: { name: { equals: name, mode: "insensitive" }, class: { schoolId } },
+                data: { status },
+            });
+            return { payload: { success: true } };
+        }
+
         case "DELETE_SUBJECT": {
             const subjectId = String(body?.subjectId || "").trim();
             await db.subject.deleteMany({ where: { id: subjectId, class: { schoolId } } });
             return { payload: { success: true } };
+        }
+
+        case "DELETE_SUBJECT_GROUP": {
+            const name = String(body?.name || "").trim();
+            if (!name) return { status: 400, payload: { error: "Subject group name is required." } };
+            await db.subject.deleteMany({
+                where: { name: { equals: name, mode: "insensitive" }, class: { schoolId } },
+            });
+            return { payload: { success: true } };
+        }
+
+        case "SYNC_SUBJECT_GROUP": {
+            const oldName = String(body?.oldName || "").trim();
+            const newName = String(body?.newName || "").trim();
+            const placements: Array<{ classId: string; classArmId?: string | null }> = Array.isArray(
+                body?.placements
+            )
+                ? body.placements
+                : [];
+            if (!oldName || !newName) {
+                return { status: 400, payload: { error: "Original and updated subject names are required." } };
+            }
+
+            const ownedClasses = await db.class.findMany({
+                where: { schoolId },
+                select: { id: true },
+            });
+            const ownedClassSet = new Set(ownedClasses.map((c) => c.id));
+            const validPlacements = placements
+                .filter((p) => p?.classId && ownedClassSet.has(p.classId))
+                .map((p) => ({
+                    name: newName,
+                    classId: p.classId,
+                    classArmId: p.classArmId && p.classArmId !== "NONE" ? p.classArmId : null,
+                    status: "ACTIVE",
+                }));
+
+            await db.$transaction(async (tx) => {
+                await tx.subject.deleteMany({
+                    where: { name: { equals: oldName, mode: "insensitive" }, class: { schoolId } },
+                });
+                if (validPlacements.length > 0) {
+                    await tx.subject.createMany({ data: validPlacements });
+                }
+            });
+            return { payload: { success: true } };
+        }
+
+        case "BULK_TOGGLE_STUDENT_REPORTS": {
+            const studentIds: string[] = Array.isArray(body?.studentIds) ? body.studentIds : [];
+            const termId = String(body?.termId || "").trim();
+            const sessionId = String(body?.sessionId || "").trim();
+            const isPublished = Boolean(body?.isPublished);
+            if (!termId || !sessionId || studentIds.length === 0) {
+                return { status: 400, payload: { error: "Students, term, and session are required." } };
+            }
+            const ownedStudents = await db.studentProfile.findMany({
+                where: { id: { in: studentIds }, schoolId },
+                select: { id: true },
+            });
+            await db.$transaction(async (tx) => {
+                for (const st of ownedStudents) {
+                    await tx.studentReportStatus.upsert({
+                        where: { studentId_termId_sessionId: { studentId: st.id, termId, sessionId } },
+                        update: { isPublished },
+                        create: { studentId: st.id, termId, sessionId, isPublished },
+                    });
+                }
+            });
+            return { payload: { success: true, count: ownedStudents.length, isPublished } };
         }
 
         case "EXECUTE_PROMOTIONS": {
@@ -318,7 +515,7 @@ export async function handleAcademicsAdminAction(
                     } else if (d.action === "GRADUATED") {
                         await tx.studentProfile.update({
                             where: { id: st.id },
-                            data: { status: "INACTIVE" },
+                            data: { status: "GRADUATED" },
                         });
                         graduatedCount += 1;
                     } else {

@@ -4,8 +4,11 @@
 
 :root {
   --primary-color: #141f52;
+  --primary-rgb: 20 31 82;
   --primary-foreground: #ffffff;
-  --secondary-color: #c8a84b;
+  --primary-accent-rgb: 108 124 198;
+  --secondary-color: #FFD633;
+  --secondary-rgb: 255 214 51;
   --secondary-foreground: #0f172a;
 }
 
@@ -36,18 +39,14 @@
   }
 }
 
-/* ── SchMgt UniPort Neon Dark Mode (flat obsidian + neon borders, zero gradients) ── */
+/* ── SchMgt UniPort Dark Mode (obsidian surfaces paired with school brand colors) ── */
 html.neon {
   color-scheme: dark;
-  --primary-color: #06b6d4;
-  --primary-foreground: #030712;
-  --secondary-color: #d946ef;
-  --secondary-foreground: #ffffff;
 }
 
 html.neon body {
   background-color: #030712;
-  color: #ecfeff;
+  color: #f8fafc;
 }
 
 html.neon .dark\:bg-slate-950 {
@@ -57,27 +56,27 @@ html.neon .dark\:bg-slate-950 {
 html.neon .dark\:bg-slate-900,
 html.neon .dark\:bg-slate-900\/95 {
   background-color: #090f24 !important;
-  box-shadow: 0 0 18px -8px rgba(34, 211, 238, 0.25);
+  box-shadow: 0 0 18px -8px rgb(var(--primary-accent-rgb) / 0.25);
 }
 
 html.neon .dark\:border-slate-800 {
-  border-color: rgba(34, 211, 238, 0.28) !important;
+  border-color: rgb(var(--primary-accent-rgb) / 0.28) !important;
 }
 
 html.neon input:focus,
 html.neon select:focus,
 html.neon textarea:focus {
   outline: none;
-  border-color: #22d3ee !important;
-  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.25), 0 0 12px rgba(34, 211, 238, 0.28);
+  border-color: rgb(var(--primary-accent-rgb)) !important;
+  box-shadow: 0 0 0 2px rgb(var(--primary-accent-rgb) / 0.25), 0 0 12px rgb(var(--primary-accent-rgb) / 0.22);
 }
 
 html.neon ::-webkit-scrollbar-thumb {
-  background: rgba(34, 211, 238, 0.45);
+  background: rgb(var(--primary-accent-rgb) / 0.45);
 }
 
 html.neon ::-webkit-scrollbar-thumb:hover {
-  background: rgba(217, 70, 239, 0.7);
+  background: rgb(var(--secondary-rgb) / 0.7);
 }
 
 @keyframes uniportFadeUp {

@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+import {
+    computeAssessmentStats,
+    filterAssessmentRecords,
+    getOptionIssue,
+    hasRichContent,
+    parseCombinedTxtContent,
+    parsePracticalTxtContent,
+    parseTxtContent,
+    validateMcqOptionSetDraft,
+} from "./cbtUtils";
+
+describe("cbtUtils", () => {
+    it("parses standard CBT MCQ files and combined CBE files accurately", () => {
+        const cbtTxt = `1. What is the chemical symbol for Water?
+A. CO2
+B. H2O
+C. O2
+D. NaCl
+Answer: B`;
+        const res = parseTxtContent(cbtTxt);
+        expect(res.errors).toHaveLength(0);
+        expect(res.questions).toHaveLength(1);
+        expect(res.questions[0]?.options.find((o) => o.isCorrect)?.label).toBe("B");
+
+        const cbeTxt = `SECTION A: MCQ
+1. Simplify 2 + 3.
+A. 4
+B. 5
+C. 6
+D. 7
+Answer: B
+
+SECTION B: PRACTICAL
+2. Create an Excel payroll table.
+File: Upload workbook as .xlsx`;
+        const cbe = parseCombinedTxtContent(cbeTxt);
+        expect(cbe.questions).toHaveLength(2);
+        expect(cbe.questions[0]?.questionType).toBe("MCQ");
+        expect(cbe.questions[1]?.questionType).toBe("PRACTICAL");
+        expect(cbe.questions[1]?.filePrompt).toContain(".xlsx");
+
+        const practical = parsePracticalTxtContent(`1. Write a Python loop.\nFile: script.py`);
+        expect(practical.questions).toHaveLength(1);
+        expect(practical.questions[0]?.questionType).toBe("PRACTICAL");
+    });
+
+    it("detects option gaps and accepts rich-image/formula option bodies", () => {
+        expect(getOptionIssue([{ label: "A" }, { label: "B" }, { label: "D" }])?.level).toBe(
+            "error"
+        );
+        expect(getOptionIssue([{ label: "A" }, { label: "B" }, { label: "C" }])?.level).toBe(
+            "warn"
+        );
+        expect(
+            getOptionIssue([{ label: "A" }, { label: "B" }, { label: "C" }, { label: "D" }])
+        ).toBeNull();
+
+        expect(hasRichContent('<p><img src="data:image/png;base64,AAA" /></p>')).toBe(true);
+        expect(hasRichContent('<p><span class="ql-formula" data-value="\\frac{1}{2}"></span></p>')).toBe(
+            true
+        );
+        expect(hasRichContent("<p>   </p>")).toBe(false);
+
+        const valid = validateMcqOptionSetDraft([
+            { label: "A", body: "<p>Opt 1</p>", isCorrect: true },
+            { label: "B", body: '<img src="x" />', isCorrect: false },
+            { label: "C", body: "Opt 3", isCorrect: false },
+            { label: "D", body: "Opt 4", isCorrect: false },
+        ]);
+        expect(valid).toBeNull();
+    });
+
+    it("computes cohort stats and filters by class, format, status, and term date window", () => {
+        const now = Date.now();
+        const items = [
+            {
+                id: "1",
+                title: "Mid-Term Maths",
+                assessmentType: "CBT",
+                classId: "cls-1",
+                status: "PUBLISHED",
+                passMark: 50,
+                startAt: new Date(now - 3600_000).toISOString(),
+                endAt: new Date(now + 3600_000).toISOString(),
+                subject: { name: "Mathematics" },
+                class: { name: "JSS 1", _count: { students: 2 } },
+                _count: { questions: 10, submissions: 2 },
+                submissions: [
+                    { studentId: "s1", status: "GRADED", percentage: 80, submissionMethod: "NORMAL" },
+                    { studentId: "s2", status: "GRADED", percentage: 40, submissionMethod: "TIMEOUT" },
+                ],
+            },
+            {
+                id: "2",
+                title: "ICT Spreadsheet Lab",
+                assessmentType: "ASSIGNMENT_CBP",
+                classId: "cls-2",
+                status: "DRAFT",
+                passMark: 50,
+                startAt: "2025-02-01T08:00:00Z",
+                endAt: "2025-02-02T08:00:00Z",
+                subject: { name: "ICT" },
+                class: { name: "SS 1", _count: { students: 1 } },
+                _count: { questions: 2, submissions: 1 },
+                submissions: [{ studentId: "s3", status: "SUBMITTED", percentage: null }],
+            },
+        ];
+
+        const stats = computeAssessmentStats(items);
+        expect(stats.totalCount).toBe(2);
+        expect(stats.activeCount).toBe(1);
+        expect(stats.draftCount).toBe(1);
+        expect(stats.avgScore).toBe(60);
+        expect(stats.passRate).toBe(50);
+        expect(stats.pendingManualGrading).toBe(1);
+        expect(stats.bands.distinction).toBe(1);
+        expect(stats.bands.weakPass).toBe(1);
+
+        const filtered = filterAssessmentRecords(items, {
+            searchQuery: "maths",
+            selectedClassId: "cls-1",
+            selectedSessionId: "all",
+            selectedTermId: "all",
+            selectedStatus: "ACTIVE",
+            selectedType: "CBT",
+        });
+        expect(filtered).toHaveLength(1);
+        expect(filtered[0]?.id).toBe("1");
+    });
+});
+

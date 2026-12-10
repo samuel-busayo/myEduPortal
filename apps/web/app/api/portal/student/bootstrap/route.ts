@@ -36,10 +36,21 @@ export async function GET(req: Request) {
                     select: {
                         id: true,
                         name: true,
+                        campusName: true,
+                        groupId: true,
                         subdomain: true,
                         logoUrl: true,
                         themePrimary: true,
                         themeSecondary: true,
+                        group: {
+                            select: {
+                                name: true,
+                                subdomain: true,
+                                logoUrl: true,
+                                themePrimary: true,
+                                themeSecondary: true,
+                            },
+                        },
                     },
                 },
             },
@@ -55,7 +66,7 @@ export async function GET(req: Request) {
             sessions,
             activeSession,
             exclusions,
-            publishedReports,
+            allReportStatuses,
         ] = await Promise.all([
             prisma.academicSession.findMany({
                 where: { schoolId },
@@ -73,7 +84,7 @@ export async function GET(req: Request) {
                 select: { subjectId: true },
             }),
             prisma.studentReportStatus.findMany({
-                where: { studentId: student.id, isPublished: true },
+                where: { studentId: student.id },
                 include: {
                     term: { select: { id: true, name: true, startDate: true, endDate: true } },
                     session: { select: { id: true, name: true } },
@@ -81,6 +92,7 @@ export async function GET(req: Request) {
                 orderBy: [{ session: { startDate: "desc" } }, { term: { startDate: "desc" } }],
             }),
         ]);
+        const publishedReports = allReportStatuses.filter((r) => Boolean(r.isPublished));
 
         const [rawAnnouncements, rawExams, submissions] = await Promise.all([
             prisma.parentMessage.findMany({
@@ -193,10 +205,45 @@ export async function GET(req: Request) {
             .filter(Boolean);
 
         const activeTerm = activeSession?.terms?.[0] || null;
+        const mockExams = activeTerm
+            ? await prisma.mockExam
+                  .findMany({
+                      where: {
+                          termId: activeTerm.id,
+                          submissions: {
+                              some: { classId: student.classId, status: "APPROVED" },
+                          },
+                      },
+                      include: {
+                          _count: { select: { submissions: true } },
+                      },
+                      orderBy: { createdAt: "desc" },
+                  })
+                  .catch(() => [])
+            : [];
+        const resolvedSchool = student.school
+            ? {
+                  id: student.school.id,
+                  name: student.school.campusName
+                      ? `${student.school.group?.name || student.school.name} — ${student.school.campusName}`
+                      : student.school.name,
+                  campusName: student.school.campusName || null,
+                  groupId: student.school.groupId || null,
+                  subdomain: student.school.group?.subdomain || student.school.subdomain,
+                  logoUrl: student.school.logoUrl || student.school.group?.logoUrl || null,
+                  themePrimary:
+                      student.school.themePrimary || student.school.group?.themePrimary || null,
+                  themeSecondary:
+                      student.school.themeSecondary || student.school.group?.themeSecondary || null,
+              }
+            : null;
 
         return portalJson({
-            student,
-            school: student.school,
+            student: {
+                ...student,
+                school: resolvedSchool,
+            },
+            school: resolvedSchool,
             activeSession: activeSession
                 ? { id: activeSession.id, name: activeSession.name }
                 : null,
@@ -207,6 +254,8 @@ export async function GET(req: Request) {
             subjects: enrolledSubjects,
             eNotes,
             publishedReports,
+            allReportStatuses,
+            mockExams,
             exams,
             announcements,
         });

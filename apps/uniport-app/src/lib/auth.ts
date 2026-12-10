@@ -2,6 +2,7 @@ import { ENDPOINTS, resolvePortalAssetUrl } from "./config";
 import { cbtDb } from "./db";
 import { portalFetch, runtimeFetch } from "./portalApi";
 import { isTauriRuntime, type StudentEcosystem } from "./runtimePlatform";
+import { DEFAULT_SCHOOL_PRIMARY, DEFAULT_SCHOOL_SECONDARY } from "./themeColors";
 import { unifiedDb } from "./unifiedDb";
 
 export type PortalRole = "DIRECTOR" | "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
@@ -89,6 +90,7 @@ export interface SavedPortalAccount {
     schoolName: string;
     logoUrl?: string | null;
     themePrimary: string;
+    themeSecondary?: string;
     rememberedPassword?: string;
     lastSession?: PortalSessionState;
     lastUsedAt: number;
@@ -174,11 +176,16 @@ export function mergeSchoolConfig(
     previous: SchoolConfig | null,
     fresh: SchoolConfig
 ): SchoolConfig {
+    const resolvedFreshLogo = resolvePortalAssetUrl(fresh.logoUrl);
+    const sameLogoUrl = resolvedFreshLogo && resolvedFreshLogo === previous?.logoUrl;
     return {
         ...previous,
         ...fresh,
-        cachedLogoDataUrl: fresh.cachedLogoDataUrl || previous?.cachedLogoDataUrl || null,
-        logoUrl: resolvePortalAssetUrl(fresh.logoUrl) || previous?.logoUrl || null,
+        cachedLogoDataUrl:
+            fresh.cachedLogoDataUrl ||
+            (sameLogoUrl || !resolvedFreshLogo ? previous?.cachedLogoDataUrl : null) ||
+            null,
+        logoUrl: resolvedFreshLogo || previous?.logoUrl || null,
     };
 }
 
@@ -227,8 +234,8 @@ export async function fetchSchoolMetadata(subdomain: string): Promise<SchoolConf
         groupName: data.groupName || null,
         isMultiCampus: Boolean(data.isMultiCampus),
         campuses: Array.isArray(data.campuses) ? data.campuses : [],
-        themePrimary: data.themePrimary || "#1e3a5f",
-        themeSecondary: data.themeSecondary || "#c8a84b",
+        themePrimary: data.themePrimary || DEFAULT_SCHOOL_PRIMARY,
+        themeSecondary: data.themeSecondary || DEFAULT_SCHOOL_SECONDARY,
         logoUrl: resolvePortalAssetUrl(data.logoUrl),
     };
     return saveSchoolConfig(config);
@@ -382,6 +389,7 @@ export async function upsertSavedAccountFromSession(
         schoolName: session.school.schoolName,
         logoUrl: session.school.cachedLogoDataUrl || session.school.logoUrl || null,
         themePrimary: session.school.themePrimary,
+        themeSecondary: session.school.themeSecondary,
         rememberedPassword:
             rememberedPassword !== undefined ? rememberedPassword : prev?.rememberedPassword,
         lastSession: session,
@@ -438,8 +446,8 @@ export async function loginUnifiedPortal(params: {
         Array.isArray(rawSchool.campuses) && rawSchool.campuses.length > 0
             ? rawSchool.campuses
             : Array.isArray(rawUser.campuses) && rawUser.campuses.length > 0
-              ? rawUser.campuses
-              : existingSchool?.campuses || [];
+                ? rawUser.campuses
+                : existingSchool?.campuses || [];
 
     const schoolCfg: SchoolConfig = {
         schoolId:
@@ -466,20 +474,20 @@ export async function loginUnifiedPortal(params: {
         groupName: rawSchool.groupName ?? existingSchool?.groupName ?? null,
         isMultiCampus: Boolean(
             rawSchool.isMultiCampus ??
-                existingSchool?.isMultiCampus ??
-                fallbackCampuses.length > 1
+            existingSchool?.isMultiCampus ??
+            fallbackCampuses.length > 1
         ),
         campuses: fallbackCampuses,
         themePrimary:
             rawSchool.themePrimary ||
             rawUser.themePrimary ||
             existingSchool?.themePrimary ||
-            "#1e3a5f",
+            DEFAULT_SCHOOL_PRIMARY,
         themeSecondary:
             rawSchool.themeSecondary ||
             rawUser.themeSecondary ||
             existingSchool?.themeSecondary ||
-            "#c8a84b",
+            DEFAULT_SCHOOL_SECONDARY,
         logoUrl: resolvePortalAssetUrl(
             rawSchool.logoUrl || rawUser.schoolLogoUrl || existingSchool?.logoUrl
         ),
@@ -491,8 +499,8 @@ export async function loginUnifiedPortal(params: {
     )
         ? rawUser.classTeacherAssignments
         : Array.isArray(rawUser.classTeacherRoles)
-          ? rawUser.classTeacherRoles
-          : [];
+            ? rawUser.classTeacherRoles
+            : [];
 
     const studentProfile = rawUser.studentProfile || null;
     const normalizedUser: PortalUser = {
@@ -510,8 +518,8 @@ export async function loginUnifiedPortal(params: {
         children: Array.isArray(rawUser.children)
             ? rawUser.children
             : Array.isArray(rawUser.parentChildren)
-              ? rawUser.parentChildren
-              : [],
+                ? rawUser.parentChildren
+                : [],
     };
 
     const sessionState: PortalSessionState = {

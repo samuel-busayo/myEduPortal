@@ -19,6 +19,10 @@ import {
     type SchoolConfig,
 } from "../lib/auth";
 import { resolvePortalAssetUrl } from "../lib/config";
+import {
+    applySchoolThemeCssVars,
+    DEFAULT_SCHOOL_PRIMARY,
+} from "../lib/themeColors";
 import { ForgotPasswordModal } from "./onboarding/ForgotPasswordModal";
 import { ThemeModeSelector } from "./ThemeModeSelector";
 
@@ -55,6 +59,14 @@ export function Login({
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [showForgotModal, setShowForgotModal] = useState(false);
+
+    useEffect(() => {
+        const selectedCampus = school.campuses?.find((c) => c.id === campusId);
+        applySchoolThemeCssVars(
+            selectedCampus?.themePrimary || school.themePrimary,
+            selectedCampus?.themeSecondary || school.themeSecondary
+        );
+    }, [campusId, school]);
 
     useEffect(() => {
         if (initialIdentifier) {
@@ -124,6 +136,11 @@ export function Login({
         setUseNewAccountForm(true);
     };
 
+    const activePrimaryColor =
+        school.campuses?.find((c) => c.id === campusId)?.themePrimary ||
+        school.themePrimary ||
+        DEFAULT_SCHOOL_PRIMARY;
+
     const logoSrc =
         school.cachedLogoDataUrl || resolvePortalAssetUrl(school.logoUrl) || "/schmgt_logo.png";
 
@@ -133,7 +150,7 @@ export function Login({
                 className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl overflow-hidden"
                 style={{
                     borderTopWidth: "4px",
-                    borderTopColor: school.themePrimary || "#1e3a5f",
+                    borderTopColor: activePrimaryColor,
                 }}
             >
                 <div className="p-6 text-center space-y-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
@@ -148,7 +165,7 @@ export function Login({
                         </button>
                         <div className="flex items-center gap-2">
                             <ThemeModeSelector compact />
-                            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-cyan-300">
+                            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-primary-accent">
                                 {school.subdomain}
                             </span>
                         </div>
@@ -265,7 +282,7 @@ export function Login({
                                         value={identifier}
                                         onChange={(e) => setIdentifier(e.target.value)}
                                         placeholder="email@school.com or STD/26/0001"
-                                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:border-indigo-500 dark:focus:border-cyan-400 focus:outline-none"
+                                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:border-primary dark:focus:border-primary-accent focus:outline-none"
                                     />
                                 </div>
                             </label>
@@ -280,7 +297,7 @@ export function Login({
                                             setNotice(null);
                                             setShowForgotModal(true);
                                         }}
-                                        className="font-semibold text-indigo-600 dark:text-cyan-400 hover:underline"
+                                        className="font-semibold text-primary dark:text-primary-accent hover:underline"
                                     >
                                         Forgot password?
                                     </button>
@@ -293,7 +310,7 @@ export function Login({
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="Enter password"
-                                        className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:border-indigo-500 dark:focus:border-cyan-400 focus:outline-none"
+                                        className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:border-primary dark:focus:border-primary-accent focus:outline-none"
                                     />
                                     <button
                                         type="button"
@@ -335,7 +352,7 @@ export function Login({
                                 type="submit"
                                 disabled={loading}
                                 className="w-full py-3 rounded-xl font-semibold text-sm text-white inline-flex items-center justify-center gap-2 shadow-md transition hover:opacity-95"
-                                style={{ backgroundColor: school.themePrimary || "#2563eb" }}
+                                style={{ backgroundColor: activePrimaryColor }}
                             >
                                 {loading ? (
                                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -375,7 +392,7 @@ export function Login({
                                     setNotice(null);
                                     setShowForgotModal(true);
                                 }}
-                                className="text-indigo-600 dark:text-cyan-400 hover:underline font-semibold"
+                                className="text-primary dark:text-primary-accent hover:underline font-semibold"
                             >
                                 Forgot password?
                             </button>

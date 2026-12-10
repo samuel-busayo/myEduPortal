@@ -197,9 +197,89 @@ export function AdminManagementCommentsSection({
         ? Math.min(100, Math.max(0, Number(simScore)))
         : 0;
     const activeCategories = categories.filter((c) => c.isActive);
+    const allTemplates = categories.flatMap((c) => c.templates || []);
+    const activeTemplatesCount = allTemplates.filter((t) => t.isActive).length;
+    const distinctBandsCount = new Set(
+        allTemplates.map((t) =>
+            t.minPercentage !== null &&
+            t.minPercentage !== undefined &&
+            t.maxPercentage !== null &&
+            t.maxPercentage !== undefined
+                ? `${t.minPercentage}-${t.maxPercentage}`
+                : "fallback"
+        )
+    ).size;
 
     return (
         <div className="space-y-4 text-xs">
+            {/* Hero Banner */}
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+                <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-extrabold uppercase tracking-wider">
+                            Grades &amp; Reports
+                        </span>
+                        <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                principalCommentsEnabled
+                                    ? "bg-emerald-100 text-emerald-700"
+                                    : "bg-amber-100 text-amber-800"
+                            }`}
+                        >
+                            {principalCommentsEnabled
+                                ? "Enabled on Report Sheets"
+                                : "Hidden in Grading Logic"}
+                        </span>
+                    </div>
+                    <h2 className="text-lg font-black text-slate-900 dark:text-slate-100">
+                        Management Comments &amp; Signatories
+                    </h2>
+                    <p className="text-slate-500 max-w-2xl">
+                        Configure Principal, Head Teacher, or Director remarks grouped by percentage bands with automatic per-student randomization.
+                    </p>
+                </div>
+            </div>
+
+            {/* 4-Card KPI Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-slate-400">
+                        Signatory Blocks
+                    </span>
+                    <p className="text-2xl font-black text-slate-900 dark:text-slate-100">
+                        {categories.length}
+                    </p>
+                    <p className="text-[11px] text-primary font-semibold">
+                        {activeCategories.length} active on report sheets
+                    </p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-emerald-600">
+                        Active Pool Remarks
+                    </span>
+                    <p className="text-2xl font-black text-emerald-700">{activeTemplatesCount}</p>
+                    <p className="text-[11px] text-slate-500">
+                        Out of {allTemplates.length} saved templates
+                    </p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-indigo-600">
+                        Configured Score Bands
+                    </span>
+                    <p className="text-2xl font-black text-indigo-700">{distinctBandsCount}</p>
+                    <p className="text-[11px] text-slate-500">Percentage bands &amp; fallbacks</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-violet-600">
+                        Report Display Mode
+                    </span>
+                    <p className="text-2xl font-black text-slate-900 dark:text-slate-100">
+                        {principalCommentsEnabled ? "Shown" : "Hidden"}
+                    </p>
+                    <p className="text-[11px] text-slate-500">Controlled by Grading Logic</p>
+                </div>
+            </div>
+
             {/* Add Signatory Form */}
             <form
                 onSubmit={async (e) => {

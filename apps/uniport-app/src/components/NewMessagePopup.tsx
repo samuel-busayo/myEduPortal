@@ -31,7 +31,7 @@ export function NewMessagePopup({
 
     return (
         <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-            <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#090f24] border-2 border-primary/30 dark:border-cyan-500/40 shadow-2xl overflow-hidden">
+            <div className="max-w-md w-full rounded-2xl bg-white dark:bg-slate-900 border-2 border-primary/30 dark:border-primary/40 shadow-2xl overflow-hidden">
                 <div className="px-5 py-4 bg-primary text-white flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                         <Bell className="w-4 h-4 shrink-0 text-secondary" />
@@ -66,7 +66,7 @@ export function NewMessagePopup({
 
                     {message.attachment && (
                         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                            <FileText className="w-3.5 h-3.5 text-primary dark:text-cyan-400 shrink-0" />
+                            <FileText className="w-3.5 h-3.5 text-primary dark:text-primary-accent shrink-0" />
                             <span className="truncate">{message.attachment.fileName}</span>
                         </div>
                     )}

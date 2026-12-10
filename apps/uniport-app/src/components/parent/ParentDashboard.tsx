@@ -1,22 +1,27 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     Award,
     BarChart3,
     Bell,
-    BookOpen,
     BookOpenText,
+    CheckCircle2,
     CreditCard,
+    Download,
     Eye,
     FileText,
+    GraduationCap,
     LayoutDashboard,
     Loader2,
+    Lock,
     Plus,
+    Receipt,
+    Search,
     UserCheck,
-    Users,
     X,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import { ENDPOINTS, resolvePortalAssetUrl } from "../../lib/config";
+import { buildCsvBlob, prepareBlobDownload } from "../../lib/csvExport";
 import { portalFetch, portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
@@ -30,6 +35,7 @@ import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
 interface ParentDashboardProps {
     session: PortalSessionState;
     isOnline: boolean;
+    onSchoolBrandingUpdated?: (school: any) => void;
     onSwitchAccount: () => void;
     onSignOut: () => void;
 }
@@ -37,6 +43,7 @@ interface ParentDashboardProps {
 export function ParentDashboard({
     session,
     isOnline,
+    onSchoolBrandingUpdated,
     onSwitchAccount,
     onSignOut,
 }: ParentDashboardProps) {
@@ -50,6 +57,13 @@ export function ParentDashboard({
     // Performance tab data
     const [perfData, setPerfData] = useState<any>(null);
     const [perfLoading, setPerfLoading] = useState(false);
+    const [perfTermFilter, setPerfTermFilter] = useState("ALL");
+
+    // Reports filter state
+    const [reportStatusFilter, setReportStatusFilter] = useState<"ALL" | "PUBLISHED" | "PENDING">("ALL");
+
+    // Bills filter state
+    const [billSearch, setBillSearch] = useState("");
 
     // Report Card inline preview modal + PDF viewer
     const [previewReport, setPreviewReport] = useState<any | null>(null);
@@ -86,9 +100,17 @@ export function ParentDashboard({
                 "bootstrap",
                 ENDPOINTS.PARENT_BOOTSTRAP(),
                 { token: session.token },
-                (fresh) => setData(fresh)
+                (fresh) => {
+                    setData(fresh);
+                    if (fresh?.school && onSchoolBrandingUpdated) {
+                        onSchoolBrandingUpdated(fresh.school);
+                    }
+                }
             );
             setData(res.data);
+            if (res.data?.school && onSchoolBrandingUpdated) {
+                onSchoolBrandingUpdated(res.data.school);
+            }
             setSelectedChildId((prev) => prev || res.data?.children?.[0]?.id || "");
         } catch (err: any) {
             setError(err?.message || "Failed to load parent workspace");
@@ -105,6 +127,38 @@ export function ParentDashboard({
     const activeChild = children.find((c) => c.id === selectedChildId) || children[0] || null;
     const messages: any[] = data?.messages || [];
     const latestUnread = messages.find((m) => !m.isRead) || null;
+    const childReportsAll: any[] =
+        activeChild?.allReportStatuses || activeChild?.reportStatuses || [];
+    const filteredChildReports = useMemo(() => {
+        return childReportsAll.filter((r) => {
+            const isPub = Boolean(r.isPublished);
+            if (reportStatusFilter === "PUBLISHED" && !isPub) return false;
+            if (reportStatusFilter === "PENDING" && isPub) return false;
+            return true;
+        });
+    }, [childReportsAll, reportStatusFilter]);
+
+    const filteredPerfGroups = useMemo(() => {
+        const groups: any[] = perfData?.termGroups || [];
+        if (perfTermFilter === "ALL") return groups;
+        return groups.filter((g) => g.key === perfTermFilter);
+    }, [perfData?.termGroups, perfTermFilter]);
+
+    const activeChildBills: any[] = activeChild?.bills || [];
+    const filteredBills = useMemo(() => {
+        const q = billSearch.trim().toLowerCase();
+        if (!q) return activeChildBills;
+        return activeChildBills.filter(
+            (b) =>
+                (b.title || "").toLowerCase().includes(q) ||
+                (b.term?.name || "").toLowerCase().includes(q) ||
+                (b.session?.name || "").toLowerCase().includes(q)
+        );
+    }, [activeChildBills, billSearch]);
+    const totalBillsAmount = useMemo(
+        () => filteredBills.reduce((sum, b) => sum + Number(b.totalAmount || 0), 0),
+        [filteredBills]
+    );
 
     const loadPerformance = useCallback(
         async (childId: string) => {
@@ -144,12 +198,12 @@ export function ParentDashboard({
             setData((prev: any) =>
                 prev
                     ? {
-                          ...prev,
-                          unreadCount: messageId ? Math.max(0, (prev.unreadCount || 1) - 1) : 0,
-                          messages: (prev.messages || []).map((m: any) =>
-                              !messageId || m.id === messageId ? { ...m, isRead: true } : m
-                          ),
-                      }
+                        ...prev,
+                        unreadCount: messageId ? Math.max(0, (prev.unreadCount || 1) - 1) : 0,
+                        messages: (prev.messages || []).map((m: any) =>
+                            !messageId || m.id === messageId ? { ...m, isRead: true } : m
+                        ),
+                    }
                     : prev
             );
         } catch {
@@ -260,17 +314,18 @@ export function ParentDashboard({
         }
     };
 
+    // Identical menu grouping and labels to Web Portal (`apps/web/components/sidebar.tsx` NAV_ITEMS.parent)
     const navItems: ShellNavItem[] = [
         {
             id: "overview",
-            label: "Overview",
+            label: "Dashboard",
             icon: <LayoutDashboard className="w-4 h-4" />,
-            badge: children.length,
+            badge: children.length || undefined,
         },
         {
             id: "child_progress",
             label: "Child Progress",
-            icon: <BookOpen className="w-4 h-4" />,
+            icon: <BarChart3 className="w-4 h-4" />,
             children: [
                 { id: "performance", label: "Performance" },
                 { id: "reports", label: "Report Sheets", badge: activeChild?.reportStatuses?.length || 0 },
@@ -280,7 +335,7 @@ export function ParentDashboard({
         {
             id: "bills",
             label: "School Bills",
-            icon: <CreditCard className="w-4 h-4" />,
+            icon: <Receipt className="w-4 h-4" />,
             badge: activeChild?.bills?.length || 0,
         },
         {
@@ -332,11 +387,10 @@ export function ParentDashboard({
                                         key={c.id}
                                         type="button"
                                         onClick={() => setSelectedChildId(c.id)}
-                                        className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
-                                            selected
+                                        className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${selected
                                                 ? "bg-primary text-white border-primary"
                                                 : "bg-white dark:bg-[#090f24] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
-                                        }`}
+                                            }`}
                                     >
                                         {c.firstName} {c.lastName} • {c.class?.name} {c.classArm?.name || ""}
                                     </button>
@@ -346,95 +400,182 @@ export function ParentDashboard({
                         <button
                             type="button"
                             onClick={() => setShowLinkModal(true)}
-                            className="px-3.5 py-2 rounded-xl border border-primary/30 text-primary dark:text-cyan-400 dark:border-cyan-800 bg-white dark:bg-[#090f24] text-xs font-bold inline-flex items-center gap-1.5"
+                            className="px-3.5 py-2 rounded-xl border border-primary/30 text-primary dark:text-primary-accent dark:border-primary/40 bg-white dark:bg-slate-900 text-xs font-bold inline-flex items-center gap-1.5"
                         >
                             <Plus className="w-3.5 h-3.5" /> Link Child
                         </button>
                     </div>
 
-                    {activeTab === "overview" && activeChild && (
-                        <div className="space-y-5">
-                            <div className="rounded-2xl border-2 border-primary/25 bg-white dark:bg-[#090f24] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                <div className="flex items-center gap-4">
-                                    <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary dark:bg-cyan-950/60 dark:text-cyan-300 flex items-center justify-center font-black text-lg overflow-hidden shrink-0">
-                                        {activeChild.passportPhoto ? (
-                                            <img
-                                                src={resolvePortalAssetUrl(activeChild.passportPhoto) || activeChild.passportPhoto}
-                                                alt={activeChild.firstName}
-                                                className="w-full h-full object-cover"
-                                            />
-                                        ) : (
-                                            <Users className="w-6 h-6" />
-                                        )}
+                    {activeTab === "overview" && (
+                        <div className="space-y-6">
+                            {/* Web-Parity Family Portal Hero */}
+                            <div className="rounded-3xl border-2 border-primary bg-white dark:bg-[#090f24] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+                                <div className="space-y-1">
+                                    <div className="flex items-center gap-1.5 text-primary dark:text-primary-accent font-bold text-[10px] uppercase tracking-widest">
+                                        <GraduationCap className="w-3.5 h-3.5" /> Family Portal
                                     </div>
-                                    <div>
-                                        <span className="text-[10px] font-bold uppercase tracking-wider text-primary dark:text-cyan-400">
-                                            Active Ward Profile
-                                        </span>
-                                        <h2 className="text-lg font-black text-slate-900 dark:text-slate-100">
-                                            {activeChild.firstName} {activeChild.lastName} {activeChild.middleName || ""}
-                                        </h2>
-                                        <p className="text-xs text-slate-500">
-                                            {activeChild.admissionNumber} • {activeChild.class?.name}{" "}
-                                            {activeChild.classArm?.name || ""}
-                                        </p>
+                                    <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
+                                        Parent Hub
+                                    </h2>
+                                    <p className="text-xs text-slate-500">
+                                        Manage and monitor your children&apos;s academic activities, report cards, e-notes, and school bills.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowLinkModal(true)}
+                                    className="px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                                >
+                                    <Plus className="w-3.5 h-3.5" /> Link Child Profile
+                                </button>
+                            </div>
+
+                            {children.length === 0 ? (
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-8 text-center space-y-3 max-w-lg mx-auto">
+                                    <GraduationCap className="w-10 h-10 text-amber-500 mx-auto" />
+                                    <h3 className="text-base font-black">No Connected Child Profiles</h3>
+                                    <p className="text-xs text-slate-500">
+                                        Link your ward using their official school Admission Number to view report cards, grades, and bills.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowLinkModal(true)}
+                                        className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5"
+                                    >
+                                        <Plus className="w-3.5 h-3.5" /> Link Child Now
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="space-y-3">
+                                    <h3 className="text-sm font-black flex items-center gap-2 text-slate-800 dark:text-slate-100">
+                                        <UserCheck className="w-4 h-4 text-primary" /> Registered Children ({children.length})
+                                    </h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {children.map((child) => {
+                                            const isSelected = activeChild?.id === child.id;
+                                            return (
+                                                <div
+                                                    key={child.id}
+                                                    onClick={() => setSelectedChildId(child.id)}
+                                                    className={`rounded-2xl border bg-white dark:bg-[#090f24] p-5 space-y-4 transition cursor-pointer ${isSelected
+                                                            ? "border-primary ring-2 ring-primary/15"
+                                                            : "border-slate-200 dark:border-slate-800 hover:border-primary/40"
+                                                        }`}
+                                                >
+                                                    <div className="flex items-center justify-between gap-3">
+                                                        <div className="flex items-center gap-3 min-w-0">
+                                                            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent flex items-center justify-center font-black overflow-hidden shrink-0">
+                                                                {child.passportPhoto ? (
+                                                                    <img
+                                                                        src={resolvePortalAssetUrl(child.passportPhoto) || child.passportPhoto}
+                                                                        alt={child.firstName}
+                                                                        className="w-full h-full object-cover"
+                                                                    />
+                                                                ) : (
+                                                                    `${child.firstName?.[0] || ""}${child.lastName?.[0] || ""}`
+                                                                )}
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <h4 className="text-base font-black truncate">
+                                                                    {child.firstName} {child.lastName}
+                                                                </h4>
+                                                                <p className="text-[11px] font-mono text-slate-500">
+                                                                    Adm: {child.admissionNumber}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        {isSelected && (
+                                                            <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-bold uppercase shrink-0">
+                                                                Active
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="grid grid-cols-2 gap-2.5 text-xs">
+                                                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                                                            <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                                                Active Class
+                                                            </span>
+                                                            <strong className="text-slate-900 dark:text-white">
+                                                                {child.class?.name} {child.classArm?.name || ""}
+                                                            </strong>
+                                                        </div>
+                                                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                                                            <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                                                Gender
+                                                            </span>
+                                                            <strong className="capitalize text-slate-900 dark:text-white">
+                                                                {String(child.gender || "-").toLowerCase()}
+                                                            </strong>
+                                                        </div>
+                                                    </div>
+
+                                                    {isSelected && perfData?.classTeacher && (
+                                                        <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 text-xs">
+                                                            <UserCheck className="w-4 h-4 text-indigo-600 shrink-0" />
+                                                            <div>
+                                                                <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                                                                    Class Teacher
+                                                                </span>
+                                                                <strong className="text-indigo-800 dark:text-indigo-200">
+                                                                    {perfData.classTeacher.name}
+                                                                </strong>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setSelectedChildId(child.id);
+                                                                setActiveTab("enotes");
+                                                            }}
+                                                            className="py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                                        >
+                                                            <BookOpenText className="w-3.5 h-3.5" /> E-Notes
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setSelectedChildId(child.id);
+                                                                setActiveTab("performance");
+                                                            }}
+                                                            className="py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                                        >
+                                                            <BarChart3 className="w-3.5 h-3.5" /> Scores
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setSelectedChildId(child.id);
+                                                                setActiveTab("reports");
+                                                            }}
+                                                            className="py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                                        >
+                                                            <Award className="w-3.5 h-3.5" /> Reports
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setSelectedChildId(child.id);
+                                                                setActiveTab("bills");
+                                                            }}
+                                                            className="py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                                        >
+                                                            <CreditCard className="w-3.5 h-3.5" /> Bills
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 </div>
-
-                                {perfData?.classTeacher && (
-                                    <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-xs">
-                                        <p className="text-[10px] uppercase font-bold text-slate-500 flex items-center gap-1">
-                                            <UserCheck className="w-3 h-3 text-emerald-600" /> Class Teacher
-                                        </p>
-                                        <p className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
-                                            {perfData.classTeacher.name}
-                                        </p>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab("performance")}
-                                    className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 hover:border-primary/40"
-                                >
-                                    <BarChart3 className="w-4 h-4 text-primary dark:text-cyan-400" />
-                                    <p className="text-xs text-slate-500 mt-2">Term Scores</p>
-                                    <p className="text-base font-black mt-0.5">View Breakdown →</p>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab("reports")}
-                                    className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 hover:border-primary/40"
-                                >
-                                    <Award className="w-4 h-4 text-emerald-600" />
-                                    <p className="text-xs text-slate-500 mt-2">Published Reports</p>
-                                    <p className="text-2xl font-black mt-0.5">
-                                        {activeChild.reportStatuses?.length ?? 0}
-                                    </p>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab("enotes")}
-                                    className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 hover:border-primary/40"
-                                >
-                                    <BookOpenText className="w-4 h-4 text-indigo-600" />
-                                    <p className="text-xs text-slate-500 mt-2">Class Materials</p>
-                                    <p className="text-base font-black mt-0.5">Open E-Notes →</p>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab("bills")}
-                                    className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 hover:border-primary/40"
-                                >
-                                    <CreditCard className="w-4 h-4 text-amber-600" />
-                                    <p className="text-xs text-slate-500 mt-2">Active Bills</p>
-                                    <p className="text-2xl font-black mt-0.5">
-                                        {activeChild.bills?.length ?? 0}
-                                    </p>
-                                </button>
-                            </div>
+                            )}
                         </div>
                     )}
 
@@ -449,100 +590,236 @@ export function ParentDashboard({
                                     No continuous assessment or exam marks recorded yet for {activeChild.firstName}.
                                 </div>
                             ) : (
-                                perfData.termGroups.map((group: any) => (
-                                    <div
-                                        key={group.key}
-                                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-hidden"
-                                    >
-                                        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-between">
-                                            <div>
-                                                <h4 className="text-sm font-black">
-                                                    {group.termName} • {group.sessionName}
-                                                </h4>
-                                                <p className="text-[11px] text-slate-500">
-                                                    {group.items.length} subjects
-                                                </p>
-                                            </div>
-                                            <span className="px-3 py-1 rounded-full bg-primary/10 text-primary dark:bg-cyan-950/60 dark:text-cyan-300 text-xs font-black">
-                                                Term Average: {group.average}%
-                                            </span>
+                                <>
+                                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                        <div>
+                                            <h3 className="text-sm font-black">
+                                                {activeChild.firstName} {activeChild.lastName} — Academic Performance
+                                            </h3>
+                                            <p className="text-[11px] text-slate-500">
+                                                CA &amp; Exam breakdown scored against your school&apos;s active grading rules.
+                                            </p>
                                         </div>
-                                        <div className="overflow-x-auto">
-                                            <table className="w-full text-xs text-left">
-                                                <thead className="bg-slate-50/70 dark:bg-slate-800/50 text-slate-500 uppercase">
-                                                    <tr>
-                                                        <th className="p-3">Subject</th>
-                                                        <th className="p-3 text-center">CA</th>
-                                                        <th className="p-3 text-center">Exam</th>
-                                                        <th className="p-3 text-center">Total</th>
-                                                        <th className="p-3 text-center">Grade</th>
-                                                        <th className="p-3">Remark</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                                    {group.items.map((item: any) => (
-                                                        <tr key={item.subjectId}>
-                                                            <td className="p-3 font-bold">{item.subjectName}</td>
-                                                            <td className="p-3 text-center">{item.caScore ?? "-"}</td>
-                                                            <td className="p-3 text-center">{item.examScore ?? "-"}</td>
-                                                            <td className="p-3 text-center font-black">{item.totalScore ?? "-"}</td>
-                                                            <td className="p-3 text-center font-black text-primary dark:text-cyan-400">
-                                                                {item.grade}
-                                                            </td>
-                                                            <td className="p-3 text-slate-600 dark:text-slate-300">{item.remark}</td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
-                                        </div>
+                                        <select
+                                            value={perfTermFilter}
+                                            onChange={(e) => setPerfTermFilter(e.target.value)}
+                                            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold"
+                                        >
+                                            <option value="ALL">All Terms ({perfData.termGroups.length})</option>
+                                            {perfData.termGroups.map((g: any) => (
+                                                <option key={g.key} value={g.key}>
+                                                    {g.termName} • {g.sessionName}
+                                                </option>
+                                            ))}
+                                        </select>
                                     </div>
-                                ))
+
+                                    {filteredPerfGroups.map((group: any) => {
+                                        const gradedCount = group.items.filter(
+                                            (it: any) => it.totalScore !== null && it.totalScore !== undefined
+                                        ).length;
+                                        const passCount = group.items.filter(
+                                            (it: any) => Number(it.totalScore ?? 0) >= 50
+                                        ).length;
+                                        return (
+                                            <div
+                                                key={group.key}
+                                                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-hidden"
+                                            >
+                                                <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 flex flex-wrap items-center justify-between gap-2">
+                                                    <div>
+                                                        <h4 className="text-sm font-black">
+                                                            {group.termName} • {group.sessionName}
+                                                        </h4>
+                                                        <p className="text-[11px] text-slate-500">
+                                                            {gradedCount} graded subjects • Pass Rate:{" "}
+                                                            {gradedCount > 0 ? Math.round((passCount / gradedCount) * 100) : 0}%
+                                                            {group.bestSubject
+                                                                ? ` • Best: ${group.bestSubject.subjectName} (${group.bestSubject.score})`
+                                                                : ""}
+                                                        </p>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="px-3 py-1 rounded-full bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent text-xs font-black">
+                                                            Term Average: {group.average}%
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                const dl = prepareBlobDownload({
+                                                                    blob: buildCsvBlob(
+                                                                        ["Subject", "CA", "Exam", "Total", "Grade", "Remark"],
+                                                                        group.items.map((it: any) => [
+                                                                            it.subjectName,
+                                                                            it.caScore ?? "-",
+                                                                            it.examScore ?? "-",
+                                                                            it.totalScore ?? "-",
+                                                                            it.grade,
+                                                                            it.remark,
+                                                                        ])
+                                                                    ),
+                                                                    title: `${activeChild.firstName} ${group.termName} Scores`,
+                                                                    filename: `${activeChild.firstName}_${group.termName}_Scores.csv`.replace(/\s+/g, "_"),
+                                                                    mimeType: "text/csv;charset=utf-8",
+                                                                });
+                                                                setViewerFetchFn(() => dl.fetchFn);
+                                                                setViewerDoc(dl.doc);
+                                                            }}
+                                                            className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1"
+                                                        >
+                                                            <Download className="w-3.5 h-3.5" /> CSV
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div className="overflow-x-auto">
+                                                    <table className="w-full text-xs text-left">
+                                                        <thead className="bg-slate-50/70 dark:bg-slate-800/50 text-slate-500 uppercase">
+                                                            <tr>
+                                                                <th className="p-3">Subject</th>
+                                                                <th className="p-3 text-center">CA</th>
+                                                                <th className="p-3 text-center">Exam</th>
+                                                                <th className="p-3 text-center">Total</th>
+                                                                <th className="p-3 text-center">Grade</th>
+                                                                <th className="p-3">Remark</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                            {group.items.map((item: any) => {
+                                                                const g = String(item.grade || "").toUpperCase();
+                                                                const badgeCls = g.startsWith("A")
+                                                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                                    : g.startsWith("B")
+                                                                        ? "bg-blue-50 text-blue-700 border-blue-200"
+                                                                        : g.startsWith("C")
+                                                                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                                                                            : g.startsWith("F")
+                                                                                ? "bg-rose-50 text-rose-700 border-rose-200"
+                                                                                : "bg-slate-100 text-slate-700 border-slate-200";
+                                                                return (
+                                                                    <tr key={item.subjectId}>
+                                                                        <td className="p-3 font-bold">{item.subjectName}</td>
+                                                                        <td className="p-3 text-center">{item.caScore ?? "-"}</td>
+                                                                        <td className="p-3 text-center">{item.examScore ?? "-"}</td>
+                                                                        <td className="p-3 text-center font-black">{item.totalScore ?? "-"}</td>
+                                                                        <td className="p-3 text-center">
+                                                                            <span className={`px-2 py-0.5 rounded border font-black ${badgeCls}`}>
+                                                                                {item.grade}
+                                                                            </span>
+                                                                        </td>
+                                                                        <td className="p-3 text-slate-600 dark:text-slate-300">{item.remark}</td>
+                                                                    </tr>
+                                                                );
+                                                            })}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </>
                             )}
                         </div>
                     )}
 
                     {activeTab === "reports" && activeChild && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {(activeChild.reportStatuses || []).map((r: any) => (
-                                <div
-                                    key={r.id}
-                                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex items-center justify-between gap-3 flex-wrap"
-                                >
-                                    <div>
-                                        <span className="text-[10px] font-bold uppercase text-emerald-600">
-                                            Published Result
-                                        </span>
-                                        <h4 className="text-sm font-bold">
-                                            {r.term?.name} • {r.session?.name}
-                                        </h4>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            type="button"
-                                            disabled={previewLoading}
-                                            onClick={() => void handlePreviewInlineReport(activeChild, r)}
-                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5"
-                                        >
-                                            <Eye className="w-3.5 h-3.5" />
-                                            Inspect
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleOpenChildReportPdf(activeChild, r, false)}
-                                            className="px-3 py-2 rounded-xl bg-primary text-white text-xs font-semibold inline-flex items-center gap-1.5"
-                                        >
-                                            <FileText className="w-3.5 h-3.5" />
-                                            PDF / Save
-                                        </button>
-                                    </div>
+                        <div className="space-y-4">
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div>
+                                    <h3 className="text-sm font-black">
+                                        {activeChild.firstName} {activeChild.lastName} — Report Sheets
+                                    </h3>
+                                    <p className="text-[11px] text-slate-500">
+                                        Preview or download official published termly report sheets.
+                                    </p>
                                 </div>
-                            ))}
-                            {(!activeChild.reportStatuses ||
-                                activeChild.reportStatuses.length === 0) && (
-                                <p className="text-xs text-slate-400 py-8">
-                                    No published reports available yet for {activeChild.firstName}.
-                                </p>
-                            )}
+                                <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-900 rounded-xl gap-1">
+                                    {(
+                                        [
+                                            { id: "ALL", label: `All (${childReportsAll.length})` },
+                                            {
+                                                id: "PUBLISHED",
+                                                label: `Published (${childReportsAll.filter((r) => Boolean(r.isPublished)).length})`,
+                                            },
+                                            {
+                                                id: "PENDING",
+                                                label: `Pending (${childReportsAll.filter((r) => !r.isPublished).length})`,
+                                            },
+                                        ] as const
+                                    ).map((tab) => (
+                                        <button
+                                            key={tab.id}
+                                            type="button"
+                                            onClick={() => setReportStatusFilter(tab.id)}
+                                            className={`px-3 py-1 rounded-lg font-bold ${reportStatusFilter === tab.id
+                                                    ? "bg-primary text-white"
+                                                    : "text-slate-600 dark:text-slate-300"
+                                                }`}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {filteredChildReports.map((r: any) => {
+                                    const isPub = Boolean(r.isPublished);
+                                    return (
+                                        <div
+                                            key={r.id}
+                                            className={`rounded-2xl border bg-white dark:bg-[#090f24] p-4 flex items-center justify-between gap-3 flex-wrap ${isPub
+                                                    ? "border-slate-200 dark:border-slate-800"
+                                                    : "border-slate-200/70 dark:border-slate-800/70 opacity-85"
+                                                }`}
+                                        >
+                                            <div>
+                                                <span
+                                                    className={`text-[10px] font-bold uppercase inline-flex items-center gap-1 ${isPub ? "text-emerald-600" : "text-slate-500"
+                                                        }`}
+                                                >
+                                                    {isPub ? (
+                                                        <>
+                                                            <CheckCircle2 className="w-3 h-3" /> Official / Released
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Lock className="w-3 h-3" /> Pending Release
+                                                        </>
+                                                    )}
+                                                </span>
+                                                <h4 className="text-sm font-bold mt-0.5">
+                                                    {r.term?.name} • {r.session?.name}
+                                                </h4>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    disabled={previewLoading || !isPub}
+                                                    onClick={() => void handlePreviewInlineReport(activeChild, r)}
+                                                    className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-45"
+                                                >
+                                                    <Eye className="w-3.5 h-3.5" />
+                                                    Inspect
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={!isPub}
+                                                    onClick={() => handleOpenChildReportPdf(activeChild, r, false)}
+                                                    className="px-3 py-2 rounded-xl bg-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45"
+                                                >
+                                                    <FileText className="w-3.5 h-3.5" />
+                                                    PDF / Save
+                                                </button>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                                {filteredChildReports.length === 0 && (
+                                    <div className="md:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-8 text-center text-xs text-slate-400">
+                                        No reports match your filter for {activeChild.firstName}.
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     )}
 
@@ -561,7 +838,27 @@ export function ParentDashboard({
 
                     {activeTab === "bills" && activeChild && (
                         <div className="space-y-4">
-                            {(activeChild.bills || []).map((bill: any) => (
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                <div>
+                                    <h3 className="text-sm font-black">
+                                        School Fee Bills ({filteredBills.length})
+                                    </h3>
+                                    <p className="text-[11px] text-slate-500">
+                                        Total Published Fees: <strong className="text-emerald-600">₦{totalBillsAmount.toLocaleString()}</strong>
+                                    </p>
+                                </div>
+                                <div className="relative min-w-[200px]">
+                                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                                    <input
+                                        value={billSearch}
+                                        onChange={(e) => setBillSearch(e.target.value)}
+                                        placeholder="Search bill or term..."
+                                        className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                    />
+                                </div>
+                            </div>
+
+                            {filteredBills.map((bill: any) => (
                                 <div
                                     key={bill.id}
                                     className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-3"
@@ -607,7 +904,7 @@ export function ParentDashboard({
                                     </div>
                                 </div>
                             ))}
-                            {(!activeChild.bills || activeChild.bills.length === 0) && (
+                            {filteredBills.length === 0 && (
                                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-10 text-center text-xs text-slate-400">
                                     No published bills available for {activeChild.firstName} right now.
                                 </div>
@@ -644,7 +941,7 @@ export function ParentDashboard({
                     <div className="max-w-3xl w-full max-h-[88vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#090f24] border border-slate-200 dark:border-slate-700 p-5 space-y-4 text-xs">
                         <div className="flex items-start justify-between gap-2">
                             <div>
-                                <h3 className="text-base font-black text-primary dark:text-cyan-300">
+                                <h3 className="text-base font-black text-primary dark:text-primary-accent">
                                     {previewReport.school?.name}
                                 </h3>
                                 <p className="text-xs font-bold">
@@ -743,7 +1040,7 @@ export function ParentDashboard({
                                                 <>
                                                     <td className="p-2.5 text-center">{s.firstTermTotal ?? "-"}</td>
                                                     <td className="p-2.5 text-center">{s.secondTermTotal ?? "-"}</td>
-                                                    <td className="p-2.5 text-center font-black text-primary dark:text-cyan-300">
+                                                    <td className="p-2.5 text-center font-black text-primary dark:text-primary-accent">
                                                         {s.cumulativeAverage ?? "-"}
                                                     </td>
                                                 </>
@@ -810,8 +1107,8 @@ export function ParentDashboard({
                                     {lookupStudent.alreadyLinked
                                         ? "Already Linked to a Parent"
                                         : linking
-                                          ? "Linking..."
-                                          : "Confirm & Link Child"}
+                                            ? "Linking..."
+                                            : "Confirm & Link Child"}
                                 </button>
                             </div>
                         )}

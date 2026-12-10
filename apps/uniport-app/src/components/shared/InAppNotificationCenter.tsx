@@ -7,6 +7,7 @@ import {
     FileText,
     Loader2,
     RefreshCw,
+    Search,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import { portalFetch, portalFetchBlob } from "../../lib/portalApi";
@@ -28,7 +29,8 @@ export function InAppNotificationCenter({
     onUnreadCountChanged,
 }: InAppNotificationCenterProps) {
     const [notifications, setNotifications] = useState<any[]>([]);
-    const [filter, setFilter] = useState<"ALL" | "UNREAD">("ALL");
+    const [filter, setFilter] = useState<"ALL" | "UNREAD" | "DIRECTOR" | "SCHOOL">("ALL");
+    const [searchQuery, setSearchQuery] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [markingId, setMarkingId] = useState<string | null>(null);
@@ -118,73 +120,92 @@ export function InAppNotificationCenter({
     };
 
     const unreadCount = notifications.filter((n) => !n.isRead).length;
-    const filtered =
-        filter === "UNREAD" ? notifications.filter((n) => !n.isRead) : notifications;
+    const directorCount = notifications.filter((n) => n.source === "DIRECTOR_CIRCULAR").length;
+    const schoolCount = notifications.length - directorCount;
+    const filtered = notifications.filter((n) => {
+        if (filter === "UNREAD" && n.isRead) return false;
+        if (filter === "DIRECTOR" && n.source !== "DIRECTOR_CIRCULAR") return false;
+        if (filter === "SCHOOL" && n.source === "DIRECTOR_CIRCULAR") return false;
+        if (searchQuery.trim()) {
+            const q = searchQuery.trim().toLowerCase();
+            if (!`${n.title || ""} ${n.body || ""} ${n.senderName || ""}`.toLowerCase().includes(q)) {
+                return false;
+            }
+        }
+        return true;
+    });
 
     return (
         <div className="space-y-4">
-            <div className="rounded-2xl border border-slate-200 dark:border-cyan-900/40 bg-white dark:bg-[#090f24] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary dark:bg-cyan-950/60 dark:text-cyan-400 flex items-center justify-center">
-                        <Bell className="w-5 h-5" />
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent flex items-center justify-center">
+                            <Bell className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-black text-slate-900 dark:text-slate-100">
+                                School Notifications &amp; Circulars
+                            </h3>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                                {unreadCount > 0
+                                    ? `${unreadCount} unread message${unreadCount === 1 ? "" : "s"}`
+                                    : "All caught up"}
+                            </p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 className="text-sm font-black text-slate-900 dark:text-slate-100">
-                            School Notifications & Circulars
-                        </h3>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {unreadCount > 0
-                                ? `${unreadCount} unread message${unreadCount === 1 ? "" : "s"}`
-                                : "All caught up"}
-                        </p>
+
+                    <div className="flex items-center gap-2 flex-wrap">
+                        {(
+                            [
+                                { id: "ALL", label: `All (${notifications.length})` },
+                                { id: "UNREAD", label: `Unread (${unreadCount})` },
+                                { id: "DIRECTOR", label: `Directives (${directorCount})` },
+                                { id: "SCHOOL", label: `Notices (${schoolCount})` },
+                            ] as const
+                        ).map((tab) => (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setFilter(tab.id)}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
+                                    filter === tab.id
+                                        ? "bg-primary text-white border-primary"
+                                        : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                        {unreadCount > 0 && session.user.role === "PARENT" && (
+                            <button
+                                type="button"
+                                onClick={() => void handleMarkAllParentRead()}
+                                className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                            >
+                                <CheckCheck className="w-3.5 h-3.5" />
+                                Mark All Read
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => void loadNotifications()}
+                            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                            title="Refresh"
+                        >
+                            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+                        </button>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                        type="button"
-                        onClick={() => setFilter("ALL")}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
-                            filter === "ALL"
-                                ? "bg-primary text-white border-primary"
-                                : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                        }`}
-                    >
-                        All ({notifications.length})
-                    </button>
-                    {unreadCount > 0 && (
-                        <>
-                            <button
-                                type="button"
-                                onClick={() => setFilter("UNREAD")}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
-                                    filter === "UNREAD"
-                                        ? "bg-primary text-white border-primary"
-                                        : "border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300"
-                                }`}
-                            >
-                                Unread ({unreadCount})
-                            </button>
-                            {session.user.role === "PARENT" && (
-                                <button
-                                    type="button"
-                                    onClick={() => void handleMarkAllParentRead()}
-                                    className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1.5"
-                                >
-                                    <CheckCheck className="w-3.5 h-3.5" />
-                                    Mark All Read
-                                </button>
-                            )}
-                        </>
-                    )}
-                    <button
-                        type="button"
-                        onClick={() => void loadNotifications()}
-                        className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                        title="Refresh"
-                    >
-                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-                    </button>
+                <div className="relative max-w-sm">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search notifications, circulars, senders..."
+                        className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-semibold"
+                    />
                 </div>
             </div>
 
@@ -207,8 +228,8 @@ export function InAppNotificationCenter({
                             key={item.id}
                             className={`rounded-2xl border p-4 sm:p-5 space-y-2.5 transition ${
                                 !item.isRead
-                                    ? "border-primary/40 dark:border-cyan-500/50 bg-primary/[0.03] dark:bg-cyan-950/20"
-                                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24]"
+                                    ? "border-primary/40 dark:border-primary-accent/50 bg-primary/[0.03] dark:bg-primary/15"
+                                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
                             }`}
                         >
                             <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -245,7 +266,7 @@ export function InAppNotificationCenter({
                                 {item.attachment ? (
                                     <div className="flex items-center gap-2 flex-wrap">
                                         <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1.5">
-                                            <FileText className="w-3.5 h-3.5 text-primary dark:text-cyan-400" />
+                                            <FileText className="w-3.5 h-3.5 text-primary dark:text-primary-accent" />
                                             {item.attachment.fileName}
                                         </span>
                                         <button

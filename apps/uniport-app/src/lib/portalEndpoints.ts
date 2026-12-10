@@ -35,9 +35,17 @@ export const PORTAL_ENDPOINTS = {
         `${PORTAL_ORIGIN}/api/portal/parent/performance${qs({ studentId })}`,
     STUDENT_ASSESSMENTS: (submissionId?: string) =>
         `${PORTAL_ORIGIN}/api/portal/student/assessments${qs({ submissionId })}`,
-    TEACHER_ACTIONS: () => `${PORTAL_ORIGIN}/api/portal/teacher/actions`,
+    TEACHER_ACTIONS: (params?: Record<string, string | undefined | null>) =>
+        `${PORTAL_ORIGIN}/api/portal/teacher/actions${qs(params)}`,
+    TEACHER_REPORTS_SUMMARY: () => `${PORTAL_ORIGIN}/api/teacher/reports/summary`,
     CBT_ACTIONS: (params?: { campusId?: string; examId?: string; submissionId?: string }) =>
         `${PORTAL_ORIGIN}/api/portal/cbt/actions${qs(params)}`,
+    CBT_PAPER: (examId: string, campusId?: string) =>
+        `${PORTAL_ORIGIN}/api/cbt/exams/${encodeURIComponent(examId)}/paper${qs({ campusId })}`,
+    CBT_EXPORT: (examId: string, classArmId?: string, campusId?: string) =>
+        `${PORTAL_ORIGIN}/api/cbt/export${qs({ examId, classArmId, campusId })}`,
+    CBT_SAMPLE_DOWNLOAD: (format: "txt" | "docx", type: "cbt" | "cbp" | "cbe") =>
+        `${PORTAL_ORIGIN}/api/cbt/sample-download${qs({ format, type })}`,
     ADMIN_ACTIONS: (params?: Record<string, string | undefined | null>) =>
         `${PORTAL_ORIGIN}/api/portal/admin/actions${qs(params)}`,
     DIRECTOR_ACTIONS: (params?: Record<string, string | undefined | null>) =>
@@ -62,10 +70,14 @@ export const PORTAL_ENDPOINTS = {
         `${PORTAL_ORIGIN}/api/cbt/answers/${encodeURIComponent(answerId)}/download${inline ? "?inline=1" : ""}`,
     EXPORT_BILL_PDF: () => `${PORTAL_ORIGIN}/api/export/bill-pdf`,
     EXPORT_BROADSHEET_PDF: () => `${PORTAL_ORIGIN}/api/export/broadsheet-pdf`,
+    EXPORT_STUDENTS_PDF: () => `${PORTAL_ORIGIN}/api/export/students-pdf`,
+    EXPORT_TEACHERS_PDF: () => `${PORTAL_ORIGIN}/api/export/teachers-pdf`,
     GRADING_SYSTEMS: (campusId?: string) =>
         `${PORTAL_ORIGIN}/api/admin/reports/grading-systems${qs({ campusId })}`,
     GRADING_SYSTEM_BY_ID: (id: string) =>
         `${PORTAL_ORIGIN}/api/admin/reports/grading-systems/${encodeURIComponent(id)}`,
+    REPORT_STUDENT_TOGGLE: () =>
+        `${PORTAL_ORIGIN}/api/admin/reports/publishing/student-toggle`,
 };
 
 export function resolveAbsolutePortalUrl(rawUrl: string): string {

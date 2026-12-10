@@ -26,6 +26,7 @@ export interface BroadsheetArmMatrixData {
     armId: string | null;
     armName: string;
     subjects: BroadsheetSubjectCol[];
+    approvedSubjectIds: string[];
     students: BroadsheetStudentRow[];
 }
 
@@ -39,6 +40,7 @@ export interface CompiledBroadsheetResponse {
     termId: string;
     termName: string;
     termTitle: string;
+    pendingSubmissionsCount: number;
     matrices: BroadsheetArmMatrixData[];
 }
 
@@ -115,7 +117,7 @@ export async function compileClassBroadsheet(params: {
         armsToRender.push({ id: null, name: "General" });
     }
 
-    const [rawStudents, rawSubjects] = await Promise.all([
+    const [rawStudents, rawSubjects, rawApprovedSubmissions, pendingSubmissionsCount] = await Promise.all([
         db.studentProfile.findMany({
             where: {
                 schoolId,
@@ -137,6 +139,23 @@ export async function compileClassBroadsheet(params: {
         db.subject.findMany({
             where: { classId: cls.id, status: "ACTIVE" },
             orderBy: { name: "asc" },
+        }),
+        db.scoreSubmission.findMany({
+            where: {
+                classId: cls.id,
+                sessionId: targetSession.id,
+                termId: targetTerm.id,
+                status: "APPROVED",
+            },
+            select: { subjectId: true, classArmId: true },
+        }),
+        db.scoreSubmission.count({
+            where: {
+                classId: cls.id,
+                sessionId: targetSession.id,
+                termId: targetTerm.id,
+                status: "PENDING",
+            },
         }),
     ]);
 
@@ -185,9 +204,22 @@ export async function compileClassBroadsheet(params: {
             }
         }
 
+        const armSubmissions =
+            arm.id === null && cls.arms.length === 0
+                ? rawApprovedSubmissions
+                : arm.id
+                  ? rawApprovedSubmissions.filter((sub) => !sub.classArmId || sub.classArmId === arm.id)
+                  : rawApprovedSubmissions;
+
+        const approvedSubjectIds = Array.from(
+            new Set(armSubmissions.map((sub) => aliasMap.get(sub.subjectId) || sub.subjectId))
+        );
+        const approvedSet = new Set(approvedSubjectIds);
+
         const scoreByStudent = new Map<string, Map<string, typeof rawScores[number]>>();
         for (const sc of rawScores) {
             const canonicalSub = aliasMap.get(sc.subjectId) || sc.subjectId;
+            if (!approvedSet.has(canonicalSub)) continue;
             if (!scoreByStudent.has(sc.studentId)) {
                 scoreByStudent.set(sc.studentId, new Map());
             }
@@ -209,7 +241,7 @@ export async function compileClassBroadsheet(params: {
             let subjectsTaken = 0;
 
             for (const col of canonicalCols) {
-                if (excludedSet.has(col.id)) {
+                if (excludedSet.has(col.id) || !approvedSet.has(col.id)) {
                     scoresObj[col.id] = null;
                     continue;
                 }
@@ -270,6 +302,7 @@ export async function compileClassBroadsheet(params: {
             armId: arm.id,
             armName: arm.name,
             subjects: canonicalCols,
+            approvedSubjectIds,
             students: rankedRows,
         };
     });
@@ -284,6 +317,7 @@ export async function compileClassBroadsheet(params: {
         termId: targetTerm.id,
         termName: targetTerm.name,
         termTitle: `${targetTerm.name} • ${targetSession.name}`,
+        pendingSubmissionsCount,
         matrices,
     };
 }
