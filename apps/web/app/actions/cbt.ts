@@ -12,6 +12,7 @@ import {
     signEmbeddedCbtMediaUrls,
 } from "@/lib/cbt-storage";
 import { attachAnswerPresenceFlags, LIGHTWEIGHT_ANSWER_SELECT } from "@/lib/cbt-results-query";
+import { resetExamSubmissionsBulk, type BulkResetMode } from "@/lib/cbt-reset";
 
 // â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -803,6 +804,45 @@ export async function resetStudentAttempt(submissionId: string) {
     } catch (error) {
         console.error("Reset Attempt Error:", error);
         return { success: false, error: "Failed to reset attempt." };
+    }
+}
+
+export async function resetBulkAttempts(data: {
+    examId: string;
+    mode: BulkResetMode;
+    submissionIds?: string[];
+    classArmId?: string | null;
+}) {
+    const user = await requireAdminOrTeacher();
+    try {
+        const result = await resetExamSubmissionsBulk({
+            examId: data.examId,
+            schoolId: user.schoolId,
+            user: { id: user.id, role: user.role },
+            mode: data.mode,
+            submissionIds: data.submissionIds,
+            classArmId: data.classArmId,
+        });
+
+        if (!result.ok) {
+            return { success: false as const, error: result.error };
+        }
+
+        revalidatePath(`/admin/cbt/${result.examId}/results`);
+        revalidatePath(`/teacher/cbt/${result.examId}/results`);
+        revalidatePath(`/admin/cbt`);
+        revalidatePath(`/teacher/cbt`);
+        revalidatePath(`/student/cbt`);
+        revalidatePath(`/student`);
+
+        return {
+            success: true as const,
+            resetCount: result.resetCount,
+            deletedIds: result.deletedIds,
+        };
+    } catch (error) {
+        console.error("Bulk Reset Attempts Error:", error);
+        return { success: false as const, error: "Failed to bulk reset attempts." };
     }
 }
 

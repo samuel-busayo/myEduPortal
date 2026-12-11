@@ -1,5 +1,13 @@
-import { fetch } from "@tauri-apps/plugin-http";
 import { ENDPOINTS } from "./config";
+import {
+  isTauriRuntime,
+  isWebManualSignout,
+  kvDelete,
+  kvGet,
+  kvSet,
+  runtimeFetch,
+  setWebManualSignout,
+} from "./runtime";
 
 export interface Student {
   id: string;
@@ -48,9 +56,7 @@ export async function getRememberedCredentials(
   const key = savedCredentialsKey(subdomain);
   if (!subdomain) return null;
   try {
-    const { Store } = await import("@tauri-apps/plugin-store");
-    const store = await Store.load("settings.json");
-    const creds = await store.get<SavedLoginCredentials>(key);
+    const creds = await kvGet<SavedLoginCredentials>(key);
     if (creds?.rememberMe && creds.admissionNumber) {
       return creds;
     }
@@ -65,19 +71,13 @@ export async function saveRememberedCredentials(
   creds: SavedLoginCredentials
 ): Promise<void> {
   if (!subdomain) return;
-  const { Store } = await import("@tauri-apps/plugin-store");
-  const store = await Store.load("settings.json");
-  await store.set(savedCredentialsKey(subdomain), creds);
-  await store.save();
+  await kvSet(savedCredentialsKey(subdomain), creds);
 }
 
 export async function clearRememberedCredentials(subdomain: string): Promise<void> {
   if (!subdomain) return;
   try {
-    const { Store } = await import("@tauri-apps/plugin-store");
-    const store = await Store.load("settings.json");
-    await store.delete(savedCredentialsKey(subdomain));
-    await store.save();
+    await kvDelete(savedCredentialsKey(subdomain));
   } catch {
     // Ignore cleanup failures
   }
@@ -91,10 +91,10 @@ export async function cacheLogoDataUrl(resolvedUrl?: string | null): Promise<str
   if (!resolvedUrl) return undefined;
   if (resolvedUrl.startsWith("data:image/")) return resolvedUrl;
   try {
-    const response = await fetch(resolvedUrl, {
+    const response = await runtimeFetch(resolvedUrl, {
       method: "GET",
       connectTimeout: 6000,
-    } as any);
+    });
     if (!response.ok) return undefined;
     const contentType = (response.headers.get("content-type") || "").split(";")[0]?.trim().toLowerCase() || "";
     if (!contentType.startsWith("image/")) return undefined;
@@ -137,9 +137,7 @@ export function mergeSchoolConfig(previous: SchoolConfig | null, fresh: SchoolCo
 
 export async function getSchoolConfig(): Promise<SchoolConfig | null> {
   try {
-    const { Store } = await import("@tauri-apps/plugin-store");
-    const store = await Store.load("settings.json");
-    const config = await store.get<SchoolConfig>("schoolConfig");
+    const config = await kvGet<SchoolConfig>("schoolConfig");
     return config || null;
   } catch {
     return null;
@@ -147,20 +145,62 @@ export async function getSchoolConfig(): Promise<SchoolConfig | null> {
 }
 
 export async function saveSchoolConfig(config: SchoolConfig) {
-  const { Store } = await import("@tauri-apps/plugin-store");
-  const store = await Store.load("settings.json");
-  await store.set("schoolConfig", config);
-  await store.save();
+  await kvSet("schoolConfig", config);
 }
 
 export async function getStoredAuth(): Promise<{ student: Student; token: string } | null> {
   try {
-    const { Store } = await import("@tauri-apps/plugin-store");
-    const store = await Store.load("settings.json");
-    const student = await store.get<Student>("student");
-    const token = await store.get<string>("token");
+    const student = await kvGet<Student>("student");
+    const token = await kvGet<string>("token");
     if (student && token) return { student, token };
     return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearStoredAuth(): Promise<void> {
+  await kvDelete("student");
+  await kvDelete("token");
+}
+
+/**
+ * In Web Portal mode, transparently bridges an already authenticated Portal student
+ * session cookie (`NextAuth`) into the CBT player unless the student explicitly
+ * signed out to switch candidates.
+ */
+export async function hydrateWebPortalSession(
+  forceSso: boolean = false
+): Promise<{ student: Student; token: string; schoolConfig?: SchoolConfig } | null> {
+  if (isTauriRuntime()) return null;
+  if (forceSso) {
+    setWebManualSignout(false);
+  } else if (isWebManualSignout()) {
+    return null;
+  }
+
+  try {
+    const response = await runtimeFetch(ENDPOINTS.session, {
+      method: "GET",
+      connectTimeout: 8000,
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (!data?.authenticated || !data?.student || !data?.token) {
+      return null;
+    }
+
+    await kvSet("student", data.student);
+    await kvSet("token", data.token);
+
+    if (data.schoolConfig) {
+      const existingConfig = await getSchoolConfig();
+      const merged = mergeSchoolConfig(existingConfig, data.schoolConfig);
+      await saveSchoolConfig(merged);
+      return { student: data.student, token: data.token, schoolConfig: merged };
+    }
+
+    return { student: data.student, token: data.token };
   } catch {
     return null;
   }
@@ -197,7 +237,7 @@ export async function loginStudent(
         onStatus?.("Authenticating...");
       }
 
-      const response = await fetch(ENDPOINTS.auth, {
+      const response = await runtimeFetch(ENDPOINTS.auth, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -207,7 +247,7 @@ export async function loginStudent(
           ...(cleanCampusId ? { campusId: cleanCampusId } : {}),
         }),
         connectTimeout: 25000,
-      } as any);
+      });
 
       // If credentials rejected, return immediately without retrying
       if (response.status === 401 || response.status === 400) {
@@ -220,11 +260,13 @@ export async function loginStudent(
         return { success: false, error: data.error || "Authentication failed." };
       }
 
-      const { Store } = await import("@tauri-apps/plugin-store");
-      const store = await Store.load("settings.json");
-      await store.set("student", data.student);
-      await store.set("token", data.token);
-      await store.save();
+      setWebManualSignout(false);
+      await kvSet("student", data.student);
+      await kvSet("token", data.token);
+      if (data.schoolConfig) {
+        const existingConfig = await getSchoolConfig();
+        await saveSchoolConfig(mergeSchoolConfig(existingConfig, data.schoolConfig));
+      }
 
       return { success: true, student: data.student };
     } catch (error: any) {
@@ -260,10 +302,10 @@ export async function fetchSchoolMetadata(
         onStatus?.("Connecting to school portal...");
       }
 
-      const response = await fetch(ENDPOINTS.provision(cleanSubdomain), {
+      const response = await runtimeFetch(ENDPOINTS.provision(cleanSubdomain), {
         method: "GET",
         connectTimeout: 30000,
-      } as any);
+      });
 
       // If 404, don't retry — the school genuinely doesn't exist
       if (response.status === 404) {
@@ -304,7 +346,7 @@ export async function fetchSchoolMetadata(
 
 export async function logSecurityEvent(student: Student, action: string, details: Record<string, any> = {}) {
   try {
-    await fetch(ENDPOINTS.logs, {
+    await runtimeFetch(ENDPOINTS.logs, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -314,7 +356,7 @@ export async function logSecurityEvent(student: Student, action: string, details
         details,
       }),
       connectTimeout: 5000,
-    } as any);
+    });
   } catch (e) {
     // Fail silently so it doesn't block the actual exit action
     console.warn("Could not push security log to cloud:", e);

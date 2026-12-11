@@ -19,8 +19,8 @@ import {
 } from "../lib/systemNotification";
 import { useNetwork } from "../hooks/useNetwork";
 import { logSecurityEvent } from "../lib/auth";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { resolvePortalAssetUrl } from "../lib/config";
+import { closeWindowOrReturn, isTauriRuntime } from "../lib/runtime";
 
 interface DashboardProps {
   student: any;
@@ -442,7 +442,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             return (
               <div className="h-10 w-10 sm:h-12 sm:w-12 lg:h-14 lg:w-14 bg-primary/5 rounded-xl sm:rounded-2xl flex items-center justify-center p-1.5 sm:p-2.5 lg:p-3 border border-primary/10 overflow-hidden shrink-0">
                 <img
-                  src={showSchoolLogo && candidateLogo ? candidateLogo : "/schmgt_logo.png"}
+                  src={showSchoolLogo && candidateLogo ? candidateLogo : "./schmgt_logo.png"}
                   alt={showSchoolLogo ? `${student.schoolName} Logo` : "SchMgtPortal Logo"}
                   onError={() => {
                     if (candidateLogo && failedLogoSrc !== candidateLogo) {
@@ -475,15 +475,17 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-3">
-            {/* Check for App Updates button */}
-            <button
-              onClick={triggerAppUpdateCheck}
-              title="Check for App Updates"
-              className="h-8 sm:h-10 px-2.5 sm:px-3.5 rounded-lg sm:rounded-xl bg-indigo-50 border border-indigo-200/80 flex items-center gap-1.5 text-indigo-600 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all shadow-xs text-[10px] sm:text-[11px] font-black uppercase tracking-wider"
-            >
-              <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="hidden md:inline">Check Update</span>
-            </button>
+            {/* Check for App Updates button (desktop/Android native only) */}
+            {isTauriRuntime() && (
+              <button
+                onClick={triggerAppUpdateCheck}
+                title="Check for App Updates"
+                className="h-8 sm:h-10 px-2.5 sm:px-3.5 rounded-lg sm:rounded-xl bg-indigo-50 border border-indigo-200/80 flex items-center gap-1.5 text-indigo-600 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all shadow-xs text-[10px] sm:text-[11px] font-black uppercase tracking-wider"
+              >
+                <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <span className="hidden md:inline">Check Update</span>
+              </button>
+            )}
 
             {/* Notification Center button */}
             <button
@@ -509,10 +511,10 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
               <span className="hidden md:inline">Sign Out</span>
             </button>
 
-            {/* Power-off — closes safely */}
+            {/* Power-off / Return to Portal */}
             <button
               onClick={() => setShowExitModal(true)}
-              title="Exit Application"
+              title={isTauriRuntime() ? "Exit Application" : "Back to Web Portal"}
               className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-red-500 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all shadow-xs"
             >
               <Power className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -1057,6 +1059,38 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                   }
 
                   // Pure CBT
+                  if (sub.score === null || sub.score === undefined) {
+                    return (
+                      <div
+                        key={sub.id}
+                        className="glass-card rounded-2xl p-5 flex items-center justify-between gap-6 border border-amber-200/80 hover:shadow-md transition-all"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="h-14 w-14 rounded-2xl flex flex-col items-center justify-center border-2 shrink-0 bg-amber-50 border-amber-200">
+                            <Clock className="h-5 w-5 text-amber-600" />
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              {renderBadge(sub.assessmentType)}
+                              <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                                {sub.subjectName}
+                              </span>
+                            </div>
+                            <h3 className="font-black text-slate-800 text-base">{sub.examTitle || "Assessment"}</h3>
+                            <p className="text-[11px] text-amber-700 font-semibold mt-0.5">
+                              Saved in vault — awaiting cloud sync & grading
+                              {formattedDate && <span className="ml-3 text-slate-400">• Submitted {formattedDate}</span>}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border bg-amber-50 border-amber-200 text-amber-700">
+                          PENDING SYNC
+                        </span>
+                      </div>
+                    );
+                  }
+
                   const pct = sub.percentage ?? 0;
                   const isPassing = pct >= 70;
                   const isAverage = pct >= 50 && pct < 70;
@@ -1116,10 +1150,10 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
 
       {/* Footer */}
       <footer className="h-16 border-t px-10 flex items-center justify-between text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] bg-white shrink-0">
-        <span>Standalone Build v1.2.8</span>
+        <span>{isTauriRuntime() ? "Standalone Build v2.0.6" : "Web CBT Player v2.0.6"}</span>
         <div className="flex gap-6">
           <span className="flex items-center gap-2">
-            <div className="h-1.5 w-1.5 bg-emerald-500 rounded-full" /> Local Vault Encrypted
+            <div className="h-1.5 w-1.5 bg-emerald-500 rounded-full" /> {isTauriRuntime() ? "Local Vault Encrypted" : "Browser Offline Vault Active"}
           </span>
         </div>
       </footer>
@@ -1132,9 +1166,13 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
               <div className="mx-auto w-12 h-12 sm:w-14 sm:h-14 bg-red-50 rounded-2xl flex items-center justify-center border border-red-100 text-red-500 mb-2 sm:mb-3">
                 <AlertTriangle className="h-6 w-6 sm:h-7 sm:w-7" />
               </div>
-              <h3 className="text-lg sm:text-xl font-black text-slate-800">Exit Application?</h3>
+              <h3 className="text-lg sm:text-xl font-black text-slate-800">
+                {isTauriRuntime() ? "Exit Application?" : "Return to Student Portal?"}
+              </h3>
               <p className="text-xs sm:text-sm font-medium text-slate-500 leading-relaxed px-1">
-                Are you sure you want to close the application? Any active exam syncs will be interrupted.
+                {isTauriRuntime()
+                  ? "Are you sure you want to close the application? Any active exam syncs will be interrupted."
+                  : "You will be returned to the SchMgtPortal web portal. Your offline browser vault will remain saved."}
               </p>
             </div>
             <div className="p-3 sm:p-4 bg-slate-50 border-t shrink-0 flex gap-2.5 sm:gap-3">
@@ -1149,15 +1187,14 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                   try {
                     await logSecurityEvent(student, "APP_CLOSED_DASHBOARD");
                   } finally {
-                    getCurrentWindow().close().catch((err) => {
-                      alert("Close failed! Please restart your Dev Server so the new Window permissions apply.");
+                    await closeWindowOrReturn("/student/cbt").catch((err) => {
                       console.error(err);
                     });
                   }
                 }}
                 className="flex-1 h-10 sm:h-11 bg-red-600 text-white text-xs font-black uppercase tracking-wider rounded-xl hover:bg-red-700 transition-colors shadow-md shadow-red-200"
               >
-                Yes, Exit
+                {isTauriRuntime() ? "Yes, Exit" : "Go to Portal"}
               </button>
             </div>
           </div>

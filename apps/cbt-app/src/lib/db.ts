@@ -1,8 +1,13 @@
-import Database from "@tauri-apps/plugin-sql";
+import { isTauriRuntime } from "./runtime";
+import { WebVaultDatabase } from "./webVaultDb";
+
+type TauriDatabase = Awaited<
+  ReturnType<(typeof import("@tauri-apps/plugin-sql"))["default"]["load"]>
+>;
 
 /**
- * High-durability SQLite manager for the CBT engine.
- * Handles schema initialization and offline exam persistence.
+ * High-durability SQLite manager for the CBT engine (with automatic IndexedDB
+ * fallback via WebVaultDatabase when running inside a standard web browser).
  */
 /**
  * Returns true when an assessment's scheduled window has already closed.
@@ -18,10 +23,11 @@ export function isExamWindowClosed(exam: any, now: number = Date.now()): boolean
 }
 
 class CBTDatabase {
-  private db: Database | null = null;
+  private db: TauriDatabase | null = null;
 
   async getDb() {
     if (!this.db) {
+      const { default: Database } = await import("@tauri-apps/plugin-sql");
       this.db = await Database.load("sqlite:cbt_engine.db");
       await this.initSchema();
     }
@@ -402,6 +408,52 @@ class CBTDatabase {
     `);
   }
 
+  async getSavedAnswers(
+    studentId: string,
+    examId: string
+  ): Promise<{ questionId: string; selectedOptionId?: string | null; openAnswer?: string | null }[]> {
+    const db = await this.getDb();
+    return db.select(
+      "SELECT questionId, selectedOptionId, openAnswer FROM answers WHERE examId = ? AND studentId = ?",
+      [examId, studentId]
+    );
+  }
+
+  async saveMcqAnswer(
+    studentId: string,
+    examId: string,
+    questionId: string,
+    selectedOptionId: string
+  ): Promise<void> {
+    const db = await this.getDb();
+    await db.execute(
+      "INSERT OR REPLACE INTO answers (studentId, examId, questionId, selectedOptionId) VALUES (?, ?, ?, ?)",
+      [studentId, examId, questionId, selectedOptionId]
+    );
+  }
+
+  async saveOpenAnswer(
+    studentId: string,
+    examId: string,
+    questionId: string,
+    openAnswer: string
+  ): Promise<void> {
+    const db = await this.getDb();
+    await db.execute(
+      "INSERT OR REPLACE INTO answers (studentId, examId, questionId, openAnswer) VALUES (?, ?, ?, ?)",
+      [studentId, examId, questionId, openAnswer]
+    );
+  }
+
+  async getPracticalTransition(studentId: string, examId: string): Promise<boolean> {
+    const db = await this.getDb();
+    const session = (await db.select(
+      "SELECT hasTransitionedToPractical FROM exam_sessions WHERE studentId = ? AND examId = ?",
+      [studentId, examId]
+    )) as any[];
+    return Boolean(session[0]?.hasTransitionedToPractical);
+  }
+
   async updateExamSession(
     studentId: string,
     examId: string,
@@ -540,7 +592,7 @@ class CBTDatabase {
   /**
    * Saves the locally-computed score so UI & history reflect it instantly.
    */
-  async saveLocalScore(submissionId: string, score: number, maxScore: number, percentage: number | null) {
+  async saveLocalScore(submissionId: string, score: number | null, maxScore: number, percentage: number | null) {
     const db = await this.getDb();
     await db.execute(
       "UPDATE submissions SET score = ?, maxScore = ?, percentage = ? WHERE id = ?",
@@ -566,7 +618,7 @@ class CBTDatabase {
     return run;
   }
 
-  private async hasActiveSession(db: Database, examId: string, studentId: string | null): Promise<boolean> {
+  private async hasActiveSession(db: TauriDatabase, examId: string, studentId: string | null): Promise<boolean> {
     if (!studentId) return false;
     try {
       const rows: any[] = await db.select(
@@ -583,7 +635,7 @@ class CBTDatabase {
    * True when the local vault holds fewer options (or fewer questions) for this exam than
    * the server just sent. Used to repair a damaged paper even while a session exists.
    */
-  private async localOptionsIncomplete(db: Database, examId: string, incomingQuestions: any[]): Promise<boolean> {
+  private async localOptionsIncomplete(db: TauriDatabase, examId: string, incomingQuestions: any[]): Promise<boolean> {
     try {
       const countRows: any[] = await db.select(
         "SELECT questionId, COUNT(*) as cnt FROM options WHERE questionId IN (SELECT id FROM questions WHERE examId = ?) GROUP BY questionId",
@@ -1163,6 +1215,8 @@ class CBTDatabase {
     submittedAt: string;
     assessmentType?: string | null;
     status?: string | null;
+    cbtMaxScore?: number | null;
+    practicalMaxScore?: number | null;
   }[]): Promise<void> {
     const db = await this.getDb();
     for (const sub of submissions) {
@@ -1181,7 +1235,9 @@ class CBTDatabase {
             `UPDATE submissions
              SET score = ?, maxScore = ?, percentage = ?, status = ?, syncedAt = ?,
                  examTitle = COALESCE(?, examTitle), subjectName = COALESCE(?, subjectName),
-                 assessmentType = COALESCE(?, assessmentType)
+                 assessmentType = COALESCE(?, assessmentType),
+                 cbtMaxScore = COALESCE(?, cbtMaxScore),
+                 practicalMaxScore = COALESCE(?, practicalMaxScore)
              WHERE examId = ? AND studentId = ?`,
             [
               sub.score ?? null,
@@ -1192,6 +1248,8 @@ class CBTDatabase {
               sub.examTitle ?? null,
               sub.subjectName ?? null,
               sub.assessmentType ?? null,
+              sub.cbtMaxScore ?? null,
+              sub.practicalMaxScore ?? null,
               sub.examId,
               sub.studentId,
             ]
@@ -1199,8 +1257,8 @@ class CBTDatabase {
         } else {
           await db.execute(
             `INSERT INTO submissions
-             (id, examId, studentId, status, submissionMethod, answers_json, score, maxScore, percentage, syncedAt, createdAt, assessmentType, examTitle, subjectName)
-             VALUES (?, ?, ?, ?, 'NORMAL', '[]', ?, ?, ?, ?, ?, ?, ?, ?)`,
+             (id, examId, studentId, status, submissionMethod, answers_json, score, maxScore, percentage, syncedAt, createdAt, assessmentType, examTitle, subjectName, cbtMaxScore, practicalMaxScore)
+             VALUES (?, ?, ?, ?, 'NORMAL', '[]', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               sub.id,
               sub.examId,
@@ -1213,7 +1271,9 @@ class CBTDatabase {
               sub.submittedAt,
               sub.assessmentType ?? 'CBT',
               sub.examTitle ?? 'Assessment',
-              sub.subjectName ?? 'General'
+              sub.subjectName ?? 'General',
+              sub.cbtMaxScore ?? null,
+              sub.practicalMaxScore ?? null
             ]
           );
         }
@@ -1359,4 +1419,6 @@ class CBTDatabase {
   }
 }
 
-export const cbtDb = new CBTDatabase();
+export const cbtDb: CBTDatabase = isTauriRuntime()
+  ? new CBTDatabase()
+  : (new WebVaultDatabase() as unknown as CBTDatabase);

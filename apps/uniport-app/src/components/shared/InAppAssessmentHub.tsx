@@ -23,6 +23,7 @@ import { portalFetch } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { AssessmentFormModal, ExportExamPaperModal } from "./cbt/AssessmentModals";
+import { AdminConfirmRemoveModal } from "../admin/personnel/AdminTeacherBulkModal";
 import {
     AssessmentInsightsPanel,
     AssessmentResultsDetailView,
@@ -80,6 +81,14 @@ export function InAppAssessmentHub({
     const [createModalHub, setCreateModalHub] = useState<"TEST_EXAM" | "ASSIGNMENT" | null>(null);
     const [pdfLoadingId, setPdfLoadingId] = useState<string | null>(null);
     const [pdfExam, setPdfExam] = useState<any | null>(null);
+    const [bulkResetTarget, setBulkResetTarget] = useState<{
+        id: string;
+        title: string;
+        count: number;
+        cat: string;
+        kind: string;
+    } | null>(null);
+    const [bulkResetBusy, setBulkResetBusy] = useState(false);
 
     const loadHub = useCallback(async () => {
         setLoading(true);
@@ -756,6 +765,26 @@ export function InAppAssessmentHub({
                                                     )}
                                                     PDF
                                                 </button>
+                                                {subs > 0 && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={bulkResetBusy}
+                                                        onClick={() =>
+                                                            setBulkResetTarget({
+                                                                id: item.id,
+                                                                title: item.title,
+                                                                count: subs,
+                                                                cat,
+                                                                kind: hub === "ASSIGNMENT" ? "Assignment" : "Exam",
+                                                            })
+                                                        }
+                                                        title={`Reset all ${subs} attempt(s)`}
+                                                        className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 font-bold inline-flex items-center gap-1"
+                                                    >
+                                                        <RotateCcw className="w-3 h-3" />
+                                                        Reset All
+                                                    </button>
+                                                )}
                                                 <button
                                                     type="button"
                                                     onClick={() => void loadExamDetail(item.id, "EXAM_RESULTS", "HUB")}
@@ -800,6 +829,40 @@ export function InAppAssessmentHub({
                 exam={pdfExam}
                 onClose={() => setPdfExam(null)}
                 onToast={onToast}
+            />
+
+            <AdminConfirmRemoveModal
+                open={Boolean(bulkResetTarget)}
+                title="Reset All Student Attempts"
+                description={
+                    bulkResetTarget
+                        ? `Permanently erase all ${bulkResetTarget.count} student attempt(s) for "${bulkResetTarget.title}" (${bulkResetTarget.cat} ${bulkResetTarget.kind})? Candidates will have to retake from scratch.`
+                        : ""
+                }
+                confirmLabel={bulkResetTarget ? `Reset All (${bulkResetTarget.count})` : "Reset All"}
+                loading={bulkResetBusy}
+                onCancel={() => setBulkResetTarget(null)}
+                onConfirm={async () => {
+                    if (!bulkResetTarget) return;
+                    const target = bulkResetTarget;
+                    setBulkResetBusy(true);
+                    try {
+                        const res = await postCbtAction({
+                            action: "BULK_RESET_SUBMISSIONS",
+                            examId: target.id,
+                            mode: "ALL",
+                        });
+                        setBulkResetTarget(null);
+                        onToast?.(
+                            `${res?.resetCount ?? target.count} student attempt(s) reset for "${target.title}".`
+                        );
+                        await loadHub();
+                    } catch (e: any) {
+                        onToast?.(e?.message || "Failed to reset student attempts.");
+                    } finally {
+                        setBulkResetBusy(false);
+                    }
+                }}
             />
         </div>
     );

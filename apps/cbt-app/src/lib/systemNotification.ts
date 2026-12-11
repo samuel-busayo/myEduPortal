@@ -1,6 +1,9 @@
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { AssessmentNotification } from "./sync";
+import {
+  isTauriRuntime,
+  isWindowMinimizedOrHidden,
+  restoreAppWindow,
+} from "./runtime";
 
 export const CBT_OPEN_NOTIFICATION_CENTER_EVENT = "cbt:open-notification-center";
 
@@ -43,19 +46,7 @@ export async function requestSystemNotificationPermission(): Promise<boolean> {
  * Checks whether the CBT application window is currently minimized, hidden, or unfocused.
  */
 export async function isAppMinimizedOrBackground(): Promise<boolean> {
-  try {
-    if (typeof document !== "undefined" && (document.hidden || !document.hasFocus())) {
-      return true;
-    }
-    const win = getCurrentWindow();
-    const [minimized, focused] = await Promise.all([
-      win.isMinimized().catch(() => false),
-      win.isFocused().catch(() => true),
-    ]);
-    return Boolean(minimized || !focused);
-  } catch {
-    return typeof document !== "undefined" ? document.hidden || !document.hasFocus() : false;
-  }
+  return isWindowMinimizedOrHidden();
 }
 
 /**
@@ -63,11 +54,7 @@ export async function isAppMinimizedOrBackground(): Promise<boolean> {
  */
 export async function restoreAndFocusCbtWindow(): Promise<void> {
   try {
-    window.focus();
-    const win = getCurrentWindow();
-    await win.unminimize().catch(() => {});
-    await win.show().catch(() => {});
-    await win.setFocus().catch(() => {});
+    await restoreAppWindow();
   } catch (err) {
     console.warn("[CBT] Could not restore window focus:", err);
   } finally {
@@ -120,7 +107,7 @@ export async function dispatchSystemNotification(
       if (Notification.permission === "granted") {
         const osNotif = new Notification(title, {
           body,
-          icon: "/schmgt_logo.png",
+          icon: "./schmgt_logo.png",
           tag: notifKey,
           silent: false,
         });
@@ -137,8 +124,9 @@ export async function dispatchSystemNotification(
 
   // 3. If Web Notification was not dispatched (or if minimized on Windows where native toast guarantees delivery),
   // invoke the Rust native Windows toast notification command.
-  if (!webNotifDispatched || isBackground) {
+  if (isTauriRuntime() && (!webNotifDispatched || isBackground)) {
     try {
+      const { invoke } = await import("@tauri-apps/api/core");
       await invoke("send_system_notification", {
         title,
         body,

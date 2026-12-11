@@ -144,6 +144,7 @@ export async function GET(req: Request) {
                 themePrimary: c.themePrimary,
                 themeSecondary: c.themeSecondary,
                 status: c.status,
+                createdAt: c.createdAt.toISOString(),
                 activeSession: activeSes?.name || null,
                 activeTerm: activeTerm?.name || null,
                 adminName: primaryAdmin?.name || null,
@@ -172,6 +173,7 @@ export async function GET(req: Request) {
             campusName: (a.schoolId && campusNameMap.get(a.schoolId)) || "Campus",
             createdAt: a.createdAt,
         }));
+        const adminLookup = new Map(formattedAdmins.map((a) => [a.userId, a]));
 
         const totalStudents = formattedCampuses.reduce(
             (sum: number, c: any) => sum + c.stats.activeStudents,
@@ -196,6 +198,22 @@ export async function GET(req: Request) {
                 ...a,
                 senderName: a.sender?.name || "School Director",
                 downloadUrl: a.fileUrl ? `/api/director/announcements/${a.id}/download` : null,
+                targetAdmins: (a.targetAdminIds || []).map((targetId: string) => {
+                    const match = adminLookup.get(targetId);
+                    return match
+                        ? {
+                              id: match.userId,
+                              name: match.name,
+                              campusName: match.campusName,
+                              roleTitle: match.roleTitle,
+                          }
+                        : {
+                              id: targetId,
+                              name: "Former Administrator",
+                              campusName: "Campus",
+                              roleTitle: "Admin",
+                          };
+                }),
             })),
             summary: {
                 campusesCount: formattedCampuses.length,

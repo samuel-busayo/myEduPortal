@@ -1,9 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { getVersion } from "@tauri-apps/api/app";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { ENDPOINTS, PORTAL_BASE_URL } from "../lib/config";
+import { isTauriRuntime } from "../lib/runtime";
 
 export const CBT_CHECK_UPDATES_EVENT = "cbt:check-for-updates";
 
@@ -44,6 +41,13 @@ function formatMb(bytes: number): string {
 }
 
 export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
+    if (!isTauriRuntime()) {
+        return null;
+    }
+    return <NativeUpdateChecker isOnline={isOnline} />;
+}
+
+function NativeUpdateChecker({ isOnline }: UpdateCheckerProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [status, setStatus] = useState<CheckStatus>("idle");
     const [errorMessage, setErrorMessage] = useState<string>("");
@@ -61,7 +65,8 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
     // Read installed app version once on mount (no silent network polling)
     useEffect(() => {
         let isMounted = true;
-        getVersion()
+        import("@tauri-apps/api/app")
+            .then(({ getVersion }) => getVersion())
             .then((v) => {
                 if (isMounted && v) setCurrentVersion(v);
             })
@@ -92,6 +97,7 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
         try {
             let current = currentVersion || "2.0.6";
             try {
+                const { getVersion } = await import("@tauri-apps/api/app");
                 current = await getVersion();
                 setCurrentVersion(current);
             } catch {
@@ -175,6 +181,7 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
     const openDownloadInBrowser = async () => {
         if (!downloadUrl) return;
         try {
+            const { openUrl } = await import("@tauri-apps/plugin-opener");
             await openUrl(downloadUrl);
         } catch (openErr) {
             console.warn("[CBT] plugin-opener openUrl failed:", openErr);
@@ -201,9 +208,10 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
             message: "Connecting to SchMgtPortal update server...",
         });
 
-        let unlisten: UnlistenFn | null = null;
+        let unlisten: (() => void) | null = null;
         try {
             try {
+                const { listen } = await import("@tauri-apps/api/event");
                 unlisten = await listen<UpdateProgressPayload>(
                     "cbt-update-progress",
                     (event) => {
@@ -214,6 +222,7 @@ export function UpdateChecker({ isOnline }: UpdateCheckerProps) {
                 console.warn("[CBT] Unable to subscribe to progress events:", listenErr);
             }
 
+            const { invoke } = await import("@tauri-apps/api/core");
             await invoke("download_and_install_update", { url: downloadUrl });
             setUpdateProgress((prev) =>
                 prev?.stage === "installing"

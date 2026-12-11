@@ -457,7 +457,7 @@ function AssignmentCard({
                                 ? "Submission window has closed"
                                 : "Complete on the CBT player before deadline"}
                 </span>
-                {hasSubmission && (
+                {hasSubmission ? (
                     <button
                         type="button"
                         onClick={onViewResult}
@@ -465,6 +465,15 @@ function AssignmentCard({
                     >
                         View Breakdown <ArrowRight className="h-3.5 w-3.5" />
                     </button>
+                ) : (
+                    (!isPastDue || isRejected) && (
+                        <a
+                            href="/cbt-app/index.html?sso=1"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-800"
+                        >
+                            {isRejected ? "Retake on Web CBT" : "Open Web CBT"} <ArrowRight className="h-3.5 w-3.5" />
+                        </a>
+                    )
                 )}
             </div>
         </Card>
@@ -659,7 +668,7 @@ function ExamCard({
                                 ? "Examination window has closed"
                                 : "Sit this exam on the SchMgtPortal CBT App"}
                 </span>
-                {hasSubmission && (
+                {hasSubmission ? (
                     <button
                         type="button"
                         onClick={onViewResult}
@@ -667,6 +676,15 @@ function ExamCard({
                     >
                         View Breakdown <ArrowRight className="h-3.5 w-3.5" />
                     </button>
+                ) : (
+                    (!exam.isClosed || isRejected) && (
+                        <a
+                            href="/cbt-app/index.html?sso=1"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-800"
+                        >
+                            {isRejected ? "Retake on Web CBT" : "Sit in Web CBT"} <ArrowRight className="h-3.5 w-3.5" />
+                        </a>
+                    )
                 )}
             </div>
         </Card>
@@ -1936,15 +1954,23 @@ export function StudentCBTClient({
                                     <Monitor className="h-4 w-4" /> Official Examination Client
                                 </div>
                                 <h2 className="text-lg sm:text-xl font-black tracking-tight">
-                                    Requires CBT Offline Application (v2.0.6)
+                                    CBT Web &amp; Offline Exam Player (v2.0.6)
                                 </h2>
                                 <p className="text-slate-300 text-xs sm:text-sm max-w-xl leading-relaxed">
-                                    To sit scheduled exams offline and sync your grades securely,
-                                    download and install the official SchMgtPortal CBT App for
-                                    Windows or Android tablets/phones.
+                                    Launch the Web CBT Player right in your browser with automatic sign-in, or
+                                    download the offline SchMgtPortal CBT App for Windows or Android tablets/phones.
                                 </p>
                             </div>
                             <div className="flex items-center gap-2.5 flex-wrap">
+                                <Button
+                                    asChild
+                                    size="sm"
+                                    className="bg-emerald-400 text-slate-950 hover:bg-emerald-300 font-black uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-sm"
+                                >
+                                    <a href="/cbt-app/index.html?sso=1">
+                                        <Monitor className="h-3.5 w-3.5 mr-2" /> Launch Web CBT Player
+                                    </a>
+                                </Button>
                                 <Button
                                     asChild
                                     size="sm"

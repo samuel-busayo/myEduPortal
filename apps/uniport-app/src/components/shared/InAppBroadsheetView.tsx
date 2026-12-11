@@ -1,8 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Download, FileText, Loader2, RefreshCw, Search } from "lucide-react";
+import {
+    AlertTriangle,
+    Award,
+    BarChart3,
+    CheckCircle2,
+    Clock,
+    Download,
+    Eye,
+    FileText,
+    Loader2,
+    RefreshCw,
+    Search,
+    TrendingUp,
+} from "lucide-react";
 import { formatOrdinal } from "../../lib/academicsUtils";
 import type { PortalSessionState } from "../../lib/auth";
 import { buildCsvBlob, prepareBlobDownload } from "../../lib/csvExport";
+import { mapDirectorBroadsheetPayloads } from "../../lib/directorUtils";
 import {
     computeArmMatrixStats,
     computeBroadsheetSummary,
@@ -56,6 +70,9 @@ export function InAppBroadsheetView({
     });
 
     const [compiled, setCompiled] = useState<any>(null);
+    const [directorAnalytics, setDirectorAnalytics] = useState<any>(null);
+    const [includePending, setIncludePending] = useState(false);
+    const [directorViewMode, setDirectorViewMode] = useState<"both" | "stats" | "broadsheet">("both");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
@@ -84,9 +101,21 @@ export function InAppBroadsheetView({
     const availableTerms: any[] = selectedSessionObj?.terms || [];
 
     const loadBroadsheet = useCallback(
-        async (overrideCampus?: string, overrideClassId?: string) => {
-            const targetCampus = overrideCampus ?? selectedCampusId;
-            const targetClass = overrideClassId ?? classId;
+        async (overrides?: {
+            campusId?: string;
+            classId?: string;
+            armId?: string;
+            sessionId?: string;
+            termId?: string;
+            includePending?: boolean;
+        }) => {
+            const targetCampus = overrides?.campusId ?? selectedCampusId;
+            const targetClass = overrides?.classId !== undefined ? overrides.classId : classId;
+            const targetArm = overrides?.armId !== undefined ? overrides.armId : armId;
+            const targetSession = overrides?.sessionId !== undefined ? overrides.sessionId : sessionId;
+            const targetTerm = overrides?.termId !== undefined ? overrides.termId : termId;
+            const targetIncludePending = overrides?.includePending ?? includePending;
+
             if (!targetClass && !isDirector) return;
 
             setLoading(true);
@@ -98,22 +127,53 @@ export function InAppBroadsheetView({
                             view: "broadsheet",
                             campusId: targetCampus || undefined,
                             classId: targetClass || undefined,
-                            armId: armId !== "all" ? armId : undefined,
-                            sessionId: sessionId || undefined,
-                            termId: termId || undefined,
+                            armId: targetArm && targetArm !== "all" ? targetArm : undefined,
+                            sessionId: targetSession || undefined,
+                            termId: targetTerm || undefined,
+                            includePending: targetIncludePending ? "true" : undefined,
                         }),
                         { token: session.token }
                     );
-                    if (res?.classes) setClasses(res.classes);
-                    if (res?.sessions) setSessions(res.sessions);
-                    if (res?.broadsheet) {
-                        setCompiled(res.broadsheet);
-                        if (!targetClass && res.broadsheet.classId) setClassId(res.broadsheet.classId);
-                        if (!sessionId && res.broadsheet.sessionId) setSessionId(res.broadsheet.sessionId);
-                        if (!termId && res.broadsheet.termId) setTermId(res.broadsheet.termId);
-                    } else {
-                        setCompiled(null);
+
+                    const resCampuses: any[] = res?.campuses || [];
+                    const sel = res?.selected;
+                    const activeCampusNode =
+                        resCampuses.find((c) => c.id === (sel?.campusId || targetCampus)) ||
+                        resCampuses[0];
+                    const nextClasses: any[] = activeCampusNode?.classes || [];
+                    const nextSessions: any[] = activeCampusNode?.sessions || [];
+                    setClasses(nextClasses);
+                    setSessions(nextSessions);
+
+                    if (sel) {
+                        if (sel.campusId) setSelectedCampusId(sel.campusId);
+                        if (sel.classId !== undefined) setClassId(sel.classId || "");
+                        if (sel.sessionId !== undefined) setSessionId(sel.sessionId || "");
+                        if (sel.termId !== undefined) setTermId(sel.termId || "");
+                        if (sel.armId !== undefined) setArmId(sel.armId || "all");
                     }
+
+                    const activeClsObj = nextClasses.find((c) => c.id === sel?.classId);
+                    const matrices = mapDirectorBroadsheetPayloads(
+                        res?.payloads || [],
+                        activeClsObj?.arms || []
+                    );
+                    setDirectorAnalytics(res?.analytics || null);
+                    setCompiled(
+                        sel
+                            ? {
+                                  classId: sel.classId,
+                                  className: sel.className || activeClsObj?.name || "Class",
+                                  sessionId: sel.sessionId,
+                                  sessionName: sel.sessionName,
+                                  termId: sel.termId,
+                                  termName: sel.termName,
+                                  termTitle: `${sel.termName || "Term"} • ${sel.sessionName || "Session"}`,
+                                  pendingSubmissionsCount: res?.analytics?.pendingSubjectsCount ?? 0,
+                                  matrices,
+                              }
+                            : null
+                    );
                 } else {
                     const endpointBuilder =
                         session.user.role === "TEACHER"
@@ -124,12 +184,13 @@ export function InAppBroadsheetView({
                             view: "broadsheet",
                             campusId,
                             classId: targetClass,
-                            armId: armId !== "all" ? armId : undefined,
-                            sessionId: sessionId || undefined,
-                            termId: termId || undefined,
+                            armId: targetArm !== "all" ? targetArm : undefined,
+                            sessionId: targetSession || undefined,
+                            termId: targetTerm || undefined,
                         }),
                         { token: session.token }
                     );
+                    setDirectorAnalytics(null);
                     setCompiled(res);
                 }
             } catch (err: any) {
@@ -138,7 +199,18 @@ export function InAppBroadsheetView({
                 setLoading(false);
             }
         },
-        [armId, campusId, classId, isDirector, selectedCampusId, session.token, session.user.role, sessionId, termId]
+        [
+            armId,
+            campusId,
+            classId,
+            includePending,
+            isDirector,
+            selectedCampusId,
+            session.token,
+            session.user.role,
+            sessionId,
+            termId,
+        ]
     );
 
     useEffect(() => {
@@ -280,8 +352,16 @@ export function InAppBroadsheetView({
                                         const next = e.target.value;
                                         setSelectedCampusId(next);
                                         setClassId("");
+                                        setSessionId("");
+                                        setTermId("");
                                         setArmId("all");
-                                        void loadBroadsheet(next, "");
+                                        void loadBroadsheet({
+                                            campusId: next,
+                                            classId: "",
+                                            sessionId: "",
+                                            termId: "",
+                                            armId: "all",
+                                        });
                                     }}
                                     className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
                                 >
@@ -391,6 +471,50 @@ export function InAppBroadsheetView({
                     </div>
                 </div>
 
+                {isDirector && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                                type="checkbox"
+                                checked={includePending}
+                                onChange={(e) => {
+                                    const next = e.target.checked;
+                                    setIncludePending(next);
+                                    void loadBroadsheet({ includePending: next });
+                                }}
+                                className="h-4 w-4 rounded border-slate-300 text-primary"
+                            />
+                            <span className="font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
+                                <Eye className="w-3.5 h-3.5 text-amber-500" />
+                                Preview Pending Unapproved Subject Scores
+                            </span>
+                        </label>
+
+                        <div className="inline-flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-xl gap-1">
+                            {(
+                                [
+                                    { id: "both", label: "Details + Stats" },
+                                    { id: "stats", label: "Stats Only" },
+                                    { id: "broadsheet", label: "Broadsheet Only" },
+                                ] as const
+                            ).map((mode) => (
+                                <button
+                                    key={mode.id}
+                                    type="button"
+                                    onClick={() => setDirectorViewMode(mode.id)}
+                                    className={`px-3 py-1 rounded-lg font-bold transition ${
+                                        directorViewMode === mode.id
+                                            ? "bg-primary text-white shadow-xs"
+                                            : "text-slate-600 dark:text-slate-300"
+                                    }`}
+                                >
+                                    {mode.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
                 {!lockedClassId && classes.length > 1 && (
                     <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                         <span className="text-[11px] font-bold text-slate-400 mr-1">Quick Switch:</span>
@@ -429,7 +553,254 @@ export function InAppBroadsheetView({
                 </div>
             ) : (
                 <div className="space-y-5">
-                    {/* 4-Card Analytical KPI Strip */}
+                    {/* Director Rich Analytics Suite matching Web /director/broadsheet */}
+                    {isDirector && directorAnalytics && (directorViewMode === "both" || directorViewMode === "stats") && (
+                        <div className="space-y-5">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                        Class Enrollment
+                                    </p>
+                                    <p className="text-2xl font-black mt-1">
+                                        {directorAnalytics.totalStudents}
+                                    </p>
+                                    <p className="text-[11px] text-slate-500 mt-0.5">
+                                        {directorAnalytics.gradedStudents} with scores
+                                    </p>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-primary">
+                                        Class Mean Avg
+                                    </p>
+                                    <p className="text-2xl font-black text-primary mt-1">
+                                        {directorAnalytics.classMeanAvg}%
+                                    </p>
+                                    <p className="text-[11px] text-slate-500 mt-0.5">
+                                        Median: {directorAnalytics.classMedianAvg}%
+                                    </p>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                                        Spread (Std Dev)
+                                    </p>
+                                    <p className="text-2xl font-black mt-1">
+                                        ±{directorAnalytics.classStdDev}%
+                                    </p>
+                                    <p className="text-[11px] text-slate-500 mt-0.5">
+                                        {directorAnalytics.lowestAvg}% – {directorAnalytics.highestAvg}%
+                                    </p>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                                        Promotion / Pass Rate
+                                    </p>
+                                    <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                                        {directorAnalytics.passRate}%
+                                    </p>
+                                    <p className="text-[11px] text-slate-500 mt-0.5">
+                                        {directorAnalytics.passCount} Pass / {directorAnalytics.failCount} Below{" "}
+                                        {directorAnalytics.promotionThreshold}%
+                                    </p>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-sky-600 dark:text-sky-400">
+                                        Approved Subjects
+                                    </p>
+                                    <p className="text-2xl font-black text-sky-600 dark:text-sky-400 mt-1">
+                                        {directorAnalytics.approvedSubjectsCount}/
+                                        {directorAnalytics.subjectsCount}
+                                    </p>
+                                    <p className="text-[11px] text-slate-500 mt-0.5">
+                                        {directorAnalytics.pendingSubjectsCount} pending approval
+                                    </p>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                                        Highest Average
+                                    </p>
+                                    <p className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
+                                        {directorAnalytics.highestAvg}%
+                                    </p>
+                                    <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                                        {directorAnalytics.topPerformers?.[0]?.name || "—"}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 shadow-sm">
+                                    <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-2 mb-4">
+                                        <TrendingUp className="w-4 h-4 text-primary" /> Performance Band Distribution
+                                    </h3>
+                                    <div className="space-y-3">
+                                        {(directorAnalytics.performanceBands || []).map((b: any) => (
+                                            <div key={b.label}>
+                                                <div className="flex items-center justify-between text-xs mb-1">
+                                                    <span className="font-bold text-slate-700 dark:text-slate-200">
+                                                        {b.label}
+                                                    </span>
+                                                    <span className="font-black">
+                                                        {b.count} ({b.share}%)
+                                                    </span>
+                                                </div>
+                                                <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                                    <div
+                                                        className={`h-full rounded-full ${
+                                                            b.color === "emerald"
+                                                                ? "bg-emerald-500"
+                                                                : b.color === "blue"
+                                                                  ? "bg-blue-500"
+                                                                  : b.color === "amber"
+                                                                    ? "bg-amber-500"
+                                                                    : "bg-rose-500"
+                                                        }`}
+                                                        style={{ width: `${Math.min(100, b.share)}%` }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 shadow-sm">
+                                    <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-2 mb-4">
+                                        <Award className="w-4 h-4 text-emerald-600" /> Top 5 Scholars ({compiled.className})
+                                    </h3>
+                                    {(directorAnalytics.topPerformers || []).length === 0 ? (
+                                        <p className="text-xs text-slate-400 py-6 text-center">
+                                            No graded students yet.
+                                        </p>
+                                    ) : (
+                                        <div className="space-y-2">
+                                            {directorAnalytics.topPerformers.map((st: any, i: number) => (
+                                                <div
+                                                    key={st.id}
+                                                    className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-xs"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <p className="font-black truncate">
+                                                            #{i + 1} {st.name}
+                                                        </p>
+                                                        <p className="text-[10px] text-slate-400">
+                                                            {st.admissionNumber} • {st.armName} • {st.count} Subj
+                                                        </p>
+                                                    </div>
+                                                    <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-black shrink-0">
+                                                        {st.avg}%
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 shadow-sm">
+                                    <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-2 mb-4">
+                                        <AlertTriangle className="w-4 h-4 text-rose-600" /> Academic Intervention Watch (&lt;
+                                        {directorAnalytics.promotionThreshold}%)
+                                    </h3>
+                                    {(directorAnalytics.needsSupport || []).length === 0 ? (
+                                        <div className="py-8 text-center">
+                                            <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
+                                            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                                                Zero students below {directorAnalytics.promotionThreshold}% threshold!
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-2">
+                                            {directorAnalytics.needsSupport.map((st: any) => (
+                                                <div
+                                                    key={st.id}
+                                                    className="flex items-center justify-between p-2.5 rounded-xl bg-rose-50/50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900 text-xs"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <p className="font-black truncate">{st.name}</p>
+                                                        <p className="text-[10px] text-slate-500">
+                                                            {st.admissionNumber} • {st.armName}
+                                                        </p>
+                                                    </div>
+                                                    <span className="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 font-black shrink-0">
+                                                        {st.avg}%
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Subject-by-Subject Statistical Breakdown Table */}
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 shadow-sm">
+                                <div className="mb-3">
+                                    <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-2">
+                                        <BarChart3 className="w-4 h-4 text-primary" /> Subject-by-Subject Statistical Performance
+                                    </h3>
+                                    <p className="text-[11px] text-slate-500 mt-0.5">
+                                        Ranked by subject mean score across {compiled.className}.
+                                    </p>
+                                </div>
+                                {(directorAnalytics.subjectBreakdown || []).length === 0 ? (
+                                    <p className="text-xs text-slate-400 text-center py-6">
+                                        No subjects assigned to this class yet.
+                                    </p>
+                                ) : (
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-left text-xs">
+                                            <thead>
+                                                <tr className="border-b border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                                    <th className="py-2 pr-4">Subject</th>
+                                                    <th className="py-2 pr-4 text-center">Status</th>
+                                                    <th className="py-2 pr-4 text-center">Recorded / Enrolled</th>
+                                                    <th className="py-2 pr-4 text-center">Mean Score</th>
+                                                    <th className="py-2 pr-4 text-center">Highest</th>
+                                                    <th className="py-2 pr-4 text-center">Lowest</th>
+                                                    <th className="py-2 text-right">
+                                                        Pass Rate (≥{directorAnalytics.promotionThreshold}%)
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                {directorAnalytics.subjectBreakdown.map((sub: any) => (
+                                                    <tr key={sub.id}>
+                                                        <td className="py-2.5 pr-4 font-black">{sub.name}</td>
+                                                        <td className="py-2.5 pr-4 text-center">
+                                                            {sub.isApproved ? (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-black">
+                                                                    <CheckCircle2 className="w-3 h-3" /> Approved
+                                                                </span>
+                                                            ) : (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[10px] font-black">
+                                                                    <Clock className="w-3 h-3" /> Pending
+                                                                </span>
+                                                            )}
+                                                        </td>
+                                                        <td className="py-2.5 pr-4 text-center font-bold text-slate-600 dark:text-slate-300">
+                                                            {sub.recordedCount} / {sub.enrolledCount}
+                                                        </td>
+                                                        <td className="py-2.5 pr-4 text-center font-black text-primary">
+                                                            {sub.recordedCount > 0 ? `${sub.meanScore}%` : "—"}
+                                                        </td>
+                                                        <td className="py-2.5 pr-4 text-center font-bold text-emerald-600 dark:text-emerald-400">
+                                                            {sub.recordedCount > 0 ? sub.highestScore : "—"}
+                                                        </td>
+                                                        <td className="py-2.5 pr-4 text-center font-bold text-rose-600 dark:text-rose-400">
+                                                            {sub.recordedCount > 0 ? sub.lowestScore : "—"}
+                                                        </td>
+                                                        <td className="py-2.5 text-right font-black">
+                                                            {sub.recordedCount > 0 ? `${sub.passRate}%` : "—"}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Standard 4-Card KPI Strip (for non-Director Admin/Teacher views) */}
+                    {!isDirector && (
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-primary bg-white dark:bg-[#090f24] p-4 shadow-sm">
                             <p className="text-[11px] font-bold uppercase tracking-wider text-primary dark:text-primary-accent">
@@ -495,7 +866,10 @@ export function InAppBroadsheetView({
                             </p>
                         </div>
                     </div>
+                    )}
 
+                    {(!isDirector || directorViewMode === "both" || directorViewMode === "broadsheet") && (
+                    <>
                     {/* Global Search, Legend & Sort Toolbar */}
                     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
                         <div className="relative flex-1 min-w-[210px] max-w-sm">
@@ -800,6 +1174,8 @@ export function InAppBroadsheetView({
                             </div>
                         );
                     })}
+                    </>
+                    )}
                 </div>
             )}
         </div>

@@ -55,7 +55,7 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
     const [status, setStatus] = useState<"idle" | "checking" | "available" | "up-to-date" | "error">("idle");
     const [errorMessage, setErrorMessage] = useState("");
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
-    const [currentVersion, setCurrentVersion] = useState("0.0.5");
+    const [currentVersion, setCurrentVersion] = useState("0.0.6");
     const [isDownloading, setIsDownloading] = useState(false);
     const [progress, setProgress] = useState<UpdateProgressPayload | null>(null);
     const [arch, setArch] = useState<"x64" | "x86">("x64");
@@ -230,8 +230,8 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
                                             type="button"
                                             onClick={() => setArch(a)}
                                             className={`px-2.5 py-1 rounded-lg border font-medium ${arch === a
-                                                    ? "bg-slate-900 text-white border-slate-900 dark:bg-blue-600 dark:border-blue-600"
-                                                    : "border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                                ? "bg-slate-900 text-white border-slate-900 dark:bg-blue-600 dark:border-blue-600"
+                                                : "border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300"
                                                 }`}
                                         >
                                             Windows {a}

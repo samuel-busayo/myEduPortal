@@ -299,3 +299,59 @@ export function countMetadataFieldsFilled(settings: Record<string, any> | null |
     ].filter((v) => Boolean(v && String(v).trim())).length;
 }
 
+export const PSYCHOMOTOR_LABELS = [
+    { key: "psyNeatness", label: "Neatness" },
+    { key: "psyHandwriting", label: "Handwriting" },
+    { key: "psySports", label: "Sports & Games" },
+    { key: "psyCreativity", label: "Creativity" },
+    { key: "psyPoliteness", label: "Politeness" },
+    { key: "psyPunctuality", label: "Punctuality" },
+    { key: "psyVerbalFluency", label: "Speech Fluency" },
+] as const;
+
+export const AFFECTIVE_LABELS = [
+    { key: "affAttentiveness", label: "Attentiveness" },
+    { key: "affHonesty", label: "Honesty" },
+    { key: "affCooperation", label: "Cooperation" },
+    { key: "affPerseverance", label: "Perseverance" },
+] as const;
+
+export function getGradeBadgeClasses(grade?: string | null): string {
+    const g = String(grade || "").trim().toUpperCase();
+    if (g.startsWith("A")) {
+        return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800";
+    }
+    if (g.startsWith("B")) {
+        return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800";
+    }
+    if (g.startsWith("C")) {
+        return "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-900/30 dark:text-violet-300 dark:border-violet-800";
+    }
+    if (g.startsWith("D") || g.startsWith("E")) {
+        return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800";
+    }
+    if (g.startsWith("F")) {
+        return "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800";
+    }
+    return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
+}
+
+export function getRankBadgeClasses(pos?: number | null): string {
+    if (pos === 1) return "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-700";
+    if (pos === 2) return "bg-slate-200 text-slate-800 border-slate-300 dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600";
+    if (pos === 3) return "bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-900/40 dark:text-orange-200 dark:border-orange-700";
+    return "bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700";
+}
+
+export function buildCompiledExportRecord(sr: any, payload: any) {
+    return {
+        ...sr,
+        school: payload?.school,
+        term: payload?.term,
+        session: payload?.session,
+        gradingRules: payload?.gradingRules || [],
+        promotionThreshold: payload?.promotionThreshold ?? 40,
+    };
+}
+
+

@@ -122,7 +122,7 @@ export function UniPortTryoutSection({ role, subdomain }: UniPortTryoutSectionPr
                                 SchMgt UniPort
                             </span>
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-bold uppercase tracking-wider">
-                                v0.0.5
+                                v0.0.6
                             </span>
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold uppercase tracking-wider">
                                 <WifiOff className="w-3 h-3" />

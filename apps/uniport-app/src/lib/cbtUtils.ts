@@ -557,3 +557,47 @@ export function buildSampleTxtContent(type: "cbt" | "cbp" | "cbe"): string {
         "",
     ].join("\n");
 }
+
+export function parsePracticalOpenAnswer(raw?: string | null): {
+    word?: string;
+    spreadsheetSheets?: Array<{ name: string; cells: Record<string, string> }>;
+    slides?: Array<{ title: string; content: string }>;
+} {
+    if (!raw || !raw.trim()) return {};
+    try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && parsed.__multiTool) {
+            return {
+                word: parsed.word || "",
+                ...parsePracticalOpenAnswer(parsed.spreadsheet),
+                slides: parsePracticalOpenAnswer(parsed.presentation).slides,
+            };
+        }
+        if (parsed?.version === 2 && Array.isArray(parsed.sheets)) {
+            return {
+                spreadsheetSheets: parsed.sheets.map((s: any) => ({
+                    name: s.name || "Sheet",
+                    cells: Object.fromEntries(
+                        Object.entries(s.cells || {}).map(([k, v]: any) => [k, String(v?.v ?? v ?? "")])
+                    ),
+                })),
+            };
+        }
+        if (parsed?.version === 2 && Array.isArray(parsed.slides)) {
+            return {
+                slides: parsed.slides.map((sl: any, idx: number) => ({
+                    title:
+                        sl.elements?.find((e: any) => e.type === "text" && e.style?.bold)?.content ||
+                        `Slide ${idx + 1}`,
+                    content: (sl.elements || [])
+                        .filter((e: any) => e.type === "text" && !e.style?.bold)
+                        .map((e: any) => e.content)
+                        .join("\n"),
+                })),
+            };
+        }
+    } catch {
+        // Plain or HTML text
+    }
+    return { word: raw };
+}

@@ -1,16 +1,18 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useTransition } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { resolveAssessmentCategory, extractCbeScores, isManualGradingRequired } from "@/lib/cbt-category";
-import { FileText, Loader2 } from "lucide-react";
+import { FileText, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
+import { resetBulkAttempts } from "@/app/actions/cbt";
+import { ConfirmModal } from "@/components/modals/confirm-modal";
 import type { ExamPaperData } from "@/components/cbt/exam-pdf-export-modal";
 
 const ExamPdfExportModal = dynamic(
@@ -381,7 +383,17 @@ export function AssessmentHubClient({
     initialSessionId,
     initialTermId,
 }: AssessmentHubClientProps) {
+    const router = useRouter();
     const searchParams = useSearchParams();
+    const [resettingPending, startResetTransition] = useTransition();
+    const [bulkResetTarget, setBulkResetTarget] = useState<{
+        id: string;
+        title: string;
+        count: number;
+        formatLabel: string;
+        kindLabel: string;
+    } | null>(null);
+    const [clearedExamIds, setClearedExamIds] = useState<Set<string>>(() => new Set());
 
     const [activeHub, setActiveHub] = useState<"ASSIGNMENT" | "TEST_EXAM">(() => {
         const h = searchParams.get("hub")?.toUpperCase();
@@ -1304,14 +1316,15 @@ export function AssessmentHubClient({
                                         const cat = getAssessmentCategory(item);
                                         const cbeScores =
                                             cat === "CBE" ? extractCbeScores(item) : null;
+                                        const isCleared = clearedExamIds.has(item.id);
                                         const enrolled = item.class._count?.students || 0;
-                                        const subs = item._count.submissions || 0;
+                                        const subs = isCleared ? 0 : (item._count.submissions || 0);
                                         const subPct =
                                             enrolled > 0
                                                 ? Math.min(100, Math.round((subs / enrolled) * 100))
                                                 : 0;
                                         const manualNeeded = isManualGradingRequired(item);
-                                        const pendingReview = manualNeeded
+                                        const pendingReview = !isCleared && manualNeeded
                                             ? (item.submissions || []).filter(
                                                 (s) => s.status === "SUBMITTED"
                                             ).length
@@ -1438,6 +1451,28 @@ export function AssessmentHubClient({
                                                                 </>
                                                             )}
                                                         </Button>
+                                                        {subs > 0 && (
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                disabled={resettingPending}
+                                                                onClick={() =>
+                                                                    setBulkResetTarget({
+                                                                        id: item.id,
+                                                                        title: item.title,
+                                                                        count: subs,
+                                                                        formatLabel: cat,
+                                                                        kindLabel: activeHub === "ASSIGNMENT" ? "Assignment" : "Assessment",
+                                                                    })
+                                                                }
+                                                                title={`Reset all ${subs} candidate attempt(s)`}
+                                                                className="h-8 px-2.5 rounded-lg border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-xs font-semibold text-rose-700"
+                                                            >
+                                                                <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                                                                Reset All
+                                                            </Button>
+                                                        )}
                                                         <Button
                                                             asChild
                                                             variant="outline"
@@ -2049,6 +2084,38 @@ export function AssessmentHubClient({
                     exam={pdfPaperExam}
                 />
             )}
+
+            <ConfirmModal
+                isOpen={Boolean(bulkResetTarget)}
+                onClose={() => setBulkResetTarget(null)}
+                variant="destructive"
+                loading={resettingPending}
+                confirmText={bulkResetTarget ? `Reset All (${bulkResetTarget.count})` : "Reset All"}
+                title="Reset All Student Attempts"
+                description={
+                    bulkResetTarget
+                        ? `Permanently reset all ${bulkResetTarget.count} student attempt(s) for "${bulkResetTarget.title}" (${bulkResetTarget.formatLabel} ${bulkResetTarget.kindLabel})? Affected candidates will have to retake from scratch.`
+                        : ""
+                }
+                onConfirm={() => {
+                    if (!bulkResetTarget) return;
+                    const target = bulkResetTarget;
+                    setBulkResetTarget(null);
+                    startResetTransition(async () => {
+                        const res = await resetBulkAttempts({
+                            examId: target.id,
+                            mode: "ALL",
+                        });
+                        if (res.success) {
+                            setClearedExamIds((prev) => new Set([...prev, target.id]));
+                            toast.success(`${res.resetCount} student attempt(s) reset for "${target.title}".`);
+                            router.refresh();
+                        } else {
+                            toast.error(res.error || "Failed to reset assessment attempts.");
+                        }
+                    });
+                }}
+            />
         </div>
     );
 }

@@ -391,12 +391,20 @@ export function StudentDashboardClient({
                             </span>
                         </div>
                         <p className="text-xs text-slate-300 font-medium leading-relaxed max-w-xl">
-                            Install the dedicated CBT player on Windows PC or Android to sit scheduled mock tests and exams offline with instant synchronization.
+                            Sit scheduled mock tests, exams, and coursework directly in your browser using the Web CBT Player, or install the dedicated offline app on Windows PC or Android.
                         </p>
                     </div>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap relative z-10 shrink-0">
+                    <a
+                        href="/cbt-app/index.html?sso=1"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider transition-colors shadow-sm"
+                    >
+                        <Monitor className="h-3.5 w-3.5" />
+                        <span>Launch Web CBT</span>
+                    </a>
+
                     <a
                         href="/downloads/schmgtportal-cbt-setup-x64-2.0.6.exe"
                         download

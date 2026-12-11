@@ -7,6 +7,9 @@
     "dev": "tauri dev",
     "vite": "vite",
     "build": "tsc && vite build",
+    "build:web": "tsc && vite build --mode web --outDir ../web/public/cbt-app --emptyOutDir",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run",
     "build:tauri": "cmd /c \"del /s /q src-tauri\\*.db 2>nul\" && tauri build",
     "build:tauri32": "cmd /c \"del /s /q src-tauri\\*.db 2>nul\" && tauri build --target i686-pc-windows-msvc",
     "build:android": "tauri android build --apk",
@@ -62,6 +65,7 @@
     "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^4.6.0",
     "typescript": "~5.8.3",
-    "vite": "^7.3.2"
+    "vite": "^7.3.2",
+    "vitest": "^3.2.7"
   }
 }

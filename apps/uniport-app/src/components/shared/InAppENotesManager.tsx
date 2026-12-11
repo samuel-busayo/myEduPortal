@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     BookOpenText,
+    Building2,
     Check,
     Download,
     Eye,
@@ -98,6 +99,7 @@ export function InAppENotesManager({
     onToast,
 }: InAppENotesManagerProps) {
     const [notes, setNotes] = useState<any[]>([]);
+    const [directorCampusTree, setDirectorCampusTree] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [uploadError, setUploadError] = useState<string | null>(null);
@@ -334,7 +336,7 @@ export function InAppENotesManager({
         setError(null);
         try {
             if (isDirectorOversight) {
-                const res = await portalFetch<{ notes: any[] }>(
+                const res = await portalFetch<{ notes: any[]; campuses?: any[] }>(
                     PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({
                         view: "enotes",
                         campusId: selectedCampusId === "ALL" ? undefined : selectedCampusId,
@@ -342,6 +344,9 @@ export function InAppENotesManager({
                     { token: session.token }
                 );
                 setNotes(res?.notes || []);
+                if (Array.isArray(res?.campuses)) {
+                    setDirectorCampusTree(res.campuses);
+                }
             } else {
                 const res = await portalFetch<{ notes: any[] }>(
                     PORTAL_ENDPOINTS.ENOTES({
@@ -515,41 +520,77 @@ export function InAppENotesManager({
         );
     };
 
+    const availableFilterClasses = useMemo(() => {
+        if (!isDirectorOversight) return uploadClasses;
+        if (selectedCampusId !== "ALL") {
+            const match = directorCampusTree.find((c) => c.campusId === selectedCampusId);
+            return (match?.classes || []).map((cls: any) => ({
+                id: cls.id,
+                name: cls.name,
+                arms: cls.arms || [],
+                subjects: (cls.subjects || []).map((sName: string) => ({ id: sName, name: sName })),
+            }));
+        }
+        const map = new Map<string, any>();
+        for (const c of directorCampusTree) {
+            for (const cls of c.classes || []) {
+                const key = `${c.campusId}::${cls.id}`;
+                map.set(key, {
+                    id: cls.id,
+                    name: `${cls.name} (${c.campusName})`,
+                    arms: cls.arms || [],
+                    subjects: (cls.subjects || []).map((sName: string) => ({ id: sName, name: sName })),
+                });
+            }
+        }
+        return Array.from(map.values());
+    }, [directorCampusTree, isDirectorOversight, selectedCampusId, uploadClasses]);
+
     const stats = useMemo(
-        () => computeENotesStats(notes, uploadClasses.length),
-        [notes, uploadClasses.length]
+        () =>
+            computeENotesStats(
+                notes,
+                isDirectorOversight ? availableFilterClasses.length : uploadClasses.length
+            ),
+        [notes, isDirectorOversight, availableFilterClasses.length, uploadClasses.length]
     );
 
     const uniqueSubjects = useMemo(() => {
         const m = new Map<string, { name: string; count: number }>();
         for (const n of notes) {
-            const sid = n.subject?.id || n.subjectId;
-            const sname = n.subject?.name;
+            const sid = isDirectorOversight ? n.subjectName || n.subject?.name : n.subject?.id || n.subjectId;
+            const sname = n.subject?.name || n.subjectName;
             if (!sid || !sname) continue;
             const cur = m.get(sid);
             m.set(sid, { name: sname, count: (cur?.count || 0) + 1 });
         }
         return Array.from(m.entries());
-    }, [notes]);
+    }, [notes, isDirectorOversight]);
 
-    const filterClassObj = uploadClasses.find((c) => c.id === filterClassId);
+    const filterClassObj = availableFilterClasses.find((c: any) => c.id === filterClassId);
     const filterArms = filterClassObj?.arms || [];
     const filterSubjects = filterClassObj?.subjects || [];
 
     const filteredNotes = useMemo(() => {
         const q = search.trim().toLowerCase();
         return notes.filter((n) => {
-            const noteClassId = n.subject?.class?.id || n.subject?.classId;
+            const noteClassId = n.subject?.class?.id || n.subject?.classId || n.classId;
+            const noteSubjectId = n.subjectId || n.subject?.id;
+            const noteSubjectName = n.subject?.name || n.subjectName || "";
+            const noteUploaderName = n.uploader?.name || n.uploaderName || "";
+            const targetIds: string[] = Array.isArray(n.targetArmIds) ? n.targetArmIds : [];
+
             if (filterClassId && noteClassId !== filterClassId) return false;
-            if (
-                filterArmId &&
-                Array.isArray(n.targetArmIds) &&
-                n.targetArmIds.length > 0 &&
-                !n.targetArmIds.includes(filterArmId)
-            ) {
+            if (filterArmId === "__ALL_ARMS__") {
+                if (targetIds.length > 0) return false;
+            } else if (filterArmId && targetIds.length > 0 && !targetIds.includes(filterArmId)) {
                 return false;
             }
-            if (subjectFilter !== "ALL" && n.subjectId !== subjectFilter && n.subject?.id !== subjectFilter) {
+            if (
+                subjectFilter !== "ALL" &&
+                noteSubjectId !== subjectFilter &&
+                noteSubjectName !== subjectFilter
+            ) {
                 return false;
             }
             if (
@@ -559,7 +600,9 @@ export function InAppENotesManager({
                 return false;
             }
             if (q) {
-                const hay = `${n.title || ""} ${n.description || ""} ${n.fileName || ""} ${n.subject?.name || ""} ${n.uploader?.name || ""}`.toLowerCase();
+                const hay = `${n.title || ""} ${n.description || ""} ${n.fileName || ""} ${noteSubjectName} ${
+                    n.className || n.subject?.class?.name || ""
+                } ${noteUploaderName} ${n.campusName || ""}`.toLowerCase();
                 if (!hay.includes(q)) return false;
             }
             return true;
@@ -575,10 +618,12 @@ export function InAppENotesManager({
             }
         > = {};
         for (const n of filteredNotes) {
-            const cid = n.subject?.class?.id || n.subject?.classId || "general";
-            const cname = n.subject?.class?.name || "Class Curriculum";
-            const sid = n.subject?.id || n.subjectId || "subject";
-            const sname = n.subject?.name || "Subject";
+            const cid = n.subject?.class?.id || n.subject?.classId || n.classId || "general";
+            const cname =
+                n.subject?.class?.name ||
+                (n.className ? `${n.className}${n.campusName ? ` • ${n.campusName}` : ""}` : "Class Curriculum");
+            const sid = n.subject?.id || n.subjectId || n.subjectName || "subject";
+            const sname = n.subject?.name || n.subjectName || "Subject";
             if (!map[cid]) map[cid] = { className: cname, subjects: {} };
             if (!map[cid].subjects[sid]) {
                 map[cid].subjects[sid] = { subjectName: sname, notes: [] };
@@ -637,6 +682,56 @@ export function InAppENotesManager({
                     </p>
                 </div>
             </div>
+
+            {/* Director Cross-Campus E-Notes Summary Cards */}
+            {isDirectorOversight && directorCampusTree.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
+                    {directorCampusTree.map((c) => {
+                        const isSel = selectedCampusId === c.campusId;
+                        return (
+                            <button
+                                key={c.campusId}
+                                type="button"
+                                onClick={() => {
+                                    setSelectedCampusId(isSel ? "ALL" : c.campusId);
+                                    setFilterClassId("");
+                                    setFilterArmId("");
+                                    setSubjectFilter("ALL");
+                                }}
+                                className={`text-left rounded-2xl border p-4 transition-all bg-white dark:bg-[#090f24] shadow-sm ${
+                                    isSel
+                                        ? "border-primary ring-2 ring-primary/20"
+                                        : "border-slate-200 dark:border-slate-800 hover:border-primary/40"
+                                }`}
+                            >
+                                <div className="flex items-center justify-between gap-2 mb-2">
+                                    <span className="font-black text-sm inline-flex items-center gap-1.5">
+                                        <Building2 className="w-4 h-4 text-primary" />
+                                        {c.campusName}
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold text-[10px]">
+                                        {c.noteCount} Notes
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-center">
+                                    <div>
+                                        <p className="text-[10px] font-bold text-slate-400 uppercase">Subjects</p>
+                                        <p className="font-black">{c.subjectCount}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-[10px] font-bold text-slate-400 uppercase">Authors</p>
+                                        <p className="font-black">{c.contributorCount}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-[10px] font-bold text-slate-400 uppercase">Size</p>
+                                        <p className="font-black">{formatFileSize(c.totalSizeBytes || 0)}</p>
+                                    </div>
+                                </div>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
 
             <div className={mode === "manage" ? "grid grid-cols-1 xl:grid-cols-12 gap-5 items-start" : "space-y-5"}>
                 {/* Left Column (Manage Mode): Staged Multi-File Upload Panel */}
@@ -973,7 +1068,12 @@ export function InAppENotesManager({
                             {isDirectorOversight && (
                                 <select
                                     value={selectedCampusId}
-                                    onChange={(e) => setSelectedCampusId(e.target.value)}
+                                    onChange={(e) => {
+                                        setSelectedCampusId(e.target.value);
+                                        setFilterClassId("");
+                                        setFilterArmId("");
+                                        setSubjectFilter("ALL");
+                                    }}
                                     className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
                                 >
                                     <option value="ALL">All Campuses</option>
@@ -985,7 +1085,7 @@ export function InAppENotesManager({
                                 </select>
                             )}
 
-                            {mode === "manage" && uploadClasses.length > 0 && (
+                            {(mode === "manage" || isDirectorOversight) && availableFilterClasses.length > 0 && (
                                 <>
                                     <select
                                         value={filterClassId}
@@ -997,26 +1097,25 @@ export function InAppENotesManager({
                                         className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
                                     >
                                         <option value="">All Classes</option>
-                                        {uploadClasses.map((c) => (
+                                        {availableFilterClasses.map((c: any) => (
                                             <option key={c.id} value={c.id}>
                                                 {c.name}
                                             </option>
                                         ))}
                                     </select>
-                                    {filterArms.length > 0 && (
-                                        <select
-                                            value={filterArmId}
-                                            onChange={(e) => setFilterArmId(e.target.value)}
-                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
-                                        >
-                                            <option value="">All Arms</option>
-                                            {filterArms.map((a) => (
-                                                <option key={a.id} value={a.id}>
-                                                    {a.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    )}
+                                    <select
+                                        value={filterArmId}
+                                        onChange={(e) => setFilterArmId(e.target.value)}
+                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
+                                    >
+                                        <option value="">All Arms &amp; Broadcasts</option>
+                                        <option value="__ALL_ARMS__">All-Arms Broadcast Only</option>
+                                        {filterArms.map((a: any) => (
+                                            <option key={a.id} value={a.id}>
+                                                {a.name}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </>
                             )}
 
@@ -1027,7 +1126,7 @@ export function InAppENotesManager({
                             >
                                 <option value="ALL">All Subjects ({notes.length})</option>
                                 {(filterClassId ? filterSubjects : uniqueSubjects.map(([id, v]) => ({ id, name: `${v.name} (${v.count})` }))).map(
-                                    (s) => (
+                                    (s: any) => (
                                         <option key={s.id} value={s.id}>
                                             {s.name}
                                         </option>
@@ -1109,10 +1208,13 @@ export function InAppENotesManager({
                                                             (note.subject?.class?.id || note.subject?.classId)
                                                     )?.arms ||
                                                     [];
-                                                const armNames = resolveArmNames(
-                                                    note.targetArmIds,
-                                                    classArmsForNote
-                                                );
+                                                const armNames =
+                                                    Array.isArray(note.targetArmNames) && note.targetArmNames.length > 0
+                                                        ? note.targetArmNames
+                                                        : resolveArmNames(
+                                                              note.targetArmIds,
+                                                              classArmsForNote
+                                                          );
 
                                                 return (
                                                     <div
@@ -1154,7 +1256,8 @@ export function InAppENotesManager({
                                                                 )}
                                                                 <p className="text-[11px] text-slate-400 mt-1 truncate">
                                                                     {note.fileName} • {formatFileSize(note.fileSize)} •{" "}
-                                                                    {note.uploader?.name || "Staff"}
+                                                                    {note.uploader?.name || note.uploaderName || "Staff"}
+                                                                    {note.uploaderRole ? ` (${note.uploaderRole})` : ""}
                                                                     {note.createdAt
                                                                         ? ` • ${new Date(note.createdAt).toLocaleDateString()}`
                                                                         : ""}

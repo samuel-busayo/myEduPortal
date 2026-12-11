@@ -1,6 +1,6 @@
-import { fetch } from "@tauri-apps/plugin-http";
 import { ENDPOINTS } from "./config";
 import { cbtDb } from "./db";
+import { runtimeFetch } from "./runtime";
 
 export interface SyncProgressUpdate {
   stage: "idle" | "connecting" | "fetching" | "bundling" | "verifying" | "completed" | "error";
@@ -93,7 +93,7 @@ async function runSyncAvailableExams(
       totalQuestionsVerified: 0,
     });
 
-    const response = await fetch(url);
+    const response = await runtimeFetch(url);
     console.log(`[CBT] Sync Response Status: ${response.status}`);
 
     if (!response.ok) throw new Error(`Server returned status ${response.status}`);
@@ -143,7 +143,7 @@ async function runSyncAvailableExams(
         try {
           const detailUrl = ENDPOINTS.examDetail(exam.id);
           console.log(`[CBT] Deep Syncing Exam: ${exam.title} from ${detailUrl}`);
-          const detailRes = await fetch(detailUrl);
+          const detailRes = await runtimeFetch(detailUrl);
           if (detailRes.ok) {
             const fullData = await detailRes.json();
             if (fullData.questions && Array.isArray(fullData.questions)) {
@@ -259,7 +259,7 @@ export async function syncStudentHistory(studentId: string): Promise<void> {
   try {
     const url = ENDPOINTS.studentHistory(studentId);
     console.log(`[CBT] Fetching submission history from: ${url}`);
-    const response = await fetch(url);
+    const response = await runtimeFetch(url);
     if (!response.ok) {
       console.warn(`[CBT] History sync returned ${response.status} — skipping.`);
       return;
@@ -307,8 +307,8 @@ export async function checkAssessmentUpdates(
     const submittedIds = await cbtDb.getSyncedExamIds(studentId);
     if (submittedIds.length > 0) {
       try {
-        const resetUrl = `${ENDPOINTS.submissions.replace(/\/submissions$/, "")}/resets/${studentId}`;
-        const resetRes = await fetch(resetUrl, {
+        const resetUrl = ENDPOINTS.resets(studentId);
+        const resetRes = await runtimeFetch(resetUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ submittedExamIds: submittedIds }),
@@ -360,7 +360,7 @@ export async function checkAssessmentUpdates(
     // 2. Check for graded assessments from student history
     try {
       const historyUrl = ENDPOINTS.studentHistory(studentId);
-      const histRes = await fetch(historyUrl);
+      const histRes = await runtimeFetch(historyUrl);
       if (histRes.ok) {
         const submissions: any[] = await histRes.json();
         if (Array.isArray(submissions) && submissions.length > 0) {

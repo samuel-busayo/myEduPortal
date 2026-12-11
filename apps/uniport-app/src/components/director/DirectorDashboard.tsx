@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+    AlertTriangle,
     ArrowUpRight,
     BarChart3,
     BookOpen,
     Building2,
+    Calendar,
     CheckCircle2,
     Clock,
     Download,
@@ -13,22 +15,28 @@ import {
     GraduationCap,
     LayoutDashboard,
     Loader2,
+    Mail,
     Megaphone,
+    Paperclip,
     Plus,
     Power,
     RefreshCw,
     School,
+    Search,
     Settings,
     ShieldCheck,
     Sparkles,
     Trash2,
     Upload,
+    UserCheck,
     Users,
+    X,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import { ENDPOINTS } from "../../lib/config";
 import { persistPortalSnapshot, portalFetch, portalFetchBlob, portalFetchWithVault, runtimeFetch } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS, resolveAbsolutePortalUrl } from "../../lib/portalEndpoints";
+import { formatDateDdMmmYyyy } from "../../lib/staffUtils";
 import { applySchoolThemeCssVars } from "../../lib/themeColors";
 import { AdminDashboard } from "../admin/AdminDashboard";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
@@ -78,10 +86,16 @@ export function DirectorDashboard({
         adminName: "",
         adminEmail: "",
         adminPassword: "",
-        roleTitle: "Campus Administrator",
+        roleTitle: "Principal",
     });
     const [creatingCampus, setCreatingCampus] = useState(false);
     const [renameTarget, setRenameTarget] = useState<{ id: string; name: string } | null>(null);
+    const [confirmToggleCampus, setConfirmToggleCampus] = useState<{
+        id: string;
+        name: string;
+        status: string;
+    } | null>(null);
+    const [togglingCampusId, setTogglingCampusId] = useState<string | null>(null);
 
     // Executive Circular state
     const [noticeTitle, setNoticeTitle] = useState("");
@@ -89,7 +103,12 @@ export function DirectorDashboard({
     const [targetAdminsList, setTargetAdminsList] = useState<any[]>([]);
     const [selectedAdminUserIds, setSelectedAdminUserIds] = useState<string[]>([]);
     const [noticeFile, setNoticeFile] = useState<File | null>(null);
+    const [noticeDragging, setNoticeDragging] = useState(false);
     const [sendingNotice, setSendingNotice] = useState(false);
+    const [noticeSearch, setNoticeSearch] = useState("");
+    const [noticeCampusFilter, setNoticeCampusFilter] = useState("ALL");
+    const [confirmDeleteNotice, setConfirmDeleteNotice] = useState<any | null>(null);
+    const [deletingNoticeId, setDeletingNoticeId] = useState<string | null>(null);
 
     const scope = `director:${session.user.id}`;
 
@@ -214,6 +233,10 @@ export function DirectorDashboard({
 
     const handleCreateCampus = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (campuses.length >= maxCampuses) {
+            showToast(`Campus quota limit (${maxCampuses}) reached.`);
+            return;
+        }
         setCreatingCampus(true);
         try {
             await portalFetch(ENDPOINTS.DIRECTOR_CAMPUSES(), {
@@ -226,7 +249,7 @@ export function DirectorDashboard({
                 adminName: "",
                 adminEmail: "",
                 adminPassword: "",
-                roleTitle: "Campus Administrator",
+                roleTitle: "Principal",
             });
             showToast("New campus and administrator provisioned.");
             void loadBootstrap(true);
@@ -259,23 +282,43 @@ export function DirectorDashboard({
     };
 
     const handleToggleCampusStatus = async (campusId: string) => {
+        setTogglingCampusId(campusId);
         try {
             await portalFetch(ENDPOINTS.DIRECTOR_CAMPUSES(), {
                 method: "PATCH",
                 token: session.token,
                 body: JSON.stringify({ action: "TOGGLE_CAMPUS_STATUS", campusId }),
             });
+            setConfirmToggleCampus(null);
             showToast("Campus status updated.");
             void loadBootstrap(true);
         } catch (err: any) {
             showToast(err?.message || "Failed to update campus status.");
+        } finally {
+            setTogglingCampusId(null);
         }
+    };
+
+    const handlePickNoticeFile = (file: File | null) => {
+        if (!file) {
+            setNoticeFile(null);
+            return;
+        }
+        if (file.size > 20 * 1024 * 1024) {
+            showToast("Attachment exceeds the maximum allowed size of 20 MB.");
+            return;
+        }
+        setNoticeFile(file);
     };
 
     const handleSendExecutiveBroadcast = async (e: React.FormEvent) => {
         e.preventDefault();
         if (selectedAdminUserIds.length === 0) {
             showToast("Select at least one Campus Administrator recipient.");
+            return;
+        }
+        if (!noticeBody.trim() && !noticeFile) {
+            showToast("Enter a message or attach a file (up to 20 MB).");
             return;
         }
         setSendingNotice(true);
@@ -312,6 +355,7 @@ export function DirectorDashboard({
                 }
                 attachmentMeta = {
                     storagePath: finalPath,
+                    fileUrl: pres.signedUrl,
                     fileName: noticeFile.name,
                     fileSize: noticeFile.size,
                     mimeType: noticeFile.type || "application/octet-stream",
@@ -343,6 +387,7 @@ export function DirectorDashboard({
     };
 
     const handleDeleteCircular = async (announcementId: string) => {
+        setDeletingNoticeId(announcementId);
         try {
             await portalFetch(PORTAL_ENDPOINTS.DIRECTOR_ACTIONS(), {
                 method: "POST",
@@ -352,10 +397,13 @@ export function DirectorDashboard({
                     announcementId,
                 }),
             });
+            setConfirmDeleteNotice(null);
             showToast("Circular deleted.");
             void loadBootstrap(true);
         } catch (err: any) {
             showToast(err?.message || "Failed to delete circular.");
+        } finally {
+            setDeletingNoticeId(null);
         }
     };
 
@@ -1099,388 +1147,680 @@ export function DirectorDashboard({
                         );
                     })()}
 
-                    {activeTab === "campuses" && (
-                        <div className="space-y-6 text-xs">
-                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex items-center justify-between gap-3">
-                                <div>
-                                    <h3 className="text-sm font-black">Campus Licensing Quota</h3>
-                                    <p className="text-slate-500">
-                                        {campuses.length} of {maxCampuses} licensed campuses active
-                                    </p>
-                                </div>
-                                <div className="w-40 h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                                    <div
-                                        className="h-full bg-primary"
-                                        style={{
-                                            width: `${Math.min(100, Math.round((campuses.length / Math.max(1, maxCampuses)) * 100))}%`,
-                                        }}
-                                    />
-                                </div>
-                            </div>
+                    {activeTab === "campuses" && (() => {
+                        const quotaReached = campuses.length >= maxCampuses;
+                        const PRESET_CAMPUSES = [
+                            "Primary Section",
+                            "Secondary Section",
+                            "Junior High Section",
+                            "Senior High Section",
+                            "Nursery & Primary",
+                            "Main Branch",
+                        ];
+                        const adminsAll: any[] = data?.admins || [];
 
-                            <form
-                                onSubmit={(e) => void handleCreateCampus(e)}
-                                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-3"
-                            >
-                                <h4 className="text-sm font-black flex items-center gap-2">
-                                    <Plus className="w-4 h-4 text-primary" /> Provision New Campus & Primary Admin
-                                </h4>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                                    <input
-                                        required
-                                        placeholder="Campus Name (e.g. Victoria Island Annex)"
-                                        value={campusForm.campusName}
-                                        onChange={(e) =>
-                                            setCampusForm((p) => ({ ...p, campusName: e.target.value }))
-                                        }
-                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                                    />
-                                    <input
-                                        required
-                                        placeholder="Primary Admin Full Name"
-                                        value={campusForm.adminName}
-                                        onChange={(e) =>
-                                            setCampusForm((p) => ({ ...p, adminName: e.target.value }))
-                                        }
-                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                                    />
-                                    <input
-                                        required
-                                        type="email"
-                                        placeholder="Admin Email Address"
-                                        value={campusForm.adminEmail}
-                                        onChange={(e) =>
-                                            setCampusForm((p) => ({ ...p, adminEmail: e.target.value }))
-                                        }
-                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                                    />
-                                    <input
-                                        placeholder="Role Title (e.g. Head of Campus)"
-                                        value={campusForm.roleTitle}
-                                        onChange={(e) =>
-                                            setCampusForm((p) => ({ ...p, roleTitle: e.target.value }))
-                                        }
-                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                                    />
-                                    <input
-                                        required
-                                        type="password"
-                                        minLength={8}
-                                        placeholder="Temporary Password (min 8 chars)"
-                                        value={campusForm.adminPassword}
-                                        onChange={(e) =>
-                                            setCampusForm((p) => ({ ...p, adminPassword: e.target.value }))
-                                        }
-                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                                    />
-                                    <button
-                                        type="submit"
-                                        disabled={creatingCampus}
-                                        className="px-4 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
-                                    >
-                                        {creatingCampus ? (
-                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                        ) : (
-                                            <Plus className="w-3.5 h-3.5" />
-                                        )}
-                                        Create Campus
-                                    </button>
-                                </div>
-                            </form>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {campuses.map((c) => (
-                                    <div
-                                        key={c.id}
-                                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-3"
-                                    >
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div>
-                                                <h4 className="font-black text-sm">{c.campusName || c.name}</h4>
-                                                <p className="text-[11px] font-mono text-slate-500">{c.subdomain}</p>
-                                                <p className="text-[11px] text-slate-500 mt-1">
-                                                    {c.stats?.activeStudents ?? 0} students • {c.stats?.teachers ?? 0} teachers •{" "}
-                                                    {c.stats?.classes ?? 0} classes
-                                                    {c.activeTerm ? ` • ${c.activeTerm}` : ""}
-                                                </p>
-                                            </div>
-                                            <span
-                                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${c.status === "ACTIVE"
-                                                    ? "bg-emerald-100 text-emerald-700"
-                                                    : "bg-rose-100 text-rose-700"
-                                                    }`}
-                                            >
-                                                {c.status}
-                                            </span>
-                                        </div>
-
-                                        {renameTarget?.id === c.id && (
-                                            <form
-                                                onSubmit={(e) => void handleRenameCampus(e)}
-                                                className="flex gap-2"
-                                            >
-                                                <input
-                                                    required
-                                                    value={renameTarget?.name ?? ""}
-                                                    onChange={(e) =>
-                                                        setRenameTarget((prev) =>
-                                                            prev ? { ...prev, name: e.target.value } : null
-                                                        )
-                                                    }
-                                                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                                                />
-                                                <button
-                                                    type="submit"
-                                                    className="px-3 py-1.5 rounded-lg bg-primary text-white font-bold"
-                                                >
-                                                    Save
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setRenameTarget(null)}
-                                                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-bold"
-                                                >
-                                                    Cancel
-                                                </button>
-                                            </form>
-                                        )}
-
-                                        <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setInspectCampus({ id: c.id, name: c.campusName || c.name })
-                                                }
-                                                className="px-3 py-1.5 rounded-xl bg-primary text-white font-bold"
-                                            >
-                                                Manage Campus
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setRenameTarget({ id: c.id, name: c.campusName || c.name })
-                                                }
-                                                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1"
-                                            >
-                                                <Edit3 className="w-3 h-3" /> Rename
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => void handleToggleCampusStatus(c.id)}
-                                                className={`px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1 ${c.status === "ACTIVE"
-                                                    ? "border border-rose-200 text-rose-600"
-                                                    : "bg-emerald-600 text-white"
-                                                    }`}
-                                            >
-                                                <Power className="w-3 h-3" />
-                                                {c.status === "ACTIVE" ? "Suspend" : "Activate"}
-                                            </button>
-                                        </div>
+                        return (
+                            <div className="space-y-6 text-xs pb-12">
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <h3 className="text-sm font-black">Campus Licensing Quota</h3>
+                                        <p className="text-slate-500">
+                                            {campuses.length} of {maxCampuses} licensed campuses provisioned
+                                        </p>
                                     </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {activeTab === "announcements" && (
-                        <div className="space-y-6 text-xs">
-                            <form
-                                onSubmit={(e) => void handleSendExecutiveBroadcast(e)}
-                                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-3"
-                            >
-                                <h4 className="text-sm font-black flex items-center gap-2">
-                                    <Megaphone className="w-4 h-4 text-primary" /> Dispatch Executive Circular
-                                </h4>
-                                <input
-                                    required
-                                    placeholder="Circular Headline"
-                                    value={noticeTitle}
-                                    onChange={(e) => setNoticeTitle(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                                />
-                                <textarea
-                                    rows={3}
-                                    placeholder="Circular directive or announcement details..."
-                                    value={noticeBody}
-                                    onChange={(e) => setNoticeBody(e.target.value)}
-                                    className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                                />
-
-                                <div className="space-y-1.5">
-                                    <div className="flex items-center justify-between">
-                                        <span className="font-bold text-slate-600 dark:text-slate-300">
-                                            Target Campus Administrators ({selectedAdminUserIds.length} selected)
+                                    <div className="flex items-center gap-3">
+                                        <span className="font-black text-sm tabular-nums">
+                                            {campuses.length}/{maxCampuses}
                                         </span>
-                                        <div className="flex gap-2">
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setSelectedAdminUserIds(
-                                                        targetAdminsList.map((a) => a.userId)
-                                                    )
-                                                }
-                                                className="font-bold text-primary dark:text-primary-accent"
-                                            >
-                                                Select All
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setSelectedAdminUserIds([])}
-                                                className="font-bold text-slate-400"
-                                            >
-                                                Clear
-                                            </button>
+                                        <div className="w-40 h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                            <div
+                                                className="h-full bg-primary transition-all"
+                                                style={{
+                                                    width: `${Math.min(100, Math.round((campuses.length / Math.max(1, maxCampuses)) * 100))}%`,
+                                                }}
+                                            />
                                         </div>
-                                    </div>
-                                    <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                                        {targetAdminsList.map((a) => {
-                                            const checked = selectedAdminUserIds.includes(a.userId);
-                                            return (
-                                                <button
-                                                    key={a.userId}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setSelectedAdminUserIds((prev) =>
-                                                            checked
-                                                                ? prev.filter((id) => id !== a.userId)
-                                                                : [...prev, a.userId]
-                                                        )
-                                                    }
-                                                    className={`px-2.5 py-1 rounded-lg border font-semibold ${checked
-                                                        ? "bg-primary text-white border-primary"
-                                                        : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-                                                        }`}
-                                                >
-                                                    {a.name} ({a.campusName})
-                                                </button>
-                                            );
-                                        })}
-                                        {targetAdminsList.length === 0 && (
-                                            <span className="text-slate-400">Loading administrators...</span>
-                                        )}
                                     </div>
                                 </div>
 
-                                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                                    <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold cursor-pointer">
-                                        <Upload className="w-3.5 h-3.5" />
-                                        <span>
-                                            {noticeFile
-                                                ? `${noticeFile.name} (${Math.max(1, Math.round(noticeFile.size / 1024))} KB)`
-                                                : "Attach Memo / File (Max 20 MB)"}
-                                        </span>
-                                        <input
-                                            type="file"
-                                            className="hidden"
-                                            onChange={(e) => setNoticeFile(e.target.files?.[0] || null)}
-                                        />
-                                    </label>
-                                    <button
-                                        type="submit"
-                                        disabled={sendingNotice}
-                                        className="px-4 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
-                                    >
-                                        {sendingNotice && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                                        Send Circular
-                                    </button>
-                                </div>
-                            </form>
-
-                            <div className="space-y-3">
-                                {announcements.map((a) => (
-                                    <div
-                                        key={a.id}
-                                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-2"
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div>
-                                                <h4 className="text-sm font-black">{a.title}</h4>
-                                                <p className="text-[11px] text-slate-500">
-                                                    {a.senderName || "Director"} •{" "}
-                                                    {new Date(a.createdAt).toLocaleString()} • Read by{" "}
-                                                    <strong>
-                                                        {a.readByAdminIds?.length ?? 0} /{" "}
-                                                        {a.targetAdminIds?.length ?? 0}
-                                                    </strong>{" "}
-                                                    admin(s)
-                                                </p>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                onClick={() => void handleDeleteCircular(a.id)}
-                                                className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                                                title="Delete circular"
-                                            >
-                                                <Trash2 className="w-4 h-4" />
-                                            </button>
-                                        </div>
-                                        {a.content && (
-                                            <p className="text-slate-700 dark:text-slate-200 whitespace-pre-wrap">
-                                                {a.content}
+                                {quotaReached && (
+                                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center gap-3 text-amber-800 dark:text-amber-200">
+                                        <AlertTriangle className="w-5 h-5 shrink-0" />
+                                        <div>
+                                            <p className="font-bold">Campus Allocation Limit Reached</p>
+                                            <p className="text-[11px] opacity-85">
+                                                All {maxCampuses} licensed campus slots are currently in use. Contact platform support to expand your quota before adding new branches.
                                             </p>
-                                        )}
-                                        {(a.fileUrl || a.downloadUrl) && (
-                                            <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleOpenDocument(
-                                                            {
-                                                                title: a.title,
-                                                                filename: a.fileName || "circular-attachment",
-                                                                mimeType: a.mimeType || "application/octet-stream",
-                                                            },
-                                                            () =>
-                                                                portalFetchBlob(
-                                                                    PORTAL_ENDPOINTS.DIRECTOR_ANNOUNCEMENT_DOWNLOAD(
-                                                                        a.id,
-                                                                        true
-                                                                    ),
-                                                                    { token: session.token }
-                                                                )
-                                                        )
-                                                    }
-                                                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1"
-                                                >
-                                                    <Eye className="w-3.5 h-3.5" /> Preview Attachment
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        armNextPreviewAutoSave();
-                                                        handleOpenDocument(
-                                                            {
-                                                                title: a.title,
-                                                                filename: a.fileName || "circular-attachment",
-                                                                mimeType: a.mimeType || "application/octet-stream",
-                                                            },
-                                                            () =>
-                                                                portalFetchBlob(
-                                                                    PORTAL_ENDPOINTS.DIRECTOR_ANNOUNCEMENT_DOWNLOAD(
-                                                                        a.id,
-                                                                        false
-                                                                    ),
-                                                                    { token: session.token }
-                                                                )
-                                                        );
-                                                    }}
-                                                    className="px-3 py-1.5 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1"
-                                                >
-                                                    <Download className="w-3.5 h-3.5" /> Download
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-                                ))}
-                                {announcements.length === 0 && (
-                                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-8 text-center text-slate-400">
-                                        <FileText className="w-6 h-6 mx-auto mb-2 opacity-40" />
-                                        No executive circulars dispatched yet.
+                                        </div>
                                     </div>
                                 )}
+
+                                <form
+                                    onSubmit={(e) => void handleCreateCampus(e)}
+                                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-3"
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <h4 className="text-sm font-black flex items-center gap-2">
+                                            <Plus className="w-4 h-4 text-primary" /> Provision New Campus &amp; Primary Admin
+                                        </h4>
+                                    </div>
+
+                                    {/* 6 Campus Name Suggestion Chips */}
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                                            Quick Presets:
+                                        </span>
+                                        {PRESET_CAMPUSES.map((preset) => (
+                                            <button
+                                                key={preset}
+                                                type="button"
+                                                disabled={quotaReached}
+                                                onClick={() =>
+                                                    setCampusForm((p) => ({ ...p, campusName: preset }))
+                                                }
+                                                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                                                    campusForm.campusName === preset
+                                                        ? "bg-primary text-white border-primary"
+                                                        : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-primary/40"
+                                                }`}
+                                            >
+                                                {preset}
+                                            </button>
+                                        ))}
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                        <input
+                                            required
+                                            disabled={quotaReached}
+                                            placeholder="Campus Name (e.g. Victoria Island Annex)"
+                                            value={campusForm.campusName}
+                                            onChange={(e) =>
+                                                setCampusForm((p) => ({ ...p, campusName: e.target.value }))
+                                            }
+                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 disabled:opacity-50"
+                                        />
+                                        <input
+                                            required
+                                            disabled={quotaReached}
+                                            placeholder="Primary Admin Full Name"
+                                            value={campusForm.adminName}
+                                            onChange={(e) =>
+                                                setCampusForm((p) => ({ ...p, adminName: e.target.value }))
+                                            }
+                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 disabled:opacity-50"
+                                        />
+                                        <input
+                                            required
+                                            type="email"
+                                            disabled={quotaReached}
+                                            placeholder="Admin Email Address"
+                                            value={campusForm.adminEmail}
+                                            onChange={(e) =>
+                                                setCampusForm((p) => ({ ...p, adminEmail: e.target.value }))
+                                            }
+                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 disabled:opacity-50"
+                                        />
+                                        <input
+                                            disabled={quotaReached}
+                                            placeholder="Role Title (e.g. Principal)"
+                                            value={campusForm.roleTitle}
+                                            onChange={(e) =>
+                                                setCampusForm((p) => ({ ...p, roleTitle: e.target.value }))
+                                            }
+                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 disabled:opacity-50"
+                                        />
+                                        <input
+                                            required
+                                            type="password"
+                                            minLength={8}
+                                            disabled={quotaReached}
+                                            placeholder="Temporary Password (min 8 chars)"
+                                            value={campusForm.adminPassword}
+                                            onChange={(e) =>
+                                                setCampusForm((p) => ({ ...p, adminPassword: e.target.value }))
+                                            }
+                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 disabled:opacity-50"
+                                        />
+                                        <button
+                                            type="submit"
+                                            disabled={creatingCampus || quotaReached}
+                                            className="px-4 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                        >
+                                            {creatingCampus ? (
+                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                            ) : (
+                                                <Plus className="w-3.5 h-3.5" />
+                                            )}
+                                            Create Campus
+                                        </button>
+                                    </div>
+                                </form>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {campuses.map((c) => {
+                                        const fallbackAdmin = adminsAll.find((a) => a.campusId === c.id);
+                                        const primaryAdminName = c.adminName || fallbackAdmin?.name || "Unassigned";
+                                        const primaryAdminEmail = c.adminEmail || fallbackAdmin?.email || c.email || "—";
+                                        const primaryRoleTitle =
+                                            c.adminRoleTitle || fallbackAdmin?.roleTitle || "Campus Administrator";
+
+                                        return (
+                                            <div
+                                                key={c.id}
+                                                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-3 shadow-sm"
+                                            >
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div>
+                                                        <h4 className="font-black text-base text-slate-900 dark:text-white">
+                                                            {c.campusName || c.name}
+                                                        </h4>
+                                                        <p className="text-[11px] font-mono text-slate-500">
+                                                            {c.subdomain}
+                                                        </p>
+                                                    </div>
+                                                    <span
+                                                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                                            c.status === "ACTIVE"
+                                                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                                                : "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                                                        }`}
+                                                    >
+                                                        {c.status}
+                                                    </span>
+                                                </div>
+
+                                                {/* Primary Admin + Established Date */}
+                                                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 space-y-1">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                                            Primary Campus Administrator
+                                                        </span>
+                                                        {c.createdAt && (
+                                                            <span className="text-[10px] text-slate-400 inline-flex items-center gap-1">
+                                                                <Calendar className="w-3 h-3" />
+                                                                Est. {formatDateDdMmmYyyy(c.createdAt)}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <p className="font-bold text-slate-800 dark:text-slate-100">
+                                                        {primaryAdminName}{" "}
+                                                        <span className="font-normal text-slate-500">
+                                                            ({primaryRoleTitle})
+                                                        </span>
+                                                    </p>
+                                                    <p className="text-[11px] text-slate-500 flex items-center gap-1 truncate">
+                                                        <Mail className="w-3 h-3 shrink-0" /> {primaryAdminEmail}
+                                                    </p>
+                                                </div>
+
+                                                <div className="grid grid-cols-3 gap-2 text-center pt-1">
+                                                    <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900">
+                                                        <p className="text-[10px] font-bold text-slate-400 uppercase">Students</p>
+                                                        <p className="font-black">{c.stats?.activeStudents ?? 0}</p>
+                                                    </div>
+                                                    <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900">
+                                                        <p className="text-[10px] font-bold text-slate-400 uppercase">Teachers</p>
+                                                        <p className="font-black">{c.stats?.teachers ?? 0}</p>
+                                                    </div>
+                                                    <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900">
+                                                        <p className="text-[10px] font-bold text-slate-400 uppercase">Classes</p>
+                                                        <p className="font-black">{c.stats?.classes ?? 0}</p>
+                                                    </div>
+                                                </div>
+
+                                                {(c.activeSession || c.activeTerm) && (
+                                                    <p className="text-[11px] text-slate-500 flex items-center gap-1">
+                                                        <Clock className="w-3 h-3 text-primary" />
+                                                        {c.activeSession || "Session"} • {c.activeTerm || "Term"}
+                                                    </p>
+                                                )}
+
+                                                {renameTarget?.id === c.id && (
+                                                    <form
+                                                        onSubmit={(e) => void handleRenameCampus(e)}
+                                                        className="flex gap-2"
+                                                    >
+                                                        <input
+                                                            required
+                                                            value={renameTarget?.name ?? ""}
+                                                            onChange={(e) =>
+                                                                setRenameTarget((prev) =>
+                                                                    prev ? { ...prev, name: e.target.value } : null
+                                                                )
+                                                            }
+                                                            className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                                        />
+                                                        <button
+                                                            type="submit"
+                                                            className="px-3 py-1.5 rounded-lg bg-primary text-white font-bold"
+                                                        >
+                                                            Save
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setRenameTarget(null)}
+                                                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-bold"
+                                                        >
+                                                            Cancel
+                                                        </button>
+                                                    </form>
+                                                )}
+
+                                                <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setInspectCampus({
+                                                                id: c.id,
+                                                                name: c.campusName || c.name,
+                                                            })
+                                                        }
+                                                        className="px-3 py-1.5 rounded-xl bg-primary text-white font-bold"
+                                                    >
+                                                        Manage Campus
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setRenameTarget({
+                                                                id: c.id,
+                                                                name: c.campusName || c.name,
+                                                            })
+                                                        }
+                                                        className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1"
+                                                    >
+                                                        <Edit3 className="w-3 h-3" /> Rename
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={togglingCampusId === c.id}
+                                                        onClick={() =>
+                                                            setConfirmToggleCampus({
+                                                                id: c.id,
+                                                                name: c.campusName || c.name,
+                                                                status: c.status,
+                                                            })
+                                                        }
+                                                        className={`px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1 ${
+                                                            c.status === "ACTIVE"
+                                                                ? "border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400"
+                                                                : "bg-emerald-600 text-white"
+                                                        }`}
+                                                    >
+                                                        <Power className="w-3 h-3" />
+                                                        {c.status === "ACTIVE" ? "Deactivate" : "Activate"}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
                             </div>
-                        </div>
-                    )}
+                        );
+                    })()}
+
+                    {activeTab === "announcements" && (() => {
+                        const groupedRecipients = targetAdminsList.reduce<Record<string, any[]>>(
+                            (acc, admin) => {
+                                const cName = admin.campusName || "Main Campus";
+                                if (!acc[cName]) acc[cName] = [];
+                                acc[cName].push(admin);
+                                return acc;
+                            },
+                            {}
+                        );
+
+                        const qNotice = noticeSearch.trim().toLowerCase();
+                        const filteredAnnouncements = announcements.filter((a) => {
+                            if (noticeCampusFilter !== "ALL") {
+                                const matchesCampus = (a.targetAdmins || []).some(
+                                    (ta: any) =>
+                                        ta.campusName === noticeCampusFilter ||
+                                        targetAdminsList.some(
+                                            (x) =>
+                                                x.userId === ta.id &&
+                                                x.campusId === noticeCampusFilter
+                                        )
+                                );
+                                if (!matchesCampus) return false;
+                            }
+                            if (qNotice) {
+                                const hay = `${a.title || ""} ${a.content || ""} ${a.fileName || ""} ${(
+                                    a.targetAdmins || []
+                                )
+                                    .map((t: any) => `${t.name} ${t.campusName}`)
+                                    .join(" ")}`.toLowerCase();
+                                if (!hay.includes(qNotice)) return false;
+                            }
+                            return true;
+                        });
+
+                        return (
+                            <div className="space-y-6 text-xs pb-12">
+                                <form
+                                    onSubmit={(e) => void handleSendExecutiveBroadcast(e)}
+                                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-4 shadow-sm"
+                                >
+                                    <h4 className="text-sm font-black flex items-center gap-2">
+                                        <Megaphone className="w-4 h-4 text-primary" /> Dispatch Executive Circular
+                                    </h4>
+                                    <input
+                                        required
+                                        placeholder="Circular Headline"
+                                        value={noticeTitle}
+                                        onChange={(e) => setNoticeTitle(e.target.value)}
+                                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
+                                    />
+                                    <textarea
+                                        rows={3}
+                                        placeholder="Circular directive or announcement details..."
+                                        value={noticeBody}
+                                        onChange={(e) => setNoticeBody(e.target.value)}
+                                        className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                    />
+
+                                    {/* Grouped Target Campus Administrators */}
+                                    <div className="space-y-2">
+                                        <div className="flex items-center justify-between flex-wrap gap-2">
+                                            <span className="font-bold text-slate-600 dark:text-slate-300">
+                                                Target Campus Administrators ({selectedAdminUserIds.length} selected)
+                                            </span>
+                                            <div className="flex gap-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setSelectedAdminUserIds(
+                                                            targetAdminsList.map((a) => a.userId)
+                                                        )
+                                                    }
+                                                    className="font-bold text-primary dark:text-primary-accent hover:underline"
+                                                >
+                                                    Select All
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSelectedAdminUserIds([])}
+                                                    className="font-bold text-slate-400 hover:underline"
+                                                >
+                                                    Clear
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div className="max-h-44 overflow-y-auto p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                                            {targetAdminsList.length === 0 ? (
+                                                <span className="text-slate-400">Loading administrators...</span>
+                                            ) : (
+                                                Object.entries(groupedRecipients).map(
+                                                    ([campusName, adminsGroup]) => (
+                                                        <div key={campusName} className="space-y-1">
+                                                            <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                                                                <Building2 className="w-3 h-3" /> {campusName}
+                                                            </p>
+                                                            <div className="flex flex-wrap gap-1.5">
+                                                                {adminsGroup.map((a) => {
+                                                                    const checked =
+                                                                        selectedAdminUserIds.includes(a.userId);
+                                                                    return (
+                                                                        <button
+                                                                            key={a.userId}
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                setSelectedAdminUserIds((prev) =>
+                                                                                    checked
+                                                                                        ? prev.filter(
+                                                                                              (id) =>
+                                                                                                  id !== a.userId
+                                                                                          )
+                                                                                        : [...prev, a.userId]
+                                                                                )
+                                                                            }
+                                                                            className={`px-2.5 py-1 rounded-lg border font-semibold ${
+                                                                                checked
+                                                                                    ? "bg-primary text-white border-primary"
+                                                                                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                                                            }`}
+                                                                        >
+                                                                            {a.name} ({a.roleTitle || "Admin"})
+                                                                        </button>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        </div>
+                                                    )
+                                                )
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* 20 MB Drag & Drop Attachment Zone */}
+                                    <div
+                                        onDragOver={(e) => {
+                                            e.preventDefault();
+                                            setNoticeDragging(true);
+                                        }}
+                                        onDragLeave={() => setNoticeDragging(false)}
+                                        onDrop={(e) => {
+                                            e.preventDefault();
+                                            setNoticeDragging(false);
+                                            const f = e.dataTransfer?.files?.[0] || null;
+                                            handlePickNoticeFile(f);
+                                        }}
+                                        className={`rounded-xl border-2 border-dashed p-3.5 transition-colors flex flex-wrap items-center justify-between gap-3 ${
+                                            noticeDragging
+                                                ? "border-primary bg-primary/5"
+                                                : "border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950/40"
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            <Paperclip className="w-4 h-4 text-slate-400 shrink-0" />
+                                            {noticeFile ? (
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    <span className="font-bold text-slate-800 dark:text-slate-100 truncate">
+                                                        {noticeFile.name} (
+                                                        {Math.max(1, Math.round(noticeFile.size / 1024))} KB)
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setNoticeFile(null)}
+                                                        className="p-1 rounded-md text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50"
+                                                        title="Remove attachment"
+                                                    >
+                                                        <X className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <span className="text-slate-500">
+                                                    Drag &amp; drop memo file here, or{" "}
+                                                    <label className="font-bold text-primary cursor-pointer hover:underline">
+                                                        browse files
+                                                        <input
+                                                            type="file"
+                                                            className="hidden"
+                                                            onChange={(e) =>
+                                                                handlePickNoticeFile(
+                                                                    e.target.files?.[0] || null
+                                                                )
+                                                            }
+                                                        />
+                                                    </label>{" "}
+                                                    (Max 20 MB)
+                                                </span>
+                                            )}
+                                        </div>
+                                        <button
+                                            type="submit"
+                                            disabled={sendingNotice}
+                                            className="px-4 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                                        >
+                                            {sendingNotice && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                                            <Upload className="w-3.5 h-3.5" /> Send Circular
+                                        </button>
+                                    </div>
+                                </form>
+
+                                {/* History Filter Toolbar */}
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-500">
+                                        Dispatched Circulars ({filteredAnnouncements.length})
+                                    </h4>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <select
+                                            value={noticeCampusFilter}
+                                            onChange={(e) => setNoticeCampusFilter(e.target.value)}
+                                            className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090f24] font-semibold"
+                                        >
+                                            <option value="ALL">All Recipient Campuses</option>
+                                            {campuses.map((c) => (
+                                                <option key={c.id} value={c.id}>
+                                                    {c.campusName || c.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <div className="relative w-56">
+                                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                                            <input
+                                                value={noticeSearch}
+                                                onChange={(e) => setNoticeSearch(e.target.value)}
+                                                placeholder="Search circulars or recipients..."
+                                                className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090f24]"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-3">
+                                    {filteredAnnouncements.map((a) => {
+                                        const readSet = new Set<string>(a.readByAdminIds || []);
+                                        const recipients: any[] = a.targetAdmins || [];
+                                        return (
+                                            <div
+                                                key={a.id}
+                                                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-3 shadow-sm"
+                                            >
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div>
+                                                        <h4 className="text-sm font-black">{a.title}</h4>
+                                                        <p className="text-[11px] text-slate-500">
+                                                            {a.senderName || "School Director"} •{" "}
+                                                            {new Date(a.createdAt).toLocaleString()} • Read by{" "}
+                                                            <strong>
+                                                                {a.readByAdminIds?.length ?? 0} /{" "}
+                                                                {a.targetAdminIds?.length ?? 0}
+                                                            </strong>{" "}
+                                                            admin(s)
+                                                        </p>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        disabled={deletingNoticeId === a.id}
+                                                        onClick={() => setConfirmDeleteNotice(a)}
+                                                        className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                                                        title="Delete circular"
+                                                    >
+                                                        <Trash2 className="w-4 h-4" />
+                                                    </button>
+                                                </div>
+
+                                                {a.content && (
+                                                    <p className="text-slate-700 dark:text-slate-200 whitespace-pre-wrap">
+                                                        {a.content}
+                                                    </p>
+                                                )}
+
+                                                {/* Per-Recipient Read / Unread Status Chips */}
+                                                {recipients.length > 0 && (
+                                                    <div className="flex flex-wrap gap-1.5 pt-1">
+                                                        {recipients.map((rec: any) => {
+                                                            const isRead = readSet.has(rec.id);
+                                                            return (
+                                                                <span
+                                                                    key={rec.id}
+                                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${
+                                                                        isRead
+                                                                            ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                                                                            : "bg-slate-50 dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-700"
+                                                                    }`}
+                                                                >
+                                                                    <UserCheck className="w-2.5 h-2.5" />
+                                                                    {rec.name} ({rec.campusName}) ·{" "}
+                                                                    {isRead ? "Read" : "Pending"}
+                                                                </span>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
+
+                                                {(a.fileUrl || a.downloadUrl) && (
+                                                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleOpenDocument(
+                                                                    {
+                                                                        title: a.title,
+                                                                        filename:
+                                                                            a.fileName || "circular-attachment",
+                                                                        mimeType:
+                                                                            a.mimeType ||
+                                                                            "application/octet-stream",
+                                                                    },
+                                                                    () =>
+                                                                        portalFetchBlob(
+                                                                            PORTAL_ENDPOINTS.DIRECTOR_ANNOUNCEMENT_DOWNLOAD(
+                                                                                a.id,
+                                                                                true
+                                                                            ),
+                                                                            { token: session.token }
+                                                                        )
+                                                                )
+                                                            }
+                                                            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1"
+                                                        >
+                                                            <Eye className="w-3.5 h-3.5" /> Preview Attachment
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                armNextPreviewAutoSave();
+                                                                handleOpenDocument(
+                                                                    {
+                                                                        title: a.title,
+                                                                        filename:
+                                                                            a.fileName || "circular-attachment",
+                                                                        mimeType:
+                                                                            a.mimeType ||
+                                                                            "application/octet-stream",
+                                                                    },
+                                                                    () =>
+                                                                        portalFetchBlob(
+                                                                            PORTAL_ENDPOINTS.DIRECTOR_ANNOUNCEMENT_DOWNLOAD(
+                                                                                a.id,
+                                                                                false
+                                                                            ),
+                                                                            { token: session.token }
+                                                                        )
+                                                                );
+                                                            }}
+                                                            className="px-3 py-1.5 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1"
+                                                        >
+                                                            <Download className="w-3.5 h-3.5" /> Download
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                    {filteredAnnouncements.length === 0 && (
+                                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-8 text-center text-slate-400">
+                                            <FileText className="w-6 h-6 mx-auto mb-2 opacity-40" />
+                                            No executive circulars match your current filter.
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        );
+                    })()}
 
                     {isOversightTab && oversightSection && (
                         <DirectorOversightWorkspace
@@ -1491,10 +1831,85 @@ export function DirectorDashboard({
                             onReloadBootstrap={() => void loadBootstrap(true)}
                             onSchoolBrandingUpdated={onSchoolBrandingUpdated}
                             onOpenDocument={handleOpenDocument}
+                            onNavigateTab={setActiveTab}
                             onToast={showToast}
                             onInspectCampus={(c) => setInspectCampus(c)}
                         />
                     )}
+                </div>
+            )}
+
+            {/* Confirm Toggle Campus Status Modal */}
+            {confirmToggleCampus && (
+                <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 text-xs">
+                    <div className="bg-white dark:bg-[#090f24] rounded-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-5 shadow-2xl space-y-4">
+                        <h4 className="text-base font-black">
+                            {confirmToggleCampus.status === "ACTIVE"
+                                ? `Deactivate ${confirmToggleCampus.name}?`
+                                : `Activate ${confirmToggleCampus.name}?`}
+                        </h4>
+                        <p className="text-slate-500">
+                            {confirmToggleCampus.status === "ACTIVE"
+                                ? "Deactivating a campus immediately restricts staff, student, and parent logins for that campus while preserving all data in read-only Director oversight."
+                                : "Activating this campus restores full portal access for its staff, students, and parents."}
+                        </p>
+                        <div className="flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setConfirmToggleCampus(null)}
+                                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                disabled={togglingCampusId === confirmToggleCampus.id}
+                                onClick={() => void handleToggleCampusStatus(confirmToggleCampus.id)}
+                                className={`px-4 py-2 rounded-xl text-white font-bold inline-flex items-center gap-1.5 ${
+                                    confirmToggleCampus.status === "ACTIVE"
+                                        ? "bg-rose-600 hover:bg-rose-700"
+                                        : "bg-emerald-600 hover:bg-emerald-700"
+                                }`}
+                            >
+                                {togglingCampusId === confirmToggleCampus.id && (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                )}
+                                Confirm
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Confirm Delete Announcement Modal */}
+            {confirmDeleteNotice && (
+                <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 text-xs">
+                    <div className="bg-white dark:bg-[#090f24] rounded-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-5 shadow-2xl space-y-4">
+                        <h4 className="text-base font-black">Delete Executive Circular?</h4>
+                        <p className="text-slate-500">
+                            Permanently delete &ldquo;<strong>{confirmDeleteNotice.title}</strong>&rdquo; and any stored attachment? Campus Administrators will no longer see this circular.
+                        </p>
+                        <div className="flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setConfirmDeleteNotice(null)}
+                                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                disabled={deletingNoticeId === confirmDeleteNotice.id}
+                                onClick={() => void handleDeleteCircular(confirmDeleteNotice.id)}
+                                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold inline-flex items-center gap-1.5"
+                            >
+                                {deletingNoticeId === confirmDeleteNotice.id && (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                )}
+                                Delete Circular
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
 

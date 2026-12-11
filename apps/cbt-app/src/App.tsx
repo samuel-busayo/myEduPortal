@@ -3,12 +3,29 @@ import { Login } from "./components/Login";
 import { Dashboard } from "./components/Dashboard";
 import { ExamPlayer } from "./components/ExamPlayer";
 import { Settings } from "./components/Settings";
-import { Student, SchoolConfig, getStoredAuth, getSchoolConfig, fetchSchoolMetadata, saveSchoolConfig, mergeSchoolConfig, cacheLogoDataUrl } from "./lib/auth";
+import {
+  Student,
+  SchoolConfig,
+  clearStoredAuth,
+  getStoredAuth,
+  getSchoolConfig,
+  fetchSchoolMetadata,
+  hydrateWebPortalSession,
+  saveSchoolConfig,
+  mergeSchoolConfig,
+  cacheLogoDataUrl,
+} from "./lib/auth";
 import { resolvePortalAssetUrl } from "./lib/config";
 import { cbtDb, isExamWindowClosed } from "./lib/db";
 import { SyncQueue } from "./lib/syncQueue";
 import { syncAvailableExams, syncStudentHistory } from "./lib/sync";
 import { UpdateChecker } from "./components/UpdateChecker";
+import {
+  exitApplicationOrReturn,
+  focusAppWindow,
+  isTauriRuntime,
+  setWebManualSignout,
+} from "./lib/runtime";
 
 function App() {
   const [student, setStudent] = useState<Student | null>(null);
@@ -27,6 +44,32 @@ function App() {
     window.addEventListener("online", () => SyncQueue.processQueue());
 
     const restoreSession = async () => {
+      const searchParams =
+        typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      const forceSso = searchParams?.get("sso") === "1";
+      if (forceSso && typeof window !== "undefined") {
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+
+      if (!isTauriRuntime() && navigator.onLine) {
+        const ssoResult = await hydrateWebPortalSession(forceSso);
+        if (ssoResult?.student) {
+          if (ssoResult.schoolConfig) {
+            const resolvedUrl = resolvePortalAssetUrl(ssoResult.schoolConfig.logoUrl);
+            if (resolvedUrl && !ssoResult.schoolConfig.logoDataUrl) {
+              const dataUrl = await cacheLogoDataUrl(resolvedUrl);
+              if (dataUrl) {
+                ssoResult.schoolConfig.logoDataUrl = dataUrl;
+                await saveSchoolConfig(ssoResult.schoolConfig).catch(() => {});
+              }
+            }
+            setSchoolConfig(ssoResult.schoolConfig);
+          }
+          await handleLoginSuccess(ssoResult.student);
+          return;
+        }
+      }
+
       // 1. Check for school configuration (One-time provisioning)
       let config = await getSchoolConfig();
       
@@ -92,17 +135,15 @@ function App() {
       }
       // Emergency supervisor exit: Ctrl+Shift+X
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "x" || e.key === "X")) {
-        import("@tauri-apps/plugin-process").then(m => m.exit(0));
+        void exitApplicationOrReturn("/student/cbt");
         return false;
       }
     };
 
     const handleFocusBack = async () => {
       try {
-        const { getCurrentWindow } = await import("@tauri-apps/api/window");
-        const win = getCurrentWindow();
         setTimeout(() => {
-          win.setFocus?.().catch?.(() => {});
+          void focusAppWindow();
         }, 10);
       } catch {}
     };
@@ -256,12 +297,9 @@ function App() {
     if (student) {
       try { await cbtDb.clearStudentData(student.id); } catch {}
     }
-    // 3. Clear auth tokens from persistent store
-    const { Store } = await import("@tauri-apps/plugin-store");
-    const store = await Store.load("settings.json");
-    await store.delete("student");
-    await store.delete("token");
-    await store.save();
+    // 3. Clear auth tokens from persistent store & pause web auto-SSO so user can switch student
+    setWebManualSignout(true);
+    await clearStoredAuth();
     setStudent(null);
     setAppState("auth");
   };
@@ -282,7 +320,7 @@ function App() {
           <div className="flex flex-col items-center space-y-6 max-w-md w-full text-center">
             <div className="relative h-20 w-20 flex items-center justify-center">
               <div className="absolute h-20 w-20 animate-spin rounded-full border-4 border-slate-100 border-t-primary" />
-              <img src="/schmgt_logo.png" alt="" className="h-8 w-8 object-contain opacity-60" />
+              <img src="./schmgt_logo.png" alt="" className="h-8 w-8 object-contain opacity-60" />
             </div>
             <div className="space-y-3 w-full">
               <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-slate-700 px-1">

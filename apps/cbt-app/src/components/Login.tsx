@@ -1,20 +1,21 @@
 import React, { useState, useEffect } from "react";
 import { Lock, User, Globe, Loader2, ArrowRight, Building2, RefreshCw, Eye, EyeOff } from "lucide-react";
 import {
-  loginStudent,
-  Student,
-  SchoolConfig,
-  getSchoolConfig,
-  saveSchoolConfig,
-  fetchSchoolMetadata,
-  mergeSchoolConfig,
-  getRememberedCredentials,
-  saveRememberedCredentials,
   clearRememberedCredentials,
+  fetchSchoolMetadata,
+  getRememberedCredentials,
+  getSchoolConfig,
+  loginStudent,
+  mergeSchoolConfig,
+  saveRememberedCredentials,
+  saveSchoolConfig,
+  SchoolConfig,
+  Student,
   cacheLogoDataUrl,
 } from "../lib/auth";
 import { triggerAppUpdateCheck } from "./UpdateChecker";
 import { resolvePortalAssetUrl } from "../lib/config";
+import { exitApplicationOrReturn, isTauriRuntime } from "../lib/runtime";
 
 interface LoginProps {
   onLoginSuccess: (student: Student) => void;
@@ -193,7 +194,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <img src="/schmgt_logo.png" alt="Portal Logo" className="h-8 sm:h-10 w-auto object-contain" />
+                <img src="./schmgt_logo.png" alt="Portal Logo" className="h-8 sm:h-10 w-auto object-contain" />
                 <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">SchMgtPortal</span>
               </div>
             )}
@@ -376,25 +377,26 @@ export function Login({ onLoginSuccess }: LoginProps) {
             </p>
 
             <div className="flex items-center justify-center gap-4 flex-wrap">
-              <button
-                type="button"
-                onClick={triggerAppUpdateCheck}
-                className="text-[10px] font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 px-2.5 py-1 rounded-lg transition-all uppercase tracking-widest flex items-center gap-1.5"
-              >
-                <RefreshCw className="w-3 h-3" />
-                Check for Updates
-              </button>
+              {isTauriRuntime() && (
+                <button
+                  type="button"
+                  onClick={triggerAppUpdateCheck}
+                  className="text-[10px] font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 px-2.5 py-1 rounded-lg transition-all uppercase tracking-widest flex items-center gap-1.5"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  Check for Updates
+                </button>
+              )}
 
               <button
                 type="button"
                 onClick={async () => {
-                  const { exit } = await import("@tauri-apps/plugin-process");
-                  await exit(0);
+                  await exitApplicationOrReturn("/student/cbt");
                 }}
                 className="text-[10px] font-bold text-slate-400 hover:text-red-500 transition-colors uppercase tracking-widest flex items-center gap-1.5"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
-                Exit Application
+                {isTauriRuntime() ? "Exit Application" : "Back to Web Portal"}
               </button>
             </div>
           </div>
@@ -405,7 +407,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
       <div className="relative hidden w-0 flex-1 lg:block bg-slate-900">
         <img
           className="absolute inset-0 h-full w-full object-cover"
-          src="/portalLogin_image.png"
+          src="./portalLogin_image.png"
           alt="Exam Environment"
         />
         <div className="absolute inset-0 bg-primary/70 mix-blend-multiply" />

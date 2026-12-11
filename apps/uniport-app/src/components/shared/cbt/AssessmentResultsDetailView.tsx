@@ -17,6 +17,7 @@ import {
     isAssignmentType,
     isManualGradingRequired,
     isPracticalAnswerItem,
+    parsePracticalOpenAnswer,
     resolveAssessmentCategory,
 } from "../../../lib/cbtUtils";
 import { buildCsvBlob } from "../../../lib/csvExport";
@@ -27,48 +28,6 @@ import type { DocumentViewerItem } from "../../InAppDocumentViewer";
 import { RichContent } from "../../RichContent";
 import { armNextPreviewAutoSave } from "../../RichFilePreviewCanvas";
 import { AdminConfirmRemoveModal } from "../../admin/personnel/AdminTeacherBulkModal";
-
-function parsePracticalOpenAnswer(raw?: string | null): {
-    word?: string;
-    spreadsheetSheets?: Array<{ name: string; cells: Record<string, string> }>;
-    slides?: Array<{ title: string; content: string }>;
-} {
-    if (!raw || !raw.trim()) return {};
-    try {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object" && parsed.__multiTool) {
-            return {
-                word: parsed.word || "",
-                ...parsePracticalOpenAnswer(parsed.spreadsheet),
-                slides: parsePracticalOpenAnswer(parsed.presentation).slides,
-            };
-        }
-        if (parsed?.version === 2 && Array.isArray(parsed.sheets)) {
-            return {
-                spreadsheetSheets: parsed.sheets.map((s: any) => ({
-                    name: s.name || "Sheet",
-                    cells: Object.fromEntries(
-                        Object.entries(s.cells || {}).map(([k, v]: any) => [k, String(v?.v ?? v ?? "")])
-                    ),
-                })),
-            };
-        }
-        if (parsed?.version === 2 && Array.isArray(parsed.slides)) {
-            return {
-                slides: parsed.slides.map((sl: any, idx: number) => ({
-                    title: sl.elements?.find((e: any) => e.type === "text" && e.style?.bold)?.content || `Slide ${idx + 1}`,
-                    content: (sl.elements || [])
-                        .filter((e: any) => e.type === "text" && !e.style?.bold)
-                        .map((e: any) => e.content)
-                        .join("\n"),
-                })),
-            };
-        }
-    } catch {
-        // Plain or HTML text
-    }
-    return { word: raw };
-}
 
 // ── 1. Statistical Insights & Unified Analytics View ──────────────────────────
 
@@ -360,6 +319,16 @@ export function AssessmentResultsDetailView({
     const [gradingBusy, setGradingBusy] = useState(false);
     const [resetConfirmId, setResetConfirmId] = useState<string | null>(null);
     const [resetBusy, setResetBusy] = useState(false);
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+    const [bulkResetModal, setBulkResetModal] = useState<{
+        mode: "SELECTED" | "ARM" | "ALL";
+        count: number;
+        title: string;
+        description: string;
+        confirmLabel: string;
+        submissionIds?: string[];
+        classArmId?: string | null;
+    } | null>(null);
 
     const configuredMcqTotal = useMemo(
         () =>
@@ -393,6 +362,76 @@ export function AssessmentResultsDetailView({
                   ),
         [submissions, selectedArm]
     );
+
+    const selectedArmId =
+        selectedArm === "All Arms"
+            ? null
+            : selectedArm === "Unassigned"
+              ? "__UNASSIGNED__"
+              : submissions.find((s) => s.student?.classArm?.name === selectedArm)?.student?.classArm?.id || null;
+
+    const filteredIdSet = useMemo(() => new Set(filteredSubs.map((s) => s.id)), [filteredSubs]);
+    const selectedInView = useMemo(
+        () => Array.from(selectedIds).filter((id) => filteredIdSet.has(id)),
+        [selectedIds, filteredIdSet]
+    );
+    const allFilteredSelected =
+        filteredSubs.length > 0 && selectedInView.length === filteredSubs.length;
+
+    const toggleSelectAllFiltered = () => {
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
+            if (allFilteredSelected) {
+                filteredSubs.forEach((s) => next.delete(s.id));
+            } else {
+                filteredSubs.forEach((s) => next.add(s.id));
+            }
+            return next;
+        });
+    };
+
+    const toggleSelectOne = (id: string) => {
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    };
+
+    const kindLabel = isAssignmentType(exam.assessmentType) ? "Assignment" : "Exam";
+
+    const openBulkResetAllModal = (scope: "ARM" | "ALL") => {
+        const count = scope === "ARM" ? filteredSubs.length : submissions.length;
+        if (count === 0) return;
+        setBulkResetModal({
+            mode: scope,
+            count,
+            classArmId: scope === "ARM" ? selectedArmId : null,
+            title:
+                scope === "ARM"
+                    ? `Reset All Attempts in ${selectedArm}`
+                    : "Reset All Student Attempts",
+            description:
+                scope === "ARM"
+                    ? `Erase all ${count} submission(s) in ${selectedArm} for "${exam.title}" (${examCat} ${kindLabel})? Every affected candidate will retake from scratch.`
+                    : `Erase all ${count} student attempt(s) for "${exam.title}" (${examCat} ${kindLabel})? Every candidate's script and score will be deleted so they can retake from scratch.`,
+            confirmLabel:
+                scope === "ARM" ? `Reset ${selectedArm} (${count})` : `Reset All (${count})`,
+        });
+    };
+
+    const openBulkResetSelectedModal = () => {
+        if (selectedInView.length === 0) return;
+        setBulkResetModal({
+            mode: "SELECTED",
+            count: selectedInView.length,
+            submissionIds: selectedInView,
+            title: `Reset ${selectedInView.length} Selected Attempt(s)`,
+            description: `Erase ${selectedInView.length} selected candidate attempt(s) for "${exam.title}" (${examCat} ${kindLabel}) so they can retake from scratch?`,
+            confirmLabel: `Reset Selected (${selectedInView.length})`,
+        });
+    };
 
     const sortedSubs = useMemo(() => {
         const list = [...filteredSubs];
@@ -542,15 +581,35 @@ export function AssessmentResultsDetailView({
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     {submissions.length > 0 && (
-                        <button
-                            type="button"
-                            onClick={handleExportResultsCsv}
-                            className="px-4 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5"
-                        >
-                            <Download className="w-3.5 h-3.5" /> Export Results CSV
-                        </button>
+                        <>
+                            {selectedArm !== "All Arms" && filteredSubs.length > 0 && (
+                                <button
+                                    type="button"
+                                    disabled={resetBusy}
+                                    onClick={() => openBulkResetAllModal("ARM")}
+                                    className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 font-bold inline-flex items-center gap-1.5"
+                                >
+                                    <RotateCcw className="w-3.5 h-3.5" /> Reset {selectedArm} ({filteredSubs.length})
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                disabled={resetBusy}
+                                onClick={() => openBulkResetAllModal("ALL")}
+                                className="px-3.5 py-2 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold inline-flex items-center gap-1.5"
+                            >
+                                <RotateCcw className="w-3.5 h-3.5" /> Reset All ({submissions.length})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleExportResultsCsv}
+                                className="px-4 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5"
+                            >
+                                <Download className="w-3.5 h-3.5" /> Export Results CSV
+                            </button>
+                        </>
                     )}
                 </div>
             </div>
@@ -616,8 +675,33 @@ export function AssessmentResultsDetailView({
 
             {/* Submissions Table */}
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-x-auto">
-                <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                    <span className="font-black text-sm">Candidate Scripts ({sortedSubs.length})</span>
+                <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span className="font-black text-sm">Candidate Scripts ({sortedSubs.length})</span>
+                        {selectedInView.length > 0 && (
+                            <div className="inline-flex items-center gap-2 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 px-2.5 py-1">
+                                <span className="text-[11px] font-black text-rose-700 dark:text-rose-300">
+                                    {selectedInView.length} selected
+                                </span>
+                                <button
+                                    type="button"
+                                    disabled={resetBusy}
+                                    onClick={openBulkResetSelectedModal}
+                                    className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold text-[11px] inline-flex items-center gap-1"
+                                >
+                                    <RotateCcw className="w-3 h-3" /> Reset Selected
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={resetBusy}
+                                    onClick={() => setSelectedIds(new Set())}
+                                    className="text-[11px] font-bold text-slate-500 hover:text-slate-800"
+                                >
+                                    Clear
+                                </button>
+                            </div>
+                        )}
+                    </div>
                     <select
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value as any)}
@@ -637,6 +721,15 @@ export function AssessmentResultsDetailView({
                     <table className="w-full text-xs text-left">
                         <thead className="bg-slate-50 dark:bg-slate-800/70 uppercase text-[10px] font-extrabold text-slate-500">
                             <tr>
+                                <th className="p-3 w-9 text-center">
+                                    <input
+                                        type="checkbox"
+                                        checked={allFilteredSelected}
+                                        onChange={toggleSelectAllFiltered}
+                                        aria-label="Select all visible candidates"
+                                        className="h-3.5 w-3.5 rounded accent-primary cursor-pointer"
+                                    />
+                                </th>
                                 <th className="p-3">#</th>
                                 <th className="p-3">Student</th>
                                 <th className="p-3">Arm</th>
@@ -659,9 +752,19 @@ export function AssessmentResultsDetailView({
                                 const obj = isCbe ? getObjMetrics(sub) : null;
                                 const pct = Number(sub.percentage ?? 0);
                                 const passed = isGraded && pct >= passMark;
+                                const isSelected = selectedIds.has(sub.id);
 
                                 return (
-                                    <tr key={sub.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+                                    <tr key={sub.id} className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/30 ${isSelected ? "bg-rose-50/40 dark:bg-rose-950/20" : ""}`}>
+                                        <td className="p-3 text-center">
+                                            <input
+                                                type="checkbox"
+                                                checked={isSelected}
+                                                onChange={() => toggleSelectOne(sub.id)}
+                                                aria-label={`Select ${sub.student?.lastName || ""} ${sub.student?.firstName || ""}`}
+                                                className="h-3.5 w-3.5 rounded accent-primary cursor-pointer"
+                                            />
+                                        </td>
                                         <td className="p-3 font-bold text-slate-400">{idx + 1}</td>
                                         <td className="p-3">
                                             <p className="font-bold text-slate-900 dark:text-slate-100">
@@ -1079,6 +1182,38 @@ export function AssessmentResultsDetailView({
                         setResetConfirmId(null);
                         onToast?.("Attempt reset.");
                         onReloadExam();
+                    } finally {
+                        setResetBusy(false);
+                    }
+                }}
+            />
+
+            <AdminConfirmRemoveModal
+                open={Boolean(bulkResetModal)}
+                title={bulkResetModal?.title || "Reset Student Attempts"}
+                description={bulkResetModal?.description || ""}
+                confirmLabel={bulkResetModal?.confirmLabel || "Reset All"}
+                loading={resetBusy}
+                onCancel={() => setBulkResetModal(null)}
+                onConfirm={async () => {
+                    if (!bulkResetModal) return;
+                    setResetBusy(true);
+                    try {
+                        const res = await postCbtAction({
+                            action: "BULK_RESET_SUBMISSIONS",
+                            examId: exam.id,
+                            mode: bulkResetModal.mode,
+                            classArmId: bulkResetModal.classArmId,
+                            submissionIds: bulkResetModal.submissionIds,
+                        });
+                        setBulkResetModal(null);
+                        setSelectedIds(new Set());
+                        onToast?.(
+                            `${res?.resetCount ?? bulkResetModal.count} candidate attempt(s) reset successfully!`
+                        );
+                        onReloadExam();
+                    } catch (e: any) {
+                        onToast?.(e?.message || "Failed to reset candidate attempts.");
                     } finally {
                         setResetBusy(false);
                     }

@@ -11,6 +11,7 @@ import {
 import { deduplicateOpenAnswerAttachment, offloadInlineHtmlImages } from "@/lib/cbt-storage";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
+import { resetExamSubmissionsBulk, type BulkResetMode } from "@/lib/cbt-reset";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -906,6 +907,35 @@ export async function POST(req: Request) {
 
                 await prisma.examSubmission.delete({ where: { id: sub.id } });
                 return portalJson({ success: true });
+            }
+
+            case "BULK_RESET_SUBMISSIONS": {
+                const { examId, submissionIds, classArmId, mode } = body || {};
+                const normalizedMode = String(mode || "ALL").toUpperCase();
+                const validMode: BulkResetMode =
+                    normalizedMode === "SELECTED"
+                        ? "SELECTED"
+                        : normalizedMode === "ARM"
+                          ? "ARM"
+                          : "ALL";
+
+                const result = await resetExamSubmissionsBulk({
+                    examId: String(examId || ""),
+                    schoolId,
+                    user: { id: user.id, role: user.role },
+                    mode: validMode,
+                    submissionIds: Array.isArray(submissionIds) ? submissionIds : undefined,
+                    classArmId: classArmId ?? null,
+                });
+
+                if (!result.ok) {
+                    return portalJson({ error: result.error }, { status: result.status });
+                }
+                return portalJson({
+                    success: true,
+                    resetCount: result.resetCount,
+                    deletedIds: result.deletedIds,
+                });
             }
 
             default:

@@ -1064,7 +1064,7 @@ export function BulkEditQuestionsModal({
 
 // ── 4. Export Examination Paper PDF Modal ─────────────────────────────────────
 
-function renderRichHtmlWithKatex(rawHtml?: string | null): string {
+export function renderRichHtmlWithKatex(rawHtml?: string | null): string {
     if (!rawHtml) return "";
     if (typeof window === "undefined") return rawHtml;
     try {
@@ -1315,7 +1315,7 @@ export function ExportExamPaperModal({
                             <div style={{ textAlign: "right", fontSize: "11px" }}>
                                 <div style={{ fontWeight: 900, fontSize: "13px", color: primary }}>{exam.title}</div>
                                 <div>
-                                    <strong>{exam.subject?.name}</strong> · {exam.class?.name}
+                                    <strong>{exam.subject?.name || exam.subjectName}</strong> · {exam.class?.name || exam.className}
                                 </div>
                                 <div>
                                     Time: {exam.duration} mins · Total: {exam.totalScore} mks

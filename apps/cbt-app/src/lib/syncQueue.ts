@@ -1,7 +1,21 @@
-import { fetch } from "@tauri-apps/plugin-http";
 import { v4 as uuidv4 } from "uuid";
 import { ENDPOINTS, PORTAL_BASE_URL } from "./config";
 import { cbtDb } from "./db";
+import { isTauriRuntime, runtimeFetch } from "./runtime";
+
+export interface SubmissionSyncGrading {
+  score: number | null;
+  maxScore: number;
+  percentage: number | null;
+  cbtScore?: number;
+  cbtMaxScore?: number;
+  cbtPercentage?: number;
+  practicalMaxScore?: number;
+  totalMaxScore?: number;
+  isCbe?: boolean;
+  grade?: string | null;
+  status?: string;
+}
 
 function decodeDataUrlToBytes(dataUrl: string): { mimeType: string; bytes: Uint8Array } | null {
   if (!dataUrl || !dataUrl.startsWith("data:")) return null;
@@ -81,7 +95,7 @@ export class SyncQueue {
     graded?: { score: number; maxScore: number; percentage: number | null; isCbe?: boolean },
     submissionMethod: "NORMAL" | "APP_EXIT" | "TIMEOUT" = "NORMAL",
     assessmentType?: string
-  ): Promise<void> {
+  ): Promise<{ synced: boolean; grading?: SubmissionSyncGrading }> {
     const submissionId = uuidv4();
 
     await cbtDb.queueSubmission({
@@ -94,14 +108,50 @@ export class SyncQueue {
       assessmentType: assessmentType || "CBT",
     });
 
-    if (graded) {
+    if (graded && isTauriRuntime()) {
       const localPercentage = graded.isCbe ? null : (graded.percentage ?? null);
       await cbtDb.saveLocalScore(submissionId, graded.score, graded.maxScore, localPercentage);
+    }
+
+    if (!isTauriRuntime() && typeof navigator !== "undefined" && navigator.onLine) {
+      const immediate = await this.uploadSubmissionNow(submissionId);
+      if (immediate.synced) {
+        return immediate;
+      }
     }
 
     this.processQueue().catch((err) => {
       console.warn("[CBT SyncQueue] Background submit upload notice:", err);
     });
+    return { synced: false };
+  }
+
+  private static async uploadSubmissionNow(
+    submissionId: string
+  ): Promise<{ synced: boolean; grading?: SubmissionSyncGrading }> {
+    try {
+      const pending = (await cbtDb.getPendingSubmissions()) as any[];
+      const target = pending.find((s) => s.id === submissionId);
+      if (!target) return { synced: false };
+
+      const result = await this.uploadToCloud(target);
+      if (!result.success) return { synced: false };
+
+      if (result.grading) {
+        const g = result.grading;
+        const maxToSave = g.isCbe ? (g.cbtMaxScore ?? g.maxScore) : g.maxScore;
+        const pctToSave = g.isCbe ? null : g.percentage;
+        await cbtDb.saveLocalScore(submissionId, g.score, maxToSave, pctToSave);
+      }
+      await cbtDb.markAsSynced(
+        submissionId,
+        result.score ?? undefined,
+        result.percentage ?? undefined
+      );
+      return { synced: true, grading: result.grading };
+    } catch {
+      return { synced: false };
+    }
   }
 
   static async processQueue(): Promise<void> {
@@ -121,7 +171,14 @@ export class SyncQueue {
           for (const sub of pending) {
             const result = await this.uploadToCloud(sub);
             if (result.success) {
-              await cbtDb.markAsSynced(sub.id, result.score, result.percentage);
+              if (result.grading) {
+                const maxToSave = result.grading.isCbe
+                  ? (result.grading.cbtMaxScore ?? result.grading.maxScore)
+                  : result.grading.maxScore;
+                const pctToSave = result.grading.isCbe ? null : result.grading.percentage;
+                await cbtDb.saveLocalScore(sub.id, result.grading.score, maxToSave, pctToSave);
+              }
+              await cbtDb.markAsSynced(sub.id, result.score ?? undefined, result.percentage ?? undefined);
               syncedAny = true;
             }
           }
@@ -169,7 +226,7 @@ export class SyncQueue {
         const decoded = decodeDataUrlToBytes(fileUrl);
         if (decoded) {
           try {
-            const presignRes = await fetch(ENDPOINTS.attachmentPresign, {
+            const presignRes = await runtimeFetch(ENDPOINTS.attachmentPresign, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -179,30 +236,59 @@ export class SyncQueue {
                 fileSize: decoded.bytes.byteLength,
               }),
               connectTimeout: 15000,
-            } as any);
+            });
 
+            let uploadedPublicUrl = "";
             if (presignRes.ok) {
               const presignData: any = await presignRes.json();
               if (presignData?.signedUrl) {
-                const putRes = await fetch(presignData.signedUrl, {
-                  method: "PUT",
-                  headers: { "Content-Type": decoded.mimeType },
-                  body: decoded.bytes,
-                  connectTimeout: 60000,
-                } as any);
+                try {
+                  const putRes = await runtimeFetch(presignData.signedUrl, {
+                    method: "PUT",
+                    headers: { "Content-Type": decoded.mimeType },
+                    body: decoded.bytes.buffer.slice(
+                      decoded.bytes.byteOffset,
+                      decoded.bytes.byteOffset + decoded.bytes.byteLength
+                    ) as ArrayBuffer,
+                    connectTimeout: 60000,
+                  });
 
-                if (putRes.ok) {
-                  let uploadedPublicUrl = presignData.publicUrl || "";
-                  if (presignData.provider === "local") {
-                    const localJson: any = await putRes.json().catch(() => null);
-                    uploadedPublicUrl = localJson?.publicUrl || "";
+                  if (putRes.ok) {
+                    uploadedPublicUrl = presignData.publicUrl || "";
+                    if (presignData.provider === "local") {
+                      const localJson: any = await putRes.json().catch(() => null);
+                      uploadedPublicUrl = localJson?.publicUrl || "";
+                    }
                   }
-                  if (uploadedPublicUrl) {
-                    fileUrl = uploadedPublicUrl;
-                    mutated = true;
-                  }
+                } catch (putErr) {
+                  console.warn("[CBT SyncQueue] Direct storage PUT failed:", putErr);
                 }
               }
+            }
+
+            // Web CORS fallback: proxy upload via same-origin endpoint if <= 4 MB
+            if (!uploadedPublicUrl && !isTauriRuntime() && decoded.bytes.byteLength <= 4 * 1024 * 1024) {
+              const fallbackUrl = `${ENDPOINTS.attachmentUploadFallback}?examId=${encodeURIComponent(
+                submission.examId
+              )}&studentId=${encodeURIComponent(submission.studentId)}&fileName=${encodeURIComponent(fileName)}`;
+              const fallbackRes = await runtimeFetch(fallbackUrl, {
+                method: "PUT",
+                headers: { "Content-Type": decoded.mimeType },
+                body: decoded.bytes.buffer.slice(
+                  decoded.bytes.byteOffset,
+                  decoded.bytes.byteOffset + decoded.bytes.byteLength
+                ) as ArrayBuffer,
+                connectTimeout: 60000,
+              });
+              if (fallbackRes.ok) {
+                const fallbackJson: any = await fallbackRes.json().catch(() => null);
+                uploadedPublicUrl = fallbackJson?.publicUrl || "";
+              }
+            }
+
+            if (uploadedPublicUrl) {
+              fileUrl = uploadedPublicUrl;
+              mutated = true;
             }
           } catch (uploadErr) {
             console.warn("[CBT SyncQueue] Direct storage upload unavailable, falling back to API bridge:", uploadErr);
@@ -232,7 +318,7 @@ export class SyncQueue {
 
   private static async uploadToCloud(
     submission: any
-  ): Promise<{ success: boolean; score?: number; percentage?: number }> {
+  ): Promise<{ success: boolean; score?: number | null; percentage?: number | null; grading?: SubmissionSyncGrading }> {
     let parsedAnswers: any[] = [];
     try {
       parsedAnswers = JSON.parse(submission.answers_json);
@@ -256,9 +342,11 @@ export class SyncQueue {
 
     // Avoid sending >4 MB fallback payloads to serverless portal route if direct upload was skipped
     const isLargeFallbackPayload = payload.length > 4 * 1024 * 1024;
-    const targetUrls = isLargeFallbackPayload
+    const targetUrls = !isTauriRuntime()
       ? [ENDPOINTS.submissions]
-      : [ENDPOINTS.submissions, `${PORTAL_BASE_URL}/api/cbt/submissions`];
+      : isLargeFallbackPayload
+        ? [ENDPOINTS.submissions]
+        : [ENDPOINTS.submissions, `${PORTAL_BASE_URL}/api/cbt/submissions`];
 
     const maxAttempts = isLargeFallbackPayload ? 2 : 3;
     const timeoutMs = isLargeFallbackPayload ? 60000 : 35000;
@@ -267,22 +355,39 @@ export class SyncQueue {
       for (const url of targetUrls) {
         try {
           console.log(`[CBT SyncQueue] Attempting cloud upload (${attempt}/${maxAttempts}) to: ${url}`);
-          const response = await fetch(url, {
+          const response = await runtimeFetch(url, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: payload,
             connectTimeout: timeoutMs,
-          } as any);
+          });
 
           if (response.status === 409) {
             console.log(`[CBT SyncQueue] Submission ${submission.id} was already accepted (idempotent 409)`);
-            return { success: true };
+            const existing = await response.json().catch(() => null);
+            return { success: true, score: existing?.score, percentage: existing?.percentage, grading: existing?.grading };
           }
 
           if (response.status === 200 || response.status === 201) {
             const data = await response.json();
             console.log(`[CBT SyncQueue] Submission ${submission.id} successfully synced via ${url}:`, data);
-            return { success: true, score: data.score, percentage: data.percentage };
+            const grading: SubmissionSyncGrading | undefined =
+              data && typeof data.score !== "undefined"
+                ? {
+                  score: data.score ?? null,
+                  maxScore: data.maxScore ?? 100,
+                  percentage: data.percentage ?? null,
+                  cbtScore: data.cbtScore,
+                  cbtMaxScore: data.cbtMaxScore,
+                  cbtPercentage: data.cbtPercentage,
+                  practicalMaxScore: data.practicalMaxScore,
+                  totalMaxScore: data.totalMaxScore,
+                  isCbe: data.isCbe,
+                  grade: data.grade,
+                  status: data.status,
+                }
+                : undefined;
+            return { success: true, score: data.score, percentage: data.percentage, grading };
           }
 
           const errText = await response.text().catch(() => "");

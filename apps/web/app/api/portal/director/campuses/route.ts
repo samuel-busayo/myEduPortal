@@ -166,7 +166,7 @@ export async function PATCH(req: Request) {
             return portalJson({ success: true, campus: updated });
         }
 
-        if (action === "APPROVE_ADMIN" || action === "REJECT_ADMIN") {
+        if (action === "APPROVE_ADMIN" || action === "SUSPEND_ADMIN") {
             const adminProfileId = String(body?.adminProfileId || "").trim();
             const profile = await prisma.adminProfile.findFirst({
                 where: {
@@ -183,6 +183,23 @@ export async function PATCH(req: Request) {
                 select: { id: true, isApproved: true },
             });
             return portalJson({ success: true, adminProfile: updated });
+        }
+
+        if (action === "REJECT_ADMIN") {
+            const adminProfileId = String(body?.adminProfileId || "").trim();
+            const profile = await prisma.adminProfile.findFirst({
+                where: {
+                    id: adminProfileId,
+                    school: { groupId: directorProfile.groupId },
+                },
+            });
+            if (!profile) {
+                return portalJson({ error: "Administrator profile not found" }, { status: 404 });
+            }
+            await prisma.user.delete({
+                where: { id: profile.userId },
+            });
+            return portalJson({ success: true, deletedUserId: profile.userId });
         }
 
         return portalJson({ error: "Unsupported director campus action" }, { status: 400 });

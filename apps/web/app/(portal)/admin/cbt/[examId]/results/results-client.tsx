@@ -11,7 +11,7 @@ import {
     Eye, Clock, Award, X, FileEdit, CheckCircle, AlertTriangle, AlertCircle, Layers, Loader2
 } from "lucide-react";
 import { toast } from "sonner";
-import { resetStudentAttempt, gradeExamSubmission, rejectPracticalSubmission, getSubmissionScriptDetail } from "@/app/actions/cbt";
+import { resetStudentAttempt, resetBulkAttempts, gradeExamSubmission, rejectPracticalSubmission, getSubmissionScriptDetail } from "@/app/actions/cbt";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 import { RichContent } from "@/components/editor/rich-content";
@@ -200,10 +200,43 @@ export function ResultsClient({
 
     const uniqueArms = Array.from(new Set(submissions.map(s => s.student.classArm?.name || "Unassigned"))).sort();
     const [selectedArm, setSelectedArm] = useState<string>("All Arms");
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 
     const filteredSubmissions = selectedArm === "All Arms"
         ? submissions
         : submissions.filter(s => (s.student.classArm?.name || "Unassigned") === selectedArm);
+
+    const selectedArmId =
+        selectedArm === "All Arms"
+            ? null
+            : selectedArm === "Unassigned"
+                ? "__UNASSIGNED__"
+                : submissions.find(s => s.student.classArm?.name === selectedArm)?.student.classArm?.id || null;
+
+    const filteredIdSet = new Set(filteredSubmissions.map(s => s.id));
+    const selectedInView = Array.from(selectedIds).filter(id => filteredIdSet.has(id));
+    const allFilteredSelected = filteredSubmissions.length > 0 && selectedInView.length === filteredSubmissions.length;
+
+    const toggleSelectAllFiltered = () => {
+        setSelectedIds(prev => {
+            const next = new Set(prev);
+            if (allFilteredSelected) {
+                filteredSubmissions.forEach(s => next.delete(s.id));
+            } else {
+                filteredSubmissions.forEach(s => next.add(s.id));
+            }
+            return next;
+        });
+    };
+
+    const toggleSelectOne = (submissionId: string) => {
+        setSelectedIds(prev => {
+            const next = new Set(prev);
+            if (next.has(submissionId)) next.delete(submissionId);
+            else next.add(submissionId);
+            return next;
+        });
+    };
 
     const sorted = [...filteredSubmissions].sort((a, b) => {
         let cmp = 0;
@@ -277,12 +310,87 @@ export function ResultsClient({
                     const res = await resetStudentAttempt(submissionId);
                     if (res.success) {
                         setSubmissions(prev => prev.filter(s => s.id !== submissionId));
+                        setSelectedIds(prev => {
+                            const next = new Set(prev);
+                            next.delete(submissionId);
+                            return next;
+                        });
                         toast.success("Student attempt wiped successfully!");
                     } else {
                         toast.error(res.error || "Failed to reset attempt.");
                     }
                 });
             }
+        });
+    };
+
+    const assessmentFormatLabel = isCbe ? "CBE Combined" : isCbp ? "CBP Practical" : "CBT Objective";
+    const assessmentKindLabel = (exam.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT")
+        ? "Assignment"
+        : "Assessment";
+
+    const executeBulkReset = (params: {
+        mode: "SELECTED" | "ARM" | "ALL";
+        title: string;
+        description: string;
+        confirmText: string;
+        submissionIds?: string[];
+        classArmId?: string | null;
+    }) => {
+        setConfirmModal({
+            isOpen: true,
+            title: params.title,
+            description: params.description,
+            variant: "destructive",
+            confirmText: params.confirmText,
+            onConfirm: () => {
+                setConfirmModal(prev => ({ ...prev, isOpen: false }));
+                startTransition(async () => {
+                    const res = await resetBulkAttempts({
+                        examId: exam.id,
+                        mode: params.mode,
+                        submissionIds: params.submissionIds,
+                        classArmId: params.classArmId,
+                    });
+                    if (res.success) {
+                        const deletedSet = new Set(res.deletedIds);
+                        setSubmissions(prev => prev.filter(s => !deletedSet.has(s.id)));
+                        setSelectedIds(prev => {
+                            const next = new Set(prev);
+                            res.deletedIds.forEach(id => next.delete(id));
+                            return next;
+                        });
+                        toast.success(`${res.resetCount} candidate attempt(s) reset successfully! Students can now retake.`);
+                        router.refresh();
+                    } else {
+                        toast.error(res.error || "Failed to reset attempts.");
+                    }
+                });
+            },
+        });
+    };
+
+    const handleResetSelected = () => {
+        if (selectedInView.length === 0) return;
+        executeBulkReset({
+            mode: "SELECTED",
+            submissionIds: selectedInView,
+            title: `Reset ${selectedInView.length} Selected Attempt(s)`,
+            description: `Permanently erase ${selectedInView.length} selected submission(s) for this ${assessmentFormatLabel} ${assessmentKindLabel.toLowerCase()}? All selected students will be able to retake from scratch.`,
+            confirmText: `Reset Selected (${selectedInView.length})`,
+        });
+    };
+
+    const handleResetAll = (scope: "ARM" | "ALL") => {
+        const count = scope === "ARM" ? filteredSubmissions.length : submissions.length;
+        if (count === 0) return;
+        const scopeLabel = scope === "ARM" ? `${selectedArm} (${count})` : `All Candidates (${count})`;
+        executeBulkReset({
+            mode: scope,
+            classArmId: scope === "ARM" ? selectedArmId : null,
+            title: scope === "ARM" ? `Reset All Attempts in ${selectedArm}` : "Reset All Student Attempts",
+            description: `Are you sure you want to wipe ${scopeLabel} attempt(s) for "${exam.title}" (${assessmentFormatLabel} ${assessmentKindLabel})? Every affected student's script and score will be removed so they can retake from scratch.`,
+            confirmText: scope === "ARM" ? `Reset ${selectedArm} (${count})` : `Reset All (${count})`,
         });
     };
 
@@ -399,14 +507,38 @@ export function ResultsClient({
                         <ArrowLeft className="h-3.5 w-3.5 mr-1.5" /> Back to Assessment
                     </Button>
                     {submissions.length > 0 && (
-                        <Button
-                            onClick={handleExportCSV}
-                            disabled={isExporting}
-                            className="bg-primary hover:bg-primary/90 text-white rounded-xl h-10 px-5 font-bold text-xs shadow-sm"
-                        >
-                            <Download className="h-3.5 w-3.5 mr-1.5" />
-                            {isExporting ? "Exporting..." : "Export CSV"}
-                        </Button>
+                        <>
+                            {selectedArm !== "All Arms" && filteredSubmissions.length > 0 && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => handleResetAll("ARM")}
+                                    disabled={isPending}
+                                    className="rounded-xl h-10 px-4 font-bold text-xs border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100"
+                                >
+                                    <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+                                    Reset {selectedArm} ({filteredSubmissions.length})
+                                </Button>
+                            )}
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => handleResetAll("ALL")}
+                                disabled={isPending}
+                                className="rounded-xl h-10 px-4 font-bold text-xs border-rose-300 text-rose-700 hover:bg-rose-50"
+                            >
+                                <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+                                Reset All ({submissions.length})
+                            </Button>
+                            <Button
+                                onClick={handleExportCSV}
+                                disabled={isExporting}
+                                className="bg-primary hover:bg-primary/90 text-white rounded-xl h-10 px-5 font-bold text-xs shadow-sm"
+                            >
+                                <Download className="h-3.5 w-3.5 mr-1.5" />
+                                {isExporting ? "Exporting..." : "Export CSV"}
+                            </Button>
+                        </>
                     )}
                 </div>
             </div>
@@ -477,9 +609,51 @@ export function ResultsClient({
                 </div>
             ) : (
                 <Card className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    {/* Bulk Selection Toolbar */}
+                    <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+                        <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                            <input
+                                type="checkbox"
+                                checked={allFilteredSelected}
+                                onChange={toggleSelectAllFiltered}
+                                className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary/30 cursor-pointer accent-primary"
+                            />
+                            <span>
+                                {selectedInView.length > 0
+                                    ? `${selectedInView.length} of ${filteredSubmissions.length} selected`
+                                    : `Select All (${filteredSubmissions.length})`}
+                            </span>
+                        </label>
+                        {selectedInView.length > 0 && (
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setSelectedIds(new Set())}
+                                    disabled={isPending}
+                                    className="h-8 px-3 rounded-lg text-xs font-bold"
+                                >
+                                    Clear
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={handleResetSelected}
+                                    disabled={isPending}
+                                    className="h-8 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs"
+                                >
+                                    <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+                                    Reset Selected ({selectedInView.length})
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+
                     {/* Mobile Cards View */}
                     <div className="md:hidden divide-y divide-slate-100">
                         {sorted.map((sub, idx) => {
+                            const isSelected = selectedIds.has(sub.id);
                             const isRejected = hasManualGrading && !!sub.rejectionReason && !sub.submittedAt;
                             const isGraded = hasManualGrading
                                 ? (!isRejected && sub.status === "GRADED" && sub.score !== null && (isCbe ? sub.percentage !== null : true))
@@ -492,21 +666,30 @@ export function ResultsClient({
                             const studentFullName = formatStudentFullName(sub.student.lastName, sub.student.firstName, sub.student.middleName);
 
                             return (
-                                <div key={sub.id} className="p-4 space-y-3">
+                                <div key={sub.id} className={cn("p-4 space-y-3 transition-colors", isSelected && "bg-rose-50/40")}>
                                     <div className="flex items-start justify-between gap-2">
-                                        <div className="min-w-0">
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-xs font-bold text-slate-400">#{idx + 1}</span>
-                                                <p
-                                                    title={studentFullName}
-                                                    className="font-bold text-slate-900 text-sm leading-tight truncate"
-                                                >
-                                                    {formatStudentListName(sub.student.lastName, sub.student.firstName, sub.student.middleName)}
+                                        <div className="flex items-start gap-2.5 min-w-0">
+                                            <input
+                                                type="checkbox"
+                                                checked={isSelected}
+                                                onChange={() => toggleSelectOne(sub.id)}
+                                                aria-label={`Select ${studentFullName}`}
+                                                className="mt-1 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary/30 cursor-pointer accent-primary shrink-0"
+                                            />
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs font-bold text-slate-400">#{idx + 1}</span>
+                                                    <p
+                                                        title={studentFullName}
+                                                        className="font-bold text-slate-900 text-sm leading-tight truncate"
+                                                    >
+                                                        {formatStudentListName(sub.student.lastName, sub.student.firstName, sub.student.middleName)}
+                                                    </p>
+                                                </div>
+                                                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">
+                                                    {sub.student.admissionNumber || "—"} · Arm: {sub.student.classArm?.name || "—"}
                                                 </p>
                                             </div>
-                                            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">
-                                                {sub.student.admissionNumber || "—"} · Arm: {sub.student.classArm?.name || "—"}
-                                            </p>
                                         </div>
                                         {isRejected ? (
                                             <span className="shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border text-rose-700 bg-rose-50 border-rose-200">
@@ -578,6 +761,15 @@ export function ResultsClient({
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="bg-primary/[0.05] border-b border-primary/15 text-xs font-bold uppercase tracking-wider text-primary">
+                                    <th className="px-3 py-3.5 w-10 text-center">
+                                        <input
+                                            type="checkbox"
+                                            checked={allFilteredSelected}
+                                            onChange={toggleSelectAllFiltered}
+                                            aria-label="Select all visible candidates"
+                                            className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary/30 cursor-pointer accent-primary"
+                                        />
+                                    </th>
                                     <th className="text-left px-4 py-3.5 w-10">#</th>
                                     <th
                                         className="text-left px-4 py-3.5 cursor-pointer hover:underline"
@@ -609,6 +801,7 @@ export function ResultsClient({
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                                 {sorted.map((sub, idx) => {
+                                    const isSelected = selectedIds.has(sub.id);
                                     const isRejected = hasManualGrading && !!sub.rejectionReason && !sub.submittedAt;
                                     const isGraded = hasManualGrading
                                         ? (!isRejected && sub.status === "GRADED" && sub.score !== null && (isCbe ? sub.percentage !== null : true))
@@ -621,7 +814,16 @@ export function ResultsClient({
                                     const studentFullName = formatStudentFullName(sub.student.lastName, sub.student.firstName, sub.student.middleName);
 
                                     return (
-                                        <tr key={sub.id} className="hover:bg-primary/[0.02] transition-colors group">
+                                        <tr key={sub.id} className={cn("hover:bg-primary/[0.02] transition-colors group", isSelected && "bg-rose-50/40")}>
+                                            <td className="px-3 py-3.5 text-center">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={isSelected}
+                                                    onChange={() => toggleSelectOne(sub.id)}
+                                                    aria-label={`Select ${studentFullName}`}
+                                                    className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary/30 cursor-pointer accent-primary"
+                                                />
+                                            </td>
                                             <td className="px-4 py-3.5 text-xs font-bold text-slate-400">{idx + 1}</td>
                                             <td className="px-4 py-3.5">
                                                 <p
