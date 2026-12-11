@@ -1,19 +1,33 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
     AlertTriangle,
+    ArrowUpRight,
+    Award,
     BookOpen,
+    BookOpenCheck,
+    Calendar,
     CheckCircle2,
+    ChevronRight,
+    Clock,
+    Eye,
+    FileCheck2,
     FileText,
+    GraduationCap,
+    Laptop,
     LayoutDashboard,
     Loader2,
     Megaphone,
+    Receipt,
     RefreshCw,
     Settings,
+    ShieldCheck,
+    UserCheck,
+    UserPlus,
     Users,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import { ENDPOINTS } from "../../lib/config";
-import { portalFetch, portalFetchWithVault } from "../../lib/portalApi";
+import { persistPortalSnapshot, portalFetch, portalFetchWithVault } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
@@ -105,6 +119,9 @@ export function AdminDashboard({
         }
     }, [effectiveCampusId, isOnline, session.token]);
 
+    const brandingCbRef = useRef(onSchoolBrandingUpdated);
+    brandingCbRef.current = onSchoolBrandingUpdated;
+
     const loadBootstrap = useCallback(
         async (forceFresh = false) => {
             if (!data) setLoading(true);
@@ -117,8 +134,9 @@ export function AdminDashboard({
                         campusId: effectiveCampusId,
                     });
                     setData(fresh);
-                    if (fresh?.school && onSchoolBrandingUpdated) {
-                        onSchoolBrandingUpdated(fresh.school);
+                    await persistPortalSnapshot(scope, "bootstrap", fresh);
+                    if (fresh?.school && brandingCbRef.current) {
+                        brandingCbRef.current(fresh.school);
                     }
                 } else {
                     const res = await portalFetchWithVault<any>(
@@ -128,12 +146,15 @@ export function AdminDashboard({
                         { token: session.token, campusId: effectiveCampusId },
                         (fresh) => {
                             setData(fresh);
-                            if (fresh?.school && onSchoolBrandingUpdated) {
-                                onSchoolBrandingUpdated(fresh.school);
+                            if (fresh?.school && brandingCbRef.current) {
+                                brandingCbRef.current(fresh.school);
                             }
                         }
                     );
                     setData(res.data);
+                    if (res.data?.school && brandingCbRef.current) {
+                        brandingCbRef.current(res.data.school);
+                    }
                 }
                 void loadSupplementary();
             } catch (err: any) {
@@ -144,7 +165,7 @@ export function AdminDashboard({
             }
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [effectiveCampusId, isOnline, loadSupplementary, onSchoolBrandingUpdated, scope, session.token]
+        [effectiveCampusId, isOnline, loadSupplementary, scope, session.token]
     );
 
     useEffect(() => {
@@ -288,209 +309,712 @@ export function AdminDashboard({
                 />
             ) : (
                 <div className="space-y-6">
-                    {activeTab === "overview" && (
-                        <div className="space-y-6">
-                            {/* Expiry Alert Strip */}
-                            {expiryAlert && (
-                                <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 flex flex-wrap items-center justify-between gap-3">
-                                    <div className="flex items-start gap-3">
-                                        <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                                        <div className="text-xs">
-                                            <p className="font-black text-amber-900 dark:text-amber-100">
-                                                {expiryAlert.type === "WIZARD_RESUME"
-                                                    ? `Pending Session Transition Wizard (${expiryAlert.sessionName})`
-                                                    : expiryAlert.type === "SESSION"
-                                                        ? `Academic Session "${expiryAlert.session?.name}" Has Expired`
-                                                        : `Academic Term "${expiryAlert.term?.name}" Has Expired`}
-                                            </p>
-                                            <p className="text-amber-800 dark:text-amber-200 mt-0.5">
-                                                {expiryAlert.type === "TERM"
-                                                    ? "Create or activate the next term so teachers can enter scores and publish reports."
-                                                    : "Create the new academic session and process student class promotions in Academics."}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab("academics")}
-                                        className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0"
-                                    >
-                                        Open Academics & Setup
-                                    </button>
-                                </div>
-                            )}
+                    {activeTab === "overview" && (() => {
+                        const allStudents: any[] = data?.students || [];
+                        const totalStudentsCount = stats.totalStudentsCount ?? allStudents.length ?? studentsCount;
+                        const maleCount = allStudents.filter(
+                            (s) => String(s.gender || "").toUpperCase() === "MALE" || String(s.gender || "").toUpperCase() === "M"
+                        ).length;
+                        const femaleCount = allStudents.filter(
+                            (s) => String(s.gender || "").toUpperCase() === "FEMALE" || String(s.gender || "").toUpperCase() === "F"
+                        ).length;
+                        const classesList: any[] = data?.classes || [];
+                        const armCount = classesList.reduce(
+                            (sum, c) => sum + (Array.isArray(c.arms) ? c.arms.length : 0),
+                            0
+                        );
+                        const parentsCount = stats.parentsCount ?? 0;
+                        const activeExamsCount = stats.activeExamsCount ?? stats.examsCount ?? 0;
+                        const pendingSubmissions = (data?.scoreSubmissions || [])
+                            .filter((s: any) => s.status === "PENDING")
+                            .slice(0, 5);
+                        const latestStudents = [...allStudents]
+                            .sort((a, b) => {
+                                const da = new Date(a.createdAt || a.enrollmentDate || 0).getTime();
+                                const db = new Date(b.createdAt || b.enrollmentDate || 0).getTime();
+                                return db - da;
+                            })
+                            .slice(0, 5);
+                        const recentExams: any[] = data?.recentExams || [];
+                        const adminDisplayName =
+                            data?.adminProfile?.name || sessionForShell.user.name || "Administrator";
+                        const adminRoleTitle =
+                            data?.adminProfile?.roleTitle ||
+                            (sessionForShell.user.role === "DIRECTOR"
+                                ? "Executive Director"
+                                : "School Administrator");
+                        const schoolTitle =
+                            data?.school?.name || session.school?.schoolName || "Campus Administration";
+                        const formatOverviewDate = (d: any) => {
+                            if (!d) return "—";
+                            try {
+                                return new Date(d).toLocaleDateString("en-GB", {
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                });
+                            } catch {
+                                return "—";
+                            }
+                        };
 
-                            {/* School / Active Term Header */}
-                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 flex flex-wrap items-center justify-between gap-4">
-                                <div>
-                                    <h2 className="text-lg font-black text-slate-900 dark:text-white">
-                                        {data?.school?.name || session.school?.schoolName || "Campus Administration"}
-                                    </h2>
-                                    <p className="text-xs text-slate-500 mt-0.5">
-                                        Active Session:{" "}
-                                        <span className="font-bold text-slate-700 dark:text-slate-200">
-                                            {data?.activeSession?.name || "Not Configured"}
-                                        </span>{" "}
-                                        • Active Term:{" "}
-                                        <span className="font-bold text-slate-700 dark:text-slate-200">
-                                            {data?.activeTerm?.name || "None"}
-                                        </span>{" "}
-                                        • Portal Code:{" "}
-                                        <span className="font-mono font-bold text-primary dark:text-cyan-300">
-                                            {data?.school?.subdomain || session.school?.subdomain}
-                                        </span>
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    disabled={refreshing || !isOnline}
-                                    onClick={() => void loadBootstrap(true)}
-                                    className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
-                                >
-                                    <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-                                    Sync Workspace
-                                </button>
-                            </div>
-
-                            {/* KPI Grid */}
-                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                                {[
-                                    {
-                                        label: "Enrolled Students",
-                                        value: studentsCount,
-                                        tab: "students",
-                                        sub: "View student directory",
-                                    },
-                                    {
-                                        label: "Teaching Staff",
-                                        value: teachersCount,
-                                        tab: "teachers",
-                                        sub: "Allocations & roster",
-                                    },
-                                    {
-                                        label: "Pending Score Approvals",
-                                        value: pendingSubmissionsCount,
-                                        tab: "submissions",
-                                        sub: "Review & approve scores",
-                                    },
-                                    {
-                                        label: "Active Classes / Bills",
-                                        value: `${data?.classes?.length ?? 0} / ${billsCount}`,
-                                        tab: "bills",
-                                        sub: "Academics & invoicing",
-                                    },
-                                ].map((card) => (
-                                    <button
-                                        key={card.label}
-                                        type="button"
-                                        onClick={() => setActiveTab(card.tab)}
-                                        className="text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] hover:border-primary/40 transition-colors space-y-1"
-                                    >
-                                        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                                            {card.label}
-                                        </p>
-                                        <p className="text-2xl font-black text-primary dark:text-cyan-300">
-                                            {card.value}
-                                        </p>
-                                        <p className="text-[11px] text-slate-400">{card.sub}</p>
-                                    </button>
-                                ))}
-                            </div>
-
-                            {/* Quick Shortcuts */}
-                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-3">
-                                <h3 className="text-xs font-black uppercase tracking-wider text-slate-500">
-                                    Quick Administration Actions
-                                </h3>
-                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs font-bold">
-                                    {[
-                                        { id: "students", label: "Add / CSV Students" },
-                                        { id: "cbt", label: "Create CBT / Test" },
-                                        { id: "submissions", label: "Approve Scores" },
-                                        { id: "report_sheets", label: "Publish Reports" },
-                                        { id: "broadsheet", label: "Class Broadsheet" },
-                                        { id: "announcements", label: "Post Notice" },
-                                    ].map((q) => (
-                                        <button
-                                            key={q.id}
-                                            type="button"
-                                            onClick={() => setActiveTab(q.id)}
-                                            className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-primary hover:text-white hover:border-primary transition-colors text-center"
-                                        >
-                                            {q.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Recent Notices & Classes Snapshot */}
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-3">
-                                    <div className="flex items-center justify-between">
-                                        <h3 className="text-sm font-black">Recent School Announcements</h3>
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveTab("announcements")}
-                                            className="text-xs font-bold text-primary dark:text-cyan-400"
-                                        >
-                                            Manage
-                                        </button>
-                                    </div>
-                                    <div className="space-y-2">
-                                        {(data?.announcements || []).slice(0, 4).map((a: any) => (
-                                            <div
-                                                key={a.id}
-                                                className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 text-xs"
-                                            >
-                                                <p className="font-bold text-slate-900 dark:text-white truncate">
-                                                    {a.title}
+                        return (
+                            <div className="space-y-6 pb-8">
+                                {/* Expiry Alert Strip */}
+                                {expiryAlert && (
+                                    <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 flex flex-wrap items-center justify-between gap-3">
+                                        <div className="flex items-start gap-3">
+                                            <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                                            <div className="text-xs">
+                                                <p className="font-black text-amber-900 dark:text-amber-100">
+                                                    {expiryAlert.type === "WIZARD_RESUME"
+                                                        ? `Pending Session Transition Wizard (${expiryAlert.sessionName})`
+                                                        : expiryAlert.type === "SESSION"
+                                                            ? `Academic Session "${expiryAlert.session?.name}" Has Expired`
+                                                            : `Academic Term "${expiryAlert.term?.name}" Has Expired`}
                                                 </p>
-                                                <p className="text-slate-500 line-clamp-2 mt-0.5">
-                                                    {a.content}
+                                                <p className="text-amber-800 dark:text-amber-200 mt-0.5">
+                                                    {expiryAlert.type === "TERM"
+                                                        ? "Create or activate the next term so teachers can enter scores and publish reports."
+                                                        : "Create the new academic session and process student class promotions in Academics."}
                                                 </p>
                                             </div>
-                                        ))}
-                                        {(!data?.announcements || data.announcements.length === 0) && (
-                                            <p className="text-xs text-slate-400 py-4 text-center">
-                                                No announcements published yet.
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-3">
-                                    <div className="flex items-center justify-between">
-                                        <h3 className="text-sm font-black">Active Classes & Arms</h3>
+                                        </div>
                                         <button
                                             type="button"
                                             onClick={() => setActiveTab("academics")}
-                                            className="text-xs font-bold text-primary dark:text-cyan-400"
+                                            className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0"
                                         >
-                                            Configure
+                                            Open Academics &amp; Setup
                                         </button>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        {(data?.classes || []).slice(0, 8).map((c: any) => (
-                                            <div
-                                                key={c.id}
-                                                className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs flex items-center justify-between"
-                                            >
-                                                <span className="font-bold truncate">{c.name}</span>
-                                                <span className="text-[11px] text-slate-500 shrink-0">
-                                                    {c.arms?.length || 0} arms
-                                                </span>
+                                )}
+
+                                {/* Executive Hero Command Banner matching Web /admin */}
+                                <div className="relative overflow-hidden rounded-3xl bg-white dark:bg-[#0b1224] shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 ring-offset-white dark:border-slate-700 dark:ring-0 dark:ring-offset-0">
+                                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                                        <div className="space-y-3 max-w-2xl">
+                                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 dark:bg-sky-500/15 text-primary dark:text-sky-300 border border-primary/20 dark:border-sky-400/30 text-xs font-bold uppercase tracking-wider">
+                                                <ShieldCheck className="h-3.5 w-3.5" />
+                                                <span>{adminRoleTitle}</span>
                                             </div>
-                                        ))}
-                                        {(!data?.classes || data.classes.length === 0) && (
-                                            <p className="col-span-2 text-xs text-slate-400 py-4 text-center">
-                                                No classes created yet.
-                                            </p>
+                                            <div>
+                                                <h1 className="text-2xl md:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                                                    Welcome back, {adminDisplayName}
+                                                </h1>
+                                                <p className="text-slate-600 dark:text-slate-300 text-sm md:text-base mt-1.5 font-medium">
+                                                    {schoolTitle} Command Center • Track academic operations, verify score submissions, and oversee CBT evaluations.
+                                                </p>
+                                            </div>
+
+                                            {/* Academic Cadence Badge Strip */}
+                                            <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+                                                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 shadow-2xs">
+                                                    <Calendar className="h-3.5 w-3.5 text-primary dark:text-sky-400" />
+                                                    <span>Session: {data?.activeSession?.name || "Not Set"}</span>
+                                                </div>
+                                                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 shadow-2xs">
+                                                    <Clock className="h-3.5 w-3.5 text-primary dark:text-sky-400" />
+                                                    <span>Term: {data?.activeTerm?.name || "Not Set"}</span>
+                                                </div>
+                                                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/5 dark:bg-sky-500/10 border border-primary/20 dark:border-sky-400/30 text-primary dark:text-sky-300 shadow-2xs">
+                                                    <GraduationCap className="h-3.5 w-3.5" />
+                                                    <span>Enrollment: {totalStudentsCount.toLocaleString()} Students</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Quick Hero CTA Buttons matching Web /admin */}
+                                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTab("students")}
+                                                className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground hover:opacity-95 font-bold shadow-sm transition-all active:scale-95 text-xs uppercase tracking-wider inline-flex items-center gap-1.5"
+                                            >
+                                                <UserPlus className="h-4 w-4" /> Enroll Student
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTab("teachers")}
+                                                className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-xs uppercase tracking-wider inline-flex items-center gap-1.5 transition-all"
+                                            >
+                                                <Users className="h-4 w-4 text-primary dark:text-sky-400" /> Add Teacher
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTab("cbt")}
+                                                className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-xs uppercase tracking-wider inline-flex items-center gap-1.5 transition-all"
+                                            >
+                                                <Laptop className="h-4 w-4 text-primary dark:text-sky-400" /> CBT Hub
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={refreshing || !isOnline}
+                                                onClick={() => void loadBootstrap(true)}
+                                                title="Sync Workspace"
+                                                className="p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                                            >
+                                                <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* 6-Card High-Impact Executive KPIs matching Web /admin */}
+                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("students")}
+                                        className="text-left border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0b1224] shadow-sm hover:shadow-md transition-all rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5"
+                                    >
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                                Total Students
+                                            </span>
+                                            <div className="h-8 w-8 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 flex items-center justify-center">
+                                                <GraduationCap className="h-4 w-4" />
+                                            </div>
+                                        </div>
+                                        <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums">
+                                            {totalStudentsCount.toLocaleString()}
+                                        </div>
+                                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                                            {maleCount}M • {femaleCount}F enrolled
+                                        </p>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("teachers")}
+                                        className="text-left border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0b1224] shadow-sm hover:shadow-md transition-all rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5"
+                                    >
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                                Faculty Staff
+                                            </span>
+                                            <div className="h-8 w-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+                                                <Users className="h-4 w-4" />
+                                            </div>
+                                        </div>
+                                        <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums">
+                                            {teachersCount.toLocaleString()}
+                                        </div>
+                                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                                            Academic instructors
+                                        </p>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("academics")}
+                                        className="text-left border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0b1224] shadow-sm hover:shadow-md transition-all rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5"
+                                    >
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                                Class Streams
+                                            </span>
+                                            <div className="h-8 w-8 rounded-lg bg-violet-500/10 text-violet-700 dark:text-violet-400 flex items-center justify-center">
+                                                <BookOpen className="h-4 w-4" />
+                                            </div>
+                                        </div>
+                                        <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums">
+                                            {classesList.length.toLocaleString()}
+                                        </div>
+                                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                                            {armCount} Class arm(s)
+                                        </p>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("parents")}
+                                        className="text-left border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0b1224] shadow-sm hover:shadow-md transition-all rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5"
+                                    >
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                                Guardians
+                                            </span>
+                                            <div className="h-8 w-8 rounded-lg bg-sky-500/10 text-sky-700 dark:text-sky-400 flex items-center justify-center">
+                                                <UserCheck className="h-4 w-4" />
+                                            </div>
+                                        </div>
+                                        <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums">
+                                            {parentsCount.toLocaleString()}
+                                        </div>
+                                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                                            Linked to portal
+                                        </p>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("submissions")}
+                                        className={`text-left border shadow-sm hover:shadow-md transition-all rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5 ${
+                                            pendingSubmissionsCount > 0
+                                                ? "border-amber-300 dark:border-amber-500/40 ring-2 ring-amber-400/30 bg-amber-50/40 dark:bg-amber-950/25"
+                                                : "border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0b1224]"
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                                Score Approvals
+                                            </span>
+                                            <div
+                                                className={`h-8 w-8 rounded-lg flex items-center justify-center ${
+                                                    pendingSubmissionsCount > 0
+                                                        ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                                                        : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                                }`}
+                                            >
+                                                <FileCheck2 className="h-4 w-4" />
+                                            </div>
+                                        </div>
+                                        <div
+                                            className={`text-2xl sm:text-3xl font-black tracking-tight tabular-nums ${
+                                                pendingSubmissionsCount > 0
+                                                    ? "text-amber-700 dark:text-amber-300"
+                                                    : "text-slate-900 dark:text-white"
+                                            }`}
+                                        >
+                                            {pendingSubmissionsCount}
+                                        </div>
+                                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                                            {pendingSubmissionsCount > 0 ? "Needs sign-off" : "All approved"}
+                                        </p>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("cbt")}
+                                        className="text-left border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0b1224] shadow-sm hover:shadow-md transition-all rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5"
+                                    >
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                                CBT Exams
+                                            </span>
+                                            <div className="h-8 w-8 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-400 flex items-center justify-center">
+                                                <Laptop className="h-4 w-4" />
+                                            </div>
+                                        </div>
+                                        <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums">
+                                            {activeExamsCount.toLocaleString()}
+                                        </div>
+                                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                                            Published papers
+                                        </p>
+                                    </button>
+                                </div>
+
+                                {/* 8-Card Quick Operations Command Hub matching Web /admin */}
+                                <div>
+                                    <div className="flex items-center justify-between mb-3">
+                                        <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                            Quick Operations Command Hub
+                                        </h2>
+                                    </div>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                                        {[
+                                            {
+                                                tab: "students",
+                                                title: "Student Admissions",
+                                                desc: "Enroll pupils, assign arms & reset credentials",
+                                                icon: GraduationCap,
+                                                boxClass: "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300",
+                                                hoverClass: "hover:border-indigo-400/50",
+                                                textHover: "group-hover:text-indigo-700 dark:group-hover:text-indigo-300",
+                                            },
+                                            {
+                                                tab: "teachers",
+                                                title: "Faculty & Teachers",
+                                                desc: "Allocate subjects, arms & class teachers",
+                                                icon: Users,
+                                                boxClass: "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300",
+                                                hoverClass: "hover:border-emerald-400/50",
+                                                textHover: "group-hover:text-emerald-700 dark:group-hover:text-emerald-300",
+                                            },
+                                            {
+                                                tab: "cbt",
+                                                title: "CBT / Practical Center",
+                                                desc: "Monitor live exams, CBE/CBP & results",
+                                                icon: Laptop,
+                                                boxClass: "bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300",
+                                                hoverClass: "hover:border-purple-400/50",
+                                                textHover: "group-hover:text-purple-700 dark:group-hover:text-purple-300",
+                                            },
+                                            {
+                                                tab: "submissions",
+                                                title: "Score Approvals",
+                                                desc: "Audit teacher CA, midterm & exam sheets",
+                                                icon: FileCheck2,
+                                                boxClass: "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300",
+                                                hoverClass: "hover:border-amber-400/50",
+                                                textHover: "group-hover:text-amber-700 dark:group-hover:text-amber-300",
+                                            },
+                                            {
+                                                tab: "broadsheet",
+                                                title: "Broadsheet & Results",
+                                                desc: "Compile termly class rankings & averages",
+                                                icon: BookOpenCheck,
+                                                boxClass: "bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300",
+                                                hoverClass: "hover:border-blue-400/50",
+                                                textHover: "group-hover:text-blue-700 dark:group-hover:text-blue-300",
+                                            },
+                                            {
+                                                tab: "report_sheets",
+                                                title: "Termly Report Cards",
+                                                desc: "Generate printable official transcripts",
+                                                icon: Award,
+                                                boxClass: "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300",
+                                                hoverClass: "hover:border-rose-400/50",
+                                                textHover: "group-hover:text-rose-700 dark:group-hover:text-rose-300",
+                                            },
+                                            {
+                                                tab: "bills",
+                                                title: "Bills & Fee Schedules",
+                                                desc: "Manage termly levies & fee structures",
+                                                icon: Receipt,
+                                                boxClass: "bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300",
+                                                hoverClass: "hover:border-sky-400/50",
+                                                textHover: "group-hover:text-sky-700 dark:group-hover:text-sky-300",
+                                            },
+                                            {
+                                                tab: "academics",
+                                                title: "Academic Settings",
+                                                desc: "Sessions, terms, classes, subjects & arms",
+                                                icon: Settings,
+                                                boxClass: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300",
+                                                hoverClass: "hover:border-slate-400/60",
+                                                textHover: "group-hover:text-slate-900 dark:group-hover:text-white",
+                                            },
+                                        ].map((item) => {
+                                            const Icon = item.icon;
+                                            return (
+                                                <button
+                                                    key={item.tab}
+                                                    type="button"
+                                                    onClick={() => setActiveTab(item.tab)}
+                                                    className={`text-left group border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0b1224] ${item.hoverClass} p-4 rounded-2xl shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-3`}
+                                                >
+                                                    <div className="flex items-center justify-between w-full">
+                                                        <div className={`h-10 w-10 rounded-xl ${item.boxClass} flex items-center justify-center`}>
+                                                            <Icon className="h-5 w-5" />
+                                                        </div>
+                                                        <ArrowUpRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                                                    </div>
+                                                    <div>
+                                                        <h3 className={`text-sm font-black text-slate-900 dark:text-white ${item.textHover}`}>
+                                                            {item.title}
+                                                        </h3>
+                                                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                                                            {item.desc}
+                                                        </p>
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                {/* Two-Column Operational Worklists matching Web /admin */}
+                                <div className="grid gap-6 lg:grid-cols-7 items-start">
+                                    {/* Column 1 (4/7): Pending Score Approvals */}
+                                    <div className="lg:col-span-4 border border-slate-200/90 dark:border-slate-800 shadow-sm rounded-3xl overflow-hidden bg-white dark:bg-[#0b1224]">
+                                        <div className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 px-5 py-4 flex items-center justify-between gap-3">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <div className="h-9 w-9 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                                                    <FileCheck2 className="h-5 w-5" />
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2 flex-wrap">
+                                                        Score Approval Queue
+                                                        {pendingSubmissions.length > 0 && (
+                                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-700">
+                                                                {pendingSubmissions.length} Pending
+                                                            </span>
+                                                        )}
+                                                    </h3>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                                                        Subject assessment sheets submitted by academic staff awaiting approval.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTab("submissions")}
+                                                className="text-primary dark:text-sky-300 font-bold text-xs px-2.5 py-1.5 rounded-xl hover:bg-primary/10 dark:hover:bg-sky-500/10 inline-flex items-center gap-1 shrink-0"
+                                            >
+                                                View All <ChevronRight className="h-3.5 w-3.5" />
+                                            </button>
+                                        </div>
+                                        <div>
+                                            {pendingSubmissions.length > 0 ? (
+                                                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                    {pendingSubmissions.map((sub: any) => {
+                                                        const teacherName =
+                                                            sub.teacher?.user?.name ||
+                                                            `${sub.teacher?.firstName || ""} ${sub.teacher?.lastName || ""}`.trim() ||
+                                                            "Faculty Instructor";
+                                                        return (
+                                                            <div
+                                                                key={sub.id}
+                                                                className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-slate-50/80 dark:hover:bg-slate-900/50 transition-colors"
+                                                            >
+                                                                <div className="flex items-center gap-3.5 min-w-0">
+                                                                    <div className="h-10 w-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200/70 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-black text-xs flex items-center justify-center shrink-0">
+                                                                        {sub.subject?.name?.substring(0, 2).toUpperCase() || "SUB"}
+                                                                    </div>
+                                                                    <div className="min-w-0">
+                                                                        <div className="flex items-center gap-2 flex-wrap">
+                                                                            <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
+                                                                                {sub.subject?.name || "Subject Score"}
+                                                                            </h4>
+                                                                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                                                                {sub.class?.name || "Class"} {sub.classArm?.name ? `(${sub.classArm.name})` : ""}
+                                                                            </span>
+                                                                        </div>
+                                                                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
+                                                                            Submitted by{" "}
+                                                                            <span className="font-semibold text-slate-700 dark:text-slate-200">
+                                                                                {teacherName}
+                                                                            </span>{" "}
+                                                                            • {formatOverviewDate(sub.submittedAt || sub.updatedAt)}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setActiveTab("submissions")}
+                                                                    className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs uppercase tracking-wider h-8 px-3.5 rounded-xl shadow-xs shrink-0"
+                                                                >
+                                                                    Review
+                                                                </button>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            ) : (
+                                                <div className="p-8 text-center space-y-2">
+                                                    <div className="h-12 w-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-3">
+                                                        <CheckCircle2 className="h-6 w-6" />
+                                                    </div>
+                                                    <h3 className="text-sm font-bold text-slate-800 dark:text-white">
+                                                        All Caught Up!
+                                                    </h3>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium max-w-sm mx-auto">
+                                                        There are currently no score submissions awaiting administrative approval.
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Column 2 (3/7): Recent Student Admissions */}
+                                    <div className="lg:col-span-3 border border-slate-200/90 dark:border-slate-800 shadow-sm rounded-3xl overflow-hidden bg-white dark:bg-[#0b1224]">
+                                        <div className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 px-5 py-4 flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <div className="h-9 w-9 rounded-xl bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                                                    <GraduationCap className="h-5 w-5" />
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
+                                                        Recent Admissions
+                                                    </h3>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                                                        Latest enrolled students.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTab("students")}
+                                                className="text-primary dark:text-sky-300 font-bold text-xs px-2.5 py-1.5 rounded-xl hover:bg-primary/10 dark:hover:bg-sky-500/10 inline-flex items-center gap-1 shrink-0"
+                                            >
+                                                View All <ChevronRight className="h-3.5 w-3.5" />
+                                            </button>
+                                        </div>
+                                        <div>
+                                            {latestStudents.length > 0 ? (
+                                                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                    {latestStudents.map((st: any) => {
+                                                        const studentName = `${st.lastName || ""}, ${st.firstName || ""} ${st.middleName || ""}`.trim();
+                                                        const initials = `${(st.firstName || "S")[0] || ""}${(st.lastName || "T")[0] || ""}`.toUpperCase();
+                                                        return (
+                                                            <div
+                                                                key={st.id}
+                                                                className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-900/50 transition-colors"
+                                                            >
+                                                                <div className="flex items-center gap-3 min-w-0">
+                                                                    <div className="h-9 w-9 rounded-full bg-slate-800 dark:bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
+                                                                        {initials}
+                                                                    </div>
+                                                                    <div className="min-w-0">
+                                                                        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                                                            {studentName}
+                                                                        </p>
+                                                                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
+                                                                            {st.class?.name || "Class unassigned"}{" "}
+                                                                            {st.classArm?.name ? `• ${st.classArm.name}` : ""}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="text-right shrink-0">
+                                                                    <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300 block">
+                                                                        {st.admissionNumber || "Pending ID"}
+                                                                    </span>
+                                                                    <span className="text-[9px] font-semibold text-slate-400 dark:text-slate-500 block mt-0.5">
+                                                                        {formatOverviewDate(st.createdAt || st.enrollmentDate)}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            ) : (
+                                                <div className="p-8 text-center text-slate-500 dark:text-slate-400 text-xs font-medium">
+                                                    No students currently registered in database.
+                                                </div>
+                                            )}
+                                            <div className="p-3 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 text-center">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setActiveTab("students")}
+                                                    className="text-primary dark:text-sky-300 font-bold text-xs w-full py-1.5 hover:bg-primary/10 dark:hover:bg-sky-500/10 rounded-xl inline-flex items-center justify-center gap-1"
+                                                >
+                                                    Manage Student Registry ({totalStudentsCount.toLocaleString()} total)
+                                                    <ChevronRight className="h-3.5 w-3.5" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Assessments & Examinations Overview matching Web /admin */}
+                                <div className="border border-slate-200/90 dark:border-slate-800 shadow-sm rounded-3xl overflow-hidden bg-white dark:bg-[#0b1224]">
+                                    <div className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 px-5 py-4 flex items-center justify-between gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className="h-9 w-9 rounded-xl bg-purple-500/10 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
+                                                <Laptop className="h-5 w-5" />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
+                                                    Assessments &amp; Examinations Overview
+                                                </h3>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                                                    Live CBT, CBP, and CBE assessments scheduled for students.
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveTab("cbt")}
+                                            className="text-primary dark:text-sky-300 font-bold text-xs px-2.5 py-1.5 rounded-xl hover:bg-primary/10 dark:hover:bg-sky-500/10 inline-flex items-center gap-1 shrink-0"
+                                        >
+                                            View Examination Center <ChevronRight className="h-3.5 w-3.5" />
+                                        </button>
+                                    </div>
+                                    <div>
+                                        {recentExams.length > 0 ? (
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-left border-collapse">
+                                                    <thead>
+                                                        <tr className="bg-slate-50/80 dark:bg-slate-900/60 border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                                            <th className="py-3 px-5">Assessment</th>
+                                                            <th className="py-3 px-4">Category</th>
+                                                            <th className="py-3 px-4">Class Target</th>
+                                                            <th className="py-3 px-4">Content</th>
+                                                            <th className="py-3 px-4">Submissions</th>
+                                                            <th className="py-3 px-4">Status</th>
+                                                            <th className="py-3 px-5 text-right">Action</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                        {recentExams.map((exam: any) => {
+                                                            const type = String(exam.assessmentType || "CBT").toUpperCase();
+                                                            const isCbp = type.endsWith("_CBP") || type === "CBP";
+                                                            const isCbe = type.endsWith("_CBE") || type === "CBE";
+                                                            return (
+                                                                <tr
+                                                                    key={exam.id}
+                                                                    className="hover:bg-slate-50/80 dark:hover:bg-slate-900/50 transition-colors"
+                                                                >
+                                                                    <td className="px-5 py-3.5">
+                                                                        <div className="font-bold text-slate-900 dark:text-white text-sm">
+                                                                            {exam.title}
+                                                                        </div>
+                                                                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                                                                            {exam.subject?.name || "General Subject"}
+                                                                        </div>
+                                                                    </td>
+                                                                    <td className="px-4 py-3.5">
+                                                                        {isCbp ? (
+                                                                            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-black uppercase bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                                                                                CBP Practical
+                                                                            </span>
+                                                                        ) : isCbe ? (
+                                                                            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-black uppercase bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800">
+                                                                                CBE Combined
+                                                                            </span>
+                                                                        ) : (
+                                                                            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-black uppercase bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                                                                CBT Objective
+                                                                            </span>
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="px-4 py-3.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                                                        {exam.class?.name || "All Classes"}
+                                                                    </td>
+                                                                    <td className="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-300 font-medium">
+                                                                        {exam._count?.questions || 0}{" "}
+                                                                        {isCbp ? "Tasks" : "Questions"}
+                                                                    </td>
+                                                                    <td className="px-4 py-3.5">
+                                                                        <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                                                            {exam._count?.submissions || 0}
+                                                                        </span>
+                                                                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium block">
+                                                                            Completed
+                                                                        </span>
+                                                                    </td>
+                                                                    <td className="px-4 py-3.5">
+                                                                        <span
+                                                                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                                                                                exam.status === "ACTIVE"
+                                                                                    ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                                                                                    : exam.status === "PUBLISHED"
+                                                                                        ? "bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+                                                                                        : exam.status === "CLOSED"
+                                                                                            ? "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                                                                                            : "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                                                                            }`}
+                                                                        >
+                                                                            {exam.status}
+                                                                        </span>
+                                                                    </td>
+                                                                    <td className="px-5 py-3.5 text-right">
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => setActiveTab("cbt")}
+                                                                            className="h-8 px-2.5 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-sky-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs rounded-lg inline-flex items-center gap-1"
+                                                                        >
+                                                                            <Eye className="h-3.5 w-3.5" /> View
+                                                                        </button>
+                                                                    </td>
+                                                                </tr>
+                                                            );
+                                                        })}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        ) : (
+                                            <div className="p-8 text-center text-slate-500 dark:text-slate-400 text-xs font-medium">
+                                                No assessments currently scheduled.
+                                            </div>
                                         )}
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    )}
+                        );
+                    })()}
 
                     {isUsersSection && (
                         <AdminUsersWorkspace
@@ -498,7 +1022,7 @@ export function AdminDashboard({
                             session={session}
                             data={data}
                             campusId={effectiveCampusId}
-                            onReloadBootstrap={() => void loadBootstrap(true)}
+                            onReloadBootstrap={() => loadBootstrap(true)}
                             onNavigateSection={(tabId) => setActiveTab(tabId)}
                             onOpenDocument={handleOpenDocument}
                             onToast={showToast}
@@ -518,7 +1042,7 @@ export function AdminDashboard({
                             session={session}
                             data={data}
                             campusId={effectiveCampusId}
-                            onReloadBootstrap={() => void loadBootstrap(true)}
+                            onReloadBootstrap={() => loadBootstrap(true)}
                             onOpenDocument={handleOpenDocument}
                             onNavigateSection={(tabId) => setActiveTab(tabId)}
                             onToast={showToast}
@@ -532,7 +1056,7 @@ export function AdminDashboard({
                             data={data}
                             campusId={effectiveCampusId}
                             onSchoolBrandingUpdated={onSchoolBrandingUpdated}
-                            onReloadBootstrap={() => void loadBootstrap(true)}
+                            onReloadBootstrap={() => loadBootstrap(true)}
                             onOpenDocument={handleOpenDocument}
                             onToast={showToast}
                         />

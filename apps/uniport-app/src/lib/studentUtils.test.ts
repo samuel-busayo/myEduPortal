@@ -183,5 +183,32 @@ describe("themeColors school branding tokens", () => {
             vi.unstubAllGlobals();
         }
     });
+
+    it("disregards school branding colors in dark mode to preserve dark UI readability", () => {
+        const props = new Map<string, string>();
+        const fakeDocument = {
+            documentElement: {
+                dataset: { theme: "neon-dark" },
+                classList: {
+                    contains: (cls: string) => cls === "dark",
+                },
+                style: {
+                    setProperty: (k: string, v: string) => props.set(k, v),
+                },
+            },
+        };
+        vi.stubGlobal("document", fakeDocument);
+
+        try {
+            applySchoolThemeCssVars("#065f46", "#f59e0b");
+            expect(props.get("--primary-color")).not.toBe("#065f46");
+            expect(props.get("--secondary-color")).not.toBe("#f59e0b");
+            expect(props.get("--primary-color")).toBe("#4f46e5");
+            expect(props.get("--secondary-color")).toBe("#38bdf8");
+            expect(props.get("--primary-foreground")).toBe("#ffffff");
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
 });
 

@@ -28,7 +28,12 @@ export default async function AdminParentsPage() {
             },
         }),
         db.parentProfile.findMany({
-            where: { schoolId: user.schoolId },
+            where: {
+                OR: [
+                    { schoolId: user.schoolId },
+                    { students: { some: { schoolId: user.schoolId } } },
+                ],
+            },
             include: {
                 user: { select: { id: true, name: true, email: true, createdAt: true } },
                 students: {
@@ -38,6 +43,8 @@ export default async function AdminParentsPage() {
                         lastName: true,
                         middleName: true,
                         admissionNumber: true,
+                        schoolId: true,
+                        school: { select: { id: true, name: true, campusName: true } },
                         class: { select: { name: true } },
                         classArm: { select: { name: true } },
                     },

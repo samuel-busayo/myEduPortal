@@ -485,6 +485,9 @@ export function AdminParentsSection({
                                                                     {clsText && (
                                                                         <span className="text-slate-600 dark:text-slate-300">
                                                                             · {clsText}
+                                                                            {st.school?.campusName
+                                                                                ? ` (${st.school.campusName})`
+                                                                                : ""}
                                                                         </span>
                                                                     )}
                                                                     <button

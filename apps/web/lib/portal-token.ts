@@ -227,7 +227,25 @@ export async function authenticatePortalApiRequest(
                 },
             },
             studentProfile: { select: { id: true, status: true } },
-            parentProfile: { select: { id: true } },
+            parentProfile: {
+                select: {
+                    id: true,
+                    students: {
+                        where: { status: "ACTIVE" },
+                        select: {
+                            schoolId: true,
+                            school: {
+                                select: {
+                                    id: true,
+                                    status: true,
+                                    deletedAt: true,
+                                    groupId: true,
+                                },
+                            },
+                        },
+                    },
+                },
+            },
         },
     });
 
@@ -364,12 +382,27 @@ export async function authenticatePortalApiRequest(
         };
     }
 
+    let resolvedActiveSchoolId = user.school.id;
     if (cleanRequestedSchoolId && cleanRequestedSchoolId !== user.school.id) {
-        return {
-            ok: false,
-            status: 403,
-            error: "Forbidden: Account does not belong to the requested campus.",
-        };
+        const parentAllowedOnCampus =
+            roleUpper === "PARENT" &&
+            Boolean(
+                user.parentProfile?.students?.some(
+                    (s) =>
+                        s.schoolId === cleanRequestedSchoolId &&
+                        s.school?.status === "ACTIVE" &&
+                        s.school?.deletedAt === null &&
+                        (!user.school?.groupId || s.school?.groupId === user.school.groupId)
+                )
+            );
+        if (!parentAllowedOnCampus) {
+            return {
+                ok: false,
+                status: 403,
+                error: "Forbidden: Account does not belong to the requested campus.",
+            };
+        }
+        resolvedActiveSchoolId = cleanRequestedSchoolId;
     }
 
     return {
@@ -393,7 +426,7 @@ export async function authenticatePortalApiRequest(
                     user.teacherProfile.classTeacherRoles.length > 0
                 ),
             },
-            activeSchoolId: user.school.id,
+            activeSchoolId: resolvedActiveSchoolId,
             requestedActiveClassId,
         },
     };

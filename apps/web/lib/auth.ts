@@ -85,17 +85,33 @@ export const authOptions: NextAuthOptions = {
               }
 
               if (isEmail) {
-                // Email match within the validated campus
-                user = await prisma.user.findFirst({
-                  where: {
-                    email: { equals: identifier, mode: "insensitive" },
-                    schoolId: targetCampusId,
-                  },
+                // Email match within the validated campus (or across group campuses for linked Parents)
+                const candidate = await prisma.user.findFirst({
+                  where: { email: { equals: identifier, mode: "insensitive" } },
                   include: {
                     school: true,
                     adminProfile: true,
+                    parentProfile: {
+                      include: {
+                        students: {
+                          where: { status: "ACTIVE" },
+                          select: { schoolId: true },
+                        },
+                      },
+                    },
                   },
                 });
+                const isDirectCampusUser = candidate && candidate.schoolId === targetCampusId;
+                const isGroupParentWithWard =
+                  candidate &&
+                  candidate.role === "PARENT" &&
+                  candidate.school?.groupId === groupId &&
+                  Boolean(
+                    candidate.parentProfile?.students?.some((s) => s.schoolId === targetCampusId)
+                  );
+                if (isDirectCampusUser || isGroupParentWithWard) {
+                  user = candidate;
+                }
               } else {
                 // Student admission number lookup strictly scoped to target campus
                 const studentProfile = await prisma.studentProfile.findFirst({
@@ -140,16 +156,33 @@ export const authOptions: NextAuthOptions = {
             }
 
             if (!user) {
-              user = await prisma.user.findFirst({
-                where: {
-                  email: { equals: identifier, mode: "insensitive" },
-                  schoolId: campusId,
-                },
+              const candidate = await prisma.user.findFirst({
+                where: { email: { equals: identifier, mode: "insensitive" } },
                 include: {
                   school: true,
                   adminProfile: true,
+                  parentProfile: {
+                    include: {
+                      students: {
+                        where: { status: "ACTIVE" },
+                        select: { schoolId: true },
+                      },
+                    },
+                  },
                 },
               });
+              if (
+                candidate &&
+                (candidate.schoolId === campusId ||
+                  (candidate.role === "PARENT" &&
+                    Boolean(groupId) &&
+                    candidate.school?.groupId === groupId &&
+                    Boolean(
+                      candidate.parentProfile?.students?.some((s) => s.schoolId === campusId)
+                    )))
+              ) {
+                user = candidate;
+              }
 
               if (!user) {
                 const studentProfile = await prisma.studentProfile.findFirst({

@@ -34,7 +34,11 @@ export async function runtimeFetch(
         }
     }
     const { connectTimeout: _ignored, ...browserInit } = init;
-    return globalThis.fetch(url, browserInit);
+    const method = (browserInit.method || "GET").toUpperCase();
+    return globalThis.fetch(url, {
+        ...browserInit,
+        ...(method === "GET" && browserInit.cache === undefined ? { cache: "no-store" as RequestCache } : {}),
+    });
 }
 
 function normalizeNetworkError(err: any): Error {
@@ -59,6 +63,9 @@ function buildPortalHeaders(options: PortalFetchOptions): {
     const { token, campusId, activeClassId, headers: rawHeaders, ...rest } = options;
 
     const headers = new Headers(rawHeaders || {});
+    if (method === "GET" && !headers.has("Cache-Control")) {
+        headers.set("Cache-Control", "no-cache");
+    }
     if (token) {
         headers.set("Authorization", `Bearer ${token}`);
     }
@@ -171,6 +178,23 @@ export interface StaleWhileRevalidateResult<T> {
     data: T;
     source: "cache" | "sqlite" | "network";
     updatedAt: number;
+}
+
+/**
+ * Persists a fresh network snapshot to both the hot localStorage cache and SQLite offline vault.
+ */
+export async function persistPortalSnapshot<T>(
+    scope: string,
+    key: string,
+    data: T
+): Promise<number> {
+    const snapshotKey = `${scope}:${key}`;
+    writePortalCache(scope, key, data);
+    try {
+        return await unifiedDb.saveSnapshot(snapshotKey, data);
+    } catch {
+        return Date.now();
+    }
 }
 
 /**

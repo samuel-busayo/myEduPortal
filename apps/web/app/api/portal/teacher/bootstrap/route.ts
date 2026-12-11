@@ -5,6 +5,8 @@ import { isNoteRelevantToTeacher } from "@/lib/enotes-targeting";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
+export const dynamic = "force-dynamic";
+
 export async function OPTIONS() {
     return portalOptionsResponse();
 }
@@ -172,6 +174,7 @@ export async function GET(req: Request) {
                         middleName: true,
                         gender: true,
                         dateOfBirth: true,
+                        passportPhoto: true,
                         classId: true,
                         classArmId: true,
                         parentName: true,
@@ -179,6 +182,7 @@ export async function GET(req: Request) {
                         parentEmail: true,
                         parentAddress: true,
                         address: true,
+                        user: { select: { email: true } },
                         subjectExclusions: { select: { subjectId: true } },
                         class: { select: { id: true, name: true } },
                         classArm: { select: { id: true, name: true } },

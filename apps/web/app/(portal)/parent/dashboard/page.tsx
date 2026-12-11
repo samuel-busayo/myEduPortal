@@ -21,6 +21,7 @@ export default async function ParentDashboardPage() {
             include: {
                 students: {
                     include: {
+                        school: { select: { id: true, name: true, campusName: true } },
                         class: {
                             include: {
                                 classTeachers: {
@@ -127,6 +128,11 @@ export default async function ParentDashboardPage() {
                                                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mt-0.5">
                                                     Admission: {student.admissionNumber}
                                                 </p>
+                                                {(student as any).school && (
+                                                    <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-600 uppercase tracking-wider">
+                                                        {(student as any).school.campusName || (student as any).school.name}
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
                                     </CardHeader>

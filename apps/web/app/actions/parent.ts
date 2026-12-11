@@ -3,6 +3,7 @@
 import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { resolveParentScope } from "@/lib/parent-workspace";
 import { revalidatePath } from "next/cache";
 
 async function authenticateParent() {
@@ -10,26 +11,28 @@ async function authenticateParent() {
     if (!session || !session.user) throw new Error("Unauthorized");
     const user = session.user as any;
     if (user.role !== "PARENT" && user.role !== "SUPERADMIN") throw new Error("Forbidden");
-    if (!user.schoolId) throw new Error("No school bound");
 
-    const parent = await db.parentProfile.findUnique({
-        where: { userId: user.id }
-    });
-    if (!parent) throw new Error("Parent profile not found");
+    const scope = await resolveParentScope(user.id);
+    if (!scope) throw new Error("Parent profile not found");
 
-    return { parentId: parent.id, schoolId: user.schoolId };
+    return { parentId: scope.parentId, groupCampusIds: scope.groupCampusIds };
 }
 
 /**
  * Allows a logged-in parent to link a child dynamically from their dashboard
+ * (supports wards enrolled in any active sibling campus of the same SchoolGroup)
  */
 export async function linkChildToParentSelf(admissionNumber: string) {
     try {
-        const { parentId, schoolId } = await authenticateParent();
+        const { parentId, groupCampusIds } = await authenticateParent();
 
-        // 1. Find student
+        // 1. Find student across parent's school or sibling campuses in the same SchoolGroup
         const student = await db.studentProfile.findFirst({
-            where: { admissionNumber: { equals: admissionNumber, mode: "insensitive" }, schoolId }
+            where: {
+                admissionNumber: { equals: admissionNumber.trim(), mode: "insensitive" },
+                schoolId: { in: groupCampusIds },
+                status: "ACTIVE",
+            },
         });
 
         if (!student) {

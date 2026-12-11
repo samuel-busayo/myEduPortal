@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { parseAnnouncementContent } from "@/lib/announcements";
+import { resolveParentScope } from "@/lib/parent-workspace";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
@@ -17,17 +18,14 @@ export async function POST(req: Request) {
         const body = await req.json();
         const { messageId, markAll } = body || {};
 
-        const parentProfile = await prisma.parentProfile.findUnique({
-            where: { userId: auth.context.user.id },
-            select: { id: true, schoolId: true },
-        });
-        if (!parentProfile) {
+        const scope = await resolveParentScope(auth.context.user.id);
+        if (!scope) {
             return portalJson({ error: "Parent profile not found" }, { status: 404 });
         }
 
         if (markAll) {
             const allMsgs = await prisma.parentMessage.findMany({
-                where: { schoolId: parentProfile.schoolId },
+                where: { schoolId: { in: scope.accessibleSchoolIds } },
                 select: { id: true, content: true },
             });
             const parentTargetedIds = allMsgs
@@ -42,13 +40,13 @@ export async function POST(req: Request) {
                     where: {
                         parentMessageId_parentId: {
                             parentMessageId: id,
-                            parentId: parentProfile.id,
+                            parentId: scope.parentId,
                         },
                     },
                     update: {},
                     create: {
                         parentMessageId: id,
-                        parentId: parentProfile.id,
+                        parentId: scope.parentId,
                     },
                 });
             }
@@ -60,7 +58,7 @@ export async function POST(req: Request) {
         }
 
         const msg = await prisma.parentMessage.findFirst({
-            where: { id: messageId, schoolId: parentProfile.schoolId },
+            where: { id: messageId, schoolId: { in: scope.accessibleSchoolIds } },
             select: { id: true },
         });
         if (!msg) {
@@ -71,13 +69,13 @@ export async function POST(req: Request) {
             where: {
                 parentMessageId_parentId: {
                     parentMessageId: messageId,
-                    parentId: parentProfile.id,
+                    parentId: scope.parentId,
                 },
             },
             update: {},
             create: {
                 parentMessageId: messageId,
-                parentId: parentProfile.id,
+                parentId: scope.parentId,
             },
         });
 

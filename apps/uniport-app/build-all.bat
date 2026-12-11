@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set PATH=%PATH%;C:\Users\sammy_coord\.cargo\bin
-set "VERSION=0.0.4"
+set "VERSION=0.0.5"
 for /f "delims=" %%v in ('node -p "require('%~dp0package.json'.replace(/\\/g,'/')).version" 2^>nul') do set "VERSION=%%v"
 
 echo.

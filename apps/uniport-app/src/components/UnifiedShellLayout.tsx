@@ -159,7 +159,7 @@ export function UnifiedShellLayout({
                             >
                                 <span className="flex items-center gap-3 min-w-0">
                                     <span
-                                        className={`shrink-0 ${childActive ? "text-secondary" : "text-slate-300"
+                                        className={`shrink-0 ${childActive ? "text-secondary dark:text-sky-400" : "text-slate-300 dark:text-slate-400"
                                             }`}
                                     >
                                         {item.icon}
@@ -186,8 +186,8 @@ export function UnifiedShellLayout({
                                                 type="button"
                                                 onClick={() => handleSelectNav(sub.id)}
                                                 className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${subActive
-                                                    ? "bg-secondary text-secondary-foreground font-bold shadow-xs"
-                                                    : "text-slate-300 hover:bg-white/10 hover:text-white font-medium"
+                                                    ? "bg-secondary text-secondary-foreground dark:bg-sky-500/20 dark:text-sky-300 dark:border dark:border-sky-400/30 font-bold shadow-xs"
+                                                    : "text-slate-300 hover:bg-white/10 hover:text-white dark:text-slate-300 dark:hover:bg-slate-800/80 font-medium"
                                                     }`}
                                             >
                                                 <span className="truncate">{sub.label}</span>
@@ -217,13 +217,13 @@ export function UnifiedShellLayout({
                         onClick={() => handleSelectNav(item.id)}
                         title={item.label}
                         className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-[13px] font-semibold transition-colors ${isSelfActive
-                            ? "bg-secondary text-secondary-foreground shadow-xs font-bold"
-                            : "text-slate-200 hover:bg-white/10 hover:text-white"
+                            ? "bg-secondary text-secondary-foreground dark:bg-sky-500/20 dark:text-sky-300 dark:border dark:border-sky-400/30 shadow-xs font-bold"
+                            : "text-slate-200 hover:bg-white/10 hover:text-white dark:text-slate-300 dark:hover:bg-slate-800/80"
                             }`}
                     >
                         <span className="flex items-center gap-3 min-w-0">
                             <span
-                                className={`shrink-0 ${isSelfActive ? "text-secondary-foreground" : "text-slate-300"
+                                className={`shrink-0 ${isSelfActive ? "text-secondary-foreground dark:text-sky-300" : "text-slate-300 dark:text-slate-400"
                                     }`}
                             >
                                 {item.icon}
@@ -261,36 +261,36 @@ export function UnifiedShellLayout({
         <div className="min-h-screen w-full flex bg-slate-50 dark:bg-[#030712] text-slate-900 dark:text-slate-100">
             {/* Desktop Retractable Web-Style Primary Sidebar */}
             <aside
-                className={`hidden md:flex flex-col shrink-0 transition-all duration-300 border-r border-white/10 bg-primary text-slate-50 sticky top-0 h-screen shadow-lg z-20 select-none ${sidebarCollapsed ? "w-[70px]" : "w-[260px]"
+                className={`hidden md:flex flex-col shrink-0 transition-all duration-300 border-r border-white/10 dark:border-slate-800 bg-primary dark:bg-[#090f24] text-slate-50 dark:text-slate-100 sticky top-0 h-screen shadow-lg z-20 select-none ${sidebarCollapsed ? "w-[70px]" : "w-[260px]"
                     }`}
             >
                 {/* Collapse Toggle Button mirroring Web Sidebar */}
                 <button
                     type="button"
                     onClick={() => setSidebarCollapsed((c) => !c)}
-                    className="hidden md:flex absolute -right-3 top-5 h-6 w-6 items-center justify-center rounded-full bg-secondary text-secondary-foreground shadow-md hover:bg-secondary/90 z-30 ring-2 ring-primary"
+                    className="hidden md:flex absolute -right-3 top-5 h-6 w-6 items-center justify-center rounded-full bg-secondary text-secondary-foreground dark:bg-slate-800 dark:text-sky-300 shadow-md hover:bg-secondary/90 dark:hover:bg-slate-700 z-30 ring-2 ring-primary dark:ring-slate-700"
                     title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                 >
                     {sidebarCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
                 </button>
 
                 {/* School Brand Header */}
-                <div className="h-14 border-b border-white/10 px-4 flex items-center gap-2.5 min-w-0">
+                <div className="h-14 border-b border-white/10 dark:border-slate-800 px-4 flex items-center gap-2.5 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-white p-0.5 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
                         {logoSrc ? (
                             <img src={logoSrc} alt={schoolDisplayName} className="w-full h-full object-contain" />
                         ) : (
-                            <span className="font-black text-primary text-xs">
+                            <span className="font-black text-primary dark:text-slate-900 text-xs">
                                 {schoolDisplayName.slice(0, 2).toUpperCase()}
                             </span>
                         )}
                     </div>
                     {!sidebarCollapsed && (
                         <div className="min-w-0">
-                            <p className="text-sm font-black tracking-tight text-white truncate">
+                            <p className="text-sm font-black tracking-tight text-white dark:text-slate-100 truncate">
                                 {schoolDisplayName}
                             </p>
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-secondary truncate">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-secondary dark:text-sky-400 truncate">
                                 {session.user.role} • {session.school?.subdomain}
                             </p>
                         </div>
@@ -310,14 +310,14 @@ export function UnifiedShellLayout({
 
                 {renderNavList(sidebarCollapsed)}
 
-                <div className="p-3 border-t border-white/10 space-y-2">
+                <div className="p-3 border-t border-white/10 dark:border-slate-800 space-y-2">
                     {!sidebarCollapsed && (
                         <button
                             type="button"
                             onClick={() => handleSelectNav(PROFILE_TAB_ID)}
                             className={`w-full rounded-xl px-3 py-2 text-left transition ${activeTab === PROFILE_TAB_ID
-                                ? "bg-secondary text-secondary-foreground"
-                                : "bg-white/10 hover:bg-white/15 text-white"
+                                ? "bg-secondary text-secondary-foreground dark:bg-sky-500/20 dark:text-sky-300 dark:border dark:border-sky-400/30"
+                                : "bg-white/10 hover:bg-white/15 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-white"
                                 }`}
                         >
                             <p className="text-xs font-bold truncate">{session.user.name}</p>
@@ -352,13 +352,13 @@ export function UnifiedShellLayout({
             {/* Main Content Column */}
             <div className="flex-1 min-w-0 flex flex-col">
                 {/* Sticky Top Bar mirroring Web PortalLayout + UniPort utilities */}
-                <header className="sticky top-0 z-20 h-14 bg-white/95 dark:bg-[#060b1d]/95 backdrop-blur border-b border-slate-200 dark:border-primary/30 px-3 sm:px-5 flex items-center justify-between gap-2">
+                <header className="sticky top-0 z-20 h-14 bg-white/95 dark:bg-[#060b1d]/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                         {/* Mobile Menu Hamburger Button */}
                         <button
                             type="button"
                             onClick={() => setMobileMenuOpen(true)}
-                            className="md:hidden p-2 rounded-xl border border-slate-200 dark:border-primary/40 text-slate-700 dark:text-primary-accent"
+                            className="md:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-sky-300"
                             aria-label="Open Navigation Menu"
                         >
                             <Menu className="w-4 h-4" />
@@ -420,7 +420,7 @@ export function UnifiedShellLayout({
                             <button
                                 type="button"
                                 onClick={onOpenNotifications}
-                                className="relative p-2 rounded-xl border border-slate-200 dark:border-primary/40 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                className="relative p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                                 title="Announcements & Notifications"
                             >
                                 <Bell className="w-4 h-4" />
@@ -470,7 +470,7 @@ export function UnifiedShellLayout({
                                     {session.user.role}
                                 </span>
                             </div>
-                            <div className="h-8 w-8 rounded-full bg-primary/10 border border-primary/20 dark:bg-primary/25 dark:border-primary/50 flex items-center justify-center text-primary dark:text-primary-accent font-bold text-xs shadow-sm uppercase group-hover:bg-primary group-hover:text-white transition-colors">
+                            <div className="h-8 w-8 rounded-full bg-primary/10 border border-primary/20 dark:bg-sky-500/15 dark:border-sky-400/30 flex items-center justify-center text-primary dark:text-sky-300 font-bold text-xs shadow-sm uppercase group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                                 {userInitials}
                             </div>
                         </button>
@@ -521,7 +521,7 @@ export function UnifiedShellLayout({
                 </main>
 
                 {/* Mobile Bottom Navigation Bar */}
-                <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#060b1d]/95 backdrop-blur border-t border-slate-200 dark:border-primary/30 px-2 py-1.5 flex items-center justify-around">
+                <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#060b1d]/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around">
                     {mobilePrimaryTabs.map((item) => {
                         const targetId = item.children?.[0]?.id || item.id;
                         const active =
@@ -559,21 +559,21 @@ export function UnifiedShellLayout({
             {/* Mobile Slide-Over Full Menu Drawer mirroring Web MobileSidebar */}
             {mobileMenuOpen && (
                 <div className="md:hidden fixed inset-0 z-50 bg-slate-950/60 flex">
-                    <div className="w-[86%] max-w-sm h-full bg-primary text-slate-50 flex flex-col shadow-2xl border-r border-white/10">
-                        <div className="p-4 border-b border-white/10 flex items-center justify-between gap-3">
+                    <div className="w-[86%] max-w-sm h-full bg-primary dark:bg-[#090f24] text-slate-50 dark:text-slate-100 flex flex-col shadow-2xl border-r border-white/10 dark:border-slate-800">
+                        <div className="p-4 border-b border-white/10 dark:border-slate-800 flex items-center justify-between gap-3">
                             <div className="flex items-center gap-3 min-w-0">
                                 <div className="w-9 h-9 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden">
                                     {logoSrc ? (
                                         <img src={logoSrc} alt={schoolDisplayName} className="w-full h-full object-contain" />
                                     ) : (
-                                        <span className="font-black text-primary text-xs">
+                                        <span className="font-black text-primary dark:text-slate-900 text-xs">
                                             {schoolDisplayName.slice(0, 2).toUpperCase()}
                                         </span>
                                     )}
                                 </div>
                                 <div className="min-w-0">
-                                    <p className="text-sm font-black text-white truncate">{session.user.name}</p>
-                                    <p className="text-[10px] text-secondary font-bold uppercase truncate">
+                                    <p className="text-sm font-black text-white dark:text-slate-100 truncate">{session.user.name}</p>
+                                    <p className="text-[10px] text-secondary dark:text-sky-400 font-bold uppercase truncate">
                                         {session.user.role} • {schoolDisplayName}
                                     </p>
                                 </div>

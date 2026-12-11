@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { parseAnnouncementContent } from "@/lib/announcements";
+import { resolveParentScope } from "@/lib/parent-workspace";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
@@ -61,10 +62,16 @@ export async function GET(req: Request) {
             return portalJson({ notifications: [], unreadCount: 0 });
         }
 
+        const parentScope =
+            user.role === "PARENT" ? await resolveParentScope(user.id) : null;
+        const messageSchoolIds = parentScope
+            ? parentScope.accessibleSchoolIds
+            : [schoolId];
+
         const rawMessages = await prisma.parentMessage.findMany({
-            where: { schoolId },
+            where: { schoolId: { in: messageSchoolIds } },
             orderBy: { createdAt: "desc" },
-            take: 60,
+            take: 80,
         });
 
         const readSet =

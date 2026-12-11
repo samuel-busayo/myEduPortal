@@ -3,6 +3,7 @@
 import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { resolveGroupCampusIdsForSchool } from "@/lib/parent-workspace";
 import { revalidatePath } from "next/cache";
 
 async function authenticateAdmin() {
@@ -16,16 +17,30 @@ async function authenticateAdmin() {
 
 /**
  * Links a student to a parent profile manually via admission number
+ * (supports sibling campuses within the same SchoolGroup)
  */
 export async function linkStudentToParent(parentProfileId: string, admissionNumber: string) {
     try {
         const { schoolId } = await authenticateAdmin();
+        const { campusIds } = await resolveGroupCampusIdsForSchool(schoolId);
 
-        // 1. Find the student in this school
-        const student = await db.studentProfile.findFirst({
-            where: { admissionNumber: { equals: admissionNumber, mode: "insensitive" }, schoolId }
-        });
+        // 1. Verify parent and student belong to this school or sibling campuses in the SchoolGroup
+        const [parent, student] = await Promise.all([
+            db.parentProfile.findFirst({
+                where: { id: parentProfileId, schoolId: { in: campusIds } },
+                select: { id: true },
+            }),
+            db.studentProfile.findFirst({
+                where: {
+                    admissionNumber: { equals: admissionNumber.trim(), mode: "insensitive" },
+                    schoolId: { in: campusIds },
+                },
+            }),
+        ]);
 
+        if (!parent) {
+            return { error: "Parent profile not found in this school network." };
+        }
         if (!student) {
             return { error: `Student with Admission Number "${admissionNumber}" not found.` };
         }

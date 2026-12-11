@@ -1,7 +1,13 @@
 import { prisma } from "@/lib/db";
-import { parseAnnouncementContent } from "@/lib/announcements";
+import {
+    formatSchoolCampusLabel,
+    getParentMessagesAcrossCampuses,
+    resolveParentScope,
+} from "@/lib/parent-workspace";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
+
+export const dynamic = "force-dynamic";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -15,138 +21,145 @@ export async function GET(req: Request) {
         }
 
         const userId = auth.context.user.id;
-        const parentProfile = await prisma.parentProfile.findUnique({
-            where: { userId },
-            include: {
-                school: {
-                    select: {
-                        id: true,
-                        name: true,
-                        campusName: true,
-                        groupId: true,
-                        subdomain: true,
-                        logoUrl: true,
-                        themePrimary: true,
-                        themeSecondary: true,
-                        group: {
-                            select: {
-                                name: true,
-                                subdomain: true,
-                                logoUrl: true,
-                                themePrimary: true,
-                                themeSecondary: true,
+        const [parentProfile, scope] = await Promise.all([
+            prisma.parentProfile.findUnique({
+                where: { userId },
+                include: {
+                    school: {
+                        select: {
+                            id: true,
+                            name: true,
+                            campusName: true,
+                            groupId: true,
+                            subdomain: true,
+                            logoUrl: true,
+                            themePrimary: true,
+                            themeSecondary: true,
+                            group: {
+                                select: {
+                                    name: true,
+                                    subdomain: true,
+                                    logoUrl: true,
+                                    themePrimary: true,
+                                    themeSecondary: true,
+                                },
                             },
                         },
                     },
                 },
-                students: {
-                    where: { status: "ACTIVE" },
-                    select: {
-                        id: true,
-                        firstName: true,
-                        lastName: true,
-                        middleName: true,
-                        admissionNumber: true,
-                        gender: true,
-                        passportPhoto: true,
-                        classId: true,
-                        classArmId: true,
-                        schoolId: true,
-                        class: { select: { id: true, name: true } },
-                        classArm: { select: { id: true, name: true } },
-                        reportStatuses: {
-                            include: {
-                                term: { select: { id: true, name: true, endDate: true } },
-                                session: { select: { id: true, name: true } },
-                            },
-                            orderBy: [
-                                { session: { startDate: "desc" } },
-                                { term: { startDate: "desc" } },
-                            ],
-                        },
-                    },
-                    orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
-                },
-            },
-        });
+            }),
+            resolveParentScope(userId),
+        ]);
 
-        if (!parentProfile) {
+        if (!parentProfile || !scope) {
             return portalJson({ error: "Parent profile not found" }, { status: 404 });
         }
 
-        const schoolId = parentProfile.schoolId;
+        const requestedCampusId = auth.context.activeSchoolId || parentProfile.schoolId;
+        const wardCampusIds = scope.wardCampusIds;
+        const accessibleSchoolIds = scope.accessibleSchoolIds;
         const childClassIds = Array.from(
-            new Set<string>(parentProfile.students.map((s) => s.classId))
+            new Set<string>(scope.students.map((s) => s.classId))
         );
 
-        const [activeSession, bills, rawMessages, readEntries] = await Promise.all([
-            prisma.academicSession.findFirst({
-                where: { schoolId, isActive: true },
+        const campusLabelMap = new Map<string, string>();
+        if (parentProfile.school) {
+            campusLabelMap.set(
+                parentProfile.school.id,
+                formatSchoolCampusLabel(parentProfile.school)
+            );
+        }
+        for (const st of scope.students) {
+            if (st.school) {
+                campusLabelMap.set(st.schoolId, formatSchoolCampusLabel(st.school));
+            }
+        }
+
+        const [activeSessions, bills, msgResult] = await Promise.all([
+            prisma.academicSession.findMany({
+                where: { schoolId: { in: accessibleSchoolIds }, isActive: true },
                 include: { terms: { where: { isActive: true }, take: 1 } },
             }),
-            childClassIds.length
+            childClassIds.length && wardCampusIds.length
                 ? prisma.schoolBill.findMany({
                     where: {
-                        schoolId,
+                        schoolId: { in: wardCampusIds },
                         status: "PUBLISHED",
                         classId: { in: childClassIds },
                     },
                     include: {
                         items: true,
-                        class: { select: { id: true, name: true } },
-                        classArm: { select: { id: true, name: true } },
+                        school: { select: { id: true, name: true, campusName: true } },
+                        class: {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        },
+                        classArm: {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        },
                         term: { select: { id: true, name: true } },
                         session: { select: { id: true, name: true } },
                     },
                     orderBy: { updatedAt: "desc" },
                 })
                 : Promise.resolve([]),
-            prisma.parentMessage.findMany({
-                where: { schoolId },
-                orderBy: { createdAt: "desc" },
-                take: 50,
-            }),
-            prisma.parentMessageRead.findMany({
-                where: { parentId: parentProfile.id },
-                select: { parentMessageId: true },
-            }),
+            getParentMessagesAcrossCampuses(
+                parentProfile.id,
+                accessibleSchoolIds,
+                campusLabelMap
+            ),
         ]);
 
-        const readSet = new Set<string>(readEntries.map((r) => r.parentMessageId));
-        const messages = rawMessages
-            .map((m) => {
-                const parsed = parseAnnouncementContent(m.content);
-                if (parsed.targets.length > 0 && !parsed.targets.includes("PARENTS")) {
-                    return null;
-                }
-                return {
-                    id: m.id,
-                    title: m.title,
-                    body: parsed.body,
-                    senderName: parsed.senderName || "School Administration",
-                    attachment: parsed.attachment,
-                    createdAt: m.createdAt,
-                    isRead: readSet.has(m.id),
-                };
-            })
-            .filter(Boolean);
+        const sessionBySchool = new Map(activeSessions.map((s) => [s.schoolId, s]));
+        const primarySession =
+            sessionBySchool.get(requestedCampusId) ||
+            sessionBySchool.get(parentProfile.schoolId) ||
+            activeSessions[0] ||
+            null;
+        const { messages, unreadCount } = msgResult;
 
-        const unreadCount = messages.filter((m: any) => !m.isRead).length;
-
-        const children = parentProfile.students.map((child) => {
+        const children = scope.students.map((child) => {
             const childBills = bills.filter(
                 (b) =>
+                    b.schoolId === child.schoolId &&
                     b.classId === child.classId &&
                     (!b.classArmId || b.classArmId === child.classArmId)
             );
             const allReportStatuses = child.reportStatuses || [];
-            const publishedOnly = allReportStatuses.filter((r) => Boolean(r.isPublished));
+            const publishedOnly = allReportStatuses.filter((r: any) => Boolean(r.isPublished));
+            const rawCt =
+                child.classArm?.classTeachers?.[0]?.teacher ||
+                child.class?.classTeachers?.[0]?.teacher ||
+                null;
+            const classTeacherName = rawCt
+                ? `${rawCt.firstName || ""} ${rawCt.lastName || ""}`.trim() ||
+                  rawCt.user?.name ||
+                  null
+                : null;
+            const childSess = sessionBySchool.get(child.schoolId) || null;
+            const childTerm = childSess?.terms?.[0] || null;
             return {
                 ...child,
+                campusName: formatSchoolCampusLabel(child.school),
+                activeSession: childSess ? { id: childSess.id, name: childSess.name } : null,
+                activeTerm: childTerm ? { id: childTerm.id, name: childTerm.name } : null,
+                classTeacherName,
+                classTeacher: rawCt
+                    ? {
+                          name: classTeacherName,
+                          email: rawCt.user?.email || null,
+                      }
+                    : null,
                 reportStatuses: publishedOnly,
                 allReportStatuses,
                 bills: childBills.map((b) => ({
                     ...b,
+                    campusName: formatSchoolCampusLabel(b.school),
                     totalAmount: (b.items || []).reduce(
                         (sum: number, it) => sum + Number(it.amount || 0),
                         0
@@ -155,24 +168,30 @@ export async function GET(req: Request) {
             };
         });
 
-        const activeTerm = activeSession?.terms?.[0] || null;
-        const resolvedSchool = parentProfile.school
+        const activeTerm = primarySession?.terms?.[0] || null;
+        const matchedWardSchool =
+            scope.students.find((s) => s.schoolId === requestedCampusId)?.school ||
+            parentProfile.school;
+        const displayCampus = matchedWardSchool || parentProfile.school;
+        const resolvedSchool = displayCampus
             ? {
-                id: parentProfile.school.id,
-                name: parentProfile.school.campusName
-                    ? `${parentProfile.school.group?.name || parentProfile.school.name} — ${parentProfile.school.campusName}`
-                    : parentProfile.school.name,
-                campusName: parentProfile.school.campusName || null,
-                groupId: parentProfile.school.groupId || null,
-                subdomain: parentProfile.school.group?.subdomain || parentProfile.school.subdomain,
-                logoUrl: parentProfile.school.logoUrl || parentProfile.school.group?.logoUrl || null,
+                id: displayCampus.id,
+                name: displayCampus.campusName
+                    ? `${parentProfile.school?.group?.name || displayCampus.name} — ${displayCampus.campusName}`
+                    : displayCampus.name,
+                campusName: displayCampus.campusName || null,
+                groupId: displayCampus.groupId || parentProfile.school?.groupId || null,
+                subdomain:
+                    parentProfile.school?.group?.subdomain || displayCampus.subdomain,
+                logoUrl:
+                    displayCampus.logoUrl || parentProfile.school?.group?.logoUrl || null,
                 themePrimary:
-                    parentProfile.school.themePrimary ||
-                    parentProfile.school.group?.themePrimary ||
+                    displayCampus.themePrimary ||
+                    parentProfile.school?.group?.themePrimary ||
                     null,
                 themeSecondary:
-                    parentProfile.school.themeSecondary ||
-                    parentProfile.school.group?.themeSecondary ||
+                    displayCampus.themeSecondary ||
+                    parentProfile.school?.group?.themeSecondary ||
                     null,
             }
             : null;
@@ -185,8 +204,8 @@ export async function GET(req: Request) {
                 phone: null,
             },
             school: resolvedSchool,
-            activeSession: activeSession
-                ? { id: activeSession.id, name: activeSession.name }
+            activeSession: primarySession
+                ? { id: primarySession.id, name: primarySession.name }
                 : null,
             activeTerm: activeTerm
                 ? { id: activeTerm.id, name: activeTerm.name }

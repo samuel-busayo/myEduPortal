@@ -2,6 +2,8 @@ import { prisma as db } from "@/lib/db";
 import { compileClassBroadsheet } from "@/lib/portal-broadsheet";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
+
+export const dynamic = "force-dynamic";
 import {
     getAdminsDirectory,
     getParentsDirectory,

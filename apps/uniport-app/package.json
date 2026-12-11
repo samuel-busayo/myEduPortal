@@ -1,7 +1,7 @@
 {
   "name": "uniport-app",
   "private": true,
-  "version": "0.0.4",
+  "version": "0.0.5",
   "type": "module",
   "scripts": {
     "dev": "tauri dev",
@@ -14,6 +14,7 @@
     "build:tauri32": "cmd /c \"del /s /q src-tauri\\*.db 2>nul\" && tauri build --target i686-pc-windows-msvc",
     "build:android": "tauri android build --apk",
     "build:android:debug": "tauri android build --apk --debug",
+    "upload:blob": "node upload-installers-blob.mjs",
     "preview": "vite preview",
     "tauri": "tauri"
   },

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma as db } from "@/lib/db";
 import { parseAnnouncementContent } from "@/lib/announcements";
 import { resolveStoredFilePayload } from "@/lib/file-asset-storage";
+import { resolveParentScope } from "@/lib/parent-workspace";
 import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
@@ -47,6 +48,11 @@ export async function GET(
 
   if (user.role === "DIRECTOR") {
     if (!user.groupId || message.school?.groupId !== user.groupId) {
+      return portalJson({ error: "Forbidden" }, { status: 403 });
+    }
+  } else if (user.role === "PARENT") {
+    const scope = await resolveParentScope(user.id);
+    if (!scope || !scope.accessibleSchoolIds.includes(message.schoolId)) {
       return portalJson({ error: "Forbidden" }, { status: 403 });
     }
   } else if (user.role !== "SUPERADMIN" && message.schoolId !== user.schoolId) {

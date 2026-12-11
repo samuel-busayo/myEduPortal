@@ -44,6 +44,26 @@ const nextConfig = {
       }
     ],
   },
+  async redirects() {
+    const blobBase = "https://zq8vpt2omanjhknh.public.blob.vercel-storage.com/releases/uniport";
+    return [
+      {
+        source: "/downloads/schmgt-uniport-setup-x64-:version.exe",
+        destination: `${blobBase}/schmgt-uniport-setup-x64-0.0.5.exe?download=1`,
+        permanent: false,
+      },
+      {
+        source: "/downloads/schmgt-uniport-setup-x86-:version.exe",
+        destination: `${blobBase}/schmgt-uniport-setup-x86-0.0.5.exe?download=1`,
+        permanent: false,
+      },
+      {
+        source: "/downloads/schmgt-uniport-android-:version.apk",
+        destination: `${blobBase}/schmgt-uniport-android-0.0.5.apk?download=1`,
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

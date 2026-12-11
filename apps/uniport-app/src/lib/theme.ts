@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { reapplyThemeColorsForCurrentMode } from "./themeColors";
 
 export type AppThemeMode = "light" | "neon-dark";
 
@@ -32,6 +33,7 @@ export function applyThemeMode(mode: AppThemeMode): void {
     root.dataset.theme = resolved;
     root.classList.toggle("dark", isNeonDark);
     root.classList.toggle("neon", isNeonDark);
+    reapplyThemeColorsForCurrentMode();
     try {
         localStorage.setItem(THEME_STORAGE_KEY, resolved);
     } catch {

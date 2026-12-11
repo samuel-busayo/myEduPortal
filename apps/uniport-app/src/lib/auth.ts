@@ -527,11 +527,13 @@ export async function loginUnifiedPortal(params: {
         user: normalizedUser,
         school: schoolCfg,
         activeCampusId:
-            normalizedUser.schoolId ||
-            params.campusId ||
-            schoolCfg.campuses?.[0]?.id ||
-            schoolCfg.schoolId ||
-            null,
+            normalizedUser.role === "DIRECTOR"
+                ? null
+                : normalizedUser.schoolId ||
+                  params.campusId ||
+                  schoolCfg.campuses?.[0]?.id ||
+                  schoolCfg.schoolId ||
+                  null,
         activeClassId: classTeacherAssignments[0]?.id || null,
         signedInAt: Date.now(),
     };

@@ -24,7 +24,9 @@ export default async function ParentBillsPage() {
             where: { userId: user.id },
             include: {
                 students: {
+                    where: { status: "ACTIVE" },
                     include: {
+                        school: { select: { id: true, name: true, campusName: true } },
                         class: { select: { name: true } },
                         classArm: { select: { name: true } }
                     }
@@ -48,11 +50,12 @@ export default async function ParentBillsPage() {
     const schoolThemeColor = school?.themePrimary || "#0284c7";
     const students = parentProfile.students;
 
-    // 2. Batch fetch published bills for all children's classes in a single query
+    // 2. Batch fetch published bills across all linked children's classes & campuses
     const classIds = Array.from(new Set(students.map(s => s.classId)));
-    const allBills = classIds.length > 0 ? await db.schoolBill.findMany({
+    const studentSchoolIds = Array.from(new Set(students.map(s => s.schoolId)));
+    const allBills = classIds.length > 0 && studentSchoolIds.length > 0 ? await db.schoolBill.findMany({
         where: {
-            schoolId: user.schoolId,
+            schoolId: { in: studentSchoolIds },
             classId: { in: classIds },
             status: "PUBLISHED"
         },
@@ -84,6 +87,7 @@ export default async function ParentBillsPage() {
 
     const studentBillsMap = students.map((student) => {
         const bills = allBills.filter((b: any) => 
+            b.schoolId === student.schoolId &&
             b.classId === student.classId && 
             (b.classArmId === student.classArmId || b.classArmId === null)
         );
@@ -139,6 +143,9 @@ export default async function ParentBillsPage() {
                                             </h3>
                                             <p className="text-xs text-slate-500 font-medium">
                                                 Admission Number: <span className="font-mono font-bold text-slate-700">{student.admissionNumber}</span> | Class: <span className="font-bold">{student.class.name} {student.classArm ? `(${student.classArm.name})` : ""}</span>
+                                                {(student as any).school && (
+                                                    <> | Campus: <span className="font-bold">{(student as any).school.campusName || (student as any).school.name}</span></>
+                                                )}
                                             </p>
                                         </div>
                                     </div>

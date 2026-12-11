@@ -214,6 +214,9 @@ export function ParentsTable({
                                                                 {clsLabel && (
                                                                     <span className="text-xs font-semibold text-slate-600">
                                                                         · {clsLabel}
+                                                                        {student.school?.campusName
+                                                                            ? ` (${student.school.campusName})`
+                                                                            : ""}
                                                                     </span>
                                                                 )}
                                                                 <button

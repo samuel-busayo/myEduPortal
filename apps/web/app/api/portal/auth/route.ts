@@ -22,6 +22,7 @@ const PORTAL_USER_SELECT = {
     email: true,
     role: true,
     schoolId: true,
+    school: { select: { id: true, groupId: true } },
     hashedPassword: true,
     mustChangePassword: true,
     adminProfile: { select: { id: true, isApproved: true, roleTitle: true } },
@@ -62,8 +63,10 @@ const PORTAL_USER_SELECT = {
                     firstName: true,
                     lastName: true,
                     admissionNumber: true,
+                    schoolId: true,
                     classId: true,
                     classArmId: true,
+                    school: { select: { id: true, name: true, campusName: true, groupId: true } },
                     class: { select: { name: true } },
                     classArm: { select: { name: true } },
                 },
@@ -193,7 +196,11 @@ export async function POST(req: Request) {
                 const inferredCampusId =
                     isEmail && emailUser?.schoolId
                         ? group.campuses.find((c: any) => c.id === emailUser.schoolId)?.id || ""
-                        : "";
+                        : isEmail && emailUser?.role === "PARENT"
+                          ? group.campuses.find((c: any) =>
+                                emailUser.parentProfile?.students?.some((s: any) => s.schoolId === c.id)
+                            )?.id || ""
+                          : "";
 
                 const campusIdToUse =
                     cleanCampusId ||
@@ -231,7 +238,17 @@ export async function POST(req: Request) {
                 targetSchool = matchedCampus;
 
                 if (isEmail) {
-                    user = emailUser && emailUser.schoolId === targetSchool.id ? emailUser : null;
+                    const directCampusMatch =
+                        emailUser && emailUser.schoolId === targetSchool.id;
+                    const parentCampusWardMatch =
+                        emailUser?.role === "PARENT" &&
+                        emailUser.school?.groupId === group.id &&
+                        Boolean(
+                            emailUser.parentProfile?.students?.some(
+                                (s: any) => s.schoolId === targetSchool.id
+                            )
+                        );
+                    user = directCampusMatch || parentCampusWardMatch ? emailUser : null;
                 } else {
                     const stu = await prisma.studentProfile.findFirst({
                         where: {
@@ -267,7 +284,18 @@ export async function POST(req: Request) {
                     emailUser.directorProfile?.groupId === directGroupId
                 ) {
                     user = emailUser;
-                } else if (emailUser && emailUser.schoolId === targetSchool.id) {
+                } else if (
+                    emailUser &&
+                    (emailUser.schoolId === targetSchool.id ||
+                        (emailUser.role === "PARENT" &&
+                            directGroupId &&
+                            emailUser.school?.groupId === directGroupId &&
+                            Boolean(
+                                emailUser.parentProfile?.students?.some(
+                                    (s: any) => s.schoolId === targetSchool.id
+                                )
+                            )))
+                ) {
                     user = emailUser;
                 }
             } else {
@@ -413,7 +441,7 @@ export async function POST(req: Request) {
         const token = signPortalSessionToken({
             sub: user.id,
             role: roleUpper,
-            schoolId: targetSchool.id,
+            schoolId: roleUpper === "PARENT" ? user.schoolId || targetSchool.id : targetSchool.id,
             groupId: group?.id || targetSchool.group?.id || null,
         });
 
@@ -437,6 +465,8 @@ export async function POST(req: Request) {
             firstName: s.firstName,
             lastName: s.lastName,
             admissionNumber: s.admissionNumber,
+            schoolId: s.schoolId,
+            campusName: s.school?.campusName || s.school?.name || targetSchool.campusName || targetSchool.name,
             classId: s.classId,
             classArmId: s.classArmId ?? null,
             className: s.classArm

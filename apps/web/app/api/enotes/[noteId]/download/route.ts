@@ -53,7 +53,7 @@ export async function GET(
     if (!directorProfile || note.school?.groupId !== directorProfile.groupId) {
       return portalJson({ error: "Forbidden" }, { status: 403 });
     }
-  } else if (user.role !== "SUPERADMIN" && note.schoolId !== user.schoolId) {
+  } else if (user.role !== "SUPERADMIN" && user.role !== "PARENT" && note.schoolId !== user.schoolId) {
     return portalJson({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -91,6 +91,7 @@ export async function GET(
           where: { status: "ACTIVE" },
           select: {
             id: true,
+            schoolId: true,
             classId: true,
             classArmId: true,
             subjectExclusions: { select: { subjectId: true } },
@@ -99,6 +100,7 @@ export async function GET(
       },
     });
     const hasEligibleChild = (parentProfile?.students || []).some((child) => {
+      if (child.schoolId !== note.schoolId) return false;
       const excluded = (child.subjectExclusions || []).some(
         (ex) => ex.subjectId === note.subject?.id
       );

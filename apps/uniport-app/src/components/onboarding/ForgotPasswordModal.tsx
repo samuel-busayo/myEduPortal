@@ -67,7 +67,7 @@ export function ForgotPasswordModal({
             const res = await requestPortalPasswordReset(email, school.subdomain);
             setSentMessage(
                 res?.message ||
-                    "If an eligible account with that email exists, a 1-hour reset link has been sent."
+                "If an eligible account with that email exists, a 1-hour reset link has been sent."
             );
         } catch (err: any) {
             setRequestError(
@@ -110,11 +110,7 @@ export function ForgotPasswordModal({
     return (
         <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
             <div
-                className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xl overflow-hidden"
-                style={{
-                    borderTopWidth: "4px",
-                    borderTopColor: school.themePrimary || "#1e3a5f",
-                }}
+                className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-primary dark:border-t-sky-500 bg-white dark:bg-[#0b1224] text-slate-900 dark:text-white shadow-2xl overflow-hidden"
             >
                 <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/70">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -164,10 +160,7 @@ export function ForgotPasswordModal({
                                     <button
                                         type="button"
                                         onClick={() => setMode("complete")}
-                                        className="w-full py-2.5 rounded-xl font-semibold text-xs text-white transition"
-                                        style={{
-                                            backgroundColor: school.themePrimary || "#1e3a5f",
-                                        }}
+                                        className="w-full py-2.5 rounded-xl font-semibold text-xs bg-primary text-primary-foreground hover:opacity-95 transition"
                                     >
                                         Paste Reset Link / Token to Reset In-App →
                                     </button>
@@ -213,10 +206,7 @@ export function ForgotPasswordModal({
                                 <button
                                     type="submit"
                                     disabled={sending}
-                                    className="w-full py-2.5 rounded-xl font-semibold text-sm text-white inline-flex items-center justify-center gap-2 transition hover:opacity-95 disabled:opacity-60"
-                                    style={{
-                                        backgroundColor: school.themePrimary || "#1e3a5f",
-                                    }}
+                                    className="w-full py-2.5 rounded-xl font-semibold text-sm bg-primary text-primary-foreground inline-flex items-center justify-center gap-2 transition hover:opacity-95 disabled:opacity-60"
                                 >
                                     {sending ? (
                                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -312,11 +302,10 @@ export function ForgotPasswordModal({
                                 {passwordChecks.map((rule) => (
                                     <span
                                         key={rule.label}
-                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
-                                            rule.met
+                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${rule.met
                                                 ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
                                                 : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400"
-                                        }`}
+                                            }`}
                                     >
                                         {rule.met && <Check className="w-3 h-3" />}
                                         {rule.label}
@@ -348,10 +337,7 @@ export function ForgotPasswordModal({
                             <button
                                 type="submit"
                                 disabled={resetting}
-                                className="w-full py-2.5 rounded-xl font-semibold text-sm text-white inline-flex items-center justify-center gap-2 transition hover:opacity-95 disabled:opacity-60"
-                                style={{
-                                    backgroundColor: school.themePrimary || "#1e3a5f",
-                                }}
+                                className="w-full py-2.5 rounded-xl font-semibold text-sm bg-primary text-primary-foreground inline-flex items-center justify-center gap-2 transition hover:opacity-95 disabled:opacity-60"
                             >
                                 {resetting ? (
                                     <Loader2 className="w-4 h-4 animate-spin" />

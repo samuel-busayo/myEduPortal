@@ -218,8 +218,8 @@ export function WelcomeGateway({
                                     onClick={() => setGuideIndex(idx)}
                                     aria-label={`Welcome step ${idx + 1}`}
                                     className={`h-2 rounded-full transition-all duration-300 ${idx === guideIndex
-                                            ? "w-7 bg-slate-900 dark:bg-cyan-400"
-                                            : "w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
+                                        ? "w-7 bg-slate-900 dark:bg-cyan-400"
+                                        : "w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
                                         }`}
                                 />
                             ))}
@@ -283,8 +283,8 @@ export function WelcomeGateway({
                                     setStage("question-owner");
                                 }}
                                 className={`w-full text-left rounded-2xl border-2 p-4 sm:p-5 transition-all group flex items-start gap-4 ${selectedPersona === "OWNER"
-                                        ? "border-amber-500 bg-amber-50/40 dark:bg-amber-950/20"
-                                        : "border-slate-200 dark:border-slate-800 hover:border-indigo-500/60 hover:bg-slate-50 dark:hover:bg-slate-900/70"
+                                    ? "border-amber-500 bg-amber-50/40 dark:bg-amber-950/20"
+                                    : "border-slate-200 dark:border-slate-800 hover:border-indigo-500/60 hover:bg-slate-50 dark:hover:bg-slate-900/70"
                                     }`}
                             >
                                 <div className="h-11 w-11 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 flex items-center justify-center shrink-0">
@@ -311,8 +311,8 @@ export function WelcomeGateway({
                                     setStage("question-connect");
                                 }}
                                 className={`w-full text-left rounded-2xl border-2 p-4 sm:p-5 transition-all group flex items-start gap-4 ${selectedPersona === "MEMBER"
-                                        ? "border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/20"
-                                        : "border-slate-200 dark:border-slate-800 hover:border-indigo-500/60 hover:bg-slate-50 dark:hover:bg-slate-900/70"
+                                    ? "border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/20"
+                                    : "border-slate-200 dark:border-slate-800 hover:border-indigo-500/60 hover:bg-slate-50 dark:hover:bg-slate-900/70"
                                     }`}
                             >
                                 <div className="h-11 w-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center shrink-0">
@@ -339,8 +339,8 @@ export function WelcomeGateway({
                                     setStage("question-parent");
                                 }}
                                 className={`w-full text-left rounded-2xl border-2 p-4 sm:p-5 transition-all group flex items-start gap-4 ${selectedPersona === "PARENT"
-                                        ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20"
-                                        : "border-slate-200 dark:border-slate-800 hover:border-emerald-500/60 hover:bg-slate-50 dark:hover:bg-slate-900/70"
+                                    ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20"
+                                    : "border-slate-200 dark:border-slate-800 hover:border-emerald-500/60 hover:bg-slate-50 dark:hover:bg-slate-900/70"
                                     }`}
                             >
                                 <div className="h-11 w-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0">
@@ -606,13 +606,7 @@ export function WelcomeGateway({
                                             onClick={() => onSelectSavedAccount(acc)}
                                             className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-left transition"
                                         >
-                                            <div
-                                                className="w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0"
-                                                style={{
-                                                    backgroundColor:
-                                                        acc.themePrimary || "#3b82f6",
-                                                }}
-                                            >
+                                            <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground dark:bg-indigo-600 dark:text-white flex items-center justify-center text-xs font-bold shrink-0">
                                                 {acc.name.slice(0, 2).toUpperCase()}
                                             </div>
                                             <div className="min-w-0 flex-1">
@@ -677,7 +671,7 @@ export function WelcomeGateway({
                 <div className="flex items-center gap-3 flex-wrap">
                     <span className="flex items-center gap-1.5 font-medium text-slate-500 dark:text-slate-400">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                        SchMgt UniPort v0.0.4
+                        SchMgt UniPort v0.0.5
                     </span>
                     {import.meta.env.DEV && (
                         <button

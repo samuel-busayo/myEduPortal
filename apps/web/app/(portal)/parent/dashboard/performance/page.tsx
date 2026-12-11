@@ -1,4 +1,5 @@
 import { prisma as db } from "@/lib/db";
+import { compileParentAssessmentAnalytics } from "@/lib/parent-workspace";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -7,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { BarChart3, User, Award } from "lucide-react";
 import Link from "next/link";
+import { ParentAssessmentAnalyticsClient } from "./assessment-analytics-client";
 
 export default async function ParentPerformancePage({
     searchParams,
@@ -23,14 +25,21 @@ export default async function ParentPerformancePage({
             where: { userId: user.id },
             include: {
                 students: {
-                    include: { class: true, classArm: true }
-                }
-            }
+                    where: { status: "ACTIVE" },
+                    include: {
+                        school: { select: { id: true, name: true, campusName: true } },
+                        class: true,
+                        classArm: true,
+                    },
+                },
+            },
         }),
-        user.schoolId ? db.school.findUnique({
-            where: { id: user.schoolId },
-            select: { themePrimary: true, name: true }
-        }) : Promise.resolve(null)
+        user.schoolId
+            ? db.school.findUnique({
+                  where: { id: user.schoolId },
+                  select: { themePrimary: true, name: true },
+              })
+            : Promise.resolve(null),
     ]);
 
     const schoolThemeColor = school?.themePrimary || "#0284c7";
@@ -47,16 +56,19 @@ export default async function ParentPerformancePage({
         return <div className="p-10 font-bold text-red-500">Student not found.</div>;
     }
 
-    // Fetch scores
-    const scores = await db.score.findMany({
-        where: { studentId: activeStudent.id },
-        include: {
-            subject: true,
-            session: true,
-            term: true
-        },
-        orderBy: [{ session: { name: "desc" } }, { term: { name: "asc" } }]
-    });
+    // Fetch termly scores + tests/exams/assignments analytics in parallel
+    const [scores, assessmentAnalytics] = await Promise.all([
+        db.score.findMany({
+            where: { studentId: activeStudent.id },
+            include: {
+                subject: true,
+                session: true,
+                term: true,
+            },
+            orderBy: [{ session: { name: "desc" } }, { term: { name: "asc" } }],
+        }),
+        compileParentAssessmentAnalytics(activeStudent),
+    ]);
 
     // Helper to calculate standard grade
     const getGrade = (total: number | null) => {
@@ -111,12 +123,21 @@ export default async function ParentPerformancePage({
                             >
                                 <Link href={`/parent/dashboard/performance?studentId=${student.id}`}>
                                     <User className="w-3.5 h-3.5 mr-1" /> {student.firstName} {student.lastName}
+                                    {(student as any).school?.campusName
+                                        ? ` · ${(student as any).school.campusName}`
+                                        : ""}
                                 </Link>
                             </Button>
                         );
                     })}
                 </div>
             )}
+
+            {/* Tests, Exams & Assignments Analytics & Insights */}
+            <ParentAssessmentAnalyticsClient
+                studentFirstName={activeStudent.firstName}
+                analytics={assessmentAnalytics}
+            />
 
             {/* Results sections */}
             <div className="space-y-8">

@@ -28,7 +28,7 @@ interface AdminTeacherAssignmentsViewProps {
     allSubjects: any[];
     postAdmin: (payload: Record<string, any>) => Promise<any>;
     onBack: () => void;
-    onReloadBootstrap: () => void;
+    onReloadBootstrap: () => void | Promise<void>;
     onToast: (msg: string) => void;
 }
 
@@ -187,9 +187,10 @@ export function AdminTeacherAssignmentsView({
             });
             if (res?.alreadyAssigned) {
                 onToast("Teacher already holds this Class Teacher role.");
+                await onReloadBootstrap();
             } else {
                 onToast("Class Teacher role assigned.");
-                onReloadBootstrap();
+                await onReloadBootstrap();
             }
         } catch (err: any) {
             if (err?.status === 409 && err?.data?.conflict) {
@@ -221,7 +222,7 @@ export function AdminTeacherAssignmentsView({
             });
             setCtConflict(null);
             onToast("Class Teacher replaced successfully.");
-            onReloadBootstrap();
+            await onReloadBootstrap();
         } catch (err: any) {
             onToast(err?.message || "Failed to replace Class Teacher.");
         } finally {
@@ -253,8 +254,7 @@ export function AdminTeacherAssignmentsView({
                 blocks: cleanBlocks,
             });
             onToast(
-                `Saved ${res?.count ?? 0} subject slot(s)${
-                    res?.skippedClasses ? ` (${res.skippedClasses} skipped where subject isn't offered)` : ""
+                `Saved ${res?.count ?? 0} subject slot(s)${res?.skippedClasses ? ` (${res.skippedClasses} skipped where subject isn't offered)` : ""
                 }.`
             );
             setBlocks([makeBlock(uniqueSubjectNames[0] || "")]);
@@ -278,7 +278,7 @@ export function AdminTeacherAssignmentsView({
                 onToast("Subject allocation removed.");
             }
             setRemoveTarget(null);
-            onReloadBootstrap();
+            await onReloadBootstrap();
         } catch (err: any) {
             onToast(err?.message || "Failed to remove allocation.");
         } finally {
@@ -532,11 +532,10 @@ export function AdminTeacherAssignmentsView({
                                                     setRemoveTarget({
                                                         kind: "ct",
                                                         id: ct.id,
-                                                        label: `${ct.class?.name || "Class"}${
-                                                            ct.classArm?.name
-                                                                ? ` (${ct.classArm.name})`
-                                                                : ""
-                                                        }`,
+                                                        label: `${ct.class?.name || "Class"}${ct.classArm?.name
+                                                            ? ` (${ct.classArm.name})`
+                                                            : ""
+                                                            }`,
                                                     })
                                                 }
                                                 className="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold inline-flex items-center gap-1"
@@ -633,14 +632,14 @@ export function AdminTeacherAssignmentsView({
                                                 prev.map((x) =>
                                                     x.key === block.key
                                                         ? {
-                                                              ...x,
-                                                              placements: [
-                                                                  ...x.placements,
-                                                                  makePlacement(
-                                                                      activeClasses[0]?.id || ""
-                                                                  ),
-                                                              ],
-                                                          }
+                                                            ...x,
+                                                            placements: [
+                                                                ...x.placements,
+                                                                makePlacement(
+                                                                    activeClasses[0]?.id || ""
+                                                                ),
+                                                            ],
+                                                        }
                                                         : x
                                                 )
                                             )
@@ -668,19 +667,19 @@ export function AdminTeacherAssignmentsView({
                                                         prev.map((x) =>
                                                             x.key === block.key
                                                                 ? {
-                                                                      ...x,
-                                                                      placements: x.placements.map(
-                                                                          (p) =>
-                                                                              p.key === pl.key
-                                                                                  ? {
-                                                                                        ...p,
-                                                                                        classId:
-                                                                                            newCid,
-                                                                                        armIds: [],
-                                                                                    }
-                                                                                  : p
-                                                                      ),
-                                                                  }
+                                                                    ...x,
+                                                                    placements: x.placements.map(
+                                                                        (p) =>
+                                                                            p.key === pl.key
+                                                                                ? {
+                                                                                    ...p,
+                                                                                    classId:
+                                                                                        newCid,
+                                                                                    armIds: [],
+                                                                                }
+                                                                                : p
+                                                                    ),
+                                                                }
                                                                 : x
                                                         )
                                                     );
@@ -703,29 +702,28 @@ export function AdminTeacherAssignmentsView({
                                                             prev.map((x) =>
                                                                 x.key === block.key
                                                                     ? {
-                                                                          ...x,
-                                                                          placements:
-                                                                              x.placements.map(
-                                                                                  (p) =>
-                                                                                      p.key ===
-                                                                                      pl.key
-                                                                                          ? {
-                                                                                                ...p,
-                                                                                                armIds:
-                                                                                                    [],
-                                                                                            }
-                                                                                          : p
-                                                                              ),
-                                                                      }
+                                                                        ...x,
+                                                                        placements:
+                                                                            x.placements.map(
+                                                                                (p) =>
+                                                                                    p.key ===
+                                                                                        pl.key
+                                                                                        ? {
+                                                                                            ...p,
+                                                                                            armIds:
+                                                                                                [],
+                                                                                        }
+                                                                                        : p
+                                                                            ),
+                                                                    }
                                                                     : x
                                                             )
                                                         )
                                                     }
-                                                    className={`px-2.5 py-1 rounded-lg border font-bold text-[11px] ${
-                                                        pl.armIds.length === 0
-                                                            ? "bg-primary text-primary-foreground border-primary"
-                                                            : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                                                    }`}
+                                                    className={`px-2.5 py-1 rounded-lg border font-bold text-[11px] ${pl.armIds.length === 0
+                                                        ? "bg-primary text-primary-foreground border-primary"
+                                                        : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                                        }`}
                                                 >
                                                     All Arms
                                                 </button>
@@ -741,44 +739,43 @@ export function AdminTeacherAssignmentsView({
                                                                     prev.map((x) =>
                                                                         x.key === block.key
                                                                             ? {
-                                                                                  ...x,
-                                                                                  placements:
-                                                                                      x.placements.map(
-                                                                                          (p) => {
-                                                                                              if (
-                                                                                                  p.key !==
-                                                                                                  pl.key
-                                                                                              )
-                                                                                                  return p;
-                                                                                              const next =
-                                                                                                  selected
-                                                                                                      ? p.armIds.filter(
-                                                                                                            (
-                                                                                                                id
-                                                                                                            ) =>
-                                                                                                                id !==
-                                                                                                                a.id
-                                                                                                        )
-                                                                                                      : [
-                                                                                                            ...p.armIds,
-                                                                                                            a.id,
-                                                                                                        ];
-                                                                                              return {
-                                                                                                  ...p,
-                                                                                                  armIds: next,
-                                                                                              };
-                                                                                          }
-                                                                                      ),
-                                                                              }
+                                                                                ...x,
+                                                                                placements:
+                                                                                    x.placements.map(
+                                                                                        (p) => {
+                                                                                            if (
+                                                                                                p.key !==
+                                                                                                pl.key
+                                                                                            )
+                                                                                                return p;
+                                                                                            const next =
+                                                                                                selected
+                                                                                                    ? p.armIds.filter(
+                                                                                                        (
+                                                                                                            id
+                                                                                                        ) =>
+                                                                                                            id !==
+                                                                                                            a.id
+                                                                                                    )
+                                                                                                    : [
+                                                                                                        ...p.armIds,
+                                                                                                        a.id,
+                                                                                                    ];
+                                                                                            return {
+                                                                                                ...p,
+                                                                                                armIds: next,
+                                                                                            };
+                                                                                        }
+                                                                                    ),
+                                                                            }
                                                                             : x
                                                                     )
                                                                 )
                                                             }
-                                                            className={`px-2.5 py-1 rounded-lg border font-bold text-[11px] ${
-                                                                selected
-                                                                    ? "bg-primary text-primary-foreground border-primary"
-                                                                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                                                            }`}
+                                                            className={`px-2.5 py-1 rounded-lg border font-bold text-[11px] ${selected
+                                                                ? "bg-primary text-primary-foreground border-primary"
+                                                                : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                                                }`}
                                                         >
                                                             {a.name}
                                                         </button>
@@ -794,14 +791,14 @@ export function AdminTeacherAssignmentsView({
                                                             prev.map((x) =>
                                                                 x.key === block.key
                                                                     ? {
-                                                                          ...x,
-                                                                          placements:
-                                                                              x.placements.filter(
-                                                                                  (p) =>
-                                                                                      p.key !==
-                                                                                      pl.key
-                                                                              ),
-                                                                      }
+                                                                        ...x,
+                                                                        placements:
+                                                                            x.placements.filter(
+                                                                                (p) =>
+                                                                                    p.key !==
+                                                                                    pl.key
+                                                                            ),
+                                                                    }
                                                                     : x
                                                             )
                                                         )
@@ -1060,9 +1057,8 @@ export function AdminTeacherAssignmentsView({
                 }
                 description={
                     removeTarget
-                        ? `Are you sure you want to unassign ${removeTarget.label} from ${
-                              teacher.user?.name || "this teacher"
-                          }?`
+                        ? `Are you sure you want to unassign ${removeTarget.label} from ${teacher.user?.name || "this teacher"
+                        }?`
                         : ""
                 }
                 confirmLabel="Remove"

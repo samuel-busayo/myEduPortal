@@ -115,7 +115,17 @@ export async function POST(req: NextRequest) {
             where: { email }
         });
         if (existingUser) {
-            return portalJson({ error: "Email is already registered on the platform." }, { status: 400 });
+            const sameInstitution =
+                existingUser.role === "PARENT" &&
+                Boolean(existingUser.schoolId && schoolIds.includes(existingUser.schoolId));
+            return portalJson(
+                {
+                    error: sameInstitution
+                        ? "A parent account with this email already exists in your school group. Please sign in and use 'Link Another Child' on your Parent Hub to add wards from any campus."
+                        : "Email is already registered on the platform.",
+                },
+                { status: 400 }
+            );
         }
 
         // 3. Resolve children admission numbers

@@ -3,6 +3,8 @@ import { parseAnnouncementContent } from "@/lib/announcements";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
 
+export const dynamic = "force-dynamic";
+
 export async function OPTIONS() {
     return portalOptionsResponse();
 }
@@ -202,6 +204,9 @@ export async function GET(req: Request) {
             examsCount,
             mockExams,
             allSubjects,
+            activeExamsCount,
+            recentExams,
+            currentAdminProfile,
         ] = await Promise.all([
             effectiveTermId && effectiveSessionId
                 ? prisma.scoreSubmission.findMany({
@@ -277,6 +282,32 @@ export async function GET(req: Request) {
                 },
                 orderBy: { name: "asc" },
             }),
+            prisma.exam.count({
+                where: { schoolId, status: { in: ["PUBLISHED", "ACTIVE"] } },
+            }),
+            prisma.exam.findMany({
+                where: { schoolId },
+                take: 4,
+                orderBy: { startAt: "desc" },
+                select: {
+                    id: true,
+                    title: true,
+                    assessmentType: true,
+                    status: true,
+                    startAt: true,
+                    endAt: true,
+                    subject: { select: { name: true } },
+                    class: { select: { name: true } },
+                    classArm: { select: { name: true } },
+                    _count: { select: { questions: true, submissions: true } },
+                },
+            }),
+            auth.context.user.adminProfileId
+                ? prisma.adminProfile.findUnique({
+                    where: { id: auth.context.user.adminProfileId },
+                    select: { roleTitle: true },
+                })
+                : Promise.resolve(null),
         ]);
 
         const announcements = rawAnnouncements.map((m) => {
@@ -331,6 +362,15 @@ export async function GET(req: Request) {
             scoreSubmissions,
             termlySubmissions,
             studentReportStatuses,
+            recentExams,
+            adminProfile: {
+                name: auth.context.user.name,
+                roleTitle:
+                    currentAdminProfile?.roleTitle ||
+                    (auth.context.user.role === "DIRECTOR"
+                        ? "Executive Director"
+                        : "School Administrator"),
+            },
             bills: bills.map((b) => ({
                 ...b,
                 totalAmount: (b.items || []).reduce(
@@ -347,6 +387,7 @@ export async function GET(req: Request) {
                 classesCount: classes.length,
                 parentsCount,
                 examsCount,
+                activeExamsCount,
                 pendingScoreApprovals: scoreSubmissions.filter(
                     (s) => s.status === "PENDING"
                 ).length,

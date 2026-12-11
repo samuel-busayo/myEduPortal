@@ -4,6 +4,7 @@ import { prisma as db } from "@/lib/db";
 import { sendAdminWelcomeEmail, sendTeacherWelcomeEmail } from "@/lib/email";
 import { storeFileAsset } from "@/lib/file-asset-storage";
 import { encryptPassword } from "@/lib/password-vault";
+import { resolveGroupCampusIdsForSchool } from "@/lib/parent-workspace";
 
 const ALLOWED_STUDENT_STATUSES = new Set(["ACTIVE", "INACTIVE", "GRADUATED", "EXPELLED"]);
 
@@ -133,7 +134,9 @@ export async function getParentsDirectory(schoolId: string) {
             select: { id: true, name: true, subdomain: true, group: { select: { subdomain: true } } },
         }),
         db.parentProfile.findMany({
-            where: { schoolId },
+            where: {
+                OR: [{ schoolId }, { students: { some: { schoolId } } }],
+            },
             include: {
                 user: { select: { id: true, name: true, email: true, createdAt: true } },
                 students: {
@@ -143,6 +146,8 @@ export async function getParentsDirectory(schoolId: string) {
                         lastName: true,
                         middleName: true,
                         admissionNumber: true,
+                        schoolId: true,
+                        school: { select: { id: true, name: true, campusName: true } },
                         class: { select: { id: true, name: true } },
                         classArm: { select: { id: true, name: true } },
                     },
@@ -1190,6 +1195,10 @@ export async function handleUsersAdminAction(
                 await tx.classTeacher.deleteMany({ where: { classId, classArmId } });
                 return tx.classTeacher.create({
                     data: { teacherId: tp.id, classId, classArmId },
+                    include: {
+                        class: { select: { id: true, name: true } },
+                        classArm: { select: { id: true, name: true } },
+                    },
                 });
             });
             return { payload: { success: true, classTeacher: created } };
@@ -1216,6 +1225,10 @@ export async function handleUsersAdminAction(
                 await tx.classTeacher.deleteMany({ where: { classId, classArmId } });
                 return tx.classTeacher.create({
                     data: { teacherId: tp.id, classId, classArmId },
+                    include: {
+                        class: { select: { id: true, name: true } },
+                        classArm: { select: { id: true, name: true } },
+                    },
                 });
             });
             return { payload: { success: true, classTeacher: created } };
@@ -1232,14 +1245,21 @@ export async function handleUsersAdminAction(
         case "LINK_STUDENT_TO_PARENT": {
             const parentProfileId = String(body?.parentProfileId || "").trim();
             const admissionNumber = String(body?.admissionNumber || "").trim();
+            const { campusIds } = await resolveGroupCampusIdsForSchool(schoolId);
             const [parent, student] = await Promise.all([
-                db.parentProfile.findFirst({ where: { id: parentProfileId, schoolId }, select: { id: true } }),
+                db.parentProfile.findFirst({
+                    where: { id: parentProfileId, schoolId: { in: campusIds } },
+                    select: { id: true },
+                }),
                 db.studentProfile.findFirst({
-                    where: { schoolId, admissionNumber: { equals: admissionNumber, mode: "insensitive" } },
+                    where: {
+                        schoolId: { in: campusIds },
+                        admissionNumber: { equals: admissionNumber, mode: "insensitive" },
+                    },
                     select: { id: true, parentId: true },
                 }),
             ]);
-            if (!parent) return { status: 404, payload: { error: "Parent profile not found" } };
+            if (!parent) return { status: 404, payload: { error: "Parent profile not found in this school network." } };
             if (!student) {
                 return { status: 404, payload: { error: `No student found with admission "${admissionNumber}".` } };
             }
@@ -1266,9 +1286,17 @@ export async function handleUsersAdminAction(
             const parentProfileId = String(body?.parentProfileId || "").trim();
             const parent = await db.parentProfile.findFirst({
                 where: { id: parentProfileId, schoolId },
-                select: { userId: true },
+                select: { userId: true, students: { select: { schoolId: true } } },
             });
-            if (!parent) return { status: 404, payload: { error: "Parent account not found" } };
+            if (!parent) return { status: 404, payload: { error: "Parent account not found on this campus." } };
+            if (parent.students.some((s) => s.schoolId !== schoolId)) {
+                return {
+                    status: 409,
+                    payload: {
+                        error: "This parent also has wards enrolled in another campus. Unlink external-campus wards before deleting the account.",
+                    },
+                };
+            }
             await db.user.delete({ where: { id: parent.userId } });
             return { payload: { success: true } };
         }

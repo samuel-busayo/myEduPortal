@@ -1,27 +1,23 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     Bell,
     BookOpen,
-    CheckCircle2,
     Download,
     GraduationCap,
     LayoutDashboard,
     Loader2,
-    Monitor,
     Save,
     Search,
     Send,
     Upload,
-    Users,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import { buildCsvBlob, parseCsvText, prepareBlobDownload } from "../../lib/csvExport";
 import { ENDPOINTS } from "../../lib/config";
 import { uniportSyncEngine } from "../../lib/offlineSync";
 import { clampScoreValue, parseTeacherScoreCsv } from "../../lib/parityHelpers";
-import { portalFetch, portalFetchWithVault } from "../../lib/portalApi";
+import { persistPortalSnapshot, portalFetch, portalFetchWithVault } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
-import { unifiedDb } from "../../lib/unifiedDb";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
 import { WorkspaceErrorState } from "../WorkspaceErrorState";
@@ -79,44 +75,67 @@ export function TeacherDashboard({
         setData((prev: any) => {
             if (!prev) return prev;
             const next = updater(prev);
-            void unifiedDb.saveSnapshot(`${scope}:bootstrap`, next);
+            void persistPortalSnapshot(scope, "bootstrap", next);
             return next;
         });
     };
 
-    const loadBootstrap = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const res = await portalFetchWithVault<any>(
-                scope,
-                "bootstrap",
-                ENDPOINTS.TEACHER_BOOTSTRAP(),
-                {
-                    token: session.token,
-                    activeClassId: session.activeClassId || undefined,
-                },
-                (fresh) => {
+    const brandingCbRef = useRef(onSchoolBrandingUpdated);
+    brandingCbRef.current = onSchoolBrandingUpdated;
+
+    const loadBootstrap = useCallback(
+        async (forceFresh = false) => {
+            if (!data) setLoading(true);
+            setError(null);
+            try {
+                if (forceFresh && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+                    const fresh = await portalFetch<any>(ENDPOINTS.TEACHER_BOOTSTRAP(), {
+                        token: session.token,
+                        activeClassId: session.activeClassId || undefined,
+                    });
                     setData(fresh);
-                    if (fresh?.school && onSchoolBrandingUpdated) {
-                        onSchoolBrandingUpdated(fresh.school);
+                    await persistPortalSnapshot(scope, "bootstrap", fresh);
+                    if (fresh?.school && brandingCbRef.current) {
+                        brandingCbRef.current(fresh.school);
                     }
+                    setSelectedAssignmentId(
+                        (prev) => prev || fresh?.subjectAssignments?.[0]?.id || ""
+                    );
+                    setSelectedMockId((prev) => prev || fresh?.mockExams?.[0]?.id || "");
+                } else {
+                    const res = await portalFetchWithVault<any>(
+                        scope,
+                        "bootstrap",
+                        ENDPOINTS.TEACHER_BOOTSTRAP(),
+                        {
+                            token: session.token,
+                            activeClassId: session.activeClassId || undefined,
+                        },
+                        (fresh) => {
+                            setData(fresh);
+                            if (fresh?.school && brandingCbRef.current) {
+                                brandingCbRef.current(fresh.school);
+                            }
+                        }
+                    );
+                    setData(res.data);
+                    if (res.data?.school && brandingCbRef.current) {
+                        brandingCbRef.current(res.data.school);
+                    }
+                    setSelectedAssignmentId(
+                        (prev) => prev || res.data?.subjectAssignments?.[0]?.id || ""
+                    );
+                    setSelectedMockId((prev) => prev || res.data?.mockExams?.[0]?.id || "");
                 }
-            );
-            setData(res.data);
-            if (res.data?.school && onSchoolBrandingUpdated) {
-                onSchoolBrandingUpdated(res.data.school);
+            } catch (err: any) {
+                setError(err?.message || "Failed to load teacher workspace");
+            } finally {
+                setLoading(false);
             }
-            setSelectedAssignmentId(
-                (prev) => prev || res.data?.subjectAssignments?.[0]?.id || ""
-            );
-            setSelectedMockId((prev) => prev || res.data?.mockExams?.[0]?.id || "");
-        } catch (err: any) {
-            setError(err?.message || "Failed to load teacher workspace");
-        } finally {
-            setLoading(false);
-        }
-    }, [scope, session.activeClassId, session.token]);
+        },
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [scope, session.activeClassId, session.token]
+    );
 
     useEffect(() => {
         void loadBootstrap();
@@ -543,7 +562,7 @@ export function TeacherDashboard({
                                 onSwitchActiveClass={onSwitchActiveClass}
                                 onNavigate={setActiveTab}
                                 onPersistSnapshot={persistUpdatedSnapshot}
-                                onReloadBootstrap={() => void loadBootstrap()}
+                                onReloadBootstrap={() => loadBootstrap(true)}
                                 onOpenDocument={(doc, fn) => {
                                     setViewerFetchFn(() => fn);
                                     setViewerDoc(doc);
@@ -553,80 +572,252 @@ export function TeacherDashboard({
                         ) : null)}
 
                     {!isClassTeacher && activeTab === "overview" && (() => {
-                        const totalSubmissions = (data?.scoreSubmissions || []).length;
-                        const approvedSubmissions = (data?.scoreSubmissions || []).filter(
+                        const myTeacherId = data?.teacher?.id;
+                        const mySubmissions = (data?.scoreSubmissions || []).filter(
+                            (s: any) => !myTeacherId || s.teacherId === myTeacherId
+                        );
+                        const pendingCount = mySubmissions.filter(
+                            (s: any) => s.status === "PENDING"
+                        ).length;
+                        const approvedCount = mySubmissions.filter(
                             (s: any) => s.status === "APPROVED"
                         ).length;
-                        const uniqueStudentIds = new Set<string>();
-                        for (const sa of subjectAssignments) {
-                            for (const st of data?.students || []) {
-                                if (
-                                    st.classId === sa.classId &&
-                                    (!sa.classArmId || st.classArmId === sa.classArmId)
-                                ) {
-                                    uniqueStudentIds.add(st.id);
-                                }
+
+                        const uniqueSubjects = Array.from(
+                            new Set(
+                                subjectAssignments
+                                    .map((a) => a.subject?.name)
+                                    .filter(Boolean) as string[]
+                            )
+                        );
+                        const pairMap = new Map<
+                            string,
+                            { classId: string; classArmId: string | null; label: string }
+                        >();
+                        for (const a of subjectAssignments) {
+                            const key = `${a.classId}:${a.classArmId || "all"}`;
+                            if (!pairMap.has(key)) {
+                                const armName = a.classArm?.name ? ` (${a.classArm.name})` : "";
+                                pairMap.set(key, {
+                                    classId: a.classId,
+                                    classArmId: a.classArmId || null,
+                                    label: `${a.class?.name || "Class"}${armName}`,
+                                });
                             }
                         }
+                        const uniqueClassArmPairs = Array.from(pairMap.values());
+                        const studentsList: any[] = data?.students || [];
+                        let studentCountAcrossBoard = 0;
+                        const classCountBreakdowns = uniqueClassArmPairs.map((pair) => {
+                            const count = studentsList.filter(
+                                (st) =>
+                                    st.classId === pair.classId &&
+                                    (!pair.classArmId || st.classArmId === pair.classArmId)
+                            ).length;
+                            studentCountAcrossBoard += count;
+                            return `${pair.label}: ${count}`;
+                        });
+
+                        const termLabel = data?.activeTerm?.name || "";
+                        const sessionLabel = data?.activeSession?.name || "";
+
                         return (
-                            <div className="space-y-5">
-                                <div className="rounded-3xl border-2 border-primary bg-white dark:bg-[#090f24] p-5 sm:p-6 shadow-sm">
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent border border-primary/20">
-                                        Subject Teacher Portal
-                                    </span>
-                                    <h2 className="text-xl sm:text-2xl font-black mt-1.5 text-slate-900 dark:text-white">
-                                        Welcome, {data?.teacher?.name || session.user.name}
-                                    </h2>
-                                    <p className="text-xs text-slate-500 mt-0.5">
-                                        {data?.activeTerm?.name || "Current Term"} • {data?.activeSession?.name || ""}{" "}
-                                        • {subjectAssignments.length} subject allocation{subjectAssignments.length === 1 ? "" : "s"}
-                                    </p>
+                            <div className="space-y-6 pb-8">
+                                {/* Executive Hero Banner matching Web /teacher */}
+                                <div className="rounded-3xl bg-white dark:bg-[#0b1224] shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 ring-offset-white dark:border-slate-700 dark:ring-0 dark:ring-offset-0 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                                    <div className="space-y-1.5 min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 dark:bg-sky-500/15 text-primary dark:text-sky-300 border border-primary/20 dark:border-sky-400/30">
+                                                Faculty Teaching Hub
+                                            </span>
+                                            {(termLabel || sessionLabel) && (
+                                                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                                    {[termLabel, sessionLabel].filter(Boolean).join(" • ")}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
+                                            Welcome, {data?.teacher?.name || session.user.name}
+                                        </h1>
+                                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium max-w-2xl">
+                                            Academic overview for{" "}
+                                            <span className="text-slate-900 dark:text-white font-bold">
+                                                {termLabel || "the current"} term
+                                            </span>{" "}
+                                            across {subjectAssignments.length} assigned subject allocation
+                                            {subjectAssignments.length === 1 ? "" : "s"}.
+                                        </p>
+                                    </div>
+
+                                    <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveTab("scores")}
+                                            className="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                                        >
+                                            Enter Scores
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveTab("cbt")}
+                                            className="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                                        >
+                                            Assessments Hub
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveTab("my_classes")}
+                                            className="h-10 px-5 rounded-xl bg-primary text-primary-foreground hover:opacity-95 text-xs font-bold shadow-sm transition-all"
+                                        >
+                                            My Subjects
+                                        </button>
+                                    </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                                {/* Triple KPI Strip matching Web /teacher */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                     <button
                                         type="button"
                                         onClick={() => setActiveTab("my_classes")}
-                                        className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-primary bg-white dark:bg-[#090f24] p-4 shadow-sm"
+                                        className="text-left bg-white dark:bg-[#0b1224] rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-primary dark:border-t-sky-400 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-all"
                                     >
-                                        <Users className="w-4 h-4 text-primary" />
-                                        <p className="text-xs text-slate-500 mt-2">Assigned Subjects</p>
-                                        <p className="text-2xl font-black mt-0.5">{subjectAssignments.length}</p>
-                                        <p className="text-[11px] text-slate-400 mt-0.5">
-                                            {uniqueStudentIds.size} total students
-                                        </p>
+                                        <div>
+                                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                Assigned Subjects
+                                            </p>
+                                            <p className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                                                {subjectAssignments.length}
+                                            </p>
+                                        </div>
+                                        <div className="mt-3 flex flex-wrap gap-1.5">
+                                            {uniqueSubjects.length > 0 ? (
+                                                uniqueSubjects.map((sub, i) => (
+                                                    <span
+                                                        key={i}
+                                                        className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 uppercase tracking-tight"
+                                                    >
+                                                        {sub}
+                                                    </span>
+                                                ))
+                                            ) : (
+                                                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                                    No subjects assigned
+                                                </span>
+                                            )}
+                                        </div>
                                     </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("my_classes")}
+                                        className="text-left bg-white dark:bg-[#0b1224] rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-indigo-600 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-all"
+                                    >
+                                        <div>
+                                            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
+                                                Class Groups
+                                            </p>
+                                            <p className="text-2xl sm:text-3xl font-black text-indigo-950 dark:text-white mt-1 tabular-nums">
+                                                {uniqueClassArmPairs.length}
+                                            </p>
+                                        </div>
+                                        <div className="mt-3 flex flex-wrap gap-1.5">
+                                            {uniqueClassArmPairs.length > 0 ? (
+                                                uniqueClassArmPairs.map((p, i) => (
+                                                    <span
+                                                        key={i}
+                                                        className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 uppercase tracking-tight"
+                                                    >
+                                                        {p.label}
+                                                    </span>
+                                                ))
+                                            ) : (
+                                                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                                    No class groups assigned
+                                                </span>
+                                            )}
+                                        </div>
+                                    </button>
+
                                     <button
                                         type="button"
                                         onClick={() => setActiveTab("scores")}
-                                        className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-600 bg-white dark:bg-[#090f24] p-4 shadow-sm"
+                                        className="text-left bg-white dark:bg-[#0b1224] rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-600 shadow-sm p-5 sm:col-span-2 lg:col-span-1 flex flex-col justify-between hover:shadow-md transition-all"
                                     >
-                                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                                        <p className="text-xs text-slate-500 mt-2">Approved Score Sheets</p>
-                                        <p className="text-2xl font-black mt-0.5">
-                                            {approvedSubmissions}{" "}
-                                            <span className="text-sm font-semibold text-slate-400">
-                                                / {totalSubmissions} submitted
-                                            </span>
-                                        </p>
+                                        <div>
+                                            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                                                Total Students Taught
+                                            </p>
+                                            <p className="text-2xl sm:text-3xl font-black text-emerald-950 dark:text-white mt-1 tabular-nums">
+                                                {studentCountAcrossBoard}
+                                            </p>
+                                        </div>
+                                        <div className="mt-3 flex flex-wrap gap-1.5">
+                                            {classCountBreakdowns.length > 0 ? (
+                                                classCountBreakdowns.map((bk, i) => (
+                                                    <span
+                                                        key={i}
+                                                        className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 tracking-tight"
+                                                    >
+                                                        {bk}
+                                                    </span>
+                                                ))
+                                            ) : (
+                                                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                                    No active enrollment
+                                                </span>
+                                            )}
+                                        </div>
                                     </button>
+                                </div>
+
+                                {/* Submission Status Summary matching Web /teacher */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <button
                                         type="button"
-                                        onClick={() => setActiveTab("cbt")}
-                                        className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-indigo-600 bg-white dark:bg-[#090f24] p-4 shadow-sm"
+                                        onClick={() => setActiveTab("scores")}
+                                        className="text-left p-5 bg-white dark:bg-[#0b1224] border border-slate-200 dark:border-slate-800 border-l-4 border-l-amber-500 rounded-2xl shadow-sm hover:border-amber-300 dark:hover:border-amber-500/60 transition-colors flex items-center justify-between gap-4"
                                     >
-                                        <Monitor className="w-4 h-4 text-indigo-600" />
-                                        <p className="text-xs text-slate-500 mt-2">Assessment Hub</p>
-                                        <p className="text-base font-black mt-1">Create / Grade →</p>
+                                        <div>
+                                            <p className="text-[11px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                                                Awaiting Review
+                                            </p>
+                                            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                                                {pendingCount}{" "}
+                                                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
+                                                    Submission{pendingCount === 1 ? "" : "s"}
+                                                </span>
+                                            </p>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                                                Pending class teacher or administrator sign-off
+                                            </p>
+                                        </div>
+                                        <span className="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-700 text-[11px] font-bold text-amber-800 dark:text-amber-300 uppercase shrink-0">
+                                            View Scores
+                                        </span>
                                     </button>
+
                                     <button
                                         type="button"
-                                        onClick={() => setActiveTab("enotes")}
-                                        className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-amber-500 bg-white dark:bg-[#090f24] p-4 shadow-sm"
+                                        onClick={() => setActiveTab("scores")}
+                                        className="text-left p-5 bg-white dark:bg-[#0b1224] border border-slate-200 dark:border-slate-800 border-l-4 border-l-emerald-600 rounded-2xl shadow-sm hover:border-emerald-300 dark:hover:border-emerald-500/60 transition-colors flex items-center justify-between gap-4"
                                     >
-                                        <BookOpen className="w-4 h-4 text-amber-600" />
-                                        <p className="text-xs text-slate-500 mt-2">Uploaded E-Notes</p>
-                                        <p className="text-2xl font-black mt-0.5">{data?.eNotes?.length ?? 0}</p>
+                                        <div>
+                                            <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+                                                Finalized &amp; Approved
+                                            </p>
+                                            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                                                {approvedCount}{" "}
+                                                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
+                                                    Subject{approvedCount === 1 ? "" : "s"}
+                                                </span>
+                                            </p>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                                                Verified for broadsheets and student report sheets
+                                            </p>
+                                        </div>
+                                        <span className="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700 text-[11px] font-bold text-emerald-800 dark:text-emerald-300 uppercase shrink-0">
+                                            Score Portal
+                                        </span>
                                     </button>
                                 </div>
                             </div>

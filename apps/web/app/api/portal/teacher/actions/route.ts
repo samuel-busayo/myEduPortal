@@ -5,6 +5,8 @@ import { compileClassBroadsheet } from "@/lib/portal-broadsheet";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
 
+export const dynamic = "force-dynamic";
+
 export async function OPTIONS() {
     return portalOptionsResponse();
 }

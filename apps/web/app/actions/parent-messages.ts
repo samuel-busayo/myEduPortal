@@ -11,6 +11,7 @@ import {
     serializeAnnouncementContent,
 } from "@/lib/announcements";
 import { deleteENote, getPublicUrlFromPath, isProd } from "@/lib/enotes-storage";
+import { getParentMessagesAcrossCampuses, resolveParentScope } from "@/lib/parent-workspace";
 
 async function authenticateAdmin() {
     const session = await getServerSession(authOptions);
@@ -29,14 +30,15 @@ async function authenticateParent() {
     if (!session || !session.user) throw new Error("Unauthorized");
     const user = session.user as any;
     if (user.role !== "PARENT") throw new Error("Forbidden");
-    if (!user.schoolId) throw new Error("No school bound");
 
-    const parent = await db.parentProfile.findUnique({
-        where: { userId: user.id },
-    });
-    if (!parent) throw new Error("Parent profile not found");
+    const scope = await resolveParentScope(user.id);
+    if (!scope) throw new Error("Parent profile not found");
 
-    return { parentId: parent.id, schoolId: user.schoolId as string };
+    return {
+        parentId: scope.parentId,
+        schoolId: scope.homeSchoolId,
+        accessibleSchoolIds: scope.accessibleSchoolIds,
+    };
 }
 
 /**
@@ -187,26 +189,11 @@ export async function getParentBroadcasts() {
  */
 export async function getUnreadParentMessagesCount() {
     try {
-        const { parentId, schoolId } = await authenticateParent();
-
-        const [allMessages, readEntries] = await Promise.all([
-            db.parentMessage.findMany({
-                where: { schoolId },
-                select: { id: true, content: true },
-            }),
-            db.parentMessageRead.findMany({
-                where: { parentId },
-                select: { parentMessageId: true },
-            }),
-        ]);
-
-        const readSet = new Set(readEntries.map((r) => r.parentMessageId));
-        const parentTargetedMessages = allMessages.filter((msg) => {
-            const parsed = parseAnnouncementContent(msg.content);
-            return parsed.targets.includes("PARENTS");
-        });
-
-        const unreadCount = parentTargetedMessages.filter((m) => !readSet.has(m.id)).length;
+        const { parentId, accessibleSchoolIds } = await authenticateParent();
+        const { unreadCount } = await getParentMessagesAcrossCampuses(
+            parentId,
+            accessibleSchoolIds
+        );
         return { count: Math.max(0, unreadCount) };
     } catch {
         return { count: 0 };
@@ -218,37 +205,12 @@ export async function getUnreadParentMessagesCount() {
  */
 export async function getParentMessagesForParent() {
     try {
-        const { parentId, schoolId } = await authenticateParent();
-
-        const [messages, readEntries] = await Promise.all([
-            db.parentMessage.findMany({
-                where: { schoolId },
-                orderBy: { createdAt: "desc" },
-            }),
-            db.parentMessageRead.findMany({
-                where: { parentId },
-            }),
-        ]);
-
-        const readSet = new Set(readEntries.map((r) => r.parentMessageId));
-
-        const formatted = messages
-            .map((msg) => {
-                const parsed = parseAnnouncementContent(msg.content);
-                return {
-                    id: msg.id,
-                    title: msg.title,
-                    content: parsed.body,
-                    targets: parsed.targets,
-                    attachment: parsed.attachment,
-                    senderName: parsed.senderName,
-                    createdAt: msg.createdAt,
-                    isRead: readSet.has(msg.id),
-                };
-            })
-            .filter((msg) => msg.targets.includes("PARENTS"));
-
-        return { messages: formatted };
+        const { parentId, accessibleSchoolIds } = await authenticateParent();
+        const { messages } = await getParentMessagesAcrossCampuses(
+            parentId,
+            accessibleSchoolIds
+        );
+        return { messages };
     } catch (e: any) {
         return { error: e.message || "Failed to load notifications." };
     }

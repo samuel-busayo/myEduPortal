@@ -30,6 +30,7 @@ export async function GET(req: Request) {
                 classId: true,
                 classArmId: true,
                 schoolId: true,
+                user: { select: { name: true, email: true } },
                 class: { select: { id: true, name: true } },
                 classArm: { select: { id: true, name: true } },
                 school: {
@@ -131,6 +132,7 @@ export async function GET(req: Request) {
                     percentage: true,
                     grade: true,
                     submittedAt: true,
+                    rejectionReason: true,
                 },
             }),
         ]);

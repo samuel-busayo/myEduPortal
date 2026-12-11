@@ -53,7 +53,10 @@ export async function GET(req: Request) {
             },
         });
 
-        if (!studentInfo || (requestedSchoolId && studentInfo.schoolId !== requestedSchoolId)) {
+        if (
+            !studentInfo ||
+            (user.role !== "PARENT" && requestedSchoolId && studentInfo.schoolId !== requestedSchoolId)
+        ) {
             return portalJson({ error: "Student not found" }, { status: 404 });
         }
 
@@ -124,8 +127,8 @@ export async function GET(req: Request) {
             }),
             classArmId
                 ? db.reportSheetSession.findFirst({
-                      where: { classId, classArmId: null, termId, sessionId, schoolId },
-                  })
+                    where: { classId, classArmId: null, termId, sessionId, schoolId },
+                })
                 : Promise.resolve(null),
             db.reportSettings.findUnique({
                 where: { schoolId },
@@ -193,8 +196,8 @@ export async function GET(req: Request) {
             reportSettings?.gradingSystem?.rules?.length
                 ? reportSettings.gradingSystem.rules
                 : defaultGs?.rules?.length
-                  ? defaultGs.rules
-                  : [];
+                    ? defaultGs.rules
+                    : [];
 
         const promotionThreshold = reportSettings?.promotionThreshold ?? 40;
 

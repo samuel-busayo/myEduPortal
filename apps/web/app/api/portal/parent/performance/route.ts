@@ -1,7 +1,13 @@
 import { prisma as db } from "@/lib/db";
 import { calculateGrade, type GradingSystem } from "@/lib/grading";
+import {
+    compileParentAssessmentAnalytics,
+    formatSchoolCampusLabel,
+} from "@/lib/parent-workspace";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
+
+export const dynamic = "force-dynamic";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -37,6 +43,7 @@ export async function GET(req: Request) {
                         classId: true,
                         classArmId: true,
                         schoolId: true,
+                        school: { select: { id: true, name: true, campusName: true } },
                         class: { select: { name: true } },
                         classArm: { select: { name: true } },
                     },
@@ -57,31 +64,33 @@ export async function GET(req: Request) {
             return portalJson({ error: "Selected ward does not belong to this parent account" }, { status: 403 });
         }
 
-        const [scores, classTeacher, reportSettings, gradingSystems] = await Promise.all([
-            db.score.findMany({
-                where: { studentId: activeStudent.id },
-                include: {
-                    subject: { select: { id: true, name: true } },
-                    session: { select: { id: true, name: true, startDate: true } },
-                    term: { select: { id: true, name: true, startDate: true } },
-                },
-                orderBy: [{ session: { startDate: "desc" } }, { term: { startDate: "desc" } }],
-            }),
-            db.classTeacher.findFirst({
-                where: {
-                    classId: activeStudent.classId,
-                    OR: activeStudent.classArmId
-                        ? [{ classArmId: activeStudent.classArmId }, { classArmId: null }]
-                        : [{ classArmId: null }],
-                },
-                include: { teacher: { include: { user: { select: { name: true, email: true } } } } },
-            }),
-            db.reportSettings.findUnique({ where: { schoolId: activeStudent.schoolId } }),
-            db.gradingSystem.findMany({
-                where: { schoolId: activeStudent.schoolId },
-                include: { rules: { orderBy: { minScore: "desc" } } },
-            }),
-        ]);
+        const [scores, classTeacher, reportSettings, gradingSystems, assessmentAnalytics] =
+            await Promise.all([
+                db.score.findMany({
+                    where: { studentId: activeStudent.id },
+                    include: {
+                        subject: { select: { id: true, name: true } },
+                        session: { select: { id: true, name: true, startDate: true } },
+                        term: { select: { id: true, name: true, startDate: true } },
+                    },
+                    orderBy: [{ session: { startDate: "desc" } }, { term: { startDate: "desc" } }],
+                }),
+                db.classTeacher.findFirst({
+                    where: {
+                        classId: activeStudent.classId,
+                        OR: activeStudent.classArmId
+                            ? [{ classArmId: activeStudent.classArmId }, { classArmId: null }]
+                            : [{ classArmId: null }],
+                    },
+                    include: { teacher: { include: { user: { select: { name: true, email: true } } } } },
+                }),
+                db.reportSettings.findUnique({ where: { schoolId: activeStudent.schoolId } }),
+                db.gradingSystem.findMany({
+                    where: { schoolId: activeStudent.schoolId },
+                    include: { rules: { orderBy: { minScore: "desc" } } },
+                }),
+                compileParentAssessmentAnalytics(activeStudent),
+            ]);
         const preferredGrading: GradingSystem | null =
             gradingSystems.find((g) => g.id === reportSettings?.gradingSystemId) ??
             gradingSystems.find((g) => g.isDefault) ??
@@ -163,7 +172,10 @@ export async function GET(req: Request) {
         });
 
         return portalJson({
-            student: activeStudent,
+            student: {
+                ...activeStudent,
+                campusName: formatSchoolCampusLabel(activeStudent.school),
+            },
             classTeacher: classTeacher
                 ? {
                       name: classTeacher.teacher.user.name,
@@ -171,6 +183,7 @@ export async function GET(req: Request) {
                   }
                 : null,
             termGroups,
+            assessmentAnalytics,
         });
     } catch (error) {
         console.error("[portal/parent/performance GET] Error:", error);

@@ -1,6 +1,28 @@
 export const DEFAULT_SCHOOL_PRIMARY = "#141f52";
 export const DEFAULT_SCHOOL_SECONDARY = "#FFD633";
 
+export const DARK_MODE_PRIMARY = "#4f46e5";
+export const DARK_MODE_SECONDARY = "#38bdf8";
+export const DARK_MODE_PRIMARY_RGB = { r: 79, g: 70, b: 229 };
+export const DARK_MODE_PRIMARY_ACCENT_RGB = { r: 56, g: 189, b: 248 };
+export const DARK_MODE_SECONDARY_RGB = { r: 56, g: 189, b: 248 };
+
+let lastBrandPrimary: string = DEFAULT_SCHOOL_PRIMARY;
+let lastBrandSecondary: string = DEFAULT_SCHOOL_SECONDARY;
+
+export function isDarkModeActive(): boolean {
+    if (typeof document === "undefined") return false;
+    try {
+        const root = document.documentElement as any;
+        return Boolean(
+            root?.classList?.contains?.("dark") ||
+                root?.dataset?.theme === "neon-dark"
+        );
+    } catch {
+        return false;
+    }
+}
+
 export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
     const clean = (hex || "").trim().replace(/^#/, "");
     if (/^[0-9a-f]{3}$/i.test(clean)) {
@@ -69,15 +91,41 @@ export function applySchoolThemeCssVars(
     primary?: string | null,
     secondary?: string | null
 ): void {
-    if (typeof document === "undefined") return;
     const p = normalizeHexColor(primary, DEFAULT_SCHOOL_PRIMARY);
     const s = normalizeHexColor(secondary, DEFAULT_SCHOOL_SECONDARY);
+    lastBrandPrimary = p;
+    lastBrandSecondary = s;
+
+    if (typeof document === "undefined") return;
+    const rootStyle = document?.documentElement?.style;
+    if (!rootStyle?.setProperty) return;
+
+    // Preserve light-mode branding channels for reference, and disregard school
+    // branding colors in Dark Mode for an optimal obsidian + indigo/sky contrast palette.
+    if (isDarkModeActive()) {
+        rootStyle.setProperty("--primary-color", DARK_MODE_PRIMARY);
+        rootStyle.setProperty(
+            "--primary-rgb",
+            `${DARK_MODE_PRIMARY_RGB.r} ${DARK_MODE_PRIMARY_RGB.g} ${DARK_MODE_PRIMARY_RGB.b}`
+        );
+        rootStyle.setProperty("--primary-foreground", "#ffffff");
+        rootStyle.setProperty(
+            "--primary-accent-rgb",
+            `${DARK_MODE_PRIMARY_ACCENT_RGB.r} ${DARK_MODE_PRIMARY_ACCENT_RGB.g} ${DARK_MODE_PRIMARY_ACCENT_RGB.b}`
+        );
+        rootStyle.setProperty("--secondary-color", DARK_MODE_SECONDARY);
+        rootStyle.setProperty(
+            "--secondary-rgb",
+            `${DARK_MODE_SECONDARY_RGB.r} ${DARK_MODE_SECONDARY_RGB.g} ${DARK_MODE_SECONDARY_RGB.b}`
+        );
+        rootStyle.setProperty("--secondary-foreground", "#090f24");
+        return;
+    }
 
     const pRgb = hexToRgb(p) || { r: 20, g: 31, b: 82 };
     const sRgb = hexToRgb(s) || { r: 255, g: 214, b: 51 };
     const darkAccentRgb = getDarkSafeAccentRgb(p);
 
-    const rootStyle = document.documentElement.style;
     rootStyle.setProperty("--primary-color", p);
     rootStyle.setProperty("--primary-rgb", `${pRgb.r} ${pRgb.g} ${pRgb.b}`);
     rootStyle.setProperty("--primary-foreground", getContrastTextColor(p));
@@ -88,6 +136,10 @@ export function applySchoolThemeCssVars(
     rootStyle.setProperty("--secondary-color", s);
     rootStyle.setProperty("--secondary-rgb", `${sRgb.r} ${sRgb.g} ${sRgb.b}`);
     rootStyle.setProperty("--secondary-foreground", getContrastTextColor(s));
+}
+
+export function reapplyThemeColorsForCurrentMode(): void {
+    applySchoolThemeCssVars(lastBrandPrimary, lastBrandSecondary);
 }
 
 export function resetDefaultSchoolThemeCssVars(): void {

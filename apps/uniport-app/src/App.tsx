@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminDashboard } from "./components/admin/AdminDashboard";
 import { Dashboard as ExamRoomDashboard } from "./components/Dashboard";
 import { DirectorDashboard } from "./components/director/DirectorDashboard";
@@ -216,25 +216,48 @@ export default function App() {
         []
     );
 
+    const sessionRef = useRef(session);
+    const schoolRef = useRef(school);
+    sessionRef.current = session;
+    schoolRef.current = school;
+
     const handleSchoolBrandingUpdated = useCallback(
         async (freshSchool: any) => {
             if (!freshSchool) return;
+            const currentSession = sessionRef.current;
+            const currentSchool = schoolRef.current;
+            const baseSchool = currentSession?.school || currentSchool;
+            if (!baseSchool) return;
+
             const nextPrimary =
                 freshSchool.themePrimary ||
-                session?.school.themePrimary ||
+                baseSchool.themePrimary ||
                 DEFAULT_SCHOOL_PRIMARY;
             const nextSecondary =
                 freshSchool.themeSecondary ||
-                session?.school.themeSecondary ||
+                baseSchool.themeSecondary ||
                 DEFAULT_SCHOOL_SECONDARY;
+            const nextName = freshSchool.name || baseSchool.schoolName || "";
+            const nextLogo = freshSchool.logoUrl ?? baseSchool.logoUrl;
+
             applySchoolThemeCssVars(nextPrimary, nextSecondary);
+
+            if (
+                baseSchool.schoolName === nextName &&
+                baseSchool.themePrimary === nextPrimary &&
+                baseSchool.themeSecondary === nextSecondary &&
+                baseSchool.logoUrl === nextLogo
+            ) {
+                return;
+            }
+
             const updated = await updateActivePortalSession({
                 school: {
-                    ...(session?.school || school!),
-                    schoolName: freshSchool.name || session?.school.schoolName || "",
+                    ...baseSchool,
+                    schoolName: nextName,
                     themePrimary: nextPrimary,
                     themeSecondary: nextSecondary,
-                    logoUrl: freshSchool.logoUrl ?? session?.school.logoUrl,
+                    logoUrl: nextLogo,
                 },
             });
             if (updated) {
@@ -242,7 +265,7 @@ export default function App() {
                 setSchool(updated.school);
             }
         },
-        [school, session]
+        []
     );
 
     const cbtStudent = useMemo(() => {

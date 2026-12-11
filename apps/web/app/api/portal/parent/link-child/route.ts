@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { formatSchoolCampusLabel, resolveParentScope } from "@/lib/parent-workspace";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
@@ -13,17 +14,17 @@ export async function GET(req: Request) {
             return portalJson({ error: auth.error }, { status: auth.status });
         }
 
-        const schoolId = auth.context.user.schoolId;
+        const scope = await resolveParentScope(auth.context.user.id);
         const { searchParams } = new URL(req.url);
         const admissionNumber = String(searchParams.get("admissionNumber") || "").trim();
 
-        if (!schoolId || !admissionNumber) {
+        if (!scope || !admissionNumber) {
             return portalJson({ error: "Admission number is required." }, { status: 400 });
         }
 
         const student = await prisma.studentProfile.findFirst({
             where: {
-                schoolId,
+                schoolId: { in: scope.groupCampusIds },
                 admissionNumber: { equals: admissionNumber, mode: "insensitive" },
                 status: "ACTIVE",
             },
@@ -35,6 +36,8 @@ export async function GET(req: Request) {
                 admissionNumber: true,
                 passportPhoto: true,
                 parentId: true,
+                schoolId: true,
+                school: { select: { id: true, name: true, campusName: true } },
                 class: { select: { name: true } },
                 classArm: { select: { name: true } },
             },
@@ -56,6 +59,7 @@ export async function GET(req: Request) {
                 admissionNumber: student.admissionNumber,
                 className: student.class?.name || "",
                 armName: student.classArm?.name || "",
+                campusName: formatSchoolCampusLabel(student.school),
                 alreadyLinked: Boolean(student.parentId),
             },
         });
@@ -72,11 +76,11 @@ export async function POST(req: Request) {
             return portalJson({ error: auth.error }, { status: auth.status });
         }
 
-        const parentId = auth.context.user.parentProfileId;
-        const schoolId = auth.context.user.schoolId;
-        if (!parentId || !schoolId) {
+        const scope = await resolveParentScope(auth.context.user.id);
+        if (!scope) {
             return portalJson({ error: "Parent profile not bound to school." }, { status: 403 });
         }
+        const parentId = scope.parentId;
 
         const body = await req.json();
         const admissionNumber = String(body?.admissionNumber || "").trim();
@@ -86,10 +90,12 @@ export async function POST(req: Request) {
 
         const student = await prisma.studentProfile.findFirst({
             where: {
-                schoolId,
+                schoolId: { in: scope.groupCampusIds },
                 admissionNumber: { equals: admissionNumber, mode: "insensitive" },
+                status: "ACTIVE",
             },
             include: {
+                school: { select: { id: true, name: true, campusName: true } },
                 class: { select: { id: true, name: true } },
                 classArm: { select: { id: true, name: true } },
             },

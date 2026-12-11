@@ -63,21 +63,26 @@ export async function POST(req: Request) {
             if (!user.groupId || bill.school?.groupId !== user.groupId) {
                 return portalJson({ error: "Forbidden" }, { status: 403 });
             }
+        } else if (user.role === "PARENT") {
+            if (bill.status !== "PUBLISHED") {
+                return portalJson({ error: "This bill has not been published yet." }, { status: 403 });
+            }
+            if (!user.parentProfileId) {
+                return portalJson({ error: "Forbidden" }, { status: 403 });
+            }
+            const children = await prisma.studentProfile.findMany({
+                where: { parentId: user.parentProfileId, status: "ACTIVE" },
+                select: { classId: true, schoolId: true },
+            });
+            if (!children.some((c) => c.classId === bill.classId && c.schoolId === bill.schoolId)) {
+                return portalJson({ error: "Forbidden" }, { status: 403 });
+            }
         } else if (user.role !== "SUPERADMIN") {
             if (bill.schoolId !== user.schoolId) {
                 return portalJson({ error: "Forbidden" }, { status: 403 });
             }
-            if ((user.role === "PARENT" || user.role === "STUDENT") && bill.status !== "PUBLISHED") {
+            if (user.role === "STUDENT" && bill.status !== "PUBLISHED") {
                 return portalJson({ error: "This bill has not been published yet." }, { status: 403 });
-            }
-            if (user.role === "PARENT" && user.parentProfileId) {
-                const children = await prisma.studentProfile.findMany({
-                    where: { parentId: user.parentProfileId, status: "ACTIVE" },
-                    select: { classId: true },
-                });
-                if (!children.some((c) => c.classId === bill.classId)) {
-                    return portalJson({ error: "Forbidden" }, { status: 403 });
-                }
             }
         }
 

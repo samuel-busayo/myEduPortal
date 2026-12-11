@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
+export const dynamic = "force-dynamic";
+
 export async function OPTIONS() {
     return portalOptionsResponse();
 }
@@ -131,6 +133,7 @@ export async function GET(req: Request) {
         const formattedCampuses = campuses.map((c) => {
             const activeSes = c.sessions?.[0] || null;
             const activeTerm = activeSes?.terms?.[0] || null;
+            const primaryAdmin = adminUsers.find((a) => a.schoolId === c.id) || null;
             return {
                 id: c.id,
                 name: c.name,
@@ -143,6 +146,11 @@ export async function GET(req: Request) {
                 status: c.status,
                 activeSession: activeSes?.name || null,
                 activeTerm: activeTerm?.name || null,
+                adminName: primaryAdmin?.name || null,
+                adminEmail: primaryAdmin?.email || null,
+                adminRoleTitle:
+                    primaryAdmin?.adminProfile?.roleTitle ||
+                    (primaryAdmin ? "Campus Administrator" : null),
                 stats: {
                     activeStudents: studentMap.get(c.id) ?? 0,
                     teachers: teacherMap.get(c.id) ?? 0,

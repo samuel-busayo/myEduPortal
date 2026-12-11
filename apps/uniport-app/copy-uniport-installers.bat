@@ -1,6 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
-set "VERSION=0.0.4"
+set "VERSION=0.0.5"
 for /f "delims=" %%v in ('node -p "require('%~dp0package.json'.replace(/\\/g,'/')).version" 2^>nul') do set "VERSION=%%v"
 
 set "ROOT_APP=%~dp0"
@@ -42,5 +42,5 @@ if exist "%SRC_APK_2%" (
     copy /Y "%SRC_APK_1%" "%DEST%\schmgt-uniport-android-%VERSION%.apk"
 )
 
-echo DONE
+echo DONE. Run "npm --workspace=uniport-app run upload:blob" to publish installers to Vercel Blob.
 

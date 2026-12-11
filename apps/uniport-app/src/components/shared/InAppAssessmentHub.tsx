@@ -48,6 +48,9 @@ export function InAppAssessmentHub({
     const [viewMode, setViewMode] = useState<"HUB" | "DETAIL" | "EXAM_RESULTS" | "UNIFIED_RESULTS">(
         "HUB"
     );
+    const [resultsReturnTo, setResultsReturnTo] = useState<"HUB" | "DETAIL" | "UNIFIED_RESULTS">(
+        "HUB"
+    );
 
     const [assignments, setAssignments] = useState<any[]>([]);
     const [testExams, setTestExams] = useState<any[]>([]);
@@ -102,7 +105,11 @@ export function InAppAssessmentHub({
     }, [loadHub]);
 
     const loadExamDetail = useCallback(
-        async (examId: string, nextView: "DETAIL" | "EXAM_RESULTS" = "DETAIL") => {
+        async (
+            examId: string,
+            nextView: "DETAIL" | "EXAM_RESULTS" = "DETAIL",
+            returnTo?: "HUB" | "DETAIL" | "UNIFIED_RESULTS"
+        ) => {
             setLoadingDetail(true);
             try {
                 const res = await portalFetch<any>(
@@ -111,6 +118,9 @@ export function InAppAssessmentHub({
                 );
                 setExamDetail(res);
                 setActiveExamId(examId);
+                if (nextView === "EXAM_RESULTS" && returnTo) {
+                    setResultsReturnTo(returnTo);
+                }
                 setViewMode(nextView);
             } catch (err: any) {
                 onToast?.(err?.message || "Failed to load assessment.");
@@ -220,7 +230,7 @@ export function InAppAssessmentHub({
                     setExamDetail(null);
                     void loadHub();
                 }}
-                onOpenResults={() => void loadExamDetail(activeExamId, "EXAM_RESULTS")}
+                onOpenResults={() => void loadExamDetail(activeExamId, "EXAM_RESULTS", "DETAIL")}
                 onOpenDocument={onOpenDocument}
                 onToast={onToast}
             />
@@ -237,7 +247,20 @@ export function InAppAssessmentHub({
                 submissions={examDetail.submissions || []}
                 postCbtAction={postCbtAction}
                 onReloadExam={() => void loadExamDetail(activeExamId, "EXAM_RESULTS")}
-                onBack={() => void loadExamDetail(activeExamId, "DETAIL")}
+                onBack={() => {
+                    if (resultsReturnTo === "DETAIL") {
+                        void loadExamDetail(activeExamId, "DETAIL");
+                        return;
+                    }
+                    setActiveExamId(null);
+                    setExamDetail(null);
+                    if (resultsReturnTo === "UNIFIED_RESULTS") {
+                        setViewMode("UNIFIED_RESULTS");
+                        return;
+                    }
+                    setViewMode("HUB");
+                    void loadHub();
+                }}
                 onOpenDocument={onOpenDocument}
                 onToast={onToast}
             />
@@ -249,7 +272,9 @@ export function InAppAssessmentHub({
             <UnifiedAssessmentResultsView
                 assessments={[...testExams, ...assignments]}
                 classes={classes}
-                onOpenExamResults={(examId) => void loadExamDetail(examId, "EXAM_RESULTS")}
+                onOpenExamResults={(examId) =>
+                    void loadExamDetail(examId, "EXAM_RESULTS", "UNIFIED_RESULTS")
+                }
                 onBack={() => setViewMode("HUB")}
             />
         );
@@ -585,7 +610,7 @@ export function InAppAssessmentHub({
                 <AssessmentInsightsPanel
                     items={filteredItems}
                     hubLabel={hub === "ASSIGNMENT" ? "Assignment Hub" : "Test & Exam Hub"}
-                    onOpenResults={(examId) => void loadExamDetail(examId, "EXAM_RESULTS")}
+                    onOpenResults={(examId) => void loadExamDetail(examId, "EXAM_RESULTS", "HUB")}
                 />
             ) : filteredItems.length === 0 ? (
                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-10 text-center space-y-2 text-slate-500">
@@ -733,7 +758,7 @@ export function InAppAssessmentHub({
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={() => void loadExamDetail(item.id, "EXAM_RESULTS")}
+                                                    onClick={() => void loadExamDetail(item.id, "EXAM_RESULTS", "HUB")}
                                                     className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-bold"
                                                 >
                                                     Results

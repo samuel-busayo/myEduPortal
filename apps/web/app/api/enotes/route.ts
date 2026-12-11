@@ -151,6 +151,7 @@ export async function GET(req: NextRequest) {
           },
           select: {
             id: true,
+            schoolId: true,
             classId: true,
             classArmId: true,
             subjectExclusions: { select: { subjectId: true } },
@@ -188,7 +189,10 @@ export async function GET(req: NextRequest) {
     const allEligibleSubjectIds = Array.from(
       new Set(childScopes.flatMap((cs) => cs.subjectIds))
     );
-    if (allEligibleSubjectIds.length === 0) {
+    const childSchoolIds = Array.from(
+      new Set(children.map((c) => c.schoolId).filter(Boolean))
+    );
+    if (allEligibleSubjectIds.length === 0 || childSchoolIds.length === 0) {
       return portalJson({ notes: [] });
     }
 
@@ -196,9 +200,13 @@ export async function GET(req: NextRequest) {
       return portalJson({ notes: [] });
     }
 
-    where.subjectId = subjectId ? subjectId : { in: allEligibleSubjectIds };
+    const parentWhere: any = {
+      ...where,
+      schoolId: { in: childSchoolIds },
+      subjectId: subjectId ? subjectId : { in: allEligibleSubjectIds },
+    };
     const parentNotesRaw = await (prisma as any).eNote.findMany({
-      where,
+      where: parentWhere,
       include: {
         subject: {
           select: {
@@ -222,6 +230,7 @@ export async function GET(req: NextRequest) {
 
     const filteredForChildren = parentNotesRaw.filter((n: any) =>
       childScopes.some(({ child, subjectIds }) => {
+        if (child.schoolId !== n.schoolId) return false;
         if (!subjectIds.includes(n.subjectId)) return false;
         if (!n.targetArmIds || n.targetArmIds.length === 0) return true;
         return Boolean(child.classArmId && n.targetArmIds.includes(child.classArmId));

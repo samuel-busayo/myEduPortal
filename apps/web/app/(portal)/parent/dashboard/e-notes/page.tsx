@@ -23,7 +23,7 @@ export default async function ParentENotesPage({
             where: { userId: user.id },
             include: {
                 students: {
-                    include: { class: true, classArm: true }
+                    include: { class: true, classArm: true, school: { select: { id: true, name: true, campusName: true } } }
                 }
             }
         }),
@@ -48,10 +48,10 @@ export default async function ParentENotesPage({
         return <div className="p-10 font-bold text-red-500">Student not found.</div>;
     }
 
-    // Fetch E-Notes matching child's class and class arm (or targeting all arms)
+    // Fetch E-Notes matching child's campus, class and class arm (or targeting all arms)
     const eNotes = await db.eNote.findMany({
         where: {
-            schoolId: user.schoolId,
+            schoolId: activeStudent.schoolId,
             subject: {
                 classId: activeStudent.classId,
                 status: "ACTIVE",
