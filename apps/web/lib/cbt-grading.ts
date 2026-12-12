@@ -11,22 +11,22 @@ export interface IncomingCbtAnswerPayload {
 }
 
 export type PersistCbtSubmissionResult =
-    | { ok: false; status: 400 | 404 | 409; error: string; existingId?: string; existingScore?: number | null; existingPercentage?: number | null }
+    | { ok: false; status: 400 | 403 | 404 | 409; error: string; existingId?: string; existingScore?: number | null; existingPercentage?: number | null }
     | {
-          ok: true;
-          id: string;
-          score: number | null;
-          maxScore: number;
-          percentage: number | null;
-          cbtScore: number;
-          cbtMaxScore: number;
-          cbtPercentage: number;
-          practicalMaxScore: number;
-          totalMaxScore: number;
-          isCbe: boolean;
-          grade: string | null;
-          status: "SUBMITTED" | "GRADED";
-      };
+        ok: true;
+        id: string;
+        score: number | null;
+        maxScore: number;
+        percentage: number | null;
+        cbtScore: number;
+        cbtMaxScore: number;
+        cbtPercentage: number;
+        practicalMaxScore: number;
+        totalMaxScore: number;
+        isCbe: boolean;
+        grade: string | null;
+        status: "SUBMITTED" | "GRADED";
+    };
 
 function calculateGradeLabel(pct: number): string {
     if (pct >= 75) return "A";
@@ -131,7 +131,13 @@ export async function persistAndGradeCbtSubmission(params: {
         }),
         prisma.exam.findUnique({
             where: { id: examId },
-            select: { totalScore: true, assessmentType: true, allowFileUpload: true },
+            select: {
+                totalScore: true,
+                assessmentType: true,
+                allowFileUpload: true,
+                startAt: true,
+                status: true,
+            },
         }),
         prisma.question.findMany({
             where: { examId },
@@ -152,6 +158,16 @@ export async function persistAndGradeCbtSubmission(params: {
     }
     if (!exam) {
         return { ok: false, status: 404, error: "Exam not found." };
+    }
+    if (exam.status === "DRAFT") {
+        return { ok: false, status: 403, error: "Assessment is not published." };
+    }
+    if (exam.startAt && new Date(exam.startAt).getTime() - 60_000 > Date.now()) {
+        return {
+            ok: false,
+            status: 403,
+            error: "This assessment has not reached its scheduled start time yet.",
+        };
     }
 
     const { isCbe, isCbp, hasPractical } = classifyAssessmentMode(
@@ -235,8 +251,8 @@ export async function persistAndGradeCbtSubmission(params: {
     const percentage = hasPractical
         ? null
         : totalMaxScore > 0
-          ? Math.round((totalScore / totalMaxScore) * 100)
-          : 0;
+            ? Math.round((totalScore / totalMaxScore) * 100)
+            : 0;
     const cbtPercentage =
         !isCbp && cbtMaxScore > 0 ? Math.round((totalScore / cbtMaxScore) * 100) : 0;
     const grade = hasPractical || percentage === null ? null : calculateGradeLabel(percentage);
@@ -255,8 +271,8 @@ export async function persistAndGradeCbtSubmission(params: {
                     startedAt: startedAt
                         ? new Date(startedAt)
                         : submittedAt
-                          ? new Date(submittedAt)
-                          : new Date(),
+                            ? new Date(submittedAt)
+                            : new Date(),
                     submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
                     status: submissionStatus,
                     syncStatus: "SYNCED",
@@ -276,8 +292,8 @@ export async function persistAndGradeCbtSubmission(params: {
                     startedAt: startedAt
                         ? new Date(startedAt)
                         : submittedAt
-                          ? new Date(submittedAt)
-                          : new Date(),
+                            ? new Date(submittedAt)
+                            : new Date(),
                     submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
                     status: submissionStatus,
                     syncStatus: "SYNCED",

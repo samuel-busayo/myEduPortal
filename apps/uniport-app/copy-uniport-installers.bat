@@ -1,6 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
-set "VERSION=0.0.6"
+set "VERSION=0.0.7"
 for /f "delims=" %%v in ('node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).version)" "%~dp0package.json" 2^>nul') do set "VERSION=%%v"
 
 set "ROOT_APP=%~dp0"

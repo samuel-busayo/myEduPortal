@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Lock, User, Globe, Loader2, ArrowRight, Building2, RefreshCw, Eye, EyeOff } from "lucide-react";
+import { Lock, User, Globe, Loader2, ArrowRight, Building2, RefreshCw, Eye, EyeOff, Download, CheckCircle2, X } from "lucide-react";
 import {
   clearRememberedCredentials,
   fetchSchoolMetadata,
@@ -16,6 +16,12 @@ import {
 import { triggerAppUpdateCheck } from "./UpdateChecker";
 import { resolvePortalAssetUrl } from "../lib/config";
 import { exitApplicationOrReturn, isTauriRuntime } from "../lib/runtime";
+import {
+  getPwaInstallSnapshot,
+  subscribePwaInstallState,
+  triggerPwaInstall,
+  type PwaInstallSnapshot,
+} from "../lib/pwa";
 
 interface LoginProps {
   onLoginSuccess: (student: Student) => void;
@@ -40,7 +46,25 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
   const [campusId, setCampusId] = useState("");
   const [failedLogoSrc, setFailedLogoSrc] = useState<string | null>(null);
   const [bannerLoaded, setBannerLoaded] = useState(false);
+  const [pwaState, setPwaState] = useState<PwaInstallSnapshot>(() => getPwaInstallSnapshot());
+  const [showPwaGuide, setShowPwaGuide] = useState(false);
   const hydratedSubdomainRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (isTauriRuntime()) return;
+    return subscribePwaInstallState(setPwaState);
+  }, []);
+
+  const handleInstallPwaClick = async () => {
+    if (pwaState.canPrompt) {
+      const outcome = await triggerPwaInstall();
+      if (outcome === "unavailable") {
+        setShowPwaGuide(true);
+      }
+      return;
+    }
+    setShowPwaGuide((prev) => !prev);
+  };
 
   const hydrateSchoolAndRememberedCredentials = useCallback(async (config: SchoolConfig) => {
     setSchoolConfig(config);
@@ -400,6 +424,56 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
                   )}
                 </button>
               </form>
+            )}
+
+            {/* Web CBT PWA Download / Install Action */}
+            {!isTauriRuntime() && (
+              <div className="mt-3 sm:mt-4 w-full">
+                {pwaState.isInstalled ? (
+                  <div className="w-full px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[11px] font-bold flex items-center justify-center gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>Installed as Offline CBT App</span>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleInstallPwaClick()}
+                      className="w-full h-9 sm:h-10 rounded-xl border border-primary/25 bg-primary/5 hover:bg-primary/10 text-primary text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5 shrink-0" />
+                      <span>Download / Install CBT App (PWA)</span>
+                    </button>
+
+                    {showPwaGuide && (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-left text-[11px] text-slate-600 space-y-1.5 relative">
+                        <button
+                          type="button"
+                          onClick={() => setShowPwaGuide(false)}
+                          aria-label="Close install guide"
+                          className="absolute right-2 top-2 p-1 rounded text-slate-400 hover:text-slate-700"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                        <p className="font-black text-slate-800 pr-5">
+                          Install SchMgtPortal CBT on this device
+                        </p>
+                        {pwaState.isIosSafari ? (
+                          <p className="leading-relaxed">
+                            Tap the <strong>Share</strong> icon in Safari, then select{" "}
+                            <strong>Add to Home Screen</strong> to launch Exam Room in app mode.
+                          </p>
+                        ) : (
+                          <p className="leading-relaxed">
+                            Open your browser&apos;s address bar <strong>Install</strong> icon or browser menu (⋮) and choose{" "}
+                            <strong>Install SchMgtPortal CBT</strong>.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
           </div>
 

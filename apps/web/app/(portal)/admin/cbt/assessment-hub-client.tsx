@@ -8,7 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { resolveAssessmentCategory, extractCbeScores, isManualGradingRequired } from "@/lib/cbt-category";
+import {
+    extractCbeScores,
+    getAssessmentWindowState,
+    isManualGradingRequired,
+    resolveAssessmentCategory,
+} from "@/lib/cbt-category";
 import { FileText, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { resetBulkAttempts } from "@/app/actions/cbt";
@@ -120,16 +125,9 @@ function calcStdDev(nums: number[], mean: number): number {
 }
 
 function computeDatasetStats(items: AssessmentRecord[]) {
-    const now = new Date();
+    const nowMs = Date.now();
     const totalCount = items.length;
-    const activeCount = items.filter((item) => {
-        const start = new Date(item.startAt);
-        const end = new Date(item.endAt);
-        return (
-            item.status === "ACTIVE" ||
-            (item.status === "PUBLISHED" && start <= now && end >= now)
-        );
-    }).length;
+    const activeCount = items.filter((item) => getAssessmentWindowState(item, nowMs).isLive).length;
     const draftCount = items.filter((i) => i.status === "DRAFT").length;
     const closedCount = items.filter((i) => i.status === "CLOSED").length;
 
@@ -525,12 +523,7 @@ export function AssessmentHubClient({
 
             if (selectedStatus !== "all") {
                 if (selectedStatus === "ACTIVE") {
-                    const start = new Date(item.startAt);
-                    const end = new Date(item.endAt);
-                    const isLive =
-                        item.status === "ACTIVE" ||
-                        (item.status === "PUBLISHED" && start <= now && end >= now);
-                    if (!isLive) return false;
+                    if (!getAssessmentWindowState(item, now.getTime()).isLive) return false;
                 } else if (item.status !== selectedStatus) {
                     return false;
                 }
@@ -630,39 +623,26 @@ export function AssessmentHubClient({
     }, [filteredItems, resultsSort]);
 
     const getStatusBadge = (item: AssessmentRecord) => {
-        const now = new Date();
-        const start = new Date(item.startAt);
-        const end = new Date(item.endAt);
-        const isLive =
-            item.status === "ACTIVE" ||
-            (item.status === "PUBLISHED" && start <= now && end >= now);
-
-        if (isLive) {
-            return (
-                <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border-emerald-200">
-                    Active Now
-                </span>
-            );
-        }
-
-        const config: Record<string, { label: string; className: string }> = {
+        const win = getAssessmentWindowState(item);
+        const badgeByPhase = {
+            LIVE: {
+                label: "Active Now",
+                className: "text-emerald-700 bg-emerald-50 border-emerald-200",
+            },
+            UPCOMING: {
+                label: "Scheduled",
+                className: "text-blue-700 bg-blue-50 border-blue-200",
+            },
+            CLOSED: {
+                label: item.status === "CLOSED" ? "Closed" : "Window Ended",
+                className: "text-rose-700 bg-rose-50 border-rose-200",
+            },
             DRAFT: {
                 label: "Draft",
                 className: "text-slate-600 bg-slate-100 border-slate-200",
             },
-            PUBLISHED: {
-                label: "Published",
-                className: "text-blue-700 bg-blue-50 border-blue-200",
-            },
-            CLOSED: {
-                label: "Closed",
-                className: "text-rose-700 bg-rose-50 border-rose-200",
-            },
-        };
-        const s = config[item.status] || {
-            label: item.status,
-            className: "text-slate-600 bg-slate-100 border-slate-200",
-        };
+        } as const;
+        const s = badgeByPhase[win.phase];
         return (
             <span
                 className={cn(

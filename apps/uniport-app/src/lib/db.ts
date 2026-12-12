@@ -1,21 +1,7 @@
 import Database from "@tauri-apps/plugin-sql";
+import { isExamNotStarted, isExamWindowClosed } from "./cbtUtils";
 
-/**
- * High-durability SQLite manager for the CBT engine.
- * Handles schema initialization and offline exam persistence.
- */
-/**
- * Returns true when an assessment's scheduled window has already closed.
- * Accepts rows from the local SQLite vault (endTime) or portal payloads (endAt).
- * Missing/invalid closing times are treated as "not closed".
- */
-export function isExamWindowClosed(exam: any, now: number = Date.now()): boolean {
-  const raw = exam?.endAt ?? exam?.endTime ?? null;
-  if (!raw) return false;
-  const end = new Date(raw).getTime();
-  if (Number.isNaN(end)) return false;
-  return end < now;
-}
+export { isExamNotStarted, isExamWindowClosed };
 
 class CBTDatabase {
   private db: Database | null = null;

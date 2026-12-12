@@ -25,7 +25,12 @@ import {
     X,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
-import { resolveAssessmentCategory } from "../../lib/cbtUtils";
+import {
+    formatExamScheduleDate,
+    formatExamStartCountdown,
+    getAssessmentWindowState,
+    resolveAssessmentCategory,
+} from "../../lib/cbtUtils";
 import { ENDPOINTS, resolvePortalAssetUrl } from "../../lib/config";
 import { portalFetch, portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
@@ -66,6 +71,11 @@ export function StudentPortalDashboard({
     const [cbtSearch, setCbtSearch] = useState("");
     const [cbtData, setCbtData] = useState<{ assignments: any[]; testExams: any[] } | null>(null);
     const [cbtLoading, setCbtLoading] = useState(false);
+    const [nowTick, setNowTick] = useState<number>(() => Date.now());
+    useEffect(() => {
+        const timer = setInterval(() => setNowTick(Date.now()), 15_000);
+        return () => clearInterval(timer);
+    }, []);
     const [scriptModal, setScriptModal] = useState<any | null>(null);
     const [loadingScript, setLoadingScript] = useState(false);
 
@@ -289,22 +299,23 @@ export function StudentPortalDashboard({
             const sub = ex.submission;
             const isRejected = Boolean(sub?.rejectionReason && !sub?.submittedAt);
             const isDone = Boolean(sub && !isRejected);
-            if (cbtStatusFilter === "ACTIVE" && (!ex.isActive || isDone)) return false;
-            if (cbtStatusFilter === "UPCOMING" && !ex.isUpcoming) return false;
+            const win = getAssessmentWindowState(ex, nowTick);
+            if (cbtStatusFilter === "ACTIVE" && (!win.isLive || isDone)) return false;
+            if (cbtStatusFilter === "UPCOMING" && !win.isUpcoming) return false;
             if (cbtStatusFilter === "COMPLETED" && !isDone) return false;
-            if (cbtStatusFilter === "CLOSED" && !ex.isClosed) return false;
+            if (cbtStatusFilter === "CLOSED" && !win.isClosed) return false;
             if (q) {
                 const hay = `${ex.title || ""} ${ex.subject?.name || ""} ${cat}`.toLowerCase();
                 if (!hay.includes(q)) return false;
             }
             return true;
         });
-    }, [baseAssessmentsList, cbtCategoryFilter, cbtSearch, cbtStatusFilter]);
+    }, [baseAssessmentsList, cbtCategoryFilter, cbtSearch, cbtStatusFilter, nowTick]);
 
     const cbtStats = useMemo(() => {
         const total = baseAssessmentsList.length;
         const activeNow = baseAssessmentsList.filter(
-            (ex: any) => ex.isActive && (!ex.submission || ex.submission.rejectionReason)
+            (ex: any) => getAssessmentWindowState(ex, nowTick).isLive && (!ex.submission || ex.submission.rejectionReason)
         ).length;
         const completed = baseAssessmentsList.filter(
             (ex: any) => ex.submission && !(ex.submission.rejectionReason && !ex.submission.submittedAt)
@@ -368,8 +379,12 @@ export function StudentPortalDashboard({
                         const testExamsList = examsSummary.filter(
                             (e) => !(e.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT")
                         );
-                        const liveExamsCount = testExamsList.filter((e) => !e.submission).length;
-                        const liveAssignCount = assignmentsList.filter((e) => !e.submission).length;
+                        const liveExamsCount = testExamsList.filter(
+                            (e) => !e.submission && getAssessmentWindowState(e, nowTick).isLive
+                        ).length;
+                        const liveAssignCount = assignmentsList.filter(
+                            (e) => !e.submission && getAssessmentWindowState(e, nowTick).isLive
+                        ).length;
 
                         return (
                             <div className="space-y-6">
@@ -927,6 +942,15 @@ export function StudentPortalDashboard({
                                     {activeAssessmentsList.map((ex: any) => {
                                         const sub = ex.submission;
                                         const isRejected = Boolean(sub?.rejectionReason && !sub?.submittedAt);
+                                        const win = getAssessmentWindowState(ex, nowTick);
+                                        const countdown = win.isUpcoming
+                                            ? formatExamStartCountdown(ex, nowTick)
+                                            : null;
+                                        const statusLabel = win.isLive
+                                            ? "Active"
+                                            : win.isClosed
+                                                ? "Closed"
+                                                : countdown || "Scheduled";
                                         return (
                                             <div
                                                 key={ex.id}
@@ -951,9 +975,16 @@ export function StudentPortalDashboard({
                                                                 : sub.status}
                                                         </span>
                                                     ) : (
-                                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 inline-flex items-center gap-1">
+                                                        <span
+                                                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${win.isLive
+                                                                ? "bg-emerald-100 text-emerald-700"
+                                                                : win.isUpcoming
+                                                                    ? "bg-blue-100 text-blue-700"
+                                                                    : "bg-slate-100 text-slate-600"
+                                                                }`}
+                                                        >
                                                             <Clock className="w-3 h-3" />
-                                                            {ex.isActive ? "Active" : ex.isClosed ? "Closed" : "Upcoming"}
+                                                            {statusLabel}
                                                         </span>
                                                     )}
                                                 </div>
@@ -970,7 +1001,9 @@ export function StudentPortalDashboard({
 
                                                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
                                                     <span className="text-slate-500">
-                                                        Due {new Date(ex.endAt).toLocaleDateString()} • {ex.duration} mins
+                                                        {win.isUpcoming
+                                                            ? `Opens ${formatExamScheduleDate(ex.startAt)} • ${ex.duration} mins`
+                                                            : `Due ${new Date(ex.endAt).toLocaleDateString()} • ${ex.duration} mins`}
                                                     </span>
                                                     {sub && !isRejected ? (
                                                         <button
@@ -981,6 +1014,14 @@ export function StudentPortalDashboard({
                                                         >
                                                             View Script Breakdown
                                                         </button>
+                                                    ) : win.isUpcoming && !isRejected ? (
+                                                        <span className="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-bold inline-flex items-center gap-1 cursor-not-allowed">
+                                                            <Lock className="w-3 h-3" /> Not Yet Open
+                                                        </span>
+                                                    ) : win.isClosed && !isRejected ? (
+                                                        <span className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 border border-slate-200 font-bold">
+                                                            Window Closed
+                                                        </span>
                                                     ) : (
                                                         <button
                                                             type="button"

@@ -284,7 +284,28 @@ export async function runtimeFetch(
   }
 }
 
-export async function enterExamFullscreen(): Promise<void> {
+export function isBrowserFullscreenSupported(): boolean {
+  if (typeof document === "undefined") return false;
+  const docEl = document.documentElement as any;
+  return Boolean(
+    docEl?.requestFullscreen ||
+      docEl?.webkitRequestFullscreen ||
+      docEl?.mozRequestFullScreen ||
+      docEl?.msRequestFullscreen
+  );
+}
+
+export function isBrowserFullscreenActive(): boolean {
+  if (typeof document === "undefined") return false;
+  return Boolean(
+    document.fullscreenElement ||
+      (document as any).webkitFullscreenElement ||
+      (document as any).mozFullScreenElement ||
+      (document as any).msFullscreenElement
+  );
+}
+
+export async function enterExamFullscreen(): Promise<boolean> {
   if (isTauriRuntime()) {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     const win = getCurrentWindow();
@@ -293,11 +314,39 @@ export async function enterExamFullscreen(): Promise<void> {
     await win.setResizable(false);
     await win.setSkipTaskbar(true);
     await win.setDecorations(false);
-    return;
+    return true;
   }
 
-  // Standard web browsers show an intrusive "To exit full screen, press Esc" overlay
-  // banner whenever DOM fullscreen is triggered, so Web CBT runs edge-to-edge without it.
+  if (typeof document === "undefined") return false;
+  const docEl = document.documentElement as any;
+  const reqFullscreen =
+    docEl?.requestFullscreen ||
+    docEl?.webkitRequestFullscreen ||
+    docEl?.mozRequestFullScreen ||
+    docEl?.msRequestFullscreen;
+
+  if (!isBrowserFullscreenActive() && reqFullscreen) {
+    try {
+      try {
+        await reqFullscreen.call(docEl, { navigationUI: "hide" });
+      } catch {
+        await reqFullscreen.call(docEl);
+      }
+    } catch {
+      // Browsers require user gesture if triggered outside click; UI lock screen provides immediate re-entry.
+    }
+  }
+
+  const entered = isBrowserFullscreenActive();
+  if (entered && typeof navigator !== "undefined" && (navigator as any).keyboard?.lock) {
+    try {
+      await (navigator as any).keyboard.lock(["Escape", "F11", "Tab"]).catch(() => {});
+    } catch {
+      // Keyboard Lock API is progressive enhancement (Chromium HTTPS only)
+    }
+  }
+
+  return entered;
 }
 
 export async function exitExamFullscreen(): Promise<void> {
@@ -313,8 +362,18 @@ export async function exitExamFullscreen(): Promise<void> {
   }
 
   try {
-    if (typeof document !== "undefined" && document.fullscreenElement) {
-      await document.exitFullscreen?.().catch(() => {});
+    if (typeof navigator !== "undefined" && (navigator as any).keyboard?.unlock) {
+      try {
+        (navigator as any).keyboard.unlock();
+      } catch {}
+    }
+    if (typeof document !== "undefined" && isBrowserFullscreenActive()) {
+      const exitFn =
+        document.exitFullscreen ||
+        (document as any).webkitExitFullscreen ||
+        (document as any).mozCancelFullScreen ||
+        (document as any).msExitFullscreen;
+      await exitFn?.call(document)?.catch?.(() => {});
     }
   } catch {
     // Safe to ignore

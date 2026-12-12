@@ -1,7 +1,7 @@
 import { prisma as db } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { encryptPassword, decryptPassword } from "@/lib/password-vault";
-import { resolveAssessmentCategory } from "@/lib/cbt-category";
+import { getAssessmentWindowState, resolveAssessmentCategory } from "@/lib/cbt-category";
 import { resolveNoteArmNames } from "@/lib/enotes-targeting";
 import { attachAnswerPresenceFlags, LIGHTWEIGHT_ANSWER_SELECT } from "@/lib/cbt-results-query";
 import { deduplicateOpenAnswerAttachment, signEmbeddedCbtMediaUrls } from "@/lib/cbt-storage";
@@ -534,7 +534,7 @@ export async function fetchDirectorExamsHub(
             campusId: c.id,
             campusName: c.campusName || "Main Campus",
             totalExams: cExams.length,
-            activeExams: cExams.filter((e) => e.status === "ACTIVE" || e.status === "PUBLISHED").length,
+            activeExams: cExams.filter((e) => getAssessmentWindowState(e).isLive).length,
             totalQuestions: cExams.reduce((acc, e) => acc + e.questionCount, 0),
             totalSubmissions: totalSubs,
             meanPercentage: meanPct,
@@ -576,7 +576,7 @@ export async function fetchDirectorExamsHub(
         exams,
         kpis: {
             totalExams: allExams.length,
-            activeOrPublished: allExams.filter((e) => e.status === "ACTIVE" || e.status === "PUBLISHED").length,
+            activeOrPublished: allExams.filter((e) => getAssessmentWindowState(e).isLive).length,
             totalQuestions: allExams.reduce((acc, e) => acc + e.questionCount, 0),
             totalSubmissions: allExams.reduce((acc, e) => acc + e.submissionsCount, 0),
             overallMeanPct,

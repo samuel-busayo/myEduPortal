@@ -97,54 +97,98 @@ export function AssessmentFormModal({
     const [shuffleItems, setShuffleItems] = useState(true);
     const [allowFileUpload, setAllowFileUpload] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [formError, setFormError] = useState<string | null>(null);
+    const wasOpenRef = useRef(false);
+    const lastExamIdRef = useRef<string | null>(null);
 
     useEffect(() => {
-        if (!open) return;
-        if (mode === "edit" && exam) {
-            const cat = resolveAssessmentCategory(exam);
-            const cbe = extractCbeScores(exam);
-            setCategory(cat);
-            setTitle(exam.title || "");
-            setClassId(exam.classId || classes[0]?.id || "");
-            setSubjectId(exam.subjectId || "");
-            setTargetArmIds(Array.isArray(exam.targetArmIds) ? exam.targetArmIds : []);
-            setDuration(Number(exam.duration || 45));
-            setPassMark(Number(exam.passMark ?? 50));
-            setTotalScore(Number(exam.totalScore ?? 100));
-            setCbtScore(cbe.cbtScore);
-            setPracticalScore(cbe.practicalScore);
-            setStartAt(toLocalDateTimeInput(exam.startAt));
-            setEndAt(toLocalDateTimeInput(exam.endAt));
-            setInstructions(stripCbeConfig(exam.instructions));
-            setShuffleItems(Boolean(exam.shuffleItems));
-            setAllowFileUpload(Boolean(exam.allowFileUpload));
-        } else {
-            const defaultCat = hubMode === "ASSIGNMENT" ? "CBP" : "CBT";
-            const firstCls = classes[0];
-            setCategory(defaultCat);
-            setTitle("");
-            setClassId(firstCls?.id || "");
-            setSubjectId(firstCls?.subjects?.[0]?.id || "");
-            setTargetArmIds([]);
-            setDuration(hubMode === "ASSIGNMENT" ? 1440 : 60);
-            setPassMark(50);
-            setTotalScore(100);
-            setCbtScore(50);
-            setPracticalScore(50);
-            setStartAt(toLocalDateTimeInput(new Date(Date.now() + 3600_000)));
-            setEndAt(toLocalDateTimeInput(new Date(Date.now() + 7 * 86400_000)));
-            setInstructions("");
-            setShuffleItems(hubMode !== "ASSIGNMENT");
-            setAllowFileUpload(defaultCat !== "CBT");
+        if (!open) {
+            wasOpenRef.current = false;
+            lastExamIdRef.current = null;
+            setFormError(null);
+            return;
         }
-    }, [open, mode, exam, hubMode, classes]);
+        const examKey = mode === "edit" && exam ? String(exam.id || "") : `create:${hubMode}`;
+        const openingFresh = !wasOpenRef.current || lastExamIdRef.current !== examKey;
+
+        if (openingFresh) {
+            wasOpenRef.current = true;
+            lastExamIdRef.current = examKey;
+            setFormError(null);
+
+            if (mode === "edit" && exam) {
+                const cat = resolveAssessmentCategory(exam);
+                const cbe = extractCbeScores(exam);
+                setCategory(cat);
+                setTitle(exam.title || "");
+                setClassId(exam.classId || classes[0]?.id || "");
+                setSubjectId(exam.subjectId || "");
+                setTargetArmIds(Array.isArray(exam.targetArmIds) ? exam.targetArmIds : []);
+                setDuration(Number(exam.duration || 45));
+                setPassMark(Number(exam.passMark ?? 50));
+                setTotalScore(Number(exam.totalScore ?? 100));
+                setCbtScore(cbe.cbtScore);
+                setPracticalScore(cbe.practicalScore);
+                setStartAt(toLocalDateTimeInput(exam.startAt));
+                setEndAt(toLocalDateTimeInput(exam.endAt));
+                setInstructions(stripCbeConfig(exam.instructions));
+                setShuffleItems(Boolean(exam.shuffleItems));
+                setAllowFileUpload(Boolean(exam.allowFileUpload));
+            } else {
+                const defaultCat = hubMode === "ASSIGNMENT" ? "CBP" : "CBT";
+                const firstCls = classes.find((c) => (c.subjects || []).length > 0) || classes[0];
+                setCategory(defaultCat);
+                setTitle("");
+                setClassId(firstCls?.id || "");
+                setSubjectId(firstCls?.subjects?.[0]?.id || "");
+                setTargetArmIds([]);
+                setDuration(hubMode === "ASSIGNMENT" ? 1440 : 60);
+                setPassMark(50);
+                setTotalScore(100);
+                setCbtScore(50);
+                setPracticalScore(50);
+                setStartAt(toLocalDateTimeInput(new Date(Date.now() + 3600_000)));
+                setEndAt(toLocalDateTimeInput(new Date(Date.now() + 7 * 86400_000)));
+                setInstructions("");
+                setShuffleItems(hubMode !== "ASSIGNMENT");
+                setAllowFileUpload(defaultCat !== "CBT");
+            }
+            return;
+        }
+
+        if (mode === "create" && !classId && classes.length > 0) {
+            const firstCls = classes.find((c) => (c.subjects || []).length > 0) || classes[0];
+            if (firstCls) {
+                setClassId(firstCls.id);
+                setSubjectId(firstCls.subjects?.[0]?.id || "");
+            }
+        }
+    }, [open, mode, exam, hubMode, classes, classId]);
 
     const selectedClass = useMemo(
         () => classes.find((c) => c.id === classId) || null,
         [classes, classId]
     );
-    const subjectsForClass: any[] = selectedClass?.subjects || [];
+    const subjectsForClass: any[] = useMemo(() => {
+        const raw: any[] = selectedClass?.subjects || [];
+        const scoped = raw.filter(
+            (s) =>
+                !s.classArmId ||
+                targetArmIds.length === 0 ||
+                targetArmIds.includes(s.classArmId)
+        );
+        return Array.from(new Map(scoped.map((s) => [s.id, s])).values());
+    }, [selectedClass, targetArmIds]);
     const armsForClass: any[] = selectedClass?.arms || [];
+
+    useEffect(() => {
+        if (!open || mode === "edit") return;
+        if (subjectsForClass.length > 0 && !subjectsForClass.some((s) => s.id === subjectId)) {
+            setSubjectId(subjectsForClass[0].id);
+        } else if (subjectsForClass.length === 0 && subjectId) {
+            setSubjectId("");
+        }
+    }, [open, mode, subjectsForClass, subjectId]);
 
     if (!open) return null;
 
@@ -168,24 +212,63 @@ export function AssessmentFormModal({
             { label: "120m", value: 120 },
         ];
 
+    const applySchedulePreset = (preset: "NOW_2H" | "TODAY_6PM" | "TOMORROW_9AM") => {
+        const now = new Date();
+        now.setSeconds(0, 0);
+        if (preset === "NOW_2H") {
+            const end = new Date(now.getTime() + 2 * 3600_000);
+            setStartAt(toLocalDateTimeInput(now));
+            setEndAt(toLocalDateTimeInput(end));
+        } else if (preset === "TODAY_6PM") {
+            const end = new Date(now);
+            end.setHours(18, 0, 0, 0);
+            if (end <= now) end.setHours(23, 59, 0, 0);
+            setStartAt(toLocalDateTimeInput(now));
+            setEndAt(toLocalDateTimeInput(end));
+        } else {
+            const start = new Date(now);
+            start.setDate(start.getDate() + 1);
+            start.setHours(9, 0, 0, 0);
+            const end = new Date(start.getTime() + 3 * 3600_000);
+            setStartAt(toLocalDateTimeInput(start));
+            setEndAt(toLocalDateTimeInput(end));
+        }
+    };
+
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
+        setFormError(null);
         if (!title.trim() || !classId || !startAt || !endAt) {
-            onToast?.("Please fill in title, class, start window, and closing time.");
+            const msg = "Please fill in title, class, start window, and closing time.";
+            setFormError(msg);
+            onToast?.(msg);
             return;
         }
         if (mode === "create" && !subjectId) {
-            onToast?.("Please select a subject for this assessment.");
+            const msg = "Please select a subject for this assessment.";
+            setFormError(msg);
+            onToast?.(msg);
             return;
         }
         if (new Date(endAt) <= new Date(startAt)) {
-            onToast?.("Closing date & time must be after the start window.");
+            const msg = "Closing date & time must be after the start window.";
+            setFormError(msg);
+            onToast?.(msg);
+            return;
+        }
+
+        if (isCbe && (Number(cbtScore) <= 0 || Number(practicalScore) <= 0)) {
+            const msg = "For CBE assessments, both Part 1 (MCQ) and Part 2 (Practical) scores must be at least 1.";
+            setFormError(msg);
+            onToast?.(msg);
             return;
         }
 
         const resolvedTotal = isCbe ? Number(cbtScore) + Number(practicalScore) : Number(totalScore);
         if (!resolvedTotal || resolvedTotal <= 0) {
-            onToast?.("Total score must be greater than 0.");
+            const msg = "Total score must be greater than 0.";
+            setFormError(msg);
+            onToast?.(msg);
             return;
         }
 
@@ -218,6 +301,10 @@ export function AssessmentFormModal({
                 allowFileUpload: isPractical ? allowFileUpload : false,
             });
             onClose();
+        } catch (err: any) {
+            const msg = err?.message || "Failed to save assessment. Please check details and try again.";
+            setFormError(msg);
+            onToast?.(msg);
         } finally {
             setSaving(false);
         }
@@ -263,9 +350,8 @@ export function AssessmentFormModal({
                                     type="button"
                                     onClick={() => {
                                         setCategory(fmt.id);
-                                        if (fmt.id === "CBP" || fmt.id === "CBE") {
-                                            setAllowFileUpload(true);
-                                        }
+                                        setFormError(null);
+                                        setAllowFileUpload(fmt.id !== "CBT");
                                     }}
                                     className={`text-left p-3 rounded-xl border transition space-y-1 ${active
                                             ? "border-primary bg-primary/5 ring-1 ring-primary"
@@ -382,13 +468,33 @@ export function AssessmentFormModal({
                 <div className="grid sm:grid-cols-2 gap-3">
                     {isCbe ? (
                         <div className="sm:col-span-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 p-3.5 space-y-2.5">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between flex-wrap gap-2">
                                 <span className="font-black uppercase text-[10px] text-indigo-800 dark:text-indigo-200 inline-flex items-center gap-1.5">
                                     <Layers className="w-3.5 h-3.5" /> CBE Dual Score Split
                                 </span>
-                                <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-indigo-200 font-black">
-                                    Total: {Number(cbtScore) + Number(practicalScore)} pts
-                                </span>
+                                <div className="flex items-center gap-2">
+                                    {Number(cbtScore) + Number(practicalScore) > 0 && (
+                                        <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                                            MCQ{" "}
+                                            {Math.round(
+                                                (Number(cbtScore) /
+                                                    (Number(cbtScore) + Number(practicalScore))) *
+                                                    100
+                                            )}
+                                            % · Prac{" "}
+                                            {100 -
+                                                Math.round(
+                                                    (Number(cbtScore) /
+                                                        (Number(cbtScore) + Number(practicalScore))) *
+                                                        100
+                                                )}
+                                            %
+                                        </span>
+                                    )}
+                                    <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-indigo-200 font-black">
+                                        Total: {Number(cbtScore) + Number(practicalScore)} pts
+                                    </span>
+                                </div>
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="space-y-1">
@@ -398,7 +504,7 @@ export function AssessmentFormModal({
                                     <input
                                         type="number"
                                         min={1}
-                                        value={cbtScore}
+                                        value={cbtScore || ""}
                                         onChange={(e) => setCbtScore(Number(e.target.value || 0))}
                                         className="w-full px-3 py-1.5 rounded-lg border border-blue-200 bg-white dark:bg-slate-950 font-bold"
                                     />
@@ -410,7 +516,7 @@ export function AssessmentFormModal({
                                     <input
                                         type="number"
                                         min={1}
-                                        value={practicalScore}
+                                        value={practicalScore || ""}
                                         onChange={(e) => setPracticalScore(Number(e.target.value || 0))}
                                         className="w-full px-3 py-1.5 rounded-lg border border-purple-200 bg-white dark:bg-slate-950 font-bold"
                                     />
@@ -442,7 +548,7 @@ export function AssessmentFormModal({
                             <input
                                 type="number"
                                 min={1}
-                                value={totalScore}
+                                value={totalScore || ""}
                                 onChange={(e) => setTotalScore(Number(e.target.value || 0))}
                                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold"
                             />
@@ -473,7 +579,7 @@ export function AssessmentFormModal({
                         <input
                             type="number"
                             min={1}
-                            value={duration}
+                            value={duration || ""}
                             onChange={(e) => setDuration(Number(e.target.value || 0))}
                             className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold"
                         />
@@ -495,31 +601,61 @@ export function AssessmentFormModal({
                 </div>
 
                 {/* Window & Options */}
-                <div className="grid sm:grid-cols-2 gap-3">
-                    <label className="space-y-1">
+                <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[10px] font-bold uppercase text-slate-400">
-                            Window Opens *
+                            Availability Schedule
                         </span>
-                        <input
-                            type="datetime-local"
-                            required
-                            value={startAt}
-                            onChange={(e) => setStartAt(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                        />
-                    </label>
-                    <label className="space-y-1">
-                        <span className="text-[10px] font-bold uppercase text-slate-400">
-                            Window Closes *
-                        </span>
-                        <input
-                            type="datetime-local"
-                            required
-                            value={endAt}
-                            onChange={(e) => setEndAt(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                        />
-                    </label>
+                        <div className="flex flex-wrap gap-1">
+                            <button
+                                type="button"
+                                onClick={() => applySchedulePreset("NOW_2H")}
+                                className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-primary/10 hover:text-primary font-bold text-[10px]"
+                            >
+                                Start Now (2h)
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => applySchedulePreset("TODAY_6PM")}
+                                className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-primary/10 hover:text-primary font-bold text-[10px]"
+                            >
+                                Today Until 6PM
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => applySchedulePreset("TOMORROW_9AM")}
+                                className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-primary/10 hover:text-primary font-bold text-[10px]"
+                            >
+                                Tomorrow 9AM
+                            </button>
+                        </div>
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                        <label className="space-y-1">
+                            <span className="text-[10px] font-bold uppercase text-slate-400">
+                                Window Opens *
+                            </span>
+                            <input
+                                type="datetime-local"
+                                required
+                                value={startAt}
+                                onChange={(e) => setStartAt(e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                            />
+                        </label>
+                        <label className="space-y-1">
+                            <span className="text-[10px] font-bold uppercase text-slate-400">
+                                Window Closes *
+                            </span>
+                            <input
+                                type="datetime-local"
+                                required
+                                value={endAt}
+                                onChange={(e) => setEndAt(e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                            />
+                        </label>
+                    </div>
                 </div>
 
                 <label className="block space-y-1">
@@ -555,6 +691,13 @@ export function AssessmentFormModal({
                         </label>
                     )}
                 </div>
+
+                {formError && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/50 dark:border-rose-900 px-3.5 py-2.5 text-rose-700 dark:text-rose-200 font-bold flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>{formError}</span>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                     <button
@@ -617,9 +760,14 @@ export function QuestionEditorModal({
     const [requireFile, setRequireFile] = useState(false);
     const [filePrompt, setFilePrompt] = useState("");
     const [saving, setSaving] = useState(false);
+    const [formError, setFormError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!open) return;
+        if (!open) {
+            setFormError(null);
+            return;
+        }
+        setFormError(null);
         if (existingQuestion) {
             setBody(existingQuestion.body || "");
             const nextType: "MCQ" | "PRACTICAL" = isCbp
@@ -665,17 +813,20 @@ export function QuestionEditorModal({
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
+        setFormError(null);
         if (!hasRichContent(body)) {
-            onToast?.(
+            const msg =
                 qType === "PRACTICAL"
                     ? "Practical task instructions cannot be empty."
-                    : "Question prompt cannot be empty."
-            );
+                    : "Question prompt cannot be empty.";
+            setFormError(msg);
+            onToast?.(msg);
             return;
         }
         if (qType === "MCQ") {
             const err = validateMcqOptionSetDraft(options);
             if (err) {
+                setFormError(err);
                 onToast?.(err);
                 return;
             }
@@ -693,6 +844,10 @@ export function QuestionEditorModal({
                 options: qType === "MCQ" ? options : [],
             });
             onClose();
+        } catch (err: any) {
+            const msg = err?.message || "Failed to save question.";
+            setFormError(msg);
+            onToast?.(msg);
         } finally {
             setSaving(false);
         }
@@ -837,6 +992,13 @@ export function QuestionEditorModal({
                     </div>
                 )}
 
+                {formError && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/50 dark:border-rose-900 px-3.5 py-2.5 text-rose-700 dark:text-rose-200 font-bold flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>{formError}</span>
+                    </div>
+                )}
+
                 <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                     <button
                         type="button"
@@ -848,10 +1010,18 @@ export function QuestionEditorModal({
                     <button
                         type="submit"
                         disabled={saving}
-                        className="px-5 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                        className={`px-5 py-2 rounded-xl text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-50 ${
+                            qType === "PRACTICAL" ? "bg-purple-600 hover:bg-purple-700" : "bg-primary"
+                        }`}
                     >
                         {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                        {existingQuestion ? "Update Question" : "Save Question"}
+                        {existingQuestion
+                            ? qType === "PRACTICAL"
+                                ? "Save Practical Task"
+                                : "Update Question"
+                            : qType === "PRACTICAL"
+                              ? "Save Practical Task"
+                              : "Save Question"}
                     </button>
                 </div>
             </form>
@@ -904,6 +1074,8 @@ export function BulkEditQuestionsModal({
         try {
             await onSaveAll(items);
             onClose();
+        } catch (err: any) {
+            onToast?.(err?.message || "Failed to save updated questions.");
         } finally {
             setSaving(false);
         }

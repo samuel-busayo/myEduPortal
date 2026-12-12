@@ -6,6 +6,7 @@ import {
 import { deduplicateOpenAnswerAttachment } from "@/lib/cbt-storage";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import { getAssessmentWindowState } from "@/lib/cbt-category";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -152,18 +153,19 @@ export async function GET(req: Request) {
         const submissions = await attachAnswerPresenceFlags(rawSubmissions);
         const submissionMap = new Map(submissions.map((s) => [s.examId, s]));
 
+        const nowMs = now.getTime();
         const examsWithStatus = examsRaw
             .filter((ex) => !excludedIds.has(ex.subjectId))
-            .map((ex) => ({
-                ...ex,
-                submission: submissionMap.get(ex.id) || null,
-                isUpcoming: new Date(ex.startAt) > now,
-                isActive:
-                    new Date(ex.startAt) <= now &&
-                    new Date(ex.endAt) >= now &&
-                    ex.status !== "CLOSED",
-                isClosed: new Date(ex.endAt) < now || ex.status === "CLOSED",
-            }));
+            .map((ex) => {
+                const win = getAssessmentWindowState(ex, nowMs);
+                return {
+                    ...ex,
+                    submission: submissionMap.get(ex.id) || null,
+                    isUpcoming: win.isUpcoming,
+                    isActive: win.isLive,
+                    isClosed: win.isClosed,
+                };
+            });
 
         const assignments = examsWithStatus.filter((ex) =>
             (ex.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT")

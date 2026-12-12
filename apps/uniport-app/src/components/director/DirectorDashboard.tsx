@@ -516,7 +516,16 @@ export function DirectorDashboard({
             onSignOut={onSignOut}
         >
             {toastMsg && (
-                <div className="mb-4 px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-200 text-xs font-bold flex items-center gap-2">
+                <div
+                    role="status"
+                    className={`fixed top-4 right-4 z-[140] max-w-md px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl flex items-center gap-2 ${
+                        /fail|error|invalid|cannot|not assigned|required|already exists|warning|denied/i.test(
+                            toastMsg
+                        )
+                            ? "bg-rose-50 dark:bg-rose-950/90 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200"
+                            : "bg-emerald-50 dark:bg-emerald-950/90 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-200"
+                    }`}
+                >
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{toastMsg}</span>
                 </div>

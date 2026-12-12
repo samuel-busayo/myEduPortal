@@ -3,6 +3,7 @@ import { parseAnnouncementContent } from "@/lib/announcements";
 import { buildStudentENoteArmWhere } from "@/lib/enotes-targeting";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import { getAssessmentWindowState } from "@/lib/cbt-category";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -176,6 +177,7 @@ export async function GET(req: Request) {
         const submissionMap = new Map<string, any>(
             submissions.map((s: any) => [s.examId, s])
         );
+        const nowMs = Date.now();
         const exams = rawExams
             .filter((ex: any) => {
                 if (excludedIds.has(ex.subject?.id)) return false;
@@ -184,10 +186,16 @@ export async function GET(req: Request) {
                 if (arms.length > 0) return arms.includes(student.classArmId);
                 return !ex.classArmId || ex.classArmId === student.classArmId;
             })
-            .map((ex: any) => ({
-                ...ex,
-                submission: submissionMap.get(ex.id) || null,
-            }));
+            .map((ex: any) => {
+                const win = getAssessmentWindowState(ex, nowMs);
+                return {
+                    ...ex,
+                    submission: submissionMap.get(ex.id) || null,
+                    isUpcoming: win.isUpcoming,
+                    isActive: win.isLive,
+                    isClosed: win.isClosed,
+                };
+            });
 
         const announcements = rawAnnouncements
             .map((m: any) => {

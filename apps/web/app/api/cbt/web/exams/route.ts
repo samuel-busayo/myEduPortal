@@ -84,6 +84,17 @@ export async function GET(req: Request) {
                 return NextResponse.json({ error: "Assessment not found." }, { status: 404 });
             }
 
+            if (new Date(exam.startAt).getTime() > now.getTime()) {
+                return NextResponse.json(
+                    {
+                        error: `This assessment is scheduled to start on ${new Date(exam.startAt).toLocaleString()} and is not open yet.`,
+                        code: "NOT_STARTED",
+                        startAt: exam.startAt,
+                    },
+                    { status: 403 }
+                );
+            }
+
             return NextResponse.json({
                 ...exam,
                 subjectName: exam.subject?.name || "General",
@@ -137,12 +148,15 @@ export async function GET(req: Request) {
             orderBy: { startAt: "asc" },
         });
 
-        const filtered = examsRaw
-            .filter(
-                (exam) =>
-                    !submittedExamIds.has(exam.id) &&
-                    !excludedSubjectIds.has(exam.subjectId)
-            )
+        const nowMs = now.getTime();
+        const visibleRaw = examsRaw.filter(
+            (exam) =>
+                !submittedExamIds.has(exam.id) &&
+                !excludedSubjectIds.has(exam.subjectId)
+        );
+
+        const activeExams = visibleRaw
+            .filter((exam) => new Date(exam.startAt).getTime() <= nowMs)
             .map((exam) => ({
                 ...exam,
                 schoolId: student.schoolId,
@@ -151,7 +165,30 @@ export async function GET(req: Request) {
                 questionCount: exam.questions.length,
             }));
 
-        return NextResponse.json({ exams: filtered });
+        const upcomingExams = visibleRaw
+            .filter((exam) => new Date(exam.startAt).getTime() > nowMs)
+            .map((exam) => ({
+                id: exam.id,
+                title: exam.title,
+                subjectId: exam.subjectId,
+                subjectName: exam.subject?.name || "General",
+                classId: exam.classId,
+                classArmId: exam.classArmId,
+                targetArmIds: exam.targetArmIds,
+                totalScore: exam.totalScore,
+                duration: exam.duration,
+                startAt: exam.startAt,
+                endAt: exam.endAt,
+                status: exam.status,
+                passMark: exam.passMark,
+                assessmentType: exam.assessmentType,
+                allowFileUpload: exam.allowFileUpload,
+                schoolId: student.schoolId,
+                studentId: student.id,
+                questionCount: exam.questions.length,
+            }));
+
+        return NextResponse.json({ exams: activeExams, upcomingExams });
     } catch (error) {
         console.error("[cbt/web/exams GET] Error:", error);
         return NextResponse.json(

@@ -14,7 +14,7 @@ export async function GET() {
             version: UNIPORT_RELEASE.version,
             appName: "SchMgt UniPort",
             releaseNotes:
-                "Release v0.0.6: Full School Director Portal parity across Report Card Deep Analysis, Exam & CBT Hub (bulk upload, KaTeX/rich editor, practical script grading), all 5 Campus Analytics views, Campus Administrators, Teachers & Class Teachers, Co-Admin Approvals, Master Broadsheets, and E-Notes Oversight.",
+                "Release v0.0.7: Strict assessment start-date scheduling enforcement (Scheduled vs Active Now live gating across UniPort, Web Portal & CBT Exam Room), CBP & CBE assessment creation/authoring fixes with teacher subject scoping and visible error alerts, sequential A/B/C/D option lettering, and Bulk Reset support.",
             pubDate: new Date().toISOString(),
             downloads: {
                 x64: UNIPORT_RELEASE.updaterUrls.x64,

@@ -1,5 +1,8 @@
 import { isTauriRuntime } from "./runtime";
 import { WebVaultDatabase } from "./webVaultDb";
+import { isExamNotStarted, isExamWindowClosed } from "./examHelpers";
+
+export { isExamNotStarted, isExamWindowClosed };
 
 type TauriDatabase = Awaited<
   ReturnType<(typeof import("@tauri-apps/plugin-sql"))["default"]["load"]>
@@ -9,18 +12,6 @@ type TauriDatabase = Awaited<
  * High-durability SQLite manager for the CBT engine (with automatic IndexedDB
  * fallback via WebVaultDatabase when running inside a standard web browser).
  */
-/**
- * Returns true when an assessment's scheduled window has already closed.
- * Accepts rows from the local SQLite vault (endTime) or portal payloads (endAt).
- * Missing/invalid closing times are treated as "not closed".
- */
-export function isExamWindowClosed(exam: any, now: number = Date.now()): boolean {
-  const raw = exam?.endAt ?? exam?.endTime ?? null;
-  if (!raw) return false;
-  const end = new Date(raw).getTime();
-  if (Number.isNaN(end)) return false;
-  return end < now;
-}
 
 class CBTDatabase {
   private db: TauriDatabase | null = null;
@@ -316,7 +307,7 @@ class CBTDatabase {
         cbtMaxScore = scoreRows[0].cbtMax;
         practicalMaxScore = scoreRows[0].practicalMax;
       }
-    } catch {}
+    } catch { }
 
     await db.execute(
       "INSERT INTO submissions (id, examId, studentId, status, submissionMethod, answers_json, startedAt, assessmentType, examTitle, subjectName, maxScore, cbtMaxScore, practicalMaxScore) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -1080,7 +1071,7 @@ class CBTDatabase {
   async getExamDetails(examId: string, studentId?: string) {
     const db = await this.getDb();
     const exam = await db.select("SELECT * FROM exams WHERE id = ?", [examId]);
-    
+
     let lastActiveIndex = 0;
     let timeLeftSeconds = null;
     let hasTransitionedToPractical = false;
@@ -1123,9 +1114,9 @@ class CBTDatabase {
           const parsed = JSON.parse(q.options_json);
           options = Array.isArray(parsed)
             ? parsed
-                .filter(Boolean)
-                .filter((o: any) => o && o.id)
-                .sort((a: any, b: any) => String(a.label ?? "").localeCompare(String(b.label ?? "")))
+              .filter(Boolean)
+              .filter((o: any) => o && o.id)
+              .sort((a: any, b: any) => String(a.label ?? "").localeCompare(String(b.label ?? "")))
             : [];
         } catch {
           options = [];

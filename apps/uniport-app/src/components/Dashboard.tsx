@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
 import {
   BookOpen, Play, History, Power, AlertTriangle, LogOut, ArrowLeftRight,
-  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock, Bell, CheckCircle2, RefreshCw
+  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock, Bell, CheckCircle2, RefreshCw, Lock
 } from "lucide-react";
-import { cbtDb, isExamWindowClosed } from "../lib/db";
+import { cbtDb, isExamNotStarted, isExamWindowClosed } from "../lib/db";
+import { formatExamScheduleDate, formatExamStartCountdown } from "../lib/cbtUtils";
 import { syncAvailableExams, checkAssessmentUpdates, AssessmentNotification, SyncProgressUpdate } from "../lib/sync";
 import { SyncQueue } from "../lib/syncQueue";
 import { ConnectivityStatus } from "./ConnectivityStatus";
@@ -38,10 +39,10 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut, onEx
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [activeToasts, setActiveToasts] = useState<AssessmentNotification[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
-  // Ticks every 30s so cards disappear the moment an assessment window closes (works offline too)
+  // Ticks every 10s so scheduled assessments unlock automatically when startTime arrives and close when endTime elapses
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNowTick(Date.now()), 30000);
+    const t = setInterval(() => setNowTick(Date.now()), 10000);
     return () => clearInterval(t);
   }, []);
   const [syncProgress, setSyncProgress] = useState<SyncProgressUpdate | null>(null);
@@ -213,6 +214,15 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut, onEx
       return;
     }
 
+    if (targetExam && isExamNotStarted(targetExam)) {
+      const startAt = targetExam.startAt ?? targetExam.startTime;
+      alert(
+        `This assessment has not started yet. Scheduled start: ${formatExamScheduleDate(startAt)}.`
+      );
+      setNowTick(Date.now());
+      return;
+    }
+
     const submittedIds = await cbtDb.getSubmittedExamIds(student.id);
     const submittedIdSet = new Set([
       ...submittedIds.map((id: string) => String(id || "").trim()),
@@ -310,21 +320,51 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut, onEx
     return set;
   }, [submissions]);
 
-  // Available tests/exams (unsubmitted)
-  // Assessment card is permanently hidden once taken, but remains available until taken
+  // Available tests/exams (unsubmitted, open now, not closed)
   const availableTestExams = useMemo(() => {
     return testExams.filter((exam) => {
       const examId = String(exam.id || "").trim();
-      return !submittedSet.has(examId) && !isExamWindowClosed(exam, nowTick);
+      return (
+        !submittedSet.has(examId) &&
+        !isExamWindowClosed(exam, nowTick) &&
+        !isExamNotStarted(exam, nowTick)
+      );
     });
   }, [testExams, submittedSet, nowTick]);
 
-  // Available assignments (unsubmitted)
-  // Assessment card is permanently hidden once taken, but remains available until taken
+  // Scheduled upcoming tests/exams (start time still in future)
+  const upcomingTestExams = useMemo(() => {
+    return testExams.filter((exam) => {
+      const examId = String(exam.id || "").trim();
+      return (
+        !submittedSet.has(examId) &&
+        !isExamWindowClosed(exam, nowTick) &&
+        isExamNotStarted(exam, nowTick)
+      );
+    });
+  }, [testExams, submittedSet, nowTick]);
+
+  // Available assignments (unsubmitted, open now, not closed)
   const availableAssignments = useMemo(() => {
     return assignments.filter((exam) => {
       const examId = String(exam.id || "").trim();
-      return !submittedSet.has(examId) && !isExamWindowClosed(exam, nowTick);
+      return (
+        !submittedSet.has(examId) &&
+        !isExamWindowClosed(exam, nowTick) &&
+        !isExamNotStarted(exam, nowTick)
+      );
+    });
+  }, [assignments, submittedSet, nowTick]);
+
+  // Scheduled upcoming assignments (start time still in future)
+  const upcomingAssignments = useMemo(() => {
+    return assignments.filter((exam) => {
+      const examId = String(exam.id || "").trim();
+      return (
+        !submittedSet.has(examId) &&
+        !isExamWindowClosed(exam, nowTick) &&
+        isExamNotStarted(exam, nowTick)
+      );
     });
   }, [assignments, submittedSet, nowTick]);
 
@@ -616,75 +656,135 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut, onEx
               </div>
               <span className="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-xl">
                 {availableTestExams.length} Available Examination{availableTestExams.length === 1 ? "" : "s"}
+                {upcomingTestExams.length > 0 ? ` • ${upcomingTestExams.length} Scheduled` : ""}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
-              {availableTestExams.length > 0 ? (
-                availableTestExams.map((exam) => (
-                  <div
-                    key={exam.id}
-                    className="glass-card rounded-2xl sm:rounded-[2rem] overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl border border-indigo-200/70 group"
-                  >
-                    <div className="p-4 sm:p-5 lg:p-7 space-y-3 sm:space-y-4 lg:space-y-5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className={`h-12 w-12 rounded-2xl flex items-center justify-center border transition-all duration-300 ${
-                          (exam.assessmentType || "CBT").toUpperCase() === "CBP"
-                            ? "bg-violet-50 text-violet-600 border-violet-100 group-hover:bg-violet-600 group-hover:text-white"
-                            : (exam.assessmentType || "CBT").toUpperCase() === "CBE"
-                            ? "bg-teal-50 text-teal-600 border-teal-100 group-hover:bg-teal-600 group-hover:text-white"
-                            : "bg-indigo-50 text-indigo-600 border-indigo-100 group-hover:bg-indigo-600 group-hover:text-white"
-                        }`}>
-                          {(exam.assessmentType || "CBT").toUpperCase() === "CBP" ? (
-                            <FlaskConical className="h-6 w-6" />
-                          ) : (exam.assessmentType || "CBT").toUpperCase() === "CBE" ? (
-                            <Layers className="h-6 w-6" />
-                          ) : (
-                            <Monitor className="h-6 w-6" />
-                          )}
+              {(availableTestExams.length > 0 || upcomingTestExams.length > 0) ? (
+                <>
+                  {availableTestExams.map((exam) => (
+                    <div
+                      key={exam.id}
+                      className="glass-card rounded-2xl sm:rounded-[2rem] overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl border border-indigo-200/70 group"
+                    >
+                      <div className="p-4 sm:p-5 lg:p-7 space-y-3 sm:space-y-4 lg:space-y-5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className={`h-12 w-12 rounded-2xl flex items-center justify-center border transition-all duration-300 ${
+                            (exam.assessmentType || "CBT").toUpperCase() === "CBP"
+                              ? "bg-violet-50 text-violet-600 border-violet-100 group-hover:bg-violet-600 group-hover:text-white"
+                              : (exam.assessmentType || "CBT").toUpperCase() === "CBE"
+                              ? "bg-teal-50 text-teal-600 border-teal-100 group-hover:bg-teal-600 group-hover:text-white"
+                              : "bg-indigo-50 text-indigo-600 border-indigo-100 group-hover:bg-indigo-600 group-hover:text-white"
+                          }`}>
+                            {(exam.assessmentType || "CBT").toUpperCase() === "CBP" ? (
+                              <FlaskConical className="h-6 w-6" />
+                            ) : (exam.assessmentType || "CBT").toUpperCase() === "CBE" ? (
+                              <Layers className="h-6 w-6" />
+                            ) : (
+                              <Monitor className="h-6 w-6" />
+                            )}
+                          </div>
+                          {renderBadge(exam.assessmentType)}
                         </div>
-                        {renderBadge(exam.assessmentType)}
-                      </div>
 
-                      <div>
-                        <h3 className="text-lg font-black text-slate-800 tracking-tight group-hover:text-indigo-600 transition-colors line-clamp-1">
-                          {exam.title}
-                        </h3>
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1">
-                          <BookOpen className="h-3 w-3" />
-                          {exam.subjectName}
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2 py-4 border-y border-slate-100 text-center">
-                        <div className="space-y-0.5">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Duration</p>
-                          <p className="text-sm font-bold text-slate-700">{exam.duration ? `${exam.duration}m` : "Untimed"}</p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                            {(exam.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}
-                          </p>
-                          <p className="text-sm font-bold text-indigo-800 flex items-center justify-center gap-1">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
-                            <span>{exam.questionCount} {(exam.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}</span>
+                        <div>
+                          <h3 className="text-lg font-black text-slate-800 tracking-tight group-hover:text-indigo-600 transition-colors line-clamp-1">
+                            {exam.title}
+                          </h3>
+                          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1">
+                            <BookOpen className="h-3 w-3" />
+                            {exam.subjectName}
                           </p>
                         </div>
-                        <div className="space-y-0.5">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Marks</p>
-                          <p className="text-sm font-bold text-slate-700">{exam.totalScore} pts</p>
-                        </div>
-                      </div>
 
-                      <button
-                        onClick={() => handleStartAssessment(exam.id)}
-                        className="w-full h-11 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 active:scale-98"
-                      >
-                        Start Examination <Play className="h-3.5 w-3.5 fill-white" />
-                      </button>
+                        <div className="grid grid-cols-3 gap-2 py-4 border-y border-slate-100 text-center">
+                          <div className="space-y-0.5">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Duration</p>
+                            <p className="text-sm font-bold text-slate-700">{exam.duration ? `${exam.duration}m` : "Untimed"}</p>
+                          </div>
+                          <div className="space-y-0.5">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                              {(exam.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}
+                            </p>
+                            <p className="text-sm font-bold text-indigo-800 flex items-center justify-center gap-1">
+                              <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                              <span>{exam.questionCount} {(exam.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}</span>
+                            </p>
+                          </div>
+                          <div className="space-y-0.5">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Marks</p>
+                            <p className="text-sm font-bold text-slate-700">{exam.totalScore} pts</p>
+                          </div>
+                        </div>
+
+                        <button
+                          onClick={() => handleStartAssessment(exam.id)}
+                          className="w-full h-11 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 active:scale-98"
+                        >
+                          Start Examination <Play className="h-3.5 w-3.5 fill-white" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  ))}
+                  {upcomingTestExams.map((exam) => {
+                    const countdown = formatExamStartCountdown(exam, nowTick);
+                    const startText = formatExamScheduleDate(exam.startAt ?? exam.startTime);
+                    return (
+                      <div
+                        key={`upcoming-${exam.id}`}
+                        className="glass-card rounded-2xl sm:rounded-[2rem] overflow-hidden border border-blue-200/80 bg-white/95 opacity-95"
+                      >
+                        <div className="p-4 sm:p-5 lg:p-7 space-y-3 sm:space-y-4 lg:space-y-5">
+                          <div className="flex items-start justify-between gap-2 flex-wrap">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-black uppercase tracking-wider">
+                              <Clock className="h-3 w-3" /> {countdown || "Scheduled"}
+                            </span>
+                            {renderBadge(exam.assessmentType)}
+                          </div>
+
+                          <div>
+                            <h3 className="text-lg font-black text-slate-800 tracking-tight line-clamp-1">
+                              {exam.title}
+                            </h3>
+                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1">
+                              <BookOpen className="h-3 w-3" />
+                              {exam.subjectName}
+                            </p>
+                            <p className="text-[11px] font-bold text-blue-700 mt-2">
+                              Opens {startText}
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2 py-4 border-y border-slate-100 text-center">
+                            <div className="space-y-0.5">
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Duration</p>
+                              <p className="text-sm font-bold text-slate-700">{exam.duration ? `${exam.duration}m` : "Untimed"}</p>
+                            </div>
+                            <div className="space-y-0.5">
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                                {(exam.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}
+                              </p>
+                              <p className="text-sm font-bold text-slate-700">{exam.questionCount}</p>
+                            </div>
+                            <div className="space-y-0.5">
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Marks</p>
+                              <p className="text-sm font-bold text-slate-700">{exam.totalScore} pts</p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled
+                            className="w-full h-11 bg-slate-100 text-slate-500 border border-slate-200 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 cursor-not-allowed"
+                          >
+                            <Lock className="h-3.5 w-3.5" /> Not Yet Open
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </>
               ) : (
                 <div className="col-span-full h-80 border-2 border-dashed border-slate-200 rounded-[2.5rem] flex flex-col items-center justify-center text-center p-8 bg-white/50">
                   <div className="h-16 w-16 bg-indigo-50 text-indigo-500 rounded-2xl flex items-center justify-center mb-4">
@@ -712,63 +812,123 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut, onEx
               </div>
               <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl">
                 {availableAssignments.length} Available Assignment{availableAssignments.length === 1 ? "" : "s"}
+                {upcomingAssignments.length > 0 ? ` • ${upcomingAssignments.length} Scheduled` : ""}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
-              {availableAssignments.length > 0 ? (
-                availableAssignments.map((assignment) => (
-                  <div
-                    key={assignment.id}
-                    className="glass-card rounded-2xl sm:rounded-[2rem] overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl border border-emerald-200/70 group"
-                  >
-                    <div className="p-4 sm:p-5 lg:p-7 space-y-3 sm:space-y-4 lg:space-y-5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="h-12 w-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 border border-emerald-100 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300">
-                          <BookOpenCheck className="h-6 w-6" />
+              {(availableAssignments.length > 0 || upcomingAssignments.length > 0) ? (
+                <>
+                  {availableAssignments.map((assignment) => (
+                    <div
+                      key={assignment.id}
+                      className="glass-card rounded-2xl sm:rounded-[2rem] overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl border border-emerald-200/70 group"
+                    >
+                      <div className="p-4 sm:p-5 lg:p-7 space-y-3 sm:space-y-4 lg:space-y-5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="h-12 w-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 border border-emerald-100 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300">
+                            <BookOpenCheck className="h-6 w-6" />
+                          </div>
+                          {renderBadge(assignment.assessmentType)}
                         </div>
-                        {renderBadge(assignment.assessmentType)}
-                      </div>
 
-                      <div>
-                        <h3 className="text-lg font-black text-slate-800 tracking-tight group-hover:text-emerald-700 transition-colors line-clamp-1">
-                          {assignment.title}
-                        </h3>
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1">
-                          <BookOpen className="h-3 w-3" />
-                          {assignment.subjectName}
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2 py-4 border-y border-slate-100 text-center">
-                        <div className="space-y-0.5">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Timer</p>
-                          <p className="text-sm font-bold text-slate-700">{assignment.duration ? `${assignment.duration}m` : "Untimed"}</p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                            {(assignment.assessmentType || "").toUpperCase().endsWith("CBP") || (assignment.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}
-                          </p>
-                          <p className="text-sm font-bold text-emerald-800 flex items-center justify-center gap-1">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                            <span>{assignment.questionCount} {(assignment.assessmentType || "").toUpperCase().endsWith("CBP") || (assignment.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}</span>
+                        <div>
+                          <h3 className="text-lg font-black text-slate-800 tracking-tight group-hover:text-emerald-700 transition-colors line-clamp-1">
+                            {assignment.title}
+                          </h3>
+                          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1">
+                            <BookOpen className="h-3 w-3" />
+                            {assignment.subjectName}
                           </p>
                         </div>
-                        <div className="space-y-0.5">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Marks</p>
-                          <p className="text-sm font-bold text-slate-700">{assignment.totalScore} pts</p>
-                        </div>
-                      </div>
 
-                      <button
-                        onClick={() => handleStartAssessment(assignment.id)}
-                        className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-98"
-                      >
-                        Start Assignment <BookOpenCheck className="h-3.5 w-3.5" />
-                      </button>
+                        <div className="grid grid-cols-3 gap-2 py-4 border-y border-slate-100 text-center">
+                          <div className="space-y-0.5">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Timer</p>
+                            <p className="text-sm font-bold text-slate-700">{assignment.duration ? `${assignment.duration}m` : "Untimed"}</p>
+                          </div>
+                          <div className="space-y-0.5">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                              {(assignment.assessmentType || "").toUpperCase().endsWith("CBP") || (assignment.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}
+                            </p>
+                            <p className="text-sm font-bold text-emerald-800 flex items-center justify-center gap-1">
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                              <span>{assignment.questionCount} {(assignment.assessmentType || "").toUpperCase().endsWith("CBP") || (assignment.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}</span>
+                            </p>
+                          </div>
+                          <div className="space-y-0.5">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Marks</p>
+                            <p className="text-sm font-bold text-slate-700">{assignment.totalScore} pts</p>
+                          </div>
+                        </div>
+
+                        <button
+                          onClick={() => handleStartAssessment(assignment.id)}
+                          className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-98"
+                        >
+                          Start Assignment <BookOpenCheck className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  ))}
+                  {upcomingAssignments.map((assignment) => {
+                    const countdown = formatExamStartCountdown(assignment, nowTick);
+                    const startText = formatExamScheduleDate(assignment.startAt ?? assignment.startTime);
+                    return (
+                      <div
+                        key={`upcoming-assn-${assignment.id}`}
+                        className="glass-card rounded-2xl sm:rounded-[2rem] overflow-hidden border border-blue-200/80 bg-white/95 opacity-95"
+                      >
+                        <div className="p-4 sm:p-5 lg:p-7 space-y-3 sm:space-y-4 lg:space-y-5">
+                          <div className="flex items-start justify-between gap-2 flex-wrap">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-black uppercase tracking-wider">
+                              <Clock className="h-3 w-3" /> {countdown || "Scheduled"}
+                            </span>
+                            {renderBadge(assignment.assessmentType)}
+                          </div>
+
+                          <div>
+                            <h3 className="text-lg font-black text-slate-800 tracking-tight line-clamp-1">
+                              {assignment.title}
+                            </h3>
+                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1">
+                              <BookOpen className="h-3 w-3" />
+                              {assignment.subjectName}
+                            </p>
+                            <p className="text-[11px] font-bold text-blue-700 mt-2">
+                              Opens {startText}
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2 py-4 border-y border-slate-100 text-center">
+                            <div className="space-y-0.5">
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Timer</p>
+                              <p className="text-sm font-bold text-slate-700">{assignment.duration ? `${assignment.duration}m` : "Untimed"}</p>
+                            </div>
+                            <div className="space-y-0.5">
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                                {(assignment.assessmentType || "").toUpperCase().endsWith("CBP") || (assignment.assessmentType || "").toUpperCase() === "CBP" ? "Tasks" : "Questions"}
+                              </p>
+                              <p className="text-sm font-bold text-slate-700">{assignment.questionCount}</p>
+                            </div>
+                            <div className="space-y-0.5">
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Marks</p>
+                              <p className="text-sm font-bold text-slate-700">{assignment.totalScore} pts</p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled
+                            className="w-full h-11 bg-slate-100 text-slate-500 border border-slate-200 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 cursor-not-allowed"
+                          >
+                            <Lock className="h-3.5 w-3.5" /> Not Yet Open
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </>
               ) : (
                 <div className="col-span-full h-80 border-2 border-dashed border-emerald-200 rounded-[2.5rem] flex flex-col items-center justify-center text-center p-8 bg-emerald-50/20">
                   <div className="h-16 w-16 bg-emerald-100/70 text-emerald-700 rounded-2xl flex items-center justify-center mb-4">

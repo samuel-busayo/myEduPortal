@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { getAssessmentWindowState } from "@/lib/cbt-category";
 
 interface CampusOption {
     id: string;
@@ -101,10 +102,18 @@ export function ExamsHubClient({
     const [searchQuery, setSearchQuery] = useState<string>("");
 
     const filteredExams = useMemo(() => {
+        const nowMs = Date.now();
         return exams.filter((ex) => {
             if (selectedCampus !== "ALL" && ex.campusId !== selectedCampus) return false;
             if (selectedCategory !== "ALL" && ex.category !== selectedCategory) return false;
-            if (selectedStatus !== "ALL" && ex.status !== selectedStatus) return false;
+            if (selectedStatus !== "ALL") {
+                const win = getAssessmentWindowState(ex, nowMs);
+                if (selectedStatus === "ACTIVE") {
+                    if (!win.isLive) return false;
+                } else if (ex.status !== selectedStatus) {
+                    return false;
+                }
+            }
             if (searchQuery.trim()) {
                 const q = searchQuery.toLowerCase();
                 const hay = `${ex.title} ${ex.subjectName} ${ex.className} ${ex.targetArmsLabel} ${ex.creatorName} ${ex.campusName}`.toLowerCase();
@@ -165,16 +174,17 @@ export function ExamsHubClient({
         URL.revokeObjectURL(url);
     };
 
-    const statusBadge = (status: string) => {
-        switch (status) {
-            case "ACTIVE":
-                return "bg-emerald-50 text-emerald-700 border-emerald-200";
-            case "PUBLISHED":
-                return "bg-blue-50 text-blue-700 border-blue-200";
+    const statusBadge = (ex: ExamRow) => {
+        const win = getAssessmentWindowState(ex);
+        switch (win.phase) {
+            case "LIVE":
+                return { label: "ACTIVE NOW", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+            case "UPCOMING":
+                return { label: "SCHEDULED", cls: "bg-blue-50 text-blue-700 border-blue-200" };
             case "CLOSED":
-                return "bg-slate-100 text-slate-600 border-slate-200";
+                return { label: "CLOSED", cls: "bg-slate-100 text-slate-600 border-slate-200" };
             default:
-                return "bg-amber-50 text-amber-700 border-amber-200";
+                return { label: "DRAFT", cls: "bg-amber-50 text-amber-700 border-amber-200" };
         }
     };
 
@@ -422,14 +432,19 @@ export function ExamsHubClient({
                                                 >
                                                     {ex.category}
                                                 </span>
-                                                <span
-                                                    className={cn(
-                                                        "px-2 py-0.5 rounded-md border font-black text-[10px]",
-                                                        statusBadge(ex.status)
-                                                    )}
-                                                >
-                                                    {ex.status}
-                                                </span>
+                                                {(() => {
+                                                    const st = statusBadge(ex);
+                                                    return (
+                                                        <span
+                                                            className={cn(
+                                                                "px-2 py-0.5 rounded-md border font-black text-[10px]",
+                                                                st.cls
+                                                            )}
+                                                        >
+                                                            {st.label}
+                                                        </span>
+                                                    );
+                                                })()}
                                             </div>
                                             <p className="font-black text-slate-900 text-sm">{ex.title}</p>
                                             <p className="text-[11px] text-slate-400 mt-0.5">
@@ -489,8 +504,8 @@ export function ExamsHubClient({
                                                             ex.passRate >= 60
                                                                 ? "bg-emerald-50 text-emerald-700"
                                                                 : ex.passRate >= 40
-                                                                ? "bg-amber-50 text-amber-700"
-                                                                : "bg-rose-50 text-rose-700"
+                                                                    ? "bg-amber-50 text-amber-700"
+                                                                    : "bg-rose-50 text-rose-700"
                                                         )}
                                                     >
                                                         {ex.passRate}% Pass ({ex.passCount}/{ex.gradedCount})

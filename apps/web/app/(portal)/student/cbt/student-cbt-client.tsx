@@ -37,7 +37,11 @@ import {
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 import { RichContent } from "@/components/editor/rich-content";
 import { CbtInstallGuideModal } from "@/components/cbt/cbt-install-guide-modal";
-import { resolveAssessmentCategory, isPracticalAnswerItem } from "@/lib/cbt-category";
+import {
+    getAssessmentWindowState,
+    isPracticalAnswerItem,
+    resolveAssessmentCategory,
+} from "@/lib/cbt-category";
 import { getSubmissionScriptDetail } from "@/app/actions/cbt";
 import { cn } from "@/lib/utils";
 
@@ -132,24 +136,24 @@ function formatDateTime(d: string | null | undefined) {
     });
 }
 
-function getCountdown(startAt: string) {
-    const diff = new Date(startAt).getTime() - Date.now();
+function getCountdown(startAt: string, nowMs: number = Date.now()) {
+    const diff = new Date(startAt).getTime() - nowMs;
     if (diff <= 0) return null;
     const h = Math.floor(diff / 3600000);
     const m = Math.floor((diff % 3600000) / 60000);
     if (h > 24) return `${Math.floor(h / 24)}d away`;
     if (h > 0) return `${h}h ${m}m`;
-    return `${m}m away`;
+    return `${Math.max(1, m)}m away`;
 }
 
-function getDueCountdown(endAt: string) {
-    const diff = new Date(endAt).getTime() - Date.now();
+function getDueCountdown(endAt: string, nowMs: number = Date.now()) {
+    const diff = new Date(endAt).getTime() - nowMs;
     if (diff <= 0) return "Window Closed";
     const h = Math.floor(diff / 3600000);
     const m = Math.floor((diff % 3600000) / 60000);
     if (h > 24) return `Due in ${Math.floor(h / 24)}d`;
     if (h > 0) return `Due in ${h}h ${m}m`;
-    return `Due in ${m}m`;
+    return `Due in ${Math.max(1, m)}m`;
 }
 
 // ─── Grading & Result Rules Engine ───────────────────────────────────────────
@@ -275,9 +279,11 @@ export function computeSubmissionMetrics(submission: SubmissionData) {
 
 function AssignmentCard({
     assignment,
+    nowMs,
     onViewResult,
 }: {
     assignment: ExamForStudent;
+    nowMs: number;
     onViewResult: () => void;
 }) {
     const [showInstructions, setShowInstructions] = useState(false);
@@ -290,8 +296,11 @@ function AssignmentCard({
     });
     const isCbe = examCat === "CBE";
     const isCbp = examCat === "CBP";
-    const dueLabel = getDueCountdown(assignment.endAt);
-    const isPastDue = dueLabel === "Window Closed";
+    const winState = getAssessmentWindowState(assignment, nowMs);
+    const countdown = getCountdown(assignment.startAt, nowMs);
+    const dueLabel = getDueCountdown(assignment.endAt, nowMs);
+    const isUpcoming = winState.isUpcoming;
+    const isPastDue = winState.isClosed || dueLabel === "Window Closed";
 
     return (
         <Card
@@ -369,6 +378,11 @@ function AssignmentCard({
                                             return `Scored · ${m.effectiveScore.toFixed(0)}/${assignment.totalScore} pts`;
                                         })()}
                                     </span>
+                                ) : isUpcoming ? (
+                                    <span className="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-lg border text-blue-700 bg-blue-50 border-blue-200 flex items-center gap-1">
+                                        <Clock className="h-3.5 w-3.5" />
+                                        {countdown ? `Starts in ${countdown}` : "Scheduled"}
+                                    </span>
                                 ) : (
                                     <span
                                         className={cn(
@@ -393,7 +407,9 @@ function AssignmentCard({
                             </span>
                             <span className="text-slate-700 font-semibold flex items-center gap-1">
                                 <Calendar className="h-3.5 w-3.5 text-emerald-600" />
-                                Due {formatDateTime(assignment.endAt)}
+                                {isUpcoming
+                                    ? `Opens ${formatDateTime(assignment.startAt)}`
+                                    : `${formatDateTime(assignment.startAt)} – ${formatDateTime(assignment.endAt)}`}
                             </span>
                         </div>
 
@@ -453,9 +469,11 @@ function AssignmentCard({
                         ? "Completed & synced to your academic record"
                         : isRejected
                             ? "Open CBT app to redo & resubmit"
-                            : isPastDue
-                                ? "Submission window has closed"
-                                : "Complete on the CBT player before deadline"}
+                            : isUpcoming
+                                ? `Scheduled · Opens ${formatDateTime(assignment.startAt)}`
+                                : isPastDue
+                                    ? "Submission window has closed"
+                                    : "Complete on the CBT player before deadline"}
                 </span>
                 {hasSubmission ? (
                     <button
@@ -465,6 +483,10 @@ function AssignmentCard({
                     >
                         View Breakdown <ArrowRight className="h-3.5 w-3.5" />
                     </button>
+                ) : isUpcoming && !isRejected ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 cursor-not-allowed">
+                        <Clock className="h-3 w-3" /> Not Yet Open
+                    </span>
                 ) : (
                     (!isPastDue || isRejected) && (
                         <a
@@ -482,13 +504,19 @@ function AssignmentCard({
 
 function ExamCard({
     exam,
+    nowMs,
     onViewResult,
 }: {
     exam: ExamForStudent;
+    nowMs: number;
     onViewResult: () => void;
 }) {
     const [showInstructions, setShowInstructions] = useState(false);
-    const countdown = getCountdown(exam.startAt);
+    const winState = getAssessmentWindowState(exam, nowMs);
+    const isUpcoming = winState.isUpcoming;
+    const isActive = winState.isLive;
+    const isClosed = winState.isClosed;
+    const countdown = getCountdown(exam.startAt, nowMs);
     const isRejected = !!exam.submission?.rejectionReason && !exam.submission.submittedAt;
     const hasSubmission = !!exam.submission && !isRejected;
     const examCat = resolveAssessmentCategory({
@@ -498,12 +526,12 @@ function ExamCard({
     const isCbe = examCat === "CBE";
     const isCbp = examCat === "CBP";
 
-    const timeBadge = exam.isUpcoming
+    const timeBadge = isUpcoming
         ? {
             label: countdown ? `Starts in ${countdown}` : "Upcoming",
             className: "text-blue-700 bg-blue-50 border-blue-200",
         }
-        : exam.isActive
+        : isActive
             ? {
                 label: "Live Now",
                 className: "text-emerald-700 bg-emerald-50 border-emerald-200 animate-pulse",
@@ -664,9 +692,11 @@ function ExamCard({
                         ? "Completed & synced from CBT examination player"
                         : isRejected
                             ? "Open CBT app to retake & resubmit"
-                            : exam.isClosed
-                                ? "Examination window has closed"
-                                : "Sit this exam on the SchMgtPortal CBT App"}
+                            : isUpcoming
+                                ? `Scheduled · Opens ${formatDateTime(exam.startAt)}`
+                                : isClosed
+                                    ? "Examination window has closed"
+                                    : "Sit this exam on the SchMgtPortal CBT App"}
                 </span>
                 {hasSubmission ? (
                     <button
@@ -676,8 +706,12 @@ function ExamCard({
                     >
                         View Breakdown <ArrowRight className="h-3.5 w-3.5" />
                     </button>
+                ) : isUpcoming && !isRejected ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 cursor-not-allowed">
+                        <Clock className="h-3 w-3" /> Not Yet Open
+                    </span>
                 ) : (
-                    (!exam.isClosed || isRejected) && (
+                    (!isClosed || isRejected) && (
                         <a
                             href="/cbt-app/index.html?sso=1"
                             className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-800"
@@ -1310,6 +1344,11 @@ export function StudentCBTClient({
         return "list";
     });
     const [focusedSubmissionId, setFocusedSubmissionId] = useState<string | null>(null);
+    const [nowTick, setNowTick] = useState<number>(() => Date.now());
+    useEffect(() => {
+        const timer = setInterval(() => setNowTick(Date.now()), 15_000);
+        return () => clearInterval(timer);
+    }, []);
 
     // Search and filter state
     const [searchQuery, setSearchQuery] = useState("");
@@ -1848,6 +1887,7 @@ export function StudentCBTClient({
                                         <AssignmentCard
                                             key={assignment.id}
                                             assignment={assignment}
+                                            nowMs={nowTick}
                                             onViewResult={() =>
                                                 switchHub(
                                                     "assignments",
@@ -2046,6 +2086,7 @@ export function StudentCBTClient({
                                         <ExamCard
                                             key={exam.id}
                                             exam={exam}
+                                            nowMs={nowTick}
                                             onViewResult={() =>
                                                 switchHub(
                                                     "tests",

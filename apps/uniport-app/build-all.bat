@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set PATH=%PATH%;C:\Users\sammy_coord\.cargo\bin
-set "VERSION=0.0.6"
+set "VERSION=0.0.7"
 for /f "delims=" %%v in ('node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).version)" "%~dp0package.json" 2^>nul') do set "VERSION=%%v"
 
 echo.

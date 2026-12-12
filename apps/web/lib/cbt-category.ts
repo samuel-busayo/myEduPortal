@@ -147,3 +147,90 @@ export function stripCbeConfig(text: string | null | undefined): string {
     if (!text) return "";
     return text.replace(CBE_SCORE_TAG_REGEX, "").trim();
 }
+
+// ── Assessment Schedule Window State Helpers ───────────────────────────────
+
+export interface WindowCheckable {
+    status?: string | null;
+    startAt?: string | Date | null;
+    startTime?: string | Date | null;
+    endAt?: string | Date | null;
+    endTime?: string | Date | null;
+}
+
+export type AssessmentWindowPhase = "DRAFT" | "UPCOMING" | "LIVE" | "CLOSED";
+
+export interface AssessmentWindowState {
+    phase: AssessmentWindowPhase;
+    isDraft: boolean;
+    isUpcoming: boolean;
+    isLive: boolean;
+    isClosed: boolean;
+    startMs: number | null;
+    endMs: number | null;
+}
+
+function toValidEpochMs(value: string | Date | null | undefined): number | null {
+    if (!value) return null;
+    const ms = value instanceof Date ? value.getTime() : new Date(value).getTime();
+    return Number.isNaN(ms) ? null : ms;
+}
+
+/**
+ * Computes an assessment's true lifecycle window state against `now`, ensuring a
+ * published/active assessment is never treated as live before its `startAt` time.
+ */
+export function getAssessmentWindowState(
+    item: WindowCheckable,
+    now: number = Date.now()
+): AssessmentWindowState {
+    const status = (item?.status || "PUBLISHED").toUpperCase().trim();
+    const startMs = toValidEpochMs(item?.startAt ?? item?.startTime ?? null);
+    const endMs = toValidEpochMs(item?.endAt ?? item?.endTime ?? null);
+
+    if (status === "DRAFT") {
+        return {
+            phase: "DRAFT",
+            isDraft: true,
+            isUpcoming: false,
+            isLive: false,
+            isClosed: false,
+            startMs,
+            endMs,
+        };
+    }
+
+    if (status === "CLOSED" || (endMs !== null && endMs < now)) {
+        return {
+            phase: "CLOSED",
+            isDraft: false,
+            isUpcoming: false,
+            isLive: false,
+            isClosed: true,
+            startMs,
+            endMs,
+        };
+    }
+
+    if (startMs !== null && startMs > now) {
+        return {
+            phase: "UPCOMING",
+            isDraft: false,
+            isUpcoming: true,
+            isLive: false,
+            isClosed: false,
+            startMs,
+            endMs,
+        };
+    }
+
+    return {
+        phase: "LIVE",
+        isDraft: false,
+        isUpcoming: false,
+        isLive: true,
+        isClosed: false,
+        startMs,
+        endMs,
+    };
+}

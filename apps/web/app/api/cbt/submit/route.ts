@@ -74,6 +74,12 @@ export async function POST(req: NextRequest) {
         if (!exam) {
             return NextResponse.json({ error: "Exam not found." }, { status: 404 });
         }
+        if (exam.startAt && new Date(exam.startAt).getTime() - 60_000 > Date.now()) {
+            return NextResponse.json(
+                { error: "This assessment has not reached its scheduled start time yet." },
+                { status: 403 }
+            );
+        }
 
         // ── Fetch only minimal question grading fields + correct options ─────
         const questions = await (prisma as any).question.findMany({

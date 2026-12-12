@@ -261,12 +261,58 @@ export async function GET(req: Request) {
 
         // Assessment Hub listing
         let teacherSubjectIds: string[] | null = null;
+        let teacherClassesOverride: any[] | null = null;
         if (user.role === "TEACHER") {
-            const assigns = await prisma.teacherSubject.findMany({
-                where: { teacher: { userId: user.id } },
-                select: { subjectId: true },
+            const teacherProfile = await prisma.teacherProfile.findUnique({
+                where: { userId: user.id },
+                select: {
+                    subjectAssignments: {
+                        select: {
+                            classId: true,
+                            classArmId: true,
+                            subjectId: true,
+                            class: {
+                                select: {
+                                    id: true,
+                                    name: true,
+                                    status: true,
+                                    arms: { select: { id: true, name: true }, orderBy: { name: "asc" } },
+                                },
+                            },
+                            subject: { select: { id: true, name: true, status: true, classArmId: true } },
+                        },
+                    },
+                },
             });
+            const assigns = teacherProfile?.subjectAssignments || [];
             teacherSubjectIds = Array.from(new Set(assigns.map((a) => a.subjectId)));
+
+            const classMap = new Map<string, any>();
+            for (const a of assigns) {
+                if (!a.class || a.class.status !== "ACTIVE" || !a.subject || a.subject.status !== "ACTIVE") {
+                    continue;
+                }
+                if (!classMap.has(a.classId)) {
+                    classMap.set(a.classId, {
+                        id: a.class.id,
+                        name: a.class.name,
+                        arms: a.class.arms || [],
+                        subjects: [],
+                    });
+                }
+                const entry = classMap.get(a.classId)!;
+                const subjArmId = a.classArmId ?? a.subject.classArmId ?? null;
+                if (!entry.subjects.some((s: any) => s.id === a.subject.id && (s.classArmId ?? null) === subjArmId)) {
+                    entry.subjects.push({
+                        id: a.subject.id,
+                        name: a.subject.name,
+                        classArmId: subjArmId,
+                    });
+                }
+            }
+            teacherClassesOverride = Array.from(classMap.values()).sort((a, b) =>
+                String(a.name || "").localeCompare(String(b.name || ""))
+            );
         }
 
         const [exams, classes, sessions] = await Promise.all([
@@ -275,13 +321,13 @@ export async function GET(req: Request) {
                     schoolId,
                     ...(teacherSubjectIds !== null
                         ? {
-                              OR: [
-                                  { createdBy: user.id },
-                                  ...(teacherSubjectIds.length
-                                      ? [{ subjectId: { in: teacherSubjectIds } }]
-                                      : []),
-                              ],
-                          }
+                            OR: [
+                                { createdBy: user.id },
+                                ...(teacherSubjectIds.length
+                                    ? [{ subjectId: { in: teacherSubjectIds } }]
+                                    : []),
+                            ],
+                        }
                         : {}),
                 },
                 include: {
@@ -310,18 +356,20 @@ export async function GET(req: Request) {
                 },
                 orderBy: { createdAt: "desc" },
             }),
-            prisma.class.findMany({
-                where: { schoolId, status: "ACTIVE" },
-                include: {
-                    arms: { select: { id: true, name: true }, orderBy: { name: "asc" } },
-                    subjects: {
-                        where: { status: "ACTIVE" },
-                        select: { id: true, name: true, classArmId: true },
-                        orderBy: { name: "asc" },
+            teacherClassesOverride !== null
+                ? Promise.resolve(teacherClassesOverride)
+                : prisma.class.findMany({
+                    where: { schoolId, status: "ACTIVE" },
+                    include: {
+                        arms: { select: { id: true, name: true }, orderBy: { name: "asc" } },
+                        subjects: {
+                            where: { status: "ACTIVE" },
+                            select: { id: true, name: true, classArmId: true },
+                            orderBy: { name: "asc" },
+                        },
                     },
-                },
-                orderBy: { name: "asc" },
-            }),
+                    orderBy: { name: "asc" },
+                }),
             prisma.academicSession.findMany({
                 where: { schoolId },
                 include: { terms: { orderBy: { startDate: "asc" } } },
@@ -391,15 +439,30 @@ export async function POST(req: Request) {
 
                 if (user.role === "TEACHER") {
                     const assigned = await prisma.teacherSubject.findFirst({
-                        where: { teacher: { userId: user.id }, subjectId },
+                        where: { teacher: { userId: user.id }, subjectId, classId },
                         select: { id: true },
                     });
                     if (!assigned) {
                         return portalJson(
-                            { error: "You are not assigned to this subject." },
+                            { error: "You are not assigned to this subject in the selected class." },
                             { status: 403 }
                         );
                     }
+                }
+
+                const parsedStart = new Date(startAt);
+                const parsedEnd = new Date(endAt);
+                if (Number.isNaN(parsedStart.getTime()) || Number.isNaN(parsedEnd.getTime())) {
+                    return portalJson(
+                        { error: "Invalid schedule start or closing date/time." },
+                        { status: 400 }
+                    );
+                }
+                if (parsedEnd <= parsedStart) {
+                    return portalJson(
+                        { error: "Closing date & time must be after the start window." },
+                        { status: 400 }
+                    );
                 }
 
                 const cleanTitle = String(title).trim();
@@ -419,17 +482,30 @@ export async function POST(req: Request) {
                     );
                 }
 
-                const parsedTotal = Number(totalScore || 100);
+                const normalizedType = String(assessmentType || "CBT").toUpperCase();
+                const isCbeType = normalizedType.includes("CBE");
+                const isCbpType = !isCbeType && (normalizedType.includes("CBP") || normalizedType === "ASSIGNMENT");
+
+                let parsedTotal = Number(totalScore || 100);
                 let finalInstructions = instructions ? String(instructions).trim() : null;
                 if (
-                    String(assessmentType || "").toUpperCase().includes("CBE") &&
+                    isCbeType &&
                     cbtScore !== undefined &&
                     practicalScore !== undefined
                 ) {
+                    const cbtNum = Number(cbtScore);
+                    const pracNum = Number(practicalScore);
+                    if (!Number.isFinite(cbtNum) || cbtNum <= 0 || !Number.isFinite(pracNum) || pracNum <= 0) {
+                        return portalJson(
+                            { error: "For CBE assessments, both Part 1 (MCQ) and Part 2 (Practical) scores must be greater than 0." },
+                            { status: 400 }
+                        );
+                    }
+                    parsedTotal = cbtNum + pracNum;
                     finalInstructions = injectCbeScores(
                         finalInstructions,
-                        Number(cbtScore),
-                        Number(practicalScore)
+                        cbtNum,
+                        pracNum
                     );
                 }
 
@@ -448,12 +524,15 @@ export async function POST(req: Request) {
                         targetArmIds: armIds,
                         totalScore: parsedTotal,
                         duration: Math.max(1, Number(duration || 30)),
-                        startAt: new Date(startAt),
-                        endAt: new Date(endAt),
+                        startAt: parsedStart,
+                        endAt: parsedEnd,
                         passMark: passMark !== undefined && passMark !== "" ? Number(passMark) : 50,
                         instructions: finalInstructions,
-                        assessmentType: String(assessmentType || "CBT").toUpperCase(),
-                        allowFileUpload: Boolean(allowFileUpload),
+                        assessmentType: normalizedType,
+                        allowFileUpload:
+                            allowFileUpload !== undefined
+                                ? Boolean(allowFileUpload)
+                                : isCbpType || isCbeType,
                         shuffleItems: Boolean(shuffleItems),
                         status: "DRAFT",
                     },
@@ -584,12 +663,12 @@ export async function POST(req: Request) {
                 const cleanOpts =
                     !isPractical && Array.isArray(options)
                         ? await Promise.all(
-                              options.map(async (o: any) => ({
-                                  label: String(o.label),
-                                  body: await offloadInlineHtmlImages(String(o.body || ""), imgCtx),
-                                  isCorrect: Boolean(o.isCorrect),
-                              }))
-                          )
+                            options.map(async (o: any) => ({
+                                label: String(o.label),
+                                body: await offloadInlineHtmlImages(String(o.body || ""), imgCtx),
+                                isCorrect: Boolean(o.isCorrect),
+                            }))
+                        )
                         : [];
 
                 const nextOrder = perm.exam._count.questions + 1;
@@ -651,12 +730,12 @@ export async function POST(req: Request) {
                 const cleanOpts =
                     !isPractical && Array.isArray(options)
                         ? await Promise.all(
-                              options.map(async (o: any) => ({
-                                  label: String(o.label),
-                                  body: await offloadInlineHtmlImages(String(o.body || ""), imgCtx),
-                                  isCorrect: Boolean(o.isCorrect),
-                              }))
-                          )
+                            options.map(async (o: any) => ({
+                                label: String(o.label),
+                                body: await offloadInlineHtmlImages(String(o.body || ""), imgCtx),
+                                isCorrect: Boolean(o.isCorrect),
+                            }))
+                        )
                         : undefined;
 
                 await prisma.$transaction(async (tx) => {
@@ -707,6 +786,12 @@ export async function POST(req: Request) {
                 });
 
                 await rebalanceQuestions(q.examId, q.exam.totalScore);
+                if (filePrompt && !perm.exam.allowFileUpload) {
+                    await prisma.exam.update({
+                        where: { id: q.examId },
+                        data: { allowFileUpload: true },
+                    });
+                }
                 return portalJson({ success: true });
             }
 
@@ -771,12 +856,12 @@ export async function POST(req: Request) {
                         offloadInlineHtmlImages(rawBody, imgCtx),
                         qType === "MCQ"
                             ? Promise.all(
-                                  opts.map(async (o) => ({
-                                      label: String(o.label),
-                                      body: await offloadInlineHtmlImages(String(o.body || ""), imgCtx),
-                                      isCorrect: Boolean(o.isCorrect),
-                                  }))
-                              )
+                                opts.map(async (o) => ({
+                                    label: String(o.label),
+                                    body: await offloadInlineHtmlImages(String(o.body || ""), imgCtx),
+                                    isCorrect: Boolean(o.isCorrect),
+                                }))
+                            )
                             : Promise.resolve([]),
                     ]);
 
@@ -824,6 +909,12 @@ export async function POST(req: Request) {
                 );
 
                 await rebalanceQuestions(perm.exam.id, perm.exam.totalScore);
+                if (prepared.some((p) => Boolean(p.filePrompt)) && !perm.exam.allowFileUpload) {
+                    await prisma.exam.update({
+                        where: { id: perm.exam.id },
+                        data: { allowFileUpload: true },
+                    });
+                }
                 return portalJson({ success: true, importedCount: prepared.length }, { status: 201 });
             }
 
@@ -916,8 +1007,8 @@ export async function POST(req: Request) {
                     normalizedMode === "SELECTED"
                         ? "SELECTED"
                         : normalizedMode === "ARM"
-                          ? "ARM"
-                          : "ALL";
+                            ? "ARM"
+                            : "ALL";
 
                 const result = await resetExamSubmissionsBulk({
                     examId: String(examId || ""),

@@ -81,6 +81,8 @@ export function ExamBuilderDetailView({
     });
     const isAssignment = isAssignmentType(exam.assessmentType);
     const cbeScores = examCat === "CBE" ? extractCbeScores(exam) : null;
+    const mcqCount = questions.filter((q) => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL").length;
+    const practicalCount = questions.filter((q) => (q.questionType || "").toUpperCase() === "PRACTICAL").length;
     const cleanInstructions = stripCbeConfig(exam.instructions);
     const badge = getAssessmentStatusBadge(exam);
     const isPublished = exam.status === "PUBLISHED" || exam.status === "ACTIVE";
@@ -330,10 +332,20 @@ export function ExamBuilderDetailView({
                             {exam.passMark ? ` · Pass ${exam.passMark}%` : ""}
                         </p>
                         <p className="text-[11px] text-slate-400">
-                            {questions.length} question{questions.length === 1 ? "" : "s"} configured
-                            {questions.length > 0 && !cbeScores
-                                ? ` · ${(Number(exam.totalScore || 0) / questions.length).toFixed(1)} pts each`
-                                : ""}
+                            {examCat === "CBE" && cbeScores ? (
+                                <>
+                                    {mcqCount} MCQ ({cbeScores.cbtScore} pts) · {practicalCount} Practical ({cbeScores.practicalScore} pts)
+                                </>
+                            ) : (
+                                <>
+                                    {questions.length}{" "}
+                                    {examCat === "CBP" ? "task" : "question"}
+                                    {questions.length === 1 ? "" : "s"} configured
+                                    {questions.length > 0
+                                        ? ` · ${(Number(exam.totalScore || 0) / questions.length).toFixed(1)} pts each`
+                                        : ""}
+                                </>
+                            )}
                             {submissionsCount > 0 ? ` · ${submissionsCount} student submission(s)` : ""}
                         </p>
                     </div>
@@ -433,6 +445,13 @@ export function ExamBuilderDetailView({
                                     className="px-2.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50/70 text-blue-700 font-bold inline-flex items-center gap-1"
                                 >
                                     <Download className="w-3 h-3" /> MCQ .txt
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleDownloadSample("txt", "cbe")}
+                                    className="px-2.5 py-1.5 rounded-xl border border-purple-200 bg-purple-50/70 text-purple-700 font-bold inline-flex items-center gap-1"
+                                >
+                                    <Download className="w-3 h-3" /> Combined .txt
                                 </button>
                                 <button
                                     type="button"
@@ -668,7 +687,8 @@ File: Upload workbook as .xlsx`}</pre>
                             onClick={() => setQuestionModal({ mode: "add" })}
                             className="px-4 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1.5"
                         >
-                            <PlusCircle className="w-3.5 h-3.5" /> Add Question
+                            <PlusCircle className="w-3.5 h-3.5" />{" "}
+                            {examCat === "CBP" ? "Add Practical Task" : "Add Question"}
                         </button>
                     </div>
                 </div>
@@ -800,6 +820,11 @@ File: Upload workbook as .xlsx`}</pre>
                                                                             });
                                                                             onToast?.("File prompt updated.");
                                                                             onReloadExam();
+                                                                        } catch (err: any) {
+                                                                            onToast?.(
+                                                                                err?.message ||
+                                                                                    "Failed to update file prompt."
+                                                                            );
                                                                         } finally {
                                                                             setPromptBusyId(null);
                                                                         }
@@ -969,6 +994,8 @@ File: Upload workbook as .xlsx`}</pre>
                         setDeleteQuestionTarget(null);
                         onToast?.("Question removed.");
                         onReloadExam();
+                    } catch (err: any) {
+                        onToast?.(err?.message || "Failed to delete question.");
                     } finally {
                         setDeleteBusy(false);
                     }
@@ -989,6 +1016,8 @@ File: Upload workbook as .xlsx`}</pre>
                         setDeleteExamOpen(false);
                         onToast?.("Assessment deleted.");
                         onBack();
+                    } catch (err: any) {
+                        onToast?.(err?.message || "Failed to delete assessment.");
                     } finally {
                         setDeleteBusy(false);
                     }

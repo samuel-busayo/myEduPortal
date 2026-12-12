@@ -44,6 +44,23 @@ const nextConfig = {
       }
     ],
   },
+  async headers() {
+    return [
+      {
+        source: "/cbt-app/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/cbt-app/" },
+        ],
+      },
+      {
+        source: "/cbt-app/manifest.webmanifest",
+        headers: [
+          { key: "Content-Type", value: "application/manifest+json; charset=utf-8" },
+        ],
+      },
+    ];
+  },
   async redirects() {
     const blobBase = "https://zq8vpt2omanjhknh.public.blob.vercel-storage.com/releases/uniport";
     return [
@@ -54,17 +71,17 @@ const nextConfig = {
       },
       {
         source: "/downloads/schmgt-uniport-setup-x64-:version.exe",
-        destination: `${blobBase}/schmgt-uniport-setup-x64-0.0.6.exe?download=1`,
+        destination: `${blobBase}/schmgt-uniport-setup-x64-0.0.7.exe?download=1`,
         permanent: false,
       },
       {
         source: "/downloads/schmgt-uniport-setup-x86-:version.exe",
-        destination: `${blobBase}/schmgt-uniport-setup-x86-0.0.6.exe?download=1`,
+        destination: `${blobBase}/schmgt-uniport-setup-x86-0.0.7.exe?download=1`,
         permanent: false,
       },
       {
         source: "/downloads/schmgt-uniport-android-:version.apk",
-        destination: `${blobBase}/schmgt-uniport-android-0.0.6.apk?download=1`,
+        destination: `${blobBase}/schmgt-uniport-android-0.0.7.apk?download=1`,
         permanent: false,
       },
     ];

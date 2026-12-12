@@ -1,5 +1,6 @@
 import {
     extractCbeScores,
+    getAssessmentWindowState,
     injectCbeScores,
     isManualGradingRequired,
     isPracticalAnswerItem,
@@ -18,6 +19,7 @@ import {
 
 export {
     extractCbeScores,
+    getAssessmentWindowState,
     injectCbeScores,
     isManualGradingRequired,
     isPracticalAnswerItem,
@@ -38,20 +40,13 @@ export function getAssessmentStatusBadge(item: {
     startAt?: string | Date;
     endAt?: string | Date;
 }): { label: string; tone: "live" | "published" | "draft" | "closed" } {
-    const now = new Date();
-    const start = item.startAt ? new Date(item.startAt) : null;
-    const end = item.endAt ? new Date(item.endAt) : null;
-    const isLive =
-        item.status === "ACTIVE" ||
-        (item.status === "PUBLISHED" &&
-            start &&
-            end &&
-            start <= now &&
-            end >= now);
-
-    if (isLive) return { label: "Active Now", tone: "live" };
-    if (item.status === "PUBLISHED") return { label: "Published", tone: "published" };
-    if (item.status === "CLOSED") return { label: "Closed", tone: "closed" };
+    const win = getAssessmentWindowState(item);
+    if (win.isLive) return { label: "Active Now", tone: "live" };
+    if (win.isUpcoming) return { label: "Scheduled", tone: "published" };
+    if (win.isClosed) {
+        const closedExplicitly = (item.status || "").toUpperCase() === "CLOSED";
+        return { label: closedExplicitly ? "Closed" : "Window Ended", tone: "closed" };
+    }
     return { label: "Draft", tone: "draft" };
 }
 
@@ -182,16 +177,9 @@ export interface AssessmentHubStats {
 }
 
 export function computeAssessmentStats(items: any[] = []): AssessmentHubStats {
-    const now = new Date();
+    const nowMs = Date.now();
     const totalCount = items.length;
-    const activeCount = items.filter((item) => {
-        const start = new Date(item.startAt);
-        const end = new Date(item.endAt);
-        return (
-            item.status === "ACTIVE" ||
-            (item.status === "PUBLISHED" && start <= now && end >= now)
-        );
-    }).length;
+    const activeCount = items.filter((item) => getAssessmentWindowState(item, nowMs).isLive).length;
     const draftCount = items.filter((i) => i.status === "DRAFT").length;
     const closedCount = items.filter((i) => i.status === "CLOSED").length;
 
@@ -435,12 +423,7 @@ export function filterAssessmentRecords<T extends Record<string, any>>(
 
         if (params.selectedStatus !== "all") {
             if (params.selectedStatus === "ACTIVE") {
-                const start = new Date(item.startAt);
-                const end = new Date(item.endAt);
-                const isLive =
-                    item.status === "ACTIVE" ||
-                    (item.status === "PUBLISHED" && start <= now && end >= now);
-                if (!isLive) return false;
+                if (!getAssessmentWindowState(item, now.getTime()).isLive) return false;
             } else if (item.status !== params.selectedStatus) {
                 return false;
             }
@@ -600,6 +583,51 @@ export function parsePracticalOpenAnswer(raw?: string | null): {
         // Plain or HTML text
     }
     return { word: raw };
+}
+
+export function parseExamTimestamp(raw: unknown): number | null {
+    if (!raw) return null;
+    const ms = raw instanceof Date ? raw.getTime() : new Date(String(raw)).getTime();
+    return Number.isNaN(ms) ? null : ms;
+}
+
+export function isExamWindowClosed(exam: any, now: number = Date.now()): boolean {
+    const end = parseExamTimestamp(exam?.endAt ?? exam?.endTime ?? null);
+    if (end === null) return false;
+    return end < now;
+}
+
+export function isExamNotStarted(exam: any, now: number = Date.now()): boolean {
+    if (isExamWindowClosed(exam, now)) return false;
+    const start = parseExamTimestamp(exam?.startAt ?? exam?.startTime ?? null);
+    if (start === null) return false;
+    return start > now;
+}
+
+export function formatExamStartCountdown(exam: any, now: number = Date.now()): string | null {
+    const start = parseExamTimestamp(exam?.startAt ?? exam?.startTime ?? null);
+    if (start === null || start <= now) return null;
+    const diff = start - now;
+    const mins = Math.ceil(diff / 60_000);
+    if (mins < 60) return `Opens in ${mins}m`;
+    const hours = Math.floor(mins / 60);
+    const remMins = mins % 60;
+    if (hours < 24) {
+        return remMins > 0 ? `Opens in ${hours}h ${remMins}m` : `Opens in ${hours}h`;
+    }
+    const days = Math.floor(hours / 24);
+    return `Opens in ${days}d`;
+}
+
+export function formatExamScheduleDate(raw: unknown): string {
+    const ms = parseExamTimestamp(raw);
+    if (ms === null) return "Scheduled Time";
+    return new Date(ms).toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
 }
 
 /**

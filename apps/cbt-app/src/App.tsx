@@ -16,12 +16,14 @@ import {
   cacheLogoDataUrl,
 } from "./lib/auth";
 import { resolvePortalAssetUrl } from "./lib/config";
-import { cbtDb, isExamWindowClosed } from "./lib/db";
+import { cbtDb, isExamNotStarted, isExamWindowClosed } from "./lib/db";
+import { formatExamScheduleDate } from "./lib/examHelpers";
 import { SyncQueue } from "./lib/syncQueue";
 import { syncAvailableExams, syncStudentHistory } from "./lib/sync";
 import { UpdateChecker } from "./components/UpdateChecker";
 import {
   exitApplicationOrReturn,
+  exitExamFullscreen,
   extractWebSubdomainFromHost,
   focusAppWindow,
   isBrowserPageReload,
@@ -62,7 +64,7 @@ function App() {
               const dataUrl = await cacheLogoDataUrl(resolvedUrl);
               if (dataUrl) {
                 ssoResult.schoolConfig.logoDataUrl = dataUrl;
-                await saveSchoolConfig(ssoResult.schoolConfig).catch(() => {});
+                await saveSchoolConfig(ssoResult.schoolConfig).catch(() => { });
               }
             }
             setSchoolConfig(ssoResult.schoolConfig);
@@ -108,7 +110,7 @@ function App() {
         const dataUrl = await cacheLogoDataUrl(resolvedUrl);
         if (dataUrl) {
           config = { ...config, logoDataUrl: dataUrl };
-          await saveSchoolConfig(config).catch(() => {});
+          await saveSchoolConfig(config).catch(() => { });
         }
       }
 
@@ -131,7 +133,7 @@ function App() {
         setAppState("auth");
       }
     };
-    
+
     restoreSession();
   }, []);
 
@@ -140,25 +142,40 @@ function App() {
     if (appState !== "exam" || !isAntiCheatActive) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Block Navigation & Refresh
-      if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && (e.key === "r" || e.key === "R"))) {
+      const keyLower = (e.key || "").toLowerCase();
+      // Emergency supervisor exit: Ctrl+Shift+X
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && keyLower === "x") {
+        void exitApplicationOrReturn("/student/cbt");
+        return false;
+      }
+      // Block Navigation, Refresh, New Tab/Window, Address Bar, DevTools & Fullscreen Escape
+      if (
+        e.key === "F5" ||
+        e.key === "F11" ||
+        e.key === "F12" ||
+        e.key === "F6" ||
+        e.key === "Escape" ||
+        ((e.ctrlKey || e.metaKey) &&
+          ["r", "t", "n", "w", "l", "u", "p"].includes(keyLower)) ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c"].includes(keyLower))
+      ) {
         e.preventDefault();
         return false;
       }
       // Block Copy / Paste / Cut / Select-All
-      if ((e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "v" || e.key === "x" || e.key === "a")) {
+      if ((e.ctrlKey || e.metaKey) && ["c", "v", "x", "a"].includes(keyLower)) {
         e.preventDefault();
         return false;
       }
-      // Block Alt+Tab / Win+Tab
+      // Block Alt+Tab / Win+Tab / Alt+D
       if (e.altKey || e.key === "Meta" || e.key === "OS") {
         e.preventDefault();
       }
-      // Emergency supervisor exit: Ctrl+Shift+X
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "x" || e.key === "X")) {
-        void exitApplicationOrReturn("/student/cbt");
-        return false;
-      }
+    };
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
     };
 
     const handleFocusBack = async () => {
@@ -166,7 +183,7 @@ function App() {
         setTimeout(() => {
           void focusAppWindow();
         }, 10);
-      } catch {}
+      } catch { }
     };
 
     const preventAction = (e: any) => {
@@ -186,6 +203,7 @@ function App() {
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("blur", handleFocusBack);
+    window.addEventListener("beforeunload", handleBeforeUnload);
     window.addEventListener("contextmenu", preventAction);
     window.addEventListener("copy", preventAction);
     window.addEventListener("cut", preventAction);
@@ -200,6 +218,7 @@ function App() {
       window.removeEventListener("popstate", handlePopState);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("blur", handleFocusBack);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
       window.removeEventListener("contextmenu", preventAction);
       window.removeEventListener("copy", preventAction);
       window.removeEventListener("cut", preventAction);
@@ -238,7 +257,7 @@ function App() {
         setSyncMessage("Checking assessment status & submission history...");
         // 1. Pull existing submission history first to register already taken assessments
         await syncStudentHistory(loggedInStudent.id);
-        
+
         // 2. Download available exam papers with bundled complete questions
         await syncAvailableExams(loggedInStudent.id, (prog) => {
           setSyncProgressPercent(prog.percent);
@@ -265,12 +284,14 @@ function App() {
     if (student) {
       const submittedIds = await cbtDb.getSubmittedExamIds(student.id);
       if (submittedIds.includes(examId)) {
+        await exitExamFullscreen();
         alert("You have already submitted this assessment. Resitting is not permitted unless reset by your examiner.");
         return;
       }
     }
     const details = await cbtDb.getExamDetails(examId, student?.id);
     if (!details?.exam || (details.exam.status && details.exam.status !== "PUBLISHED" && details.exam.status !== "ACTIVE")) {
+      await exitExamFullscreen();
       alert("This assessment has been unpublished or is no longer available.");
       await cbtDb.cleanBrokenExams(student?.id);
       setAppState("dashboard");
@@ -278,7 +299,18 @@ function App() {
     }
 
     if (isExamWindowClosed(details.exam)) {
+      await exitExamFullscreen();
       alert("The scheduled window for this assessment has closed. It can no longer be taken.");
+      setAppState("dashboard");
+      return;
+    }
+
+    if (isExamNotStarted(details.exam)) {
+      await exitExamFullscreen();
+      const startAt = details.exam.startAt ?? details.exam.startTime;
+      alert(
+        `This assessment is not open yet. It is scheduled to start on ${formatExamScheduleDate(startAt)}.`
+      );
       setAppState("dashboard");
       return;
     }
@@ -295,6 +327,9 @@ function App() {
     const isCbp = !isCbe && (isExplicitCbp || hasPracticalQuestion);
 
     // CBP strictly deactivates anti-cheat; CBT and CBE start with anti-cheat active
+    if (isCbp) {
+      await exitExamFullscreen();
+    }
     setIsAntiCheatActive(!isCbp);
     setActiveExam(details);
     setAppState("exam");
@@ -312,11 +347,11 @@ function App() {
   const handleLogout = async () => {
     // 1. Push any pending results to the server
     if (navigator.onLine) {
-      try { await SyncQueue.processQueue(); } catch {}
+      try { await SyncQueue.processQueue(); } catch { }
     }
     // 2. Clear all local records for this student (answers, sessions, submissions)
     if (student) {
-      try { await cbtDb.clearStudentData(student.id); } catch {}
+      try { await cbtDb.clearStudentData(student.id); } catch { }
     }
     // 3. Clear auth tokens from persistent store & pause web auto-SSO so user can switch student
     setWebManualSignout(true);
@@ -365,13 +400,13 @@ function App() {
         </div>
       )}
 
-            {appState === "auth" && (
+      {appState === "auth" && (
         <Login onLoginSuccess={handleLoginSuccess} initialSchoolConfig={schoolConfig} />
       )}
 
       {appState === "dashboard" && student && (
-        <Dashboard 
-          student={student} 
+        <Dashboard
+          student={student}
           schoolLogoUrl={schoolConfig?.logoDataUrl || schoolConfig?.logoUrl}
           onStartExam={handleStartExam}
           onSignOut={handleLogout}
@@ -380,25 +415,25 @@ function App() {
 
       {appState === "settings" && student && (
         <div className="h-screen flex flex-col">
-            <header className="h-20 bg-white border-b px-8 flex items-center shrink-0">
-                <button 
-                  onClick={() => setAppState("dashboard")}
-                  className="h-10 px-6 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"
-                >
-                  Back to Hub
-                </button>
-            </header>
-            <div className="flex-1 overflow-auto bg-slate-50/50">
-                <Settings student={student} onLogout={handleLogout} />
-            </div>
+          <header className="h-20 bg-white border-b px-8 flex items-center shrink-0">
+            <button
+              onClick={() => setAppState("dashboard")}
+              className="h-10 px-6 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"
+            >
+              Back to Hub
+            </button>
+          </header>
+          <div className="flex-1 overflow-auto bg-slate-50/50">
+            <Settings student={student} onLogout={handleLogout} />
+          </div>
         </div>
       )}
 
       {appState === "exam" && activeExam && student && (
-        <ExamPlayer 
-          exam={activeExam.exam} 
-          questions={activeExam.questions} 
-          student={student} 
+        <ExamPlayer
+          exam={activeExam.exam}
+          questions={activeExam.questions}
+          student={student}
           onFinish={handleFinishExam}
           onAntiCheatChange={setIsAntiCheatActive}
         />

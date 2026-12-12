@@ -4,9 +4,9 @@ import { ArrowLeft, Download, Laptop, ShieldCheck, Smartphone, Sparkles, Users, 
 import { UNIPORT_RELEASE } from "@/lib/uniport-releases";
 
 export const metadata: Metadata = {
-    title: "Download SchMgt UniPort v0.0.6 | Unified School & Exam App",
+    title: "Download SchMgt UniPort v0.0.7 | Unified School & Exam App",
     description:
-        "Download SchMgt UniPort v0.0.6 for Windows (64-bit & 32-bit) and Android — the all-in-one offline-capable school portal and Exam Room app for Directors, Administrators, Class Teachers, Parents, and Students.",
+        "Download SchMgt UniPort v0.0.7 for Windows (64-bit & 32-bit) and Android — the all-in-one offline-capable school portal and Exam Room app for Directors, Administrators, Class Teachers, Parents, and Students.",
 };
 
 export default function UniPortDownloadPage() {
@@ -21,7 +21,7 @@ export default function UniPortDownloadPage() {
                     Back to SchMgtPortal
                 </Link>
                 <span className="px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold">
-                    Release v0.0.6
+                    Release v0.0.7
                 </span>
             </header>
 
@@ -67,7 +67,7 @@ export default function UniPortDownloadPage() {
                             </p>
                         </div>
                         <span className="pt-2 inline-flex items-center justify-between text-xs font-bold text-primary">
-                            Download x64 v0.0.6
+                            Download x64 v0.0.7
                             <Download className="w-4 h-4" />
                         </span>
                     </a>
@@ -90,7 +90,7 @@ export default function UniPortDownloadPage() {
                             </p>
                         </div>
                         <span className="pt-2 inline-flex items-center justify-between text-xs font-bold text-primary">
-                            Download x86 v0.0.6
+                            Download x86 v0.0.7
                             <Download className="w-4 h-4" />
                         </span>
                     </a>
@@ -113,7 +113,7 @@ export default function UniPortDownloadPage() {
                             </p>
                         </div>
                         <span className="pt-2 inline-flex items-center justify-between text-xs font-bold text-amber-700">
-                            Download APK v0.0.6
+                            Download APK v0.0.7
                             <Download className="w-4 h-4" />
                         </span>
                     </a>
@@ -138,7 +138,7 @@ export default function UniPortDownloadPage() {
                         <ShieldCheck className="w-5 h-5 text-primary" />
                         <h3 className="text-sm font-bold text-slate-900">Legacy CBT-Only App Support</h3>
                         <p className="text-xs text-slate-600 leading-relaxed">
-                            Students using the standalone SchMgtPortal CBT v2.0.6 app can continue taking offline CBT exams alongside UniPort v0.0.6.
+                            Students using the standalone SchMgtPortal CBT v2.0.6 app can continue taking offline CBT exams alongside UniPort v0.0.7.
                         </p>
                     </div>
                 </div>

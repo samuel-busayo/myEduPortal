@@ -28,7 +28,8 @@ import {
     type SavedPortalAccount,
     type SchoolConfig,
 } from "./lib/auth";
-import { cbtDb } from "./lib/db";
+import { cbtDb, isExamWindowClosed } from "./lib/db";
+import { formatExamScheduleDate, isExamNotStarted } from "./lib/cbtUtils";
 import {
     applyRoleEcosystemOrientation,
     type StudentEcosystem,
@@ -128,7 +129,7 @@ export default function App() {
                             if (mounted && updated) setSession(updated);
                         }
                     })
-                    .catch(() => {});
+                    .catch(() => { });
             }
         }
 
@@ -276,9 +277,8 @@ export default function App() {
             name: session.user.name,
             admissionNumber: session.user.admissionNumber || session.user.email,
             classId: session.user.classId || "",
-            class: `${session.user.className || ""} ${
-                session.user.classArmName || ""
-            }`.trim(),
+            class: `${session.user.className || ""} ${session.user.classArmName || ""
+                }`.trim(),
             className: session.user.className || "",
             classArmId: session.user.classArmId || null,
             classArmName: session.user.classArmName || null,
@@ -297,6 +297,25 @@ export default function App() {
             if (!cbtStudent) return;
             const details = await cbtDb.getExamDetails(examId, cbtStudent.id);
             if (!details?.exam?.id) return;
+            if (
+                details.exam.status &&
+                details.exam.status !== "PUBLISHED" &&
+                details.exam.status !== "ACTIVE"
+            ) {
+                alert("This assessment has been unpublished or closed.");
+                return;
+            }
+            if (isExamWindowClosed(details.exam)) {
+                alert("The scheduled window for this assessment has closed. It can no longer be taken.");
+                return;
+            }
+            if (isExamNotStarted(details.exam)) {
+                const startAt = details.exam.startAt ?? details.exam.startTime;
+                alert(
+                    `This assessment has not started yet. Scheduled start: ${formatExamScheduleDate(startAt)}.`
+                );
+                return;
+            }
             setActiveExamData(details);
         },
         [cbtStudent]

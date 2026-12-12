@@ -24,7 +24,12 @@ import {
     XCircle,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
-import { isPracticalAnswerItem, parsePracticalOpenAnswer, stripCbeConfig } from "../../lib/cbtUtils";
+import {
+    getAssessmentWindowState,
+    isPracticalAnswerItem,
+    parsePracticalOpenAnswer,
+    stripCbeConfig,
+} from "../../lib/cbtUtils";
 import { resolvePortalAssetUrl } from "../../lib/config";
 import { triggerCsvDownload } from "../../lib/directorUtils";
 import { portalFetch, portalFetchBlob } from "../../lib/portalApi";
@@ -40,16 +45,29 @@ interface DirectorExamsHubSectionProps {
     onToast: (msg: string) => void;
 }
 
-function statusBadgeClasses(status: string): string {
-    switch (status) {
-        case "ACTIVE":
-            return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800";
-        case "PUBLISHED":
-            return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800";
+function resolveDirectorExamStatusBadge(ex: any): { label: string; cls: string } {
+    const win = getAssessmentWindowState(ex);
+    switch (win.phase) {
+        case "LIVE":
+            return {
+                label: "ACTIVE NOW",
+                cls: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
+            };
+        case "UPCOMING":
+            return {
+                label: "SCHEDULED",
+                cls: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800",
+            };
         case "CLOSED":
-            return "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
+            return {
+                label: "CLOSED",
+                cls: "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+            };
         default:
-            return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800";
+            return {
+                label: "DRAFT",
+                cls: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
+            };
     }
 }
 
@@ -244,10 +262,18 @@ export function DirectorExamsHubSection({
 
     const filteredExams = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
+        const nowMs = Date.now();
         return exams.filter((ex) => {
             if (selectedCampus !== "ALL" && ex.campusId !== selectedCampus) return false;
             if (selectedCategory !== "ALL" && ex.category !== selectedCategory) return false;
-            if (selectedStatus !== "ALL" && ex.status !== selectedStatus) return false;
+            if (selectedStatus !== "ALL") {
+                const win = getAssessmentWindowState(ex, nowMs);
+                if (selectedStatus === "ACTIVE") {
+                    if (!win.isLive) return false;
+                } else if (ex.status !== selectedStatus) {
+                    return false;
+                }
+            }
             if (q) {
                 const hay = `${ex.title} ${ex.subjectName} ${ex.className} ${ex.targetArmsLabel} ${ex.creatorName} ${ex.campusName}`.toLowerCase();
                 if (!hay.includes(q)) return false;
@@ -316,9 +342,8 @@ export function DirectorExamsHubSection({
                 return false;
             }
             if (q) {
-                const hay = `${s.student?.firstName || ""} ${s.student?.lastName || ""} ${
-                    s.student?.admissionNumber || ""
-                } ${s.student?.armName || ""}`.toLowerCase();
+                const hay = `${s.student?.firstName || ""} ${s.student?.lastName || ""} ${s.student?.admissionNumber || ""
+                    } ${s.student?.armName || ""}`.toLowerCase();
                 if (!hay.includes(q)) return false;
             }
             return true;
@@ -432,13 +457,16 @@ export function DirectorExamsHubSection({
                                 >
                                     {ex.category}
                                 </span>
-                                <span
-                                    className={`px-2.5 py-0.5 rounded-full border text-[10px] font-black ${statusBadgeClasses(
-                                        ex.status
-                                    )}`}
-                                >
-                                    {ex.status}
-                                </span>
+                                {(() => {
+                                    const st = resolveDirectorExamStatusBadge(ex);
+                                    return (
+                                        <span
+                                            className={`px-2.5 py-0.5 rounded-full border text-[10px] font-black ${st.cls}`}
+                                        >
+                                            {st.label}
+                                        </span>
+                                    );
+                                })()}
                             </div>
 
                             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -479,11 +507,10 @@ export function DirectorExamsHubSection({
                             <button
                                 type="button"
                                 onClick={() => setInspectorTab("analytics")}
-                                className={`px-4 py-2 rounded-xl font-black inline-flex items-center gap-1.5 border transition-colors ${
-                                    inspectorTab === "analytics"
+                                className={`px-4 py-2 rounded-xl font-black inline-flex items-center gap-1.5 border transition-colors ${inspectorTab === "analytics"
                                         ? "bg-primary text-white border-primary"
                                         : "bg-white dark:bg-[#090f24] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
-                                }`}
+                                    }`}
                             >
                                 <BarChart3 className="w-3.5 h-3.5" /> Results Analytics &amp; Statistical Breakdown (
                                 {stats.totalSubmissions})
@@ -491,11 +518,10 @@ export function DirectorExamsHubSection({
                             <button
                                 type="button"
                                 onClick={() => setInspectorTab("questions")}
-                                className={`px-4 py-2 rounded-xl font-black inline-flex items-center gap-1.5 border transition-colors ${
-                                    inspectorTab === "questions"
+                                className={`px-4 py-2 rounded-xl font-black inline-flex items-center gap-1.5 border transition-colors ${inspectorTab === "questions"
                                         ? "bg-primary text-white border-primary"
                                         : "bg-white dark:bg-[#090f24] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
-                                }`}
+                                    }`}
                             >
                                 <Eye className="w-3.5 h-3.5" /> Question Paper &amp; Answer Key ({questions.length})
                             </button>
@@ -523,11 +549,10 @@ export function DirectorExamsHubSection({
                                                         Question {q.number}
                                                     </span>
                                                     <span
-                                                        className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border ${
-                                                            q.questionType === "PRACTICAL"
+                                                        className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border ${q.questionType === "PRACTICAL"
                                                                 ? "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800"
                                                                 : "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800"
-                                                        }`}
+                                                            }`}
                                                     >
                                                         {q.questionType === "PRACTICAL"
                                                             ? "Practical / Theory"
@@ -586,19 +611,17 @@ export function DirectorExamsHubSection({
                                                     {q.options.map((opt: any) => (
                                                         <div
                                                             key={opt.id}
-                                                            className={`rounded-xl border p-3.5 flex items-start justify-between gap-3 ${
-                                                                opt.isCorrect
+                                                            className={`rounded-xl border p-3.5 flex items-start justify-between gap-3 ${opt.isCorrect
                                                                     ? "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800"
                                                                     : "bg-slate-50/60 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800"
-                                                            }`}
+                                                                }`}
                                                         >
                                                             <div className="flex items-start gap-2.5 min-w-0">
                                                                 <span
-                                                                    className={`h-6 w-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${
-                                                                        opt.isCorrect
+                                                                    className={`h-6 w-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${opt.isCorrect
                                                                             ? "bg-emerald-600 text-white"
                                                                             : "bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200"
-                                                                    }`}
+                                                                        }`}
                                                                 >
                                                                     {opt.label}
                                                                 </span>
@@ -868,11 +891,10 @@ export function DirectorExamsHubSection({
                                                                     {(q.options || []).map((opt: any) => (
                                                                         <span
                                                                             key={opt.id}
-                                                                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
-                                                                                opt.isCorrect
+                                                                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${opt.isCorrect
                                                                                     ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
                                                                                     : "bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700"
-                                                                            }`}
+                                                                                }`}
                                                                         >
                                                                             {opt.label}: {opt.selectedPct}%
                                                                         </span>
@@ -970,11 +992,10 @@ export function DirectorExamsHubSection({
                                                             <td className="py-3 px-4 text-center">
                                                                 {sub.percentage !== null ? (
                                                                     <span
-                                                                        className={`px-2 py-0.5 rounded-full font-black text-[11px] ${
-                                                                            sub.percentage >= stats.passMark
+                                                                        className={`px-2 py-0.5 rounded-full font-black text-[11px] ${sub.percentage >= stats.passMark
                                                                                 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                                                                                 : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
-                                                                        }`}
+                                                                            }`}
                                                                     >
                                                                         {sub.percentage}%
                                                                     </span>
@@ -1075,7 +1096,7 @@ export function DirectorExamsHubSection({
                                         </p>
                                     </div>
                                 ) : (scriptCache[inspectingSub.id] || inspectingSub.answers || []).length ===
-                                  0 ? (
+                                    0 ? (
                                     <p className="text-center text-sm text-slate-400 py-10">
                                         No individual item responses recorded on this submission.
                                     </p>
@@ -1095,11 +1116,10 @@ export function DirectorExamsHubSection({
                                                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
                                                         <div className="flex items-center gap-2">
                                                             <span
-                                                                className={`h-6 w-6 rounded-md flex items-center justify-center font-black text-xs ${
-                                                                    isPractical
+                                                                className={`h-6 w-6 rounded-md flex items-center justify-center font-black text-xs ${isPractical
                                                                         ? "bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300"
                                                                         : "bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
-                                                                }`}
+                                                                    }`}
                                                             >
                                                                 {i + 1}
                                                             </span>
@@ -1113,11 +1133,10 @@ export function DirectorExamsHubSection({
                                                             </span>
                                                             {!isPractical && (
                                                                 <span
-                                                                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                                                                        ans.isCorrect
+                                                                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black ${ans.isCorrect
                                                                             ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                                                                             : "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
-                                                                    }`}
+                                                                        }`}
                                                                 >
                                                                     {ans.isCorrect ? (
                                                                         <>
@@ -1247,11 +1266,10 @@ export function DirectorExamsHubSection({
                                                         </div>
                                                     ) : (
                                                         <div
-                                                            className={`rounded-xl border p-3 flex items-center justify-between gap-2 ${
-                                                                ans.isCorrect
+                                                            className={`rounded-xl border p-3 flex items-center justify-between gap-2 ${ans.isCorrect
                                                                     ? "bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900"
                                                                     : "bg-rose-50/40 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900"
-                                                            }`}
+                                                                }`}
                                                         >
                                                             <div>
                                                                 <span className="font-black text-primary mr-2">
@@ -1419,11 +1437,10 @@ export function DirectorExamsHubSection({
                                 key={c.campusId}
                                 type="button"
                                 onClick={() => setSelectedCampus(isSelected ? "ALL" : c.campusId)}
-                                className={`text-left rounded-2xl border p-5 transition-all bg-white dark:bg-[#090f24] shadow-sm hover:shadow-md ${
-                                    isSelected
+                                className={`text-left rounded-2xl border p-5 transition-all bg-white dark:bg-[#090f24] shadow-sm hover:shadow-md ${isSelected
                                         ? "border-primary ring-2 ring-primary/20"
                                         : "border-slate-200 dark:border-slate-800 hover:border-primary/40"
-                                }`}
+                                    }`}
                             >
                                 <div className="flex items-start justify-between gap-2">
                                     <div>
@@ -1584,13 +1601,16 @@ export function DirectorExamsHubSection({
                                                 >
                                                     {ex.category}
                                                 </span>
-                                                <span
-                                                    className={`px-2 py-0.5 rounded-md border font-black text-[10px] ${statusBadgeClasses(
-                                                        ex.status
-                                                    )}`}
-                                                >
-                                                    {ex.status}
-                                                </span>
+                                                {(() => {
+                                                    const st = resolveDirectorExamStatusBadge(ex);
+                                                    return (
+                                                        <span
+                                                            className={`px-2 py-0.5 rounded-md border font-black text-[10px] ${st.cls}`}
+                                                        >
+                                                            {st.label}
+                                                        </span>
+                                                    );
+                                                })()}
                                             </div>
                                             <p className="font-black text-slate-900 dark:text-slate-100 text-sm">
                                                 {ex.title}
@@ -1656,13 +1676,12 @@ export function DirectorExamsHubSection({
                                                         {ex.avgPercentage}% Mean
                                                     </span>
                                                     <span
-                                                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full mt-0.5 ${
-                                                            ex.passRate >= 60
+                                                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full mt-0.5 ${ex.passRate >= 60
                                                                 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                                                                 : ex.passRate >= 40
-                                                                  ? "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
-                                                                  : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
-                                                        }`}
+                                                                    ? "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+                                                                    : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+                                                            }`}
                                                     >
                                                         {ex.passRate}% Pass ({ex.passCount}/{ex.gradedCount})
                                                     </span>

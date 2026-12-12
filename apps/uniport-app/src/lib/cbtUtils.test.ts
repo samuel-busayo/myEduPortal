@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
     computeAssessmentStats,
     filterAssessmentRecords,
+    getAssessmentStatusBadge,
+    getAssessmentWindowState,
     getOptionDisplayLetter,
     getOptionIssue,
     hasRichContent,
+    isExamNotStarted,
+    isExamWindowClosed,
     parseCombinedTxtContent,
     parsePracticalTxtContent,
     parseTxtContent,
@@ -137,6 +141,83 @@ File: Upload workbook as .xlsx`;
         expect(getOptionDisplayLetter(3)).toBe("D");
         expect(getOptionDisplayLetter(26)).toBe("AA");
         expect(getOptionDisplayLetter(-1)).toBe("");
+    });
+
+    it("keeps published/active future assessments as Scheduled and excludes them from active counts", () => {
+        const now = Date.now();
+        const upcomingPublished = {
+            id: "future-1",
+            title: "Next Week Physics CBT",
+            assessmentType: "CBT",
+            classId: "cls-1",
+            status: "PUBLISHED",
+            passMark: 50,
+            startAt: new Date(now + 3600_000).toISOString(),
+            endAt: new Date(now + 7200_000).toISOString(),
+            subject: { name: "Physics" },
+            class: { name: "SS 2", _count: { students: 10 } },
+            _count: { questions: 20, submissions: 0 },
+            submissions: [],
+        };
+        const upcomingActiveFlagged = {
+            ...upcomingPublished,
+            id: "future-2",
+            status: "ACTIVE",
+        };
+        const liveExam = {
+            ...upcomingPublished,
+            id: "live-1",
+            status: "PUBLISHED",
+            startAt: new Date(now - 1800_000).toISOString(),
+            endAt: new Date(now + 3600_000).toISOString(),
+        };
+        const endedExam = {
+            ...upcomingPublished,
+            id: "ended-1",
+            status: "PUBLISHED",
+            startAt: new Date(now - 7200_000).toISOString(),
+            endAt: new Date(now - 3600_000).toISOString(),
+        };
+
+        expect(isExamNotStarted(upcomingPublished, now)).toBe(true);
+        expect(isExamWindowClosed(upcomingPublished, now)).toBe(false);
+        expect(getAssessmentWindowState(upcomingPublished, now)).toMatchObject({
+            phase: "UPCOMING",
+            isUpcoming: true,
+            isLive: false,
+            isClosed: false,
+        });
+        expect(getAssessmentWindowState(upcomingActiveFlagged, now).phase).toBe("UPCOMING");
+        expect(getAssessmentStatusBadge(upcomingPublished)).toEqual({
+            label: "Scheduled",
+            tone: "published",
+        });
+        expect(getAssessmentStatusBadge(upcomingActiveFlagged)).toEqual({
+            label: "Scheduled",
+            tone: "published",
+        });
+        expect(getAssessmentStatusBadge(liveExam)).toEqual({
+            label: "Active Now",
+            tone: "live",
+        });
+        expect(getAssessmentStatusBadge(endedExam)).toEqual({
+            label: "Window Ended",
+            tone: "closed",
+        });
+
+        const cohort = [upcomingPublished, upcomingActiveFlagged, liveExam, endedExam];
+        const stats = computeAssessmentStats(cohort);
+        expect(stats.activeCount).toBe(1);
+
+        const activeFiltered = filterAssessmentRecords(cohort, {
+            searchQuery: "",
+            selectedClassId: "all",
+            selectedSessionId: "all",
+            selectedTermId: "all",
+            selectedStatus: "ACTIVE",
+            selectedType: "all",
+        });
+        expect(activeFiltered.map((x) => x.id)).toEqual(["live-1"]);
     });
 });
 

@@ -15,6 +15,8 @@ import {
   closeWindowOrReturn,
   enterExamFullscreen,
   exitExamFullscreen,
+  isBrowserFullscreenActive,
+  isBrowserFullscreenSupported,
   isTauriRuntime,
 } from "../lib/runtime";
 import { getOptionDisplayLetter } from "../lib/examHelpers";
@@ -512,11 +514,17 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
 
   const [showIncompleteMcqModal, setShowIncompleteMcqModal] = useState<boolean>(false);
   const [showProceedPracticalModal, setShowProceedPracticalModal] = useState<boolean>(false);
+  const [webAntiCheatLockReason, setWebAntiCheatLockReason] = useState<
+    "fullscreen" | "focus" | null
+  >(null);
+  const [securityViolations, setSecurityViolations] = useState<number>(0);
 
   const startedAt = useRef(new Date().toISOString());
   const hasSubmitted = useRef(false);
   const currentIndexRef = useRef(currentIndex);
   const timeLeftRef = useRef(timeLeft);
+  const antiCheatViolationsRef = useRef(0);
+  const lastViolationAtRef = useRef(0);
 
   useEffect(() => { currentIndexRef.current = currentIndex; }, [currentIndex]);
   useEffect(() => { timeLeftRef.current = timeLeft; }, [timeLeft]);
@@ -575,6 +583,86 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
       exit();
     };
   }, [isAntiCheatActive, appState]);
+
+  // Web Browser Anti-Cheat Enforcement: monitor fullscreen exits & tab/window switching during CBT/CBE MCQ
+  useEffect(() => {
+    if (isTauriRuntime() || !isAntiCheatActive || appState !== "playing") {
+      setWebAntiCheatLockReason(null);
+      return;
+    }
+
+    const fsSupported = isBrowserFullscreenSupported();
+    const recordViolation = (
+      reason: "fullscreen" | "focus",
+      action: string
+    ) => {
+      const now = Date.now();
+      if (now - lastViolationAtRef.current < 800) {
+        setWebAntiCheatLockReason((prev) => prev ?? reason);
+        return;
+      }
+      lastViolationAtRef.current = now;
+      antiCheatViolationsRef.current += 1;
+      const count = antiCheatViolationsRef.current;
+      setSecurityViolations(count);
+      setWebAntiCheatLockReason(reason);
+      void logSecurityEvent(student, action, {
+        examId: exam.id,
+        examTitle: exam.title,
+        violations: count,
+      });
+    };
+
+    // Give initial user-gesture fullscreen entry a brief settle grace window before locking
+    const settleTimer = window.setTimeout(() => {
+      if (fsSupported && !isBrowserFullscreenActive()) {
+        setWebAntiCheatLockReason("fullscreen");
+      }
+    }, 350);
+
+    const handleFullscreenChange = () => {
+      if (isBrowserFullscreenActive()) {
+        setWebAntiCheatLockReason((prev) => (prev === "fullscreen" ? null : prev));
+        return;
+      }
+      recordViolation("fullscreen", "FULLSCREEN_EXITED_DURING_EXAM");
+    };
+
+    const handleVisibilityOrBlur = () => {
+      if (typeof document !== "undefined" && document.hidden) {
+        recordViolation("focus", "TAB_SWITCH_DURING_EXAM");
+        return;
+      }
+      if (typeof document !== "undefined" && !document.hasFocus()) {
+        recordViolation("focus", "WINDOW_BLUR_DURING_EXAM");
+      }
+    };
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange as EventListener);
+    document.addEventListener("mozfullscreenchange", handleFullscreenChange as EventListener);
+    document.addEventListener("MSFullscreenChange", handleFullscreenChange as EventListener);
+    document.addEventListener("visibilitychange", handleVisibilityOrBlur);
+    window.addEventListener("blur", handleVisibilityOrBlur);
+
+    return () => {
+      window.clearTimeout(settleTimer);
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange as EventListener);
+      document.removeEventListener("mozfullscreenchange", handleFullscreenChange as EventListener);
+      document.removeEventListener("MSFullscreenChange", handleFullscreenChange as EventListener);
+      document.removeEventListener("visibilitychange", handleVisibilityOrBlur);
+      window.removeEventListener("blur", handleVisibilityOrBlur);
+    };
+  }, [appState, isAntiCheatActive, exam.id, exam.title, student]);
+
+  const handleResumeWebFullscreenExam = async () => {
+    const fsSupported = isBrowserFullscreenSupported();
+    const entered = await enterExamFullscreen();
+    if (!fsSupported || entered || isBrowserFullscreenActive()) {
+      setWebAntiCheatLockReason(null);
+    }
+  };
 
   // Heartbeat — persist timer and transition state
   useEffect(() => {
@@ -1471,6 +1559,44 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
                 Go to Unanswered →
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Web Anti-Cheat Fullscreen & Focus Lock Overlay */}
+      {!isTauriRuntime() && appState === "playing" && isAntiCheatActive && webAntiCheatLockReason && (
+        <div className="fixed inset-0 z-[120] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-[2rem] w-full max-w-md overflow-hidden shadow-2xl border border-red-200 p-7 sm:p-8 text-center space-y-5">
+            <div className="mx-auto w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center border-2 border-red-200 text-red-600">
+              <Lock className="h-8 w-8" />
+            </div>
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-[10px] font-black uppercase tracking-widest">
+                Anti-Cheat Enforcement Active
+              </span>
+              <h3 className="text-xl font-black text-slate-900">
+                {webAntiCheatLockReason === "focus"
+                  ? "Tab / Window Switch Detected"
+                  : "Fullscreen Mode Required"}
+              </h3>
+              <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
+                {webAntiCheatLockReason === "focus"
+                  ? "Switching tabs or minimizing the browser is not allowed while a CBT exam is active. Return to fullscreen mode to continue your exam."
+                  : "This assessment must remain in fullscreen mode so external tabs and windows stay locked while answering objective questions."}
+              </p>
+              {securityViolations > 0 && (
+                <p className="text-[11px] font-bold text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
+                  Recorded Integrity Warnings: {securityViolations}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleResumeWebFullscreenExam}
+              className="w-full h-12 bg-primary hover:opacity-95 text-white font-black text-xs uppercase tracking-widest rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
+            >
+              Return to Exam Fullscreen
+            </button>
           </div>
         </div>
       )}

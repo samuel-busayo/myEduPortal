@@ -1,8 +1,16 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { WebVaultDatabase } from "./webVaultDb";
-import { getOptionDisplayLetter } from "./examHelpers";
+import {
+  formatExamStartCountdown,
+  getOptionDisplayLetter,
+  isExamNotStarted,
+  isExamWindowClosed,
+} from "./examHelpers";
+import { detectIosSafari, isStandalonePwa } from "./pwa";
 import {
   extractWebSubdomainFromHost,
+  isBrowserFullscreenActive,
+  isBrowserFullscreenSupported,
   isSameOriginRequestUrl,
   isTauriRuntime,
   isWebManualSignout,
@@ -221,5 +229,52 @@ describe("WebVaultDatabase", () => {
     expect(id1).toBeTruthy();
     expect(dupId).toBeNull();
     expect(await db.getNotifications("stu-1")).toHaveLength(1);
+  });
+
+  it("enforces startAt and endAt exam availability windows accurately", () => {
+    const now = new Date("2026-12-12T10:00:00Z").getTime();
+
+    const upcoming = {
+      startAt: "2026-12-12T10:45:00Z",
+      endAt: "2026-12-12T12:00:00Z",
+    };
+    expect(isExamNotStarted(upcoming, now)).toBe(true);
+    expect(isExamWindowClosed(upcoming, now)).toBe(false);
+    expect(formatExamStartCountdown(upcoming, now)).toBe("Opens in 45m");
+
+    const liveNow = {
+      startTime: "2026-12-12T09:30:00Z",
+      endTime: "2026-12-12T11:00:00Z",
+    };
+    expect(isExamNotStarted(liveNow, now)).toBe(false);
+    expect(isExamWindowClosed(liveNow, now)).toBe(false);
+    expect(formatExamStartCountdown(liveNow, now)).toBeNull();
+
+    const expired = {
+      startAt: "2026-12-12T07:00:00Z",
+      endAt: "2026-12-12T09:00:00Z",
+    };
+    expect(isExamNotStarted(expired, now)).toBe(false);
+    expect(isExamWindowClosed(expired, now)).toBe(true);
+    expect(formatExamStartCountdown(expired, now)).toBeNull();
+  });
+
+  it("handles browser fullscreen guards safely in headless/test runtime", () => {
+    expect(isBrowserFullscreenSupported()).toBe(false);
+    expect(isBrowserFullscreenActive()).toBe(false);
+  });
+
+  it("detects iOS Safari and non-standalone test state accurately for PWA install prompt", () => {
+    const iosSafariUa =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+    const iosChromeUa =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/125.0.0.0 Mobile/15E148 Safari/604.1";
+    const androidChromeUa =
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36";
+
+    expect(detectIosSafari(iosSafariUa, 5)).toBe(true);
+    expect(detectIosSafari(iosChromeUa, 5)).toBe(false);
+    expect(detectIosSafari(androidChromeUa, 5)).toBe(false);
+    expect(isStandalonePwa()).toBe(false);
   });
 });

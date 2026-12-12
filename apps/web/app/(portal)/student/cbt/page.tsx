@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { StudentCBTClient } from "./student-cbt-client";
 import { attachAnswerPresenceFlags, LIGHTWEIGHT_ANSWER_SELECT } from "@/lib/cbt-results-query";
+import { getAssessmentWindowState } from "@/lib/cbt-category";
 
 export default async function StudentCBTPage() {
     const session = await getServerSession(authOptions);
@@ -96,13 +97,17 @@ export default async function StudentCBTPage() {
     // Map submission state onto exam list
     const submissionMap = new Map(submissions.map((s: any) => [s.examId, s]));
 
-    const examsWithStatus = exams.map((exam: any) => ({
-        ...exam,
-        submission: submissionMap.get(exam.id) ?? null,
-        isUpcoming: new Date(exam.startAt) > now,
-        isActive: new Date(exam.startAt) <= now && new Date(exam.endAt) >= now,
-        isClosed: new Date(exam.endAt) < now,
-    }));
+    const nowMs = now.getTime();
+    const examsWithStatus = exams.map((exam: any) => {
+        const win = getAssessmentWindowState(exam, nowMs);
+        return {
+            ...exam,
+            submission: submissionMap.get(exam.id) ?? null,
+            isUpcoming: win.isUpcoming,
+            isActive: win.isLive,
+            isClosed: win.isClosed,
+        };
+    });
 
     const classLabel = `${studentProfile.class?.name || ""}${studentProfile.classArm?.name ? ` ${studentProfile.classArm.name}` : ""
         }`.trim();

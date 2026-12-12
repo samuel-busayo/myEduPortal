@@ -68,6 +68,7 @@ export default async function StudentDashboardPage() {
           };
 
     // Parallelize all independent SSR queries
+    const now = new Date();
     const [
         activeSession,
         publishedReports,
@@ -97,7 +98,9 @@ export default async function StudentDashboardPage() {
                 classId: studentProfile.classId,
                 ...armFilter,
                 status: { in: ["PUBLISHED", "ACTIVE"] },
-                assessmentType: { not: "ASSIGNMENT" }
+                startAt: { lte: now },
+                endAt: { gte: now },
+                NOT: { assessmentType: { startsWith: "ASSIGNMENT" } },
             }
         }).catch(() => 0),
         (db as any).exam.count({
@@ -106,7 +109,9 @@ export default async function StudentDashboardPage() {
                 classId: studentProfile.classId,
                 ...armFilter,
                 status: { in: ["PUBLISHED", "ACTIVE"] },
-                assessmentType: "ASSIGNMENT"
+                startAt: { lte: now },
+                endAt: { gte: now },
+                assessmentType: { startsWith: "ASSIGNMENT" },
             }
         }).catch(() => 0),
         (db as any).eNote.count({

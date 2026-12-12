@@ -1,6 +1,12 @@
 import { ENDPOINTS } from "./config";
 import { cbtDb } from "./db";
-import { runtimeFetch } from "./runtime";
+import { kvGet, kvSet, runtimeFetch } from "./runtime";
+
+export async function getUpcomingWebExams(studentId: string): Promise<any[]> {
+  if (!studentId) return [];
+  const list = await kvGet<any[]>(`upcomingExams:${studentId}`);
+  return Array.isArray(list) ? list : [];
+}
 
 export interface SyncProgressUpdate {
   stage: "idle" | "connecting" | "fetching" | "bundling" | "verifying" | "completed" | "error";
@@ -100,10 +106,13 @@ async function runSyncAvailableExams(
 
     const rawData: any = await response.json();
     const rawExams: any[] = Array.isArray(rawData) ? rawData : (Array.isArray(rawData?.exams) ? rawData.exams : []);
-    console.log(`[CBT] Sync received ${rawExams?.length || 0} assessment(s) for student ${studentId}`);
+    const rawUpcoming: any[] = Array.isArray(rawData?.upcomingExams) ? rawData.upcomingExams : [];
+    console.log(`[CBT] Sync received ${rawExams?.length || 0} open and ${rawUpcoming.length} upcoming assessment(s) for student ${studentId}`);
+
+    await kvSet(`upcomingExams:${studentId}`, rawUpcoming).catch(() => { });
 
     // Reconcile unpublished exams: Purge any local unsubmitted assessments that are no longer published/active on server
-    const publishedExamIds = rawExams.map((e: any) => String(e.id).trim());
+    const publishedExamIds = [...rawExams, ...rawUpcoming].map((e: any) => String(e.id).trim());
     await cbtDb.reconcilePublishedExams(studentId, publishedExamIds);
 
     // Fetch submitted exam IDs so we NEVER download or save an exam the student has already taken

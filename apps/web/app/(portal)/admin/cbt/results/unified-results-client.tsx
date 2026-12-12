@@ -8,7 +8,44 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { resolveAssessmentCategory, isManualGradingRequired } from "@/lib/cbt-category";
+import {
+    getAssessmentWindowState,
+    isManualGradingRequired,
+    resolveAssessmentCategory,
+} from "@/lib/cbt-category";
+
+function renderWindowStatusBadge(item: UnifiedAssessmentItem, compact = false) {
+    const win = getAssessmentWindowState(item);
+    const meta = {
+        LIVE: {
+            label: "Active Now",
+            cls: "text-emerald-700 bg-emerald-50 border-emerald-200",
+        },
+        UPCOMING: {
+            label: "Scheduled",
+            cls: "text-blue-700 bg-blue-50 border-blue-200",
+        },
+        CLOSED: {
+            label: "Closed",
+            cls: "text-slate-600 bg-slate-100 border-slate-200",
+        },
+        DRAFT: {
+            label: "Draft",
+            cls: "text-amber-700 bg-amber-50 border-amber-200",
+        },
+    }[win.phase];
+    return (
+        <span
+            className={cn(
+                compact ? "shrink-0 text-[10px]" : "text-xs",
+                "font-bold uppercase px-2 py-0.5 rounded-md border",
+                meta.cls
+            )}
+        >
+            {meta.label}
+        </span>
+    );
+}
 
 export interface UnifiedAssessmentItem {
     id: string;
@@ -361,20 +398,7 @@ export function UnifiedResultsClient({
                                                 {item.classArm ? ` (${item.classArm.name})` : ""}
                                             </p>
                                         </div>
-                                        <span
-                                            className={cn(
-                                                "shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border",
-                                                item.status === "ACTIVE"
-                                                    ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                                                    : item.status === "PUBLISHED"
-                                                        ? "text-blue-700 bg-blue-50 border-blue-200"
-                                                        : item.status === "CLOSED"
-                                                            ? "text-slate-600 bg-slate-100 border-slate-200"
-                                                            : "text-amber-700 bg-amber-50 border-amber-200"
-                                            )}
-                                        >
-                                            {item.status}
-                                        </span>
+                                        {renderWindowStatusBadge(item, true)}
                                     </div>
 
                                     <div className="flex items-center gap-2 flex-wrap">
@@ -538,18 +562,7 @@ export function UnifiedResultsClient({
                                             </TableCell>
 
                                             <TableCell className="px-4 py-3.5 text-center">
-                                                <span className={cn(
-                                                    "text-xs font-bold uppercase px-2 py-0.5 rounded-md border",
-                                                    item.status === "ACTIVE"
-                                                        ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                                                        : item.status === "PUBLISHED"
-                                                            ? "text-blue-700 bg-blue-50 border-blue-200"
-                                                            : item.status === "CLOSED"
-                                                                ? "text-slate-600 bg-slate-100 border-slate-200"
-                                                                : "text-amber-700 bg-amber-50 border-amber-200"
-                                                )}>
-                                                    {item.status}
-                                                </span>
+                                                {renderWindowStatusBadge(item)}
                                             </TableCell>
 
                                             <TableCell className="px-5 py-3.5 text-right">

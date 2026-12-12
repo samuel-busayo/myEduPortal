@@ -2,7 +2,7 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createMultipartUploader, put } from "@vercel/blob";
+import { createMultipartUploader, del, list, put } from "@vercel/blob";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -123,6 +123,35 @@ async function uploadArtifact({ token, localPath, blobPathname, contentType }) {
     return result;
 }
 
+async function prunePreviousInstallers({ token, keepPathnames }) {
+    const staleUrls = [];
+    let reclaimedBytes = 0;
+    let cursor;
+
+    do {
+        const res = await list({ token, prefix: "releases/", cursor, limit: 100 });
+        for (const blob of res.blobs) {
+            if (!/\.(apk|msi|exe)$/i.test(blob.pathname)) continue;
+            if (keepPathnames.has(blob.pathname)) continue;
+            staleUrls.push(blob.url);
+            reclaimedBytes += Number(blob.size || 0);
+            console.log(
+                `Pruning previous release binary: ${blob.pathname} (${(Number(blob.size || 0) / (1024 * 1024)).toFixed(2)} MiB)`
+            );
+        }
+        cursor = res.hasMore ? res.cursor : undefined;
+    } while (cursor);
+
+    if (staleUrls.length > 0) {
+        await del(staleUrls, { token });
+    }
+
+    return {
+        prunedCount: staleUrls.length,
+        reclaimedMiB: Number((reclaimedBytes / (1024 * 1024)).toFixed(2)),
+    };
+}
+
 async function main() {
     const token = resolveBlobToken();
     const version = resolveReleaseVersion();
@@ -165,6 +194,10 @@ async function main() {
             pathname: result.pathname,
         };
     }
+
+    const keepPathnames = new Set(artifacts.map((item) => `releases/uniport/${item.file}`));
+    const cleanup = await prunePreviousInstallers({ token, keepPathnames });
+    manifest.prunedPreviousReleases = cleanup;
 
     console.log("\n=== UPLOAD SUMMARY ===");
     console.log(JSON.stringify(manifest, null, 2));
