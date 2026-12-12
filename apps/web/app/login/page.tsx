@@ -91,7 +91,7 @@ export default async function LoginPage() {
     };
 
     return (
-        <div className="h-screen w-full bg-white overflow-hidden flex">
+        <div className="h-[100dvh] w-full bg-white overflow-hidden flex">
             {getThemeStyles()}
             {subdomain === "demo" && <DemoCredentialsModal />}
 
@@ -184,15 +184,15 @@ export default async function LoginPage() {
             )}
 
             {/* Left side: Form */}
-            <div className="flex w-full flex-col justify-center px-6 sm:px-12 lg:flex-none lg:w-[450px] xl:w-[500px] lg:px-12 xl:px-20 bg-white z-20 relative shadow-2xl lg:shadow-[20px_0_60px_-15px_rgba(0,0,0,0.05)]">
-                <div className="mx-auto w-full max-w-sm sm:max-w-md flex flex-col items-center text-center">
-                    <div className="flex flex-col items-center group mt-6 sm:mt-8 transition-transform duration-300 hover:scale-105">
+            <div className="flex w-full h-full flex-col items-center justify-center px-6 sm:px-12 lg:flex-none lg:w-[450px] xl:w-[500px] lg:px-12 xl:px-20 bg-white z-20 relative shadow-2xl lg:shadow-[20px_0_60px_-15px_rgba(0,0,0,0.05)] overflow-hidden">
+                <div className="mx-auto w-full max-w-sm sm:max-w-md max-h-[85dvh] overflow-y-auto px-1 py-2 flex flex-col items-center text-center">
+                    <div className="flex flex-col items-center group mt-1 transition-transform duration-300 hover:scale-105 shrink-0">
                         <Link href="/" className="inline-flex items-center gap-3">
                             <SchoolLogo src={schoolLogoUrl} schoolName={schoolName} variant="login" />
                         </Link>
                     </div>
                     
-                    <div className="mt-6 sm:mt-6">
+                    <div className="mt-3 sm:mt-4 shrink-0">
                         <h2 className="text-[19px] sm:text-[22px] font-bold text-primary tracking-tight leading-tight capitalize">
                             {title}
                         </h2>
@@ -209,7 +209,7 @@ export default async function LoginPage() {
                         />
                     </div>
 
-                    <div className="mt-4 sm:mt-4 mb-4 sm:mb-6 pt-3 sm:pt-4 border-t border-slate-100 w-full">
+                    <div className="mt-3 mb-1 pt-2.5 border-t border-slate-100 w-full shrink-0">
                         <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
                             <span className="h-px w-6 sm:w-8 bg-slate-200" />
                             {schoolName ? `Powered by SchMgtPortal Engine v2.0` : `SchMgtPortal Engine v2.0`}

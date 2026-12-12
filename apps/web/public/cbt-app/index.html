@@ -1,27 +1,148 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="./schmgt_logo.png" />
-    <link rel="apple-touch-icon" href="/cbt-app/pwa-192x192.png" />
-    <link rel="manifest" href="/cbt-app/manifest.webmanifest" />
-    <meta name="theme-color" content="#1e3a5f" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="SchMgt CBT" />
-    <link rel="preload" as="image" href="./portalLogin_image.webp" type="image/webp" media="(min-width: 1024px)" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>SchMgtPortal CBT</title>
-    <script type="module" crossorigin src="/cbt-app/assets/index-Bnc_Bx3A.js"></script>
-    <link rel="stylesheet" crossorigin href="/cbt-app/assets/index-7Mcb8rte.css">
-  </head>
 
-  <body>
-    <div id="root">
-      <div class="startup-loader">
-        <div class="spinner"></div>
-        <div class="startup-text">Starting Engine...</div>
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="./schmgt_logo.png" />
+  <link rel="apple-touch-icon" href="/cbt-app/pwa-192x192.png" />
+  <link rel="manifest" href="/cbt-app/manifest.webmanifest" />
+  <meta name="theme-color" content="#1e3a5f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SchMgt CBT" />
+  <link rel="preload" as="image" href="./portalLogin_image.webp" type="image/webp" media="(min-width: 1024px)" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SchMgtPortal CBT</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .startup-loader {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      color: #334155;
+      box-sizing: border-box;
+    }
+    .startup-loader .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid #e2e8f0;
+      border-top-color: #1e3a5f;
+      border-radius: 9999px;
+      animation: cbt-spin 0.8s linear infinite;
+    }
+    .startup-loader .startup-text {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #475569;
+    }
+    .startup-loader .startup-fallback {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      max-width: 320px;
+    }
+    .startup-loader .startup-fallback[data-visible="true"] {
+      display: flex;
+    }
+    .startup-loader .startup-hint {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #64748b;
+    }
+    .startup-loader .startup-retry-btn {
+      -webkit-appearance: none;
+         -moz-appearance: none;
+              appearance: none;
+      border: 0;
+      border-radius: 10px;
+      background: #1e3a5f;
+      color: #ffffff;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    @keyframes cbt-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+  <script type="module" crossorigin src="/cbt-app/assets/index-f0fESzA3.js"></script>
+  <link rel="modulepreload" crossorigin href="/cbt-app/assets/vendor-react-DAj06cdh.js">
+  <link rel="modulepreload" crossorigin href="/cbt-app/assets/vendor-icons-Cm0iMtmb.js">
+  <link rel="stylesheet" crossorigin href="/cbt-app/assets/index-_zvRcpYG.css">
+</head>
+
+<body>
+  <div id="root">
+    <div class="startup-loader">
+      <div class="spinner"></div>
+      <div class="startup-text">Starting Engine...</div>
+      <div id="cbt-startup-fallback" class="startup-fallback" data-visible="false">
+        <div id="cbt-startup-hint" class="startup-hint">
+          Loading is taking longer than expected on this connection.
+        </div>
+        <button id="cbt-startup-retry" type="button" class="startup-retry-btn">
+          Retry Load
+        </button>
       </div>
-    </div>
-  </body>
+    </div>
+  </div>
+  <script>
+    (function () {
+      window.__cbtAppMounted = false;
+      var fallback = document.getElementById("cbt-startup-fallback");
+      var hint = document.getElementById("cbt-startup-hint");
+      var retryBtn = document.getElementById("cbt-startup-retry");
+      var showFallback = function (message) {
+        if (window.__cbtAppMounted || !fallback) return;
+        if (message && hint) hint.textContent = message;
+        fallback.setAttribute("data-visible", "true");
+      };
+      window.__cbtStartupTimer = window.setTimeout(function () {
+        showFallback("Loading is taking longer than expected. Check your connection or retry.");
+      }, 12000);
+      window.addEventListener("error", function (event) {
+        if (window.__cbtAppMounted) return;
+        var target = event && event.target;
+        if (target && target.tagName === "SCRIPT") {
+          showFallback("Could not load the CBT engine script. Please retry.");
+        }
+      }, true);
+      if (retryBtn) {
+        retryBtn.addEventListener("click", function () {
+          var reloadPage = function () {
+            window.location.reload();
+          };
+          if ("caches" in window) {
+            caches.keys().then(function (keys) {
+              return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+            }).then(reloadPage, reloadPage);
+          } else {
+            reloadPage();
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+
 </html>

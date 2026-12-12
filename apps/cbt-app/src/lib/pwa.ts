@@ -75,12 +75,26 @@ export function initPwaSupport(): void {
   }
 
   if ("serviceWorker" in navigator) {
-    const baseUrl = import.meta.env.BASE_URL || "/cbt-app/";
-    const swUrl = baseUrl.startsWith("/") ? `${baseUrl}sw.js` : "/cbt-app/sw.js";
-    const scope = baseUrl.startsWith("/") ? baseUrl : "/cbt-app/";
-    navigator.serviceWorker.register(swUrl, { scope }).catch((err) => {
-      console.warn("[CBT PWA] Service worker registration skipped:", err);
-    });
+    const registerSw = () => {
+      const baseUrl = import.meta.env.BASE_URL || "/cbt-app/";
+      const swUrl = baseUrl.startsWith("/") ? `${baseUrl}sw.js` : "/cbt-app/sw.js";
+      const scope = baseUrl.startsWith("/") ? baseUrl : "/cbt-app/";
+      navigator.serviceWorker.register(swUrl, { scope }).catch((err) => {
+        console.warn("[CBT PWA] Service worker registration skipped:", err);
+      });
+    };
+
+    if (document.readyState === "complete") {
+      window.setTimeout(registerSw, 1000);
+    } else {
+      window.addEventListener(
+        "load",
+        () => {
+          window.setTimeout(registerSw, 500);
+        },
+        { once: true }
+      );
+    }
   }
 }
 

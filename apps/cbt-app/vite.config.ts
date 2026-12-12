@@ -30,4 +30,32 @@ export default defineConfig(async ({ mode }) => ({
       ignored: ["**/src-tauri/**"],
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const norm = id.replace(/\\/g, "/");
+          if (!norm.includes("/node_modules/")) return undefined;
+          if (norm.includes("/node_modules/hyperformula/")) return "vendor-hyperformula";
+          if (
+            norm.includes("/node_modules/@tiptap/") ||
+            norm.includes("/node_modules/prosemirror-")
+          ) {
+            return "vendor-tiptap";
+          }
+          if (norm.includes("/node_modules/katex/")) return "vendor-katex";
+          if (norm.includes("/node_modules/@tauri-apps/")) return "vendor-tauri";
+          if (norm.includes("/node_modules/lucide-react/")) return "vendor-icons";
+          if (
+            norm.includes("/node_modules/react/") ||
+            norm.includes("/node_modules/react-dom/") ||
+            norm.includes("/node_modules/scheduler/")
+          ) {
+            return "vendor-react";
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 }));

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, Component, useCallback } from "react";
+import { useState, useEffect, useRef, Component, useCallback, lazy, Suspense } from "react";
 import {
   ChevronLeft, ChevronRight, Clock, Save, Monitor, CheckCircle2,
   AlertTriangle, Power, RefreshCw, FlaskConical,
@@ -9,8 +9,20 @@ import { SyncQueue } from "../lib/syncQueue";
 import { ConnectivityStatus } from "./ConnectivityStatus";
 import { logSecurityEvent } from "../lib/auth";
 import { RichContent } from "./RichContent";
-import { PracticalSuite } from "./practical/PracticalSuite";
 import { QuestionTileNavigator } from "./QuestionTileNavigator";
+
+const PracticalSuite = lazy(() =>
+  import("./practical/PracticalSuite").then((m) => ({ default: m.PracticalSuite }))
+);
+
+function PracticalLoadingFallback() {
+  return (
+    <div className="h-full w-full flex flex-col items-center justify-center gap-3 bg-slate-50 text-slate-500">
+      <div className="h-7 w-7 animate-spin rounded-full border-4 border-slate-200 border-t-primary" />
+      <p className="text-xs font-bold uppercase tracking-widest">Loading Practical Workspace...</p>
+    </div>
+  );
+}
 import {
   closeWindowOrReturn,
   enterExamFullscreen,
@@ -1294,25 +1306,27 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
         {/* CBP: full practical suite */}
         {examCat === "CBP" && (
           <div className="flex-1 overflow-hidden">
-            <PracticalSuite
-              practicalQuestions={practicalQuestions}
-              onWorkChange={handleWorkChange}
-              workContent={workContent}
-              activeQuestionIndex={activePracticalIndex}
-              onQuestionChange={setActivePracticalIndex}
-              isUrgent={timeLeft < 300}
-              allowFileUpload={isFileUploadActive}
-              onSubmit={() => handleSubmit(false)}
-              onFinish={onFinish}
-              studentName={student.name}
-              examTitle={exam.title}
-              scoreInfo={{
-                isCbp: true,
-                maxScore: exam.totalScore ?? 100,
-                tasksCompleted: practicalQuestions.filter(q => Boolean(workContent[q.id]?.trim())).length,
-                totalTasks: practicalQuestions.length,
-              }}
-            />
+            <Suspense fallback={<PracticalLoadingFallback />}>
+              <PracticalSuite
+                practicalQuestions={practicalQuestions}
+                onWorkChange={handleWorkChange}
+                workContent={workContent}
+                activeQuestionIndex={activePracticalIndex}
+                onQuestionChange={setActivePracticalIndex}
+                isUrgent={timeLeft < 300}
+                allowFileUpload={isFileUploadActive}
+                onSubmit={() => handleSubmit(false)}
+                onFinish={onFinish}
+                studentName={student.name}
+                examTitle={exam.title}
+                scoreInfo={{
+                  isCbp: true,
+                  maxScore: exam.totalScore ?? 100,
+                  tasksCompleted: practicalQuestions.filter(q => Boolean(workContent[q.id]?.trim())).length,
+                  totalTasks: practicalQuestions.length,
+                }}
+              />
+            </Suspense>
           </div>
         )}
 
@@ -1497,30 +1511,32 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
             )}
             {activePanel === "practical" && (
               <div className="flex-1 overflow-hidden">
-                <PracticalSuite
-                  practicalQuestions={practicalQuestions}
-                  onWorkChange={handleWorkChange}
-                  workContent={workContent}
-                  activeQuestionIndex={activePracticalIndex}
-                  onQuestionChange={setActivePracticalIndex}
-                  isUrgent={timeLeft < 300}
-                  allowFileUpload={isFileUploadActive}
-                  onSubmit={() => handleSubmit(false)}
-                  onFinish={onFinish}
-                  studentName={student.name}
-                  examTitle={exam.title}
-                  scoreInfo={{
-                    isCbp: false,
-                    isCbe: true,
-                    score: result?.cbtScore ?? result?.score,
-                    cbtMaxScore: result?.cbtMaxScore,
-                    maxScore: exam.totalScore ?? 100,
-                    percentage: result?.cbtPercentage,
-                    gradeLabel: result ? getGrade(result?.cbtPercentage ?? 0).label : undefined,
-                    tasksCompleted: practicalQuestions.filter(q => Boolean(workContent[q.id]?.trim())).length,
-                    totalTasks: practicalQuestions.length,
-                  }}
-                />
+                <Suspense fallback={<PracticalLoadingFallback />}>
+                  <PracticalSuite
+                    practicalQuestions={practicalQuestions}
+                    onWorkChange={handleWorkChange}
+                    workContent={workContent}
+                    activeQuestionIndex={activePracticalIndex}
+                    onQuestionChange={setActivePracticalIndex}
+                    isUrgent={timeLeft < 300}
+                    allowFileUpload={isFileUploadActive}
+                    onSubmit={() => handleSubmit(false)}
+                    onFinish={onFinish}
+                    studentName={student.name}
+                    examTitle={exam.title}
+                    scoreInfo={{
+                      isCbp: false,
+                      isCbe: true,
+                      score: result?.cbtScore ?? result?.score,
+                      cbtMaxScore: result?.cbtMaxScore,
+                      maxScore: exam.totalScore ?? 100,
+                      percentage: result?.cbtPercentage,
+                      gradeLabel: result ? getGrade(result?.cbtPercentage ?? 0).label : undefined,
+                      tasksCompleted: practicalQuestions.filter(q => Boolean(workContent[q.id]?.trim())).length,
+                      totalTasks: practicalQuestions.length,
+                    }}
+                  />
+                </Suspense>
               </div>
             )}
           </div>

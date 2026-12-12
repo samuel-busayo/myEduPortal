@@ -1,11 +1,8 @@
-const CACHE_NAME = "schmgt-cbt-pwa-v1";
+const CACHE_NAME = "schmgt-cbt-pwa-v2";
 const APP_SHELL_URLS = [
   "/cbt-app/index.html",
   "/cbt-app/manifest.webmanifest",
   "/cbt-app/pwa-192x192.png",
-  "/cbt-app/pwa-512x512.png",
-  "/cbt-app/schmgt_logo.png",
-  "/cbt-app/portalLogin_image.webp",
 ];
 
 self.addEventListener("install", (event) => {
@@ -41,7 +38,7 @@ self.addEventListener("fetch", (event) => {
   if (!url.pathname.startsWith("/cbt-app")) return;
   if (url.pathname.endsWith("/sw.js")) return;
 
-  if (request.mode === "navigate") {
+  if (request.mode === "navigate" || url.pathname.endsWith("/index.html")) {
     event.respondWith(
       fetch(request)
         .then((res) => {

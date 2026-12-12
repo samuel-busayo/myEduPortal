@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, lazy, Suspense } from "react";
 import {
   FileText, Table2, Presentation, Paperclip,
   ChevronDown, ChevronUp, FlaskConical, AlertTriangle, Send,
@@ -6,9 +6,24 @@ import {
 import { RichContent } from "../RichContent";
 
 // ── Submodules ───────────────────────────────────────────────────────────────
-import { WordProcessor } from "./WordProcessor";
-import { SpreadsheetApp } from "./SpreadsheetApp";
-import { PresentationApp } from "./PresentationApp";
+const WordProcessor = lazy(() =>
+  import("./WordProcessor").then((m) => ({ default: m.WordProcessor }))
+);
+const SpreadsheetApp = lazy(() =>
+  import("./SpreadsheetApp").then((m) => ({ default: m.SpreadsheetApp }))
+);
+const PresentationApp = lazy(() =>
+  import("./PresentationApp").then((m) => ({ default: m.PresentationApp }))
+);
+
+function PracticalToolFallback() {
+  return (
+    <div className="h-full w-full flex flex-col items-center justify-center gap-2.5 bg-slate-50 text-slate-500">
+      <div className="h-6 w-6 animate-spin rounded-full border-4 border-slate-200 border-t-primary" />
+      <p className="text-xs font-semibold uppercase tracking-widest">Opening Workspace Tool...</p>
+    </div>
+  );
+}
 import { FileAttachmentSuite } from "./FileAttachmentSuite";
 import { TaskPanel } from "./TaskPanel";
 import { useDebounce } from "./hooks/useDebounce";
@@ -421,7 +436,7 @@ export function PracticalSuite({
                     onRemove={handleFileRemove}
                   />
                 ) : (
-                  <>
+                  <Suspense fallback={<PracticalToolFallback />}>
                     {activeModule === "word" && (
                       <WordProcessor
                         key={`${currentQuestion.id}-word`}
@@ -446,7 +461,7 @@ export function PracticalSuite({
                         readOnly={readOnly}
                       />
                     )}
-                  </>
+                  </Suspense>
                 )}
               </>
             )}

@@ -14,7 +14,75 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>SchMgtPortal CBT</title>
-  <link rel="stylesheet" href="./src/startup.css" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .startup-loader {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      color: #334155;
+      box-sizing: border-box;
+    }
+    .startup-loader .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid #e2e8f0;
+      border-top-color: #1e3a5f;
+      border-radius: 9999px;
+      animation: cbt-spin 0.8s linear infinite;
+    }
+    .startup-loader .startup-text {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #475569;
+    }
+    .startup-loader .startup-fallback {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      max-width: 320px;
+    }
+    .startup-loader .startup-fallback[data-visible="true"] {
+      display: flex;
+    }
+    .startup-loader .startup-hint {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #64748b;
+    }
+    .startup-loader .startup-retry-btn {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      background: #1e3a5f;
+      color: #ffffff;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    @keyframes cbt-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
 </head>
 
 <body>
@@ -22,8 +90,53 @@
     <div class="startup-loader">
       <div class="spinner"></div>
       <div class="startup-text">Starting Engine...</div>
+      <div id="cbt-startup-fallback" class="startup-fallback" data-visible="false">
+        <div id="cbt-startup-hint" class="startup-hint">
+          Loading is taking longer than expected on this connection.
+        </div>
+        <button id="cbt-startup-retry" type="button" class="startup-retry-btn">
+          Retry Load
+        </button>
+      </div>
     </div>
   </div>
+  <script>
+    (function () {
+      window.__cbtAppMounted = false;
+      var fallback = document.getElementById("cbt-startup-fallback");
+      var hint = document.getElementById("cbt-startup-hint");
+      var retryBtn = document.getElementById("cbt-startup-retry");
+      var showFallback = function (message) {
+        if (window.__cbtAppMounted || !fallback) return;
+        if (message && hint) hint.textContent = message;
+        fallback.setAttribute("data-visible", "true");
+      };
+      window.__cbtStartupTimer = window.setTimeout(function () {
+        showFallback("Loading is taking longer than expected. Check your connection or retry.");
+      }, 12000);
+      window.addEventListener("error", function (event) {
+        if (window.__cbtAppMounted) return;
+        var target = event && event.target;
+        if (target && target.tagName === "SCRIPT") {
+          showFallback("Could not load the CBT engine script. Please retry.");
+        }
+      }, true);
+      if (retryBtn) {
+        retryBtn.addEventListener("click", function () {
+          var reloadPage = function () {
+            window.location.reload();
+          };
+          if ("caches" in window) {
+            caches.keys().then(function (keys) {
+              return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+            }).then(reloadPage, reloadPage);
+          } else {
+            reloadPage();
+          }
+        });
+      }
+    })();
+  </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

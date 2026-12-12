@@ -13,7 +13,7 @@ import {
   Student,
   cacheLogoDataUrl,
 } from "../lib/auth";
-import { triggerAppUpdateCheck } from "./UpdateChecker";
+import { triggerAppUpdateCheck } from "../lib/updateEvents";
 import { resolvePortalAssetUrl } from "../lib/config";
 import { exitApplicationOrReturn, isTauriRuntime } from "../lib/runtime";
 import {
@@ -70,10 +70,22 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
     setSchoolConfig(config);
     setFailedLogoSrc(null);
     const normalizedSub = config.subdomain.trim().toLowerCase();
-    if (hydratedSubdomainRef.current === normalizedSub) {
+    const alreadyHydrated = hydratedSubdomainRef.current === normalizedSub;
+    hydratedSubdomainRef.current = normalizedSub;
+
+    const saved = await getRememberedCredentials(config.subdomain);
+
+    if (alreadyHydrated) {
+      if (config.isMultiCampus && config.campuses?.length) {
+        const preferred = saved?.campusId || config.campusId || "";
+        if (preferred && config.campuses.some((c) => c.id === preferred)) {
+          setCampusId((prev) =>
+            prev && config.campuses?.some((c) => c.id === prev) ? prev : preferred
+          );
+        }
+      }
       return;
     }
-    hydratedSubdomainRef.current = normalizedSub;
 
     // Pre-select the campus last used on this device (multi-campus schools)
     const fallbackCampus =
@@ -82,7 +94,6 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
         : "";
     setCampusId(fallbackCampus);
 
-    const saved = await getRememberedCredentials(config.subdomain);
     if (saved) {
       setAdmissionNumber(saved.admissionNumber);
       setPin(saved.pin || "");
@@ -220,13 +231,13 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
   const showSchoolLogo = Boolean(resolvedLogoSrc && failedLogoSrc !== resolvedLogoSrc);
 
   return (
-    <div className="h-screen w-full bg-white overflow-hidden flex font-sans">
+    <div className="h-[100dvh] w-full bg-white overflow-hidden flex font-sans">
       {/* Left side: Form */}
-      <div className="flex w-full flex-col justify-center px-4 sm:px-8 lg:flex-none lg:w-[450px] xl:w-[500px] lg:px-12 xl:px-20 bg-white z-20 relative shadow-2xl lg:shadow-[20px_0_60px_-15px_rgba(0,0,0,0.05)] h-full overflow-y-auto safe-area-pl safe-area-pr safe-area-pt safe-area-pb">
-        <div className="mx-auto w-full max-w-sm sm:max-w-md animate-in fade-in slide-in-from-left-8 duration-700 delay-150 fill-mode-both flex flex-col items-center text-center py-4 sm:py-6 lg:py-8 my-auto">
+      <div className="flex w-full h-full items-center justify-center px-4 sm:px-8 lg:flex-none lg:w-[450px] xl:w-[500px] lg:px-12 xl:px-16 bg-white z-20 relative shadow-2xl lg:shadow-[20px_0_60px_-15px_rgba(0,0,0,0.05)] overflow-hidden safe-area-pl safe-area-pr safe-area-pt safe-area-pb">
+        <div className="mx-auto w-full max-w-sm sm:max-w-[380px] max-h-[85dvh] overflow-y-auto px-1 py-1.5 animate-in fade-in slide-in-from-left-8 duration-700 delay-150 fill-mode-both flex flex-col items-center text-center">
 
           {/* Logo Section */}
-          <div className="flex flex-col items-center group transition-all duration-500 hover:scale-105 mb-2 sm:mb-4">
+          <div className="flex flex-col items-center group transition-all duration-500 hover:scale-105 mb-1.5 shrink-0">
             {showSchoolLogo && resolvedLogoSrc ? (
               <img
                 src={resolvedLogoSrc}
@@ -236,26 +247,26 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
                     setFailedLogoSrc(resolvedLogoSrc);
                   }
                 }}
-                className="h-12 sm:h-16 lg:h-20 w-auto object-contain drop-shadow-sm transition-transform duration-300"
+                className="h-10 sm:h-11 lg:h-12 w-auto object-contain drop-shadow-sm transition-transform duration-300"
               />
             ) : schoolConfig ? (
-              <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-xl sm:text-2xl shadow-md">
+              <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-lg sm:text-xl shadow-md">
                 {schoolConfig.name.trim().charAt(0).toUpperCase() || "S"}
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <img src="./schmgt_logo.png" alt="Portal Logo" className="h-8 sm:h-10 w-auto object-contain" />
+                <img src="./schmgt_logo.png" alt="Portal Logo" className="h-8 sm:h-9 w-auto object-contain" />
                 <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">SchMgtPortal</span>
               </div>
             )}
           </div>
 
           {/* Heading */}
-          <div className="mt-1 mb-4 sm:mb-6">
-            <h2 className="text-lg sm:text-xl lg:text-[22px] font-extrabold text-primary tracking-tight leading-tight capitalize">
+          <div className="mt-0.5 mb-2.5 shrink-0">
+            <h2 className="text-base sm:text-lg font-extrabold text-primary tracking-tight leading-snug capitalize">
               {schoolConfig ? `Login to ${schoolConfig.name}` : "Set Up Your School App"}
             </h2>
-            <p className="mt-1 text-[11px] sm:text-[12px] font-medium text-slate-500 leading-relaxed">
+            <p className="mt-0.5 text-[11px] sm:text-xs font-medium text-slate-500 leading-snug">
               {schoolConfig
                 ? "Enter your details to start your exam."
                 : "Enter your school name to start."}
@@ -264,14 +275,14 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
 
           {/* Error Message */}
           {error && (
-            <div className="w-full p-3 bg-red-50 border border-red-100 text-red-600 text-[11px] font-bold rounded-xl animate-shake mb-4">
+            <div className="w-full p-2.5 bg-red-50 border border-red-100 text-red-600 text-[11px] font-bold rounded-xl animate-shake mb-2.5 shrink-0">
               {error}
             </div>
           )}
 
           {/* Connection / Progress Status */}
           {isLoading && statusMessage && (
-            <div className="w-full p-2.5 sm:p-3 bg-blue-50/90 border border-blue-200 text-blue-700 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 mb-4 animate-pulse">
+            <div className="w-full p-2.5 bg-blue-50/90 border border-blue-200 text-blue-700 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 mb-2.5 animate-pulse shrink-0">
               <Loader2 className="h-4 w-4 animate-spin text-blue-600 shrink-0" />
               <span>{statusMessage}</span>
             </div>
@@ -280,7 +291,7 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
           {/* Form */}
           <div className="w-full text-left">
             {!schoolConfig ? (
-              <form onSubmit={handleProvision} className="space-y-3">
+              <form onSubmit={handleProvision} className="space-y-2.5">
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">School Name / ID</label>
                   <div className="relative group">
@@ -290,7 +301,7 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
                       value={subdomainInput}
                       onChange={(e) => setSubdomainInput(e.target.value.toLowerCase())}
                       placeholder="e.g. myschool"
-                      className="input-field w-full pl-11 h-10 sm:h-11"
+                      className="input-field w-full pl-11 h-9 sm:h-10"
                       required
                       disabled={isLoading}
                     />
@@ -299,7 +310,7 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="btn-primary w-full flex items-center justify-center gap-2 sm:gap-3 mt-3 sm:mt-4 h-10 sm:h-11"
+                  className="btn-primary w-full flex items-center justify-center gap-2 sm:gap-3 mt-2 h-9 sm:h-10"
                 >
                   {isLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin text-white" />
@@ -309,9 +320,9 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleLogin} autoComplete="on" className="space-y-2.5 sm:space-y-3">
+              <form onSubmit={handleLogin} autoComplete="on" className="space-y-1.5">
                 {schoolConfig.isMultiCampus && (
-                  <div className="space-y-1">
+                  <div className="space-y-0.5">
                     <label htmlFor="cbt-campus" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Campus</label>
                     <div className="relative group">
                       <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors pointer-events-none" />
@@ -320,7 +331,7 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
                         name="campusId"
                         value={campusId}
                         onChange={(e) => { setCampusId(e.target.value); setError(null); }}
-                        className="input-field w-full pl-11 h-10 sm:h-11 text-xs sm:text-sm appearance-none cursor-pointer"
+                        className="input-field w-full pl-11 h-9 text-xs sm:text-sm appearance-none cursor-pointer"
                         required
                         disabled={isLoading}
                       >
@@ -332,7 +343,7 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
                     </div>
                   </div>
                 )}
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <label htmlFor="cbt-admission-number" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Admission Number</label>
                   <div className="relative group">
                     <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />
@@ -344,14 +355,14 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
                       value={admissionNumber}
                       onChange={(e) => setAdmissionNumber(e.target.value)}
                       placeholder="ID Number"
-                      className="input-field w-full pl-11 h-10 sm:h-11 text-xs sm:text-sm"
+                      className="input-field w-full pl-11 h-9 text-xs sm:text-sm"
                       required
                       disabled={isLoading}
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <label htmlFor="cbt-exam-pin" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Exam PIN / Password</label>
                   <div className="relative group">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors pointer-events-none" />
@@ -363,7 +374,7 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
                       value={pin}
                       onChange={(e) => setPin(e.target.value)}
                       placeholder="••••••"
-                      className="input-field w-full pl-11 pr-11 h-10 sm:h-11 text-xs sm:text-sm"
+                      className="input-field w-full pl-11 pr-11 h-9 text-xs sm:text-sm"
                       required
                       disabled={isLoading}
                     />
@@ -415,7 +426,7 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="btn-primary w-full flex items-center justify-center gap-2 sm:gap-3 mt-2 h-10 sm:h-11"
+                  className="btn-primary w-full flex items-center justify-center gap-2 sm:gap-3 mt-1.5 h-9"
                 >
                   {isLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin text-white" />
@@ -428,25 +439,25 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
 
             {/* Web CBT PWA Download / Install Action */}
             {!isTauriRuntime() && (
-              <div className="mt-3 sm:mt-4 w-full">
+              <div className="mt-2 w-full">
                 {pwaState.isInstalled ? (
-                  <div className="w-full px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[11px] font-bold flex items-center justify-center gap-2">
+                  <div className="w-full px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[11px] font-bold flex items-center justify-center gap-2">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     <span>Installed as Offline CBT App</span>
                   </div>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <button
                       type="button"
                       onClick={() => void handleInstallPwaClick()}
-                      className="w-full h-9 sm:h-10 rounded-xl border border-primary/25 bg-primary/5 hover:bg-primary/10 text-primary text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      className="w-full h-9 rounded-xl border border-primary/25 bg-primary/5 hover:bg-primary/10 text-primary text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
                       <Download className="h-3.5 w-3.5 shrink-0" />
                       <span>Download / Install CBT App (PWA)</span>
                     </button>
 
                     {showPwaGuide && (
-                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-left text-[11px] text-slate-600 space-y-1.5 relative">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-left text-[11px] text-slate-600 space-y-1 relative">
                         <button
                           type="button"
                           onClick={() => setShowPwaGuide(false)}
@@ -478,7 +489,7 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
           </div>
 
           {/* Footer */}
-          <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100 w-full flex flex-col items-center gap-2 sm:gap-3">
+          <div className="mt-2.5 pt-2 border-t border-slate-100 w-full flex flex-col items-center gap-1 shrink-0">
             <p className="text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
               <span className="h-px w-6 sm:w-8 bg-slate-200" />
               SchMgtPortal Engine v2.0.6

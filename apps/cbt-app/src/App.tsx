@@ -1,8 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { Login } from "./components/Login";
-import { Dashboard } from "./components/Dashboard";
-import { ExamPlayer } from "./components/ExamPlayer";
-import { Settings } from "./components/Settings";
 import {
   Student,
   SchoolConfig,
@@ -20,7 +17,6 @@ import { cbtDb, isExamNotStarted, isExamWindowClosed } from "./lib/db";
 import { formatExamScheduleDate } from "./lib/examHelpers";
 import { SyncQueue } from "./lib/syncQueue";
 import { syncAvailableExams, syncStudentHistory } from "./lib/sync";
-import { UpdateChecker } from "./components/UpdateChecker";
 import {
   exitApplicationOrReturn,
   exitExamFullscreen,
@@ -30,6 +26,28 @@ import {
   isTauriRuntime,
   setWebManualSignout,
 } from "./lib/runtime";
+
+const Dashboard = lazy(() =>
+  import("./components/Dashboard").then((m) => ({ default: m.Dashboard }))
+);
+const ExamPlayer = lazy(() =>
+  import("./components/ExamPlayer").then((m) => ({ default: m.ExamPlayer }))
+);
+const Settings = lazy(() =>
+  import("./components/Settings").then((m) => ({ default: m.Settings }))
+);
+const UpdateChecker = lazy(() =>
+  import("./components/UpdateChecker").then((m) => ({ default: m.UpdateChecker }))
+);
+
+function EngineLoadingFallback() {
+  return (
+    <div className="h-full w-full flex flex-col items-center justify-center space-y-4">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-primary"></div>
+      <p className="text-sm font-bold text-slate-500 uppercase tracking-widest">Loading CBT Engine...</p>
+    </div>
+  );
+}
 
 function App() {
   const [student, setStudent] = useState<Student | null>(null);
@@ -41,11 +59,24 @@ function App() {
   const [syncProgressPercent, setSyncProgressPercent] = useState<number>(0);
 
   useEffect(() => {
-    // Process any pending data on launch
-    SyncQueue.processQueue();
+    let cancelled = false;
 
-    // Listen for connectivity to purge queue
-    window.addEventListener("online", () => SyncQueue.processQueue());
+    if (typeof window !== "undefined") {
+      (window as any).__cbtAppMounted = true;
+      if ((window as any).__cbtStartupTimer) {
+        window.clearTimeout((window as any).__cbtStartupTimer);
+      }
+    }
+
+    // Defer queue flush briefly so initial UI renders first
+    const syncIdleTimer = window.setTimeout(() => {
+      void SyncQueue.processQueue();
+    }, 1500);
+
+    const handleOnline = () => {
+      void SyncQueue.processQueue();
+    };
+    window.addEventListener("online", handleOnline);
 
     const restoreSession = async () => {
       const searchParams =
@@ -57,17 +88,20 @@ function App() {
 
       if (!isTauriRuntime() && forceSso && navigator.onLine) {
         const ssoResult = await hydrateWebPortalSession(true);
+        if (cancelled) return;
         if (ssoResult?.student) {
           if (ssoResult.schoolConfig) {
+            setSchoolConfig(ssoResult.schoolConfig);
             const resolvedUrl = resolvePortalAssetUrl(ssoResult.schoolConfig.logoUrl);
             if (resolvedUrl && !ssoResult.schoolConfig.logoDataUrl) {
-              const dataUrl = await cacheLogoDataUrl(resolvedUrl);
-              if (dataUrl) {
-                ssoResult.schoolConfig.logoDataUrl = dataUrl;
-                await saveSchoolConfig(ssoResult.schoolConfig).catch(() => { });
-              }
+              void cacheLogoDataUrl(resolvedUrl).then((dataUrl) => {
+                if (dataUrl && ssoResult.schoolConfig) {
+                  const updated = { ...ssoResult.schoolConfig, logoDataUrl: dataUrl };
+                  void saveSchoolConfig(updated).catch(() => { });
+                  if (!cancelled) setSchoolConfig(updated);
+                }
+              });
             }
-            setSchoolConfig(ssoResult.schoolConfig);
           }
           await handleLoginSuccess(ssoResult.student);
           return;
@@ -75,66 +109,101 @@ function App() {
         await clearStoredAuth();
       }
 
-      // 1. Check for school configuration (or auto-resolve tenant subdomain in Web mode)
-      let config = await getSchoolConfig();
+      // 1. Read local school configuration immediately (non-blocking)
+      const cachedConfig = await getSchoolConfig();
+      if (cancelled) return;
+
       const hostSubdomain = !isTauriRuntime() ? extractWebSubdomainFromHost() : "";
       const hostChanged = Boolean(
-        hostSubdomain && config && config.subdomain.toLowerCase() !== hostSubdomain
+        hostSubdomain && cachedConfig && cachedConfig.subdomain.toLowerCase() !== hostSubdomain
       );
-      const targetSubdomain = hostSubdomain || config?.subdomain || "";
+      const targetSubdomain = hostSubdomain || cachedConfig?.subdomain || "";
 
-      // Proactively refresh config if online to catch logo/campus changes, switch host tenant, or cache offline logo
-      if (targetSubdomain && navigator.onLine) {
-        try {
-          const fresh = await fetchSchoolMetadata(targetSubdomain);
-          if (fresh.success && fresh.config) {
-            const baseConfig = hostChanged ? null : config;
-            const merged = mergeSchoolConfig(baseConfig, fresh.config);
-            const resolvedUrl = resolvePortalAssetUrl(merged.logoUrl);
-            if (resolvedUrl && !merged.logoDataUrl) {
-              const dataUrl = await cacheLogoDataUrl(resolvedUrl);
-              if (dataUrl) merged.logoDataUrl = dataUrl;
+      const immediateConfig: SchoolConfig | null =
+        (!hostChanged ? cachedConfig : null) ??
+        (targetSubdomain
+          ? {
+              subdomain: targetSubdomain,
+              name: targetSubdomain.toUpperCase(),
             }
-            await saveSchoolConfig(merged);
-            config = merged;
-          } else if (hostChanged) {
-            config = null;
-          }
-        } catch {
-          if (hostChanged) config = null;
-        }
-      } else if (hostChanged) {
-        config = null;
-      } else if (config && config.logoUrl && !config.logoDataUrl && navigator.onLine) {
-        const resolvedUrl = resolvePortalAssetUrl(config.logoUrl);
-        const dataUrl = await cacheLogoDataUrl(resolvedUrl);
-        if (dataUrl) {
-          config = { ...config, logoDataUrl: dataUrl };
-          await saveSchoolConfig(config).catch(() => { });
-        }
+          : null);
+
+      if (immediateConfig) {
+        setSchoolConfig(immediateConfig);
       }
 
-      if (config) setSchoolConfig(config);
-
-      // 2. Active session check:
-      // Direct Web CBT loads (without Student Portal `?sso=1` handoff and not an F5 reload)
-      // must land cleanly on the Login page instead of auto-entering the dashboard.
+      // 2. Render Login or cached Dashboard immediately without blocking on metadata fetch
       if (!isTauriRuntime() && !forceSso && !isBrowserPageReload()) {
-        await clearStoredAuth();
+        void clearStoredAuth().catch(() => { });
         setAppState("auth");
-        return;
+      } else {
+        const auth = await getStoredAuth();
+        if (cancelled) return;
+        if (auth) {
+          setStudent(auth.student);
+          setAppState("dashboard");
+        } else {
+          setAppState("auth");
+        }
       }
 
-      const auth = await getStoredAuth();
-      if (auth) {
-        setStudent(auth.student);
-        setAppState("dashboard");
-      } else {
-        setAppState("auth");
-      }
+      // 3. Proactively refresh school metadata & cache logo in the background
+      void (async () => {
+        let latestConfig = hostChanged ? null : cachedConfig;
+
+        if (targetSubdomain && navigator.onLine) {
+          try {
+            const fresh = await fetchSchoolMetadata(targetSubdomain, undefined, {
+              maxAttempts: 1,
+              connectTimeout: 6000,
+            });
+            if (fresh.success && fresh.config) {
+              const baseConfig = hostChanged ? null : cachedConfig;
+              const merged = mergeSchoolConfig(baseConfig, fresh.config);
+              await saveSchoolConfig(merged);
+              latestConfig = merged;
+              if (!cancelled) setSchoolConfig(merged);
+            } else if (hostChanged && !cancelled) {
+              latestConfig = null;
+              setSchoolConfig(null);
+            }
+          } catch {
+            if (hostChanged && !cancelled) {
+              latestConfig = null;
+              setSchoolConfig(null);
+            }
+          }
+        } else if (hostChanged && !cancelled) {
+          latestConfig = null;
+          setSchoolConfig(null);
+        }
+
+        if (
+          latestConfig &&
+          latestConfig.logoUrl &&
+          !latestConfig.logoDataUrl &&
+          navigator.onLine
+        ) {
+          const resolvedUrl = resolvePortalAssetUrl(latestConfig.logoUrl);
+          if (resolvedUrl) {
+            const dataUrl = await cacheLogoDataUrl(resolvedUrl);
+            if (dataUrl) {
+              const withLogo = { ...latestConfig, logoDataUrl: dataUrl };
+              await saveSchoolConfig(withLogo).catch(() => { });
+              if (!cancelled) setSchoolConfig(withLogo);
+            }
+          }
+        }
+      })();
     };
 
-    restoreSession();
+    void restoreSession();
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(syncIdleTimer);
+      window.removeEventListener("online", handleOnline);
+    };
   }, []);
 
   // --- ANTI-CHEAT: only active during an exam session when anti-cheat is enabled ---
@@ -362,12 +431,7 @@ function App() {
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-slate-50">
-      {appState === "loading" && (
-        <div className="h-full w-full flex flex-col items-center justify-center space-y-4">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-primary"></div>
-          <p className="text-sm font-bold text-slate-500 uppercase tracking-widest">Loading CBT Engine...</p>
-        </div>
-      )}
+      {appState === "loading" && <EngineLoadingFallback />}
 
 
       {/* Syncing overlay — shows live progress bar while bundling complete questions */}
@@ -405,12 +469,14 @@ function App() {
       )}
 
       {appState === "dashboard" && student && (
-        <Dashboard
-          student={student}
-          schoolLogoUrl={schoolConfig?.logoDataUrl || schoolConfig?.logoUrl}
-          onStartExam={handleStartExam}
-          onSignOut={handleLogout}
-        />
+        <Suspense fallback={<EngineLoadingFallback />}>
+          <Dashboard
+            student={student}
+            schoolLogoUrl={schoolConfig?.logoDataUrl || schoolConfig?.logoUrl}
+            onStartExam={handleStartExam}
+            onSignOut={handleLogout}
+          />
+        </Suspense>
       )}
 
       {appState === "settings" && student && (
@@ -424,24 +490,30 @@ function App() {
             </button>
           </header>
           <div className="flex-1 overflow-auto bg-slate-50/50">
-            <Settings student={student} onLogout={handleLogout} />
+            <Suspense fallback={<EngineLoadingFallback />}>
+              <Settings student={student} onLogout={handleLogout} />
+            </Suspense>
           </div>
         </div>
       )}
 
       {appState === "exam" && activeExam && student && (
-        <ExamPlayer
-          exam={activeExam.exam}
-          questions={activeExam.questions}
-          student={student}
-          onFinish={handleFinishExam}
-          onAntiCheatChange={setIsAntiCheatActive}
-        />
+        <Suspense fallback={<EngineLoadingFallback />}>
+          <ExamPlayer
+            exam={activeExam.exam}
+            questions={activeExam.questions}
+            student={student}
+            onFinish={handleFinishExam}
+            onAntiCheatChange={setIsAntiCheatActive}
+          />
+        </Suspense>
       )}
 
       {/* Update checker banner (active across login and dashboard, disabled during exam) */}
-      {appState !== "exam" && (
-        <UpdateChecker isOnline={typeof navigator !== "undefined" ? navigator.onLine : true} />
+      {appState !== "loading" && appState !== "exam" && (
+        <Suspense fallback={null}>
+          <UpdateChecker isOnline={typeof navigator !== "undefined" ? navigator.onLine : true} />
+        </Suspense>
       )}
     </div>
   );

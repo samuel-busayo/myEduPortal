@@ -2,13 +2,9 @@ import { useState, useEffect, useCallback } from "react";
 import { ENDPOINTS, PORTAL_BASE_URL } from "../lib/config";
 import { isTauriRuntime } from "../lib/runtime";
 
-export const CBT_CHECK_UPDATES_EVENT = "cbt:check-for-updates";
+import { CBT_CHECK_UPDATES_EVENT, triggerAppUpdateCheck } from "../lib/updateEvents";
 
-export function triggerAppUpdateCheck() {
-    if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent(CBT_CHECK_UPDATES_EVENT));
-    }
-}
+export { CBT_CHECK_UPDATES_EVENT, triggerAppUpdateCheck };
 
 interface VersionInfo {
     version: string;

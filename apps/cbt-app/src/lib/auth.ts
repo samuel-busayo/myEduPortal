@@ -284,14 +284,16 @@ export async function loginStudent(
 
 export async function fetchSchoolMetadata(
   subdomain: string,
-  onStatus?: (status: string) => void
+  onStatus?: (status: string) => void,
+  options?: { maxAttempts?: number; connectTimeout?: number }
 ): Promise<{ success: boolean; config?: SchoolConfig; error?: string }> {
   const cleanSubdomain = (subdomain || "").trim().toLowerCase();
   if (!cleanSubdomain) {
     return { success: false, error: "Please enter your School ID." };
   }
 
-  const maxAttempts = 3;
+  const maxAttempts = Math.max(1, options?.maxAttempts ?? 3);
+  const connectTimeout = Math.max(1000, options?.connectTimeout ?? 30000);
   let lastErrorMsg = "Unable to connect to server.";
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -304,7 +306,7 @@ export async function fetchSchoolMetadata(
 
       const response = await runtimeFetch(ENDPOINTS.provision(cleanSubdomain), {
         method: "GET",
-        connectTimeout: 30000,
+        connectTimeout,
       });
 
       // If 404, don't retry — the school genuinely doesn't exist
