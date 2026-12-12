@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { WebVaultDatabase } from "./webVaultDb";
+import { getOptionDisplayLetter } from "./examHelpers";
 import {
+  extractWebSubdomainFromHost,
   isSameOriginRequestUrl,
   isTauriRuntime,
   isWebManualSignout,
@@ -36,6 +38,47 @@ describe("cbt-app web runtime shims", () => {
     expect(isSameOriginRequestUrl("/api/cbt/web/exams")).toBe(true);
     expect(isSameOriginRequestUrl("//malicious.example.com/hook")).toBe(false);
     expect(isSameOriginRequestUrl("https://bucket.supabase.co/storage/v1/object/sign/abc")).toBe(false);
+  });
+
+  it("extracts tenant school subdomains cleanly across portal hosts", () => {
+    expect(extractWebSubdomainFromHost("itgen.schmgtportal.com")).toBe("itgen");
+    expect(extractWebSubdomainFromHost("royal-academy.schmgtportal.vercel.app")).toBe("royal-academy");
+    expect(extractWebSubdomainFromHost("demo.localhost:3000")).toBe("demo");
+    expect(extractWebSubdomainFromHost("schmgtportal.com")).toBe("");
+    expect(extractWebSubdomainFromHost("www.schmgtportal.com")).toBe("");
+    expect(extractWebSubdomainFromHost("localhost:3000")).toBe("");
+  });
+
+  it("maps shuffled option positions to sequential alphabetical letters", () => {
+    expect(getOptionDisplayLetter(0)).toBe("A");
+    expect(getOptionDisplayLetter(1)).toBe("B");
+    expect(getOptionDisplayLetter(2)).toBe("C");
+    expect(getOptionDisplayLetter(3)).toBe("D");
+    expect(getOptionDisplayLetter(25)).toBe("Z");
+    expect(getOptionDisplayLetter(26)).toBe("AA");
+    expect(getOptionDisplayLetter(-1)).toBe("");
+  });
+
+  it("preserves remembered login details when active web session auth is cleared", async () => {
+    await kvSet("savedCredentials:itgen", {
+      admissionNumber: "ADM-001",
+      pin: "123456",
+      rememberMe: true,
+    });
+    await kvSet("student", { id: "stu-1", name: "Ada Obi" });
+    await kvSet("token", "jwt-token");
+
+    await kvDelete("student");
+    await kvDelete("token");
+
+    expect(await kvGet("student")).toBeNull();
+    expect(await kvGet("token")).toBeNull();
+    expect(await kvGet("savedCredentials:itgen")).toEqual({
+      admissionNumber: "ADM-001",
+      pin: "123456",
+      rememberMe: true,
+    });
+    await kvDelete("savedCredentials:itgen");
   });
 });
 

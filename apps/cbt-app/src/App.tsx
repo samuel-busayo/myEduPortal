@@ -22,7 +22,9 @@ import { syncAvailableExams, syncStudentHistory } from "./lib/sync";
 import { UpdateChecker } from "./components/UpdateChecker";
 import {
   exitApplicationOrReturn,
+  extractWebSubdomainFromHost,
   focusAppWindow,
+  isBrowserPageReload,
   isTauriRuntime,
   setWebManualSignout,
 } from "./lib/runtime";
@@ -51,8 +53,8 @@ function App() {
         window.history.replaceState({}, "", window.location.pathname);
       }
 
-      if (!isTauriRuntime() && navigator.onLine) {
-        const ssoResult = await hydrateWebPortalSession(forceSso);
+      if (!isTauriRuntime() && forceSso && navigator.onLine) {
+        const ssoResult = await hydrateWebPortalSession(true);
         if (ssoResult?.student) {
           if (ssoResult.schoolConfig) {
             const resolvedUrl = resolvePortalAssetUrl(ssoResult.schoolConfig.logoUrl);
@@ -68,28 +70,39 @@ function App() {
           await handleLoginSuccess(ssoResult.student);
           return;
         }
+        await clearStoredAuth();
       }
 
-      // 1. Check for school configuration (One-time provisioning)
+      // 1. Check for school configuration (or auto-resolve tenant subdomain in Web mode)
       let config = await getSchoolConfig();
-      
-      // Proactively refresh config if online to catch logo/campus changes and cache offline logo
-      if (config && navigator.onLine) {
+      const hostSubdomain = !isTauriRuntime() ? extractWebSubdomainFromHost() : "";
+      const hostChanged = Boolean(
+        hostSubdomain && config && config.subdomain.toLowerCase() !== hostSubdomain
+      );
+      const targetSubdomain = hostSubdomain || config?.subdomain || "";
+
+      // Proactively refresh config if online to catch logo/campus changes, switch host tenant, or cache offline logo
+      if (targetSubdomain && navigator.onLine) {
         try {
-          const fresh = await fetchSchoolMetadata(config.subdomain);
+          const fresh = await fetchSchoolMetadata(targetSubdomain);
           if (fresh.success && fresh.config) {
-              const merged = mergeSchoolConfig(config, fresh.config);
-              const resolvedUrl = resolvePortalAssetUrl(merged.logoUrl);
-              if (resolvedUrl && !merged.logoDataUrl) {
-                const dataUrl = await cacheLogoDataUrl(resolvedUrl);
-                if (dataUrl) merged.logoDataUrl = dataUrl;
-              }
-              await saveSchoolConfig(merged);
-              config = merged;
+            const baseConfig = hostChanged ? null : config;
+            const merged = mergeSchoolConfig(baseConfig, fresh.config);
+            const resolvedUrl = resolvePortalAssetUrl(merged.logoUrl);
+            if (resolvedUrl && !merged.logoDataUrl) {
+              const dataUrl = await cacheLogoDataUrl(resolvedUrl);
+              if (dataUrl) merged.logoDataUrl = dataUrl;
+            }
+            await saveSchoolConfig(merged);
+            config = merged;
+          } else if (hostChanged) {
+            config = null;
           }
-        } catch (e) {
-          // ignore network errors on refresh
+        } catch {
+          if (hostChanged) config = null;
         }
+      } else if (hostChanged) {
+        config = null;
       } else if (config && config.logoUrl && !config.logoDataUrl && navigator.onLine) {
         const resolvedUrl = resolvePortalAssetUrl(config.logoUrl);
         const dataUrl = await cacheLogoDataUrl(resolvedUrl);
@@ -98,10 +111,18 @@ function App() {
           await saveSchoolConfig(config).catch(() => {});
         }
       }
-      
+
       if (config) setSchoolConfig(config);
 
-      // 2. Check for active student session
+      // 2. Active session check:
+      // Direct Web CBT loads (without Student Portal `?sso=1` handoff and not an F5 reload)
+      // must land cleanly on the Login page instead of auto-entering the dashboard.
+      if (!isTauriRuntime() && !forceSso && !isBrowserPageReload()) {
+        await clearStoredAuth();
+        setAppState("auth");
+        return;
+      }
+
       const auth = await getStoredAuth();
       if (auth) {
         setStudent(auth.student);
@@ -345,7 +366,7 @@ function App() {
       )}
 
             {appState === "auth" && (
-        <Login onLoginSuccess={handleLoginSuccess} />
+        <Login onLoginSuccess={handleLoginSuccess} initialSchoolConfig={schoolConfig} />
       )}
 
       {appState === "dashboard" && student && (

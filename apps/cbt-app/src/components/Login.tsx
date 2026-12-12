@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Lock, User, Globe, Loader2, ArrowRight, Building2, RefreshCw, Eye, EyeOff } from "lucide-react";
 import {
   clearRememberedCredentials,
@@ -19,15 +19,18 @@ import { exitApplicationOrReturn, isTauriRuntime } from "../lib/runtime";
 
 interface LoginProps {
   onLoginSuccess: (student: Student) => void;
+  initialSchoolConfig?: SchoolConfig | null;
 }
 
-export function Login({ onLoginSuccess }: LoginProps) {
+export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // App State: Provisioning vs Login
-  const [schoolConfig, setSchoolConfig] = useState<SchoolConfig | null>(null);
+  const [schoolConfig, setSchoolConfig] = useState<SchoolConfig | null>(
+    initialSchoolConfig ?? null
+  );
   const [subdomainInput, setSubdomainInput] = useState("");
   const [admissionNumber, setAdmissionNumber] = useState("");
   const [pin, setPin] = useState("");
@@ -36,30 +39,53 @@ export function Login({ onLoginSuccess }: LoginProps) {
   const [hasSavedCredentials, setHasSavedCredentials] = useState(false);
   const [campusId, setCampusId] = useState("");
   const [failedLogoSrc, setFailedLogoSrc] = useState<string | null>(null);
+  const [bannerLoaded, setBannerLoaded] = useState(false);
+  const hydratedSubdomainRef = useRef<string | null>(null);
+
+  const hydrateSchoolAndRememberedCredentials = useCallback(async (config: SchoolConfig) => {
+    setSchoolConfig(config);
+    setFailedLogoSrc(null);
+    const normalizedSub = config.subdomain.trim().toLowerCase();
+    if (hydratedSubdomainRef.current === normalizedSub) {
+      return;
+    }
+    hydratedSubdomainRef.current = normalizedSub;
+
+    // Pre-select the campus last used on this device (multi-campus schools)
+    const fallbackCampus =
+      config.isMultiCampus && config.campusId && config.campuses?.some((c) => c.id === config.campusId)
+        ? config.campusId
+        : "";
+    setCampusId(fallbackCampus);
+
+    const saved = await getRememberedCredentials(config.subdomain);
+    if (saved) {
+      setAdmissionNumber(saved.admissionNumber);
+      setPin(saved.pin || "");
+      setRememberMe(true);
+      setHasSavedCredentials(true);
+      if (config.isMultiCampus && saved.campusId && config.campuses?.some((c) => c.id === saved.campusId)) {
+        setCampusId(saved.campusId);
+      }
+    } else {
+      setRememberMe(false);
+      setHasSavedCredentials(false);
+    }
+  }, []);
 
   useEffect(() => {
-    // Check if app is already bound to a school and hydrate any saved login credentials
+    let active = true;
     const checkConfig = async () => {
-      const config = await getSchoolConfig();
-      if (config) {
-        setSchoolConfig(config);
-        // Pre-select the campus last used on this device (multi-campus schools)
-        if (config.isMultiCampus && config.campusId) setCampusId(config.campusId);
-
-        const saved = await getRememberedCredentials(config.subdomain);
-        if (saved) {
-          setAdmissionNumber(saved.admissionNumber);
-          setPin(saved.pin || "");
-          setRememberMe(true);
-          setHasSavedCredentials(true);
-          if (config.isMultiCampus && saved.campusId && config.campuses?.some((c) => c.id === saved.campusId)) {
-            setCampusId(saved.campusId);
-          }
-        }
+      const config = initialSchoolConfig ?? (await getSchoolConfig());
+      if (config && active) {
+        await hydrateSchoolAndRememberedCredentials(config);
       }
     };
-    checkConfig();
-  }, []);
+    void checkConfig();
+    return () => {
+      active = false;
+    };
+  }, [initialSchoolConfig, hydrateSchoolAndRememberedCredentials]);
 
   useEffect(() => {
     console.log("Current School Config:", schoolConfig);
@@ -83,8 +109,8 @@ export function Login({ onLoginSuccess }: LoginProps) {
         if (dataUrl) cfg.logoDataUrl = dataUrl;
       }
       await saveSchoolConfig(cfg);
-      setSchoolConfig(cfg);
-      setCampusId("");
+      hydratedSubdomainRef.current = null;
+      await hydrateSchoolAndRememberedCredentials(cfg);
       setStatusMessage(null);
     } else {
       setError(result.error || "Provisioning failed");
@@ -259,13 +285,15 @@ export function Login({ onLoginSuccess }: LoginProps) {
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleLogin} className="space-y-2.5 sm:space-y-3">
+              <form onSubmit={handleLogin} autoComplete="on" className="space-y-2.5 sm:space-y-3">
                 {schoolConfig.isMultiCampus && (
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Campus</label>
+                    <label htmlFor="cbt-campus" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Campus</label>
                     <div className="relative group">
                       <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors pointer-events-none" />
                       <select
+                        id="cbt-campus"
+                        name="campusId"
                         value={campusId}
                         onChange={(e) => { setCampusId(e.target.value); setError(null); }}
                         className="input-field w-full pl-11 h-10 sm:h-11 text-xs sm:text-sm appearance-none cursor-pointer"
@@ -281,11 +309,14 @@ export function Login({ onLoginSuccess }: LoginProps) {
                   </div>
                 )}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Admission Number</label>
+                  <label htmlFor="cbt-admission-number" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Admission Number</label>
                   <div className="relative group">
                     <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />
                     <input
+                      id="cbt-admission-number"
+                      name="username"
                       type="text"
+                      autoComplete="username"
                       value={admissionNumber}
                       onChange={(e) => setAdmissionNumber(e.target.value)}
                       placeholder="ID Number"
@@ -297,11 +328,14 @@ export function Login({ onLoginSuccess }: LoginProps) {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Exam PIN / Password</label>
+                  <label htmlFor="cbt-exam-pin" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Exam PIN / Password</label>
                   <div className="relative group">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors pointer-events-none" />
                     <input
+                      id="cbt-exam-pin"
+                      name="password"
                       type={showPin ? "text" : "password"}
+                      autoComplete="current-password"
                       value={pin}
                       onChange={(e) => setPin(e.target.value)}
                       placeholder="••••••"
@@ -339,7 +373,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
                       disabled={isLoading}
                       className="h-3.5 w-3.5 rounded border-slate-300 text-primary focus:ring-primary/30 cursor-pointer accent-primary"
                     />
-                    <span>Remember me (save PIN)</span>
+                    <span>Remember login details</span>
                   </label>
 
                   {(hasSavedCredentials || (rememberMe && (admissionNumber || pin))) && (
@@ -406,9 +440,14 @@ export function Login({ onLoginSuccess }: LoginProps) {
       {/* Right side: Branding Banner */}
       <div className="relative hidden w-0 flex-1 lg:block bg-slate-900">
         <img
-          className="absolute inset-0 h-full w-full object-cover"
-          src="./portalLogin_image.png"
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${bannerLoaded ? "opacity-100" : "opacity-0"}`}
+          src="./portalLogin_image.webp"
           alt="Exam Environment"
+          loading="eager"
+          decoding="async"
+          fetchPriority="high"
+          onLoad={() => setBannerLoaded(true)}
+          onError={() => setBannerLoaded(true)}
         />
         <div className="absolute inset-0 bg-primary/70 mix-blend-multiply" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent" />

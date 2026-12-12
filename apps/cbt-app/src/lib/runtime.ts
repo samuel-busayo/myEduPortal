@@ -9,11 +9,76 @@ export type RuntimeFetchInit = RequestInit & {
 };
 
 const WEB_KV_PREFIX = "schmgt_cbt_web:";
+const WEB_SESSION_KV_PREFIX = "schmgt_cbt_web_session:";
 const WEB_SIGNOUT_SESSION_KEY = "schmgt_cbt_web_manual_signout";
 
+const BASE_PORTAL_DOMAINS = [
+  "schmgtportal.com",
+  "schmgtportal.vercel.app",
+  "schmgtportal.app",
+  "schmgtportal.org",
+  "localhost",
+] as const;
+
 const memoryKv = new Map<string, string>();
+const memorySessionKv = new Map<string, string>();
 let memoryManualSignout = false;
 let cachedAuthToken: string | null = null;
+
+function isSessionScopedWebKey(key: string): boolean {
+  return key === "student" || key === "token";
+}
+
+function getWebStorageArea(sessionScoped: boolean): Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return sessionScoped ? window.sessionStorage : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function isBrowserPageReload(): boolean {
+  if (typeof window === "undefined" || typeof performance === "undefined") return false;
+  try {
+    const entries = performance.getEntriesByType?.("navigation") as
+      | PerformanceNavigationTiming[]
+      | undefined;
+    if (Array.isArray(entries) && entries.length > 0) {
+      return entries[0]?.type === "reload";
+    }
+    const legacyNav = (performance as unknown as { navigation?: { type?: number } }).navigation;
+    return legacyNav?.type === 1;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Extracts the tenant school subdomain when the Web CBT Player is accessed on a
+ * subdomain host such as `itgen.schmgtportal.com` or `itgen.localhost`.
+ */
+export function extractWebSubdomainFromHost(rawHostname?: string): string {
+  const hostInput =
+    rawHostname ??
+    (typeof window !== "undefined" ? window.location?.hostname || "" : "");
+  const hostname = hostInput.trim().toLowerCase().replace(/:\d+$/, "");
+  if (!hostname) return "";
+
+  for (const domain of BASE_PORTAL_DOMAINS) {
+    if (
+      hostname !== domain &&
+      hostname !== `www.${domain}` &&
+      hostname.endsWith(`.${domain}`)
+    ) {
+      const sub = hostname.slice(0, hostname.length - domain.length - 1);
+      if (sub && sub !== "www" && !sub.includes(".")) {
+        return sub.replace(/[^a-z0-9-]/g, "");
+      }
+    }
+  }
+  return "";
+}
 
 export function isTauriRuntime(): boolean {
   if (typeof window === "undefined") return false;
@@ -26,38 +91,47 @@ export function isWebPortalRuntime(): boolean {
 }
 
 function readRawKv(key: string): string | null {
+  const sessionScoped = isSessionScopedWebKey(key);
+  const storageKey = `${sessionScoped ? WEB_SESSION_KV_PREFIX : WEB_KV_PREFIX}${key}`;
   try {
-    if (typeof window !== "undefined" && window.localStorage) {
-      return window.localStorage.getItem(`${WEB_KV_PREFIX}${key}`);
+    const storage = getWebStorageArea(sessionScoped);
+    if (storage) {
+      return storage.getItem(storageKey);
     }
   } catch {
     // Fallback to memory store
   }
-  return memoryKv.get(key) ?? null;
+  return (sessionScoped ? memorySessionKv : memoryKv).get(key) ?? null;
 }
 
 function writeRawKv(key: string, val: string): void {
+  const sessionScoped = isSessionScopedWebKey(key);
+  const storageKey = `${sessionScoped ? WEB_SESSION_KV_PREFIX : WEB_KV_PREFIX}${key}`;
   try {
-    if (typeof window !== "undefined" && window.localStorage) {
-      window.localStorage.setItem(`${WEB_KV_PREFIX}${key}`, val);
+    const storage = getWebStorageArea(sessionScoped);
+    if (storage) {
+      storage.setItem(storageKey, val);
       return;
     }
   } catch {
     // Fallback to memory store
   }
-  memoryKv.set(key, val);
+  (sessionScoped ? memorySessionKv : memoryKv).set(key, val);
 }
 
 function removeRawKv(key: string): void {
+  const sessionScoped = isSessionScopedWebKey(key);
+  const storageKey = `${sessionScoped ? WEB_SESSION_KV_PREFIX : WEB_KV_PREFIX}${key}`;
   try {
-    if (typeof window !== "undefined" && window.localStorage) {
-      window.localStorage.removeItem(`${WEB_KV_PREFIX}${key}`);
+    const storage = getWebStorageArea(sessionScoped);
+    if (storage) {
+      storage.removeItem(storageKey);
       return;
     }
   } catch {
     // Fallback to memory store
   }
-  memoryKv.delete(key);
+  (sessionScoped ? memorySessionKv : memoryKv).delete(key);
 }
 
 export function isWebManualSignout(): boolean {
@@ -222,13 +296,8 @@ export async function enterExamFullscreen(): Promise<void> {
     return;
   }
 
-  try {
-    if (typeof document !== "undefined" && !document.fullscreenElement) {
-      await document.documentElement.requestFullscreen?.().catch(() => {});
-    }
-  } catch {
-    // Browsers may reject automatic fullscreen outside a direct click gesture
-  }
+  // Standard web browsers show an intrusive "To exit full screen, press Esc" overlay
+  // banner whenever DOM fullscreen is triggered, so Web CBT runs edge-to-edge without it.
 }
 
 export async function exitExamFullscreen(): Promise<void> {
@@ -298,16 +367,23 @@ export async function restoreAppWindow(): Promise<void> {
   }
 }
 
+async function finishWebPortalReturn(returnPath: string): Promise<void> {
+  await exitExamFullscreen();
+  setWebManualSignout(true);
+  await kvDelete("student");
+  await kvDelete("token");
+  if (typeof window !== "undefined") {
+    window.location.assign(returnPath);
+  }
+}
+
 export async function exitApplicationOrReturn(returnPath = "/student/cbt"): Promise<void> {
   if (isTauriRuntime()) {
     const { exit } = await import("@tauri-apps/plugin-process");
     await exit(0);
     return;
   }
-  await exitExamFullscreen();
-  if (typeof window !== "undefined") {
-    window.location.assign(returnPath);
-  }
+  await finishWebPortalReturn(returnPath);
 }
 
 export async function closeWindowOrReturn(returnPath = "/student/cbt"): Promise<void> {
@@ -316,9 +392,6 @@ export async function closeWindowOrReturn(returnPath = "/student/cbt"): Promise<
     await getCurrentWindow().close();
     return;
   }
-  await exitExamFullscreen();
-  if (typeof window !== "undefined") {
-    window.location.assign(returnPath);
-  }
+  await finishWebPortalReturn(returnPath);
 }
 

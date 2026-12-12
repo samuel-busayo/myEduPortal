@@ -12,6 +12,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { RichContent } from "./RichContent";
 import { PracticalSuite } from "./practical/PracticalSuite";
 import { QuestionTileNavigator } from "./QuestionTileNavigator";
+import { getOptionDisplayLetter } from "../lib/cbtUtils";
 
 interface ExamPlayerProps {
   exam: any;
@@ -176,7 +177,7 @@ function WorkPreviewModal({
           (parsed.presentation && parsed.presentation !== "[]" && parsed.presentation !== "")
         );
       }
-    } catch {}
+    } catch { }
     return true;
   };
 
@@ -221,7 +222,7 @@ function WorkPreviewModal({
       }
       if (Array.isArray(parsed)) {
         // Presentation slides
-        return parsed.map((s: any, i: number) => `Slide ${i+1}: ${s.title}\n${s.content}`).join("\n\n");
+        return parsed.map((s: any, i: number) => `Slide ${i + 1}: ${s.title}\n${s.content}`).join("\n\n");
       }
       if (typeof parsed === "object") {
         // Spreadsheet
@@ -305,23 +306,21 @@ function WorkPreviewModal({
               return (
                 <div
                   key={q.id}
-                  className={`rounded-2xl border-2 transition-all ${
-                    isMissingFile
+                  className={`rounded-2xl border-2 transition-all ${isMissingFile
                       ? "border-red-300 bg-red-50/90 shadow-sm"
                       : done
-                      ? "border-emerald-200 bg-emerald-50"
-                      : "border-amber-200 bg-amber-50"
-                  }`}
+                        ? "border-emerald-200 bg-emerald-50"
+                        : "border-amber-200 bg-amber-50"
+                    }`}
                 >
                   <div className="flex items-center gap-3 p-4 cursor-pointer" onClick={() => setActivePreview(isOpen ? null : q.id)}>
                     <div
-                      className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${
-                        isMissingFile
+                      className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${isMissingFile
                           ? "bg-red-500 text-white"
                           : done
-                          ? "bg-emerald-500 text-white"
-                          : "bg-amber-400 text-white"
-                      }`}
+                            ? "bg-emerald-500 text-white"
+                            : "bg-amber-400 text-white"
+                        }`}
                     >
                       {isMissingFile ? (
                         <AlertTriangle className="h-4 w-4" />
@@ -346,21 +345,20 @@ function WorkPreviewModal({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span
-                        className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                          isMissingFile
+                        className={`text-[10px] font-black px-2 py-0.5 rounded-full ${isMissingFile
                             ? "bg-red-100 text-red-700 border border-red-200"
                             : done
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-amber-100 text-amber-700"
-                        }`}
+                              ? "bg-emerald-100 text-emerald-700"
+                              : "bg-amber-100 text-amber-700"
+                          }`}
                       >
                         {isMandated
                           ? fileAttached
                             ? "File Attached"
                             : "File Required"
                           : done
-                          ? "Work Saved"
-                          : "No Work"}
+                            ? "Work Saved"
+                            : "No Work"}
                       </span>
                       <ChevronRight className={`h-4 w-4 text-slate-400 transition-transform ${isOpen ? "rotate-90" : ""}`} />
                     </div>
@@ -546,7 +544,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
           try {
             const { invoke } = await import("@tauri-apps/api/core");
             await invoke("set_exam_active", { active: false });
-          } catch {}
+          } catch { }
           const win = getCurrentWindow();
           await win.setFullscreen(false);
           await win.setAlwaysOnTop(false);
@@ -568,7 +566,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
         try {
           const { invoke } = await import("@tauri-apps/api/core");
           await invoke("set_exam_active", { active: true });
-        } catch {}
+        } catch { }
         const win = getCurrentWindow();
         await win.setFullscreen(true);
         await win.setAlwaysOnTop(true);
@@ -589,14 +587,14 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
           try {
             const { invoke } = await import("@tauri-apps/api/core");
             await invoke("set_exam_active", { active: false });
-          } catch {}
+          } catch { }
           const win = getCurrentWindow();
           await win.setFullscreen(false);
           await win.setAlwaysOnTop(false);
           await win.setResizable(true);
           await win.setSkipTaskbar(false);
           await win.setDecorations(true);
-        } catch {}
+        } catch { }
       };
       exit();
     };
@@ -671,7 +669,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
     if (timeLeft <= 0) { handleSubmit(false, false, true); return; }
     const t = setInterval(() => setTimeLeft(prev => Math.max(0, prev - 1)), 1000);
     return () => clearInterval(t);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft, appState]);
 
   const markTransitionedToPractical = useCallback(async () => {
@@ -816,7 +814,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
                 });
               }
             }
-          } catch {}
+          } catch { }
         }
         return {
           questionId: qId,
@@ -858,7 +856,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
         if (typeof window !== "undefined") {
           window.localStorage.removeItem(localTransitionKey);
         }
-      } catch {}
+      } catch { }
 
       if (forceClose) { getCurrentWindow().close().catch(console.error); return; }
     } catch (e) {
@@ -920,13 +918,12 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
         <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-md text-center border border-slate-100 overflow-y-auto flex flex-col" style={{ maxHeight: "88vh" }}>
           <div className="p-8 space-y-5 flex flex-col items-center">
             {/* Top Status Icon */}
-            <div className={`h-16 w-16 rounded-full flex items-center justify-center border-4 ${
-              isPracticalOnly
+            <div className={`h-16 w-16 rounded-full flex items-center justify-center border-4 ${isPracticalOnly
                 ? "bg-violet-50 border-violet-200 text-violet-600"
                 : isCbe
-                ? "bg-teal-50 border-teal-200 text-teal-600"
-                : grade?.bg ?? "bg-emerald-50 border-emerald-200 text-emerald-600"
-            }`}>
+                  ? "bg-teal-50 border-teal-200 text-teal-600"
+                  : grade?.bg ?? "bg-emerald-50 border-emerald-200 text-emerald-600"
+              }`}>
               {isPracticalOnly ? (
                 <FlaskConical className="h-8 w-8 text-violet-600" />
               ) : isCbe ? (
@@ -942,8 +939,8 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
                 {isPracticalOnly
                   ? (isAssignment ? "Practical Assignment Submitted!" : "Practical Exam Submitted!")
                   : isCbe
-                  ? (isAssignment ? "Combined Assignment Submitted!" : "Combined Exam Submitted!")
-                  : (isAssignment ? "Assignment Submitted!" : "Exam Submitted!")}
+                    ? (isAssignment ? "Combined Assignment Submitted!" : "Combined Exam Submitted!")
+                    : (isAssignment ? "Assignment Submitted!" : "Exam Submitted!")}
               </h1>
               <p className="text-slate-400 font-medium mt-1 text-sm">{exam.title} • {student.name}</p>
             </div>
@@ -1116,9 +1113,8 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
             <button
               type="button"
               onClick={() => setActivePanel("mcq")}
-              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all ${
-                activePanel === "mcq" ? "bg-primary text-white shadow-xs" : "text-slate-500 hover:text-primary"
-              }`}
+              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all ${activePanel === "mcq" ? "bg-primary text-white shadow-xs" : "text-slate-500 hover:text-primary"
+                }`}
             >
               <Monitor className="h-3 w-3" />
               <span>MCQ {hasTransitionedToPractical ? "(Locked)" : ""}</span>
@@ -1127,13 +1123,12 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
             <button
               type="button"
               onClick={handleAttemptSwitchToPractical}
-              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all ${
-                activePanel === "practical"
+              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all ${activePanel === "practical"
                   ? "bg-violet-600 text-white shadow-xs"
                   : !isMcqFinished
-                  ? "text-slate-400 hover:bg-slate-200/50 cursor-pointer"
-                  : "text-slate-600 hover:text-violet-600 font-bold"
-              }`}
+                    ? "text-slate-400 hover:bg-slate-200/50 cursor-pointer"
+                    : "text-slate-600 hover:text-violet-600 font-bold"
+                }`}
               title={
                 !isMcqFinished
                   ? `Finish all MCQ questions first (${answeredMcqCount}/${totalMcqCount} answered)`
@@ -1244,19 +1239,17 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
                       <RichContent html={currentQuestion.body ?? ""} className="text-base sm:text-xl lg:text-2xl font-medium leading-snug sm:leading-relaxed text-slate-800 max-h-[30vh] sm:max-h-[40vh] overflow-y-auto pr-2 sm:pr-4" />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
-                      {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any) => (
+                      {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any, optionIndex: number) => (
                         <button key={option.id} onClick={() => handleSelectOption(option.id)}
-                          className={`relative p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 text-left transition-all group ${
-                            answers[currentQuestion.id] === option.id
+                          className={`relative p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 text-left transition-all group ${answers[currentQuestion.id] === option.id
                               ? "border-primary bg-primary/5 ring-2 ring-primary/20"
                               : "border-slate-100 bg-white hover:border-primary/20 hover:bg-slate-50"
-                          }`}>
+                            }`}>
                           <div className="flex items-start gap-2.5 sm:gap-3">
-                            <div className={`h-6 w-6 sm:h-7 sm:w-7 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs transition-colors ${
-                              answers[currentQuestion.id] === option.id
+                            <div className={`h-6 w-6 sm:h-7 sm:w-7 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs transition-colors ${answers[currentQuestion.id] === option.id
                                 ? "bg-primary border-primary text-white"
                                 : "bg-white border-slate-200 text-slate-400 group-hover:border-primary/30"
-                            }`}>{option.label}</div>
+                              }`}>{getOptionDisplayLetter(optionIndex)}</div>
                             <RichContent html={option.body ?? ""} className="text-xs sm:text-sm font-semibold text-slate-700 pt-0.5" />
                           </div>
                         </button>
@@ -1336,25 +1329,22 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
                           <RichContent html={currentQuestion.body ?? ""} className="text-xl font-medium leading-relaxed text-slate-800" />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any) => (
+                          {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any, optionIndex: number) => (
                             <button
                               key={option.id}
                               disabled={hasTransitionedToPractical}
                               onClick={() => handleSelectOption(option.id)}
-                              className={`relative p-4 rounded-2xl border-2 text-left transition-all group ${
-                                hasTransitionedToPractical ? "cursor-default opacity-80" : ""
-                              } ${
-                                answers[currentQuestion.id] === option.id
+                              className={`relative p-4 rounded-2xl border-2 text-left transition-all group ${hasTransitionedToPractical ? "cursor-default opacity-80" : ""
+                                } ${answers[currentQuestion.id] === option.id
                                   ? "border-primary bg-primary/5 ring-2 ring-primary/20"
                                   : "border-slate-100 bg-white hover:border-primary/20 hover:bg-slate-50"
-                              }`}
+                                }`}
                             >
                               <div className="flex items-start gap-3">
-                                <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs ${
-                                  answers[currentQuestion.id] === option.id
+                                <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs ${answers[currentQuestion.id] === option.id
                                     ? "bg-primary border-primary text-white"
                                     : "bg-white border-slate-200 text-slate-400 group-hover:border-primary/30"
-                                }`}>{option.label}</div>
+                                  }`}>{getOptionDisplayLetter(optionIndex)}</div>
                                 <RichContent html={option.body ?? ""} className="text-sm font-semibold text-slate-700 pt-0.5" />
                               </div>
                             </button>

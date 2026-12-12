@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     computeAssessmentStats,
     filterAssessmentRecords,
+    getOptionDisplayLetter,
     getOptionIssue,
     hasRichContent,
     parseCombinedTxtContent,
@@ -127,6 +128,15 @@ File: Upload workbook as .xlsx`;
         });
         expect(filtered).toHaveLength(1);
         expect(filtered[0]?.id).toBe("1");
+    });
+
+    it("formats sequential display letters for shuffled options cleanly", () => {
+        expect(getOptionDisplayLetter(0)).toBe("A");
+        expect(getOptionDisplayLetter(1)).toBe("B");
+        expect(getOptionDisplayLetter(2)).toBe("C");
+        expect(getOptionDisplayLetter(3)).toBe("D");
+        expect(getOptionDisplayLetter(26)).toBe("AA");
+        expect(getOptionDisplayLetter(-1)).toBe("");
     });
 });
 

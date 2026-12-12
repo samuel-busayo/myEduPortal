@@ -17,6 +17,7 @@ import {
   exitExamFullscreen,
   isTauriRuntime,
 } from "../lib/runtime";
+import { getOptionDisplayLetter } from "../lib/examHelpers";
 
 interface ExamPlayerProps {
   exam: any;
@@ -311,19 +312,19 @@ function WorkPreviewModal({
                 <div
                   key={q.id}
                   className={`rounded-2xl border-2 transition-all ${isMissingFile
-                      ? "border-red-300 bg-red-50/90 shadow-sm"
-                      : done
-                        ? "border-emerald-200 bg-emerald-50"
-                        : "border-amber-200 bg-amber-50"
+                    ? "border-red-300 bg-red-50/90 shadow-sm"
+                    : done
+                      ? "border-emerald-200 bg-emerald-50"
+                      : "border-amber-200 bg-amber-50"
                     }`}
                 >
                   <div className="flex items-center gap-3 p-4 cursor-pointer" onClick={() => setActivePreview(isOpen ? null : q.id)}>
                     <div
                       className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${isMissingFile
-                          ? "bg-red-500 text-white"
-                          : done
-                            ? "bg-emerald-500 text-white"
-                            : "bg-amber-400 text-white"
+                        ? "bg-red-500 text-white"
+                        : done
+                          ? "bg-emerald-500 text-white"
+                          : "bg-amber-400 text-white"
                         }`}
                     >
                       {isMissingFile ? (
@@ -350,10 +351,10 @@ function WorkPreviewModal({
                     <div className="flex items-center gap-2 shrink-0">
                       <span
                         className={`text-[10px] font-black px-2 py-0.5 rounded-full ${isMissingFile
-                            ? "bg-red-100 text-red-700 border border-red-200"
-                            : done
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-amber-100 text-amber-700"
+                          ? "bg-red-100 text-red-700 border border-red-200"
+                          : done
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-amber-100 text-amber-700"
                           }`}
                       >
                         {isMandated
@@ -912,10 +913,10 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
           <div className="p-8 space-y-5 flex flex-col items-center">
             {/* Top Status Icon */}
             <div className={`h-16 w-16 rounded-full flex items-center justify-center border-4 ${isPracticalOnly
-                ? "bg-violet-50 border-violet-200 text-violet-600"
-                : isCbe
-                  ? "bg-teal-50 border-teal-200 text-teal-600"
-                  : grade?.bg ?? "bg-emerald-50 border-emerald-200 text-emerald-600"
+              ? "bg-violet-50 border-violet-200 text-violet-600"
+              : isCbe
+                ? "bg-teal-50 border-teal-200 text-teal-600"
+                : grade?.bg ?? "bg-emerald-50 border-emerald-200 text-emerald-600"
               }`}>
               {isPracticalOnly ? (
                 <FlaskConical className="h-8 w-8 text-violet-600" />
@@ -1132,10 +1133,10 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
               type="button"
               onClick={handleAttemptSwitchToPractical}
               className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all ${activePanel === "practical"
-                  ? "bg-violet-600 text-white shadow-xs"
-                  : !isMcqFinished
-                    ? "text-slate-400 hover:bg-slate-200/50 cursor-pointer"
-                    : "text-slate-600 hover:text-violet-600 font-bold"
+                ? "bg-violet-600 text-white shadow-xs"
+                : !isMcqFinished
+                  ? "text-slate-400 hover:bg-slate-200/50 cursor-pointer"
+                  : "text-slate-600 hover:text-violet-600 font-bold"
                 }`}
               title={
                 !isMcqFinished
@@ -1247,17 +1248,17 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
                       <RichContent html={currentQuestion.body ?? ""} className="text-base sm:text-xl lg:text-2xl font-medium leading-snug sm:leading-relaxed text-slate-800 max-h-[30vh] sm:max-h-[40vh] overflow-y-auto pr-2 sm:pr-4" />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
-                      {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any) => (
+                      {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any, optionIndex: number) => (
                         <button key={option.id} onClick={() => handleSelectOption(option.id)}
                           className={`relative p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 text-left transition-all group ${answers[currentQuestion.id] === option.id
-                              ? "border-primary bg-primary/5 ring-2 ring-primary/20"
-                              : "border-slate-100 bg-white hover:border-primary/20 hover:bg-slate-50"
+                            ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+                            : "border-slate-100 bg-white hover:border-primary/20 hover:bg-slate-50"
                             }`}>
                           <div className="flex items-start gap-2.5 sm:gap-3">
                             <div className={`h-6 w-6 sm:h-7 sm:w-7 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs transition-colors ${answers[currentQuestion.id] === option.id
-                                ? "bg-primary border-primary text-white"
-                                : "bg-white border-slate-200 text-slate-400 group-hover:border-primary/30"
-                              }`}>{option.label}</div>
+                              ? "bg-primary border-primary text-white"
+                              : "bg-white border-slate-200 text-slate-400 group-hover:border-primary/30"
+                              }`}>{getOptionDisplayLetter(optionIndex)}</div>
                             <RichContent html={option.body ?? ""} className="text-xs sm:text-sm font-semibold text-slate-700 pt-0.5" />
                           </div>
                         </button>
@@ -1337,7 +1338,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
                           <RichContent html={currentQuestion.body ?? ""} className="text-xl font-medium leading-relaxed text-slate-800" />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any) => (
+                          {(Array.isArray(currentQuestion.options) ? currentQuestion.options : []).map((option: any, optionIndex: number) => (
                             <button
                               key={option.id}
                               disabled={hasTransitionedToPractical}
@@ -1350,9 +1351,9 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
                             >
                               <div className="flex items-start gap-3">
                                 <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border-2 font-black text-xs ${answers[currentQuestion.id] === option.id
-                                    ? "bg-primary border-primary text-white"
-                                    : "bg-white border-slate-200 text-slate-400 group-hover:border-primary/30"
-                                  }`}>{option.label}</div>
+                                  ? "bg-primary border-primary text-white"
+                                  : "bg-white border-slate-200 text-slate-400 group-hover:border-primary/30"
+                                  }`}>{getOptionDisplayLetter(optionIndex)}</div>
                                 <RichContent html={option.body ?? ""} className="text-sm font-semibold text-slate-700 pt-0.5" />
                               </div>
                             </button>
