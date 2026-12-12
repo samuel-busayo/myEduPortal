@@ -1,10 +1,21 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-// Fonts are now loaded via Google Fonts CDN in the HTML head to bypass Vercel build-time fetch errors.
-const interVariable = "--font-inter";
-const robotoVariable = "--font-roboto";
-const outfitVariable = "--font-outfit";
+
+const geistSans = localFont({
+  src: "./fonts/GeistVF.woff",
+  variable: "--font-sans",
+  weight: "100 900",
+  display: "swap",
+});
+
+const geistMono = localFont({
+  src: "./fonts/GeistMonoVF.woff",
+  variable: "--font-mono",
+  weight: "100 900",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_ROOT_DOMAIN ? `https://${process.env.NEXT_PUBLIC_ROOT_DOMAIN}` : "https://schmgtportal.com"),
@@ -61,9 +72,8 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={cn(
         "min-h-screen bg-background font-sans antialiased",
-        interVariable,
-        robotoVariable,
-        outfitVariable
+        geistSans.variable,
+        geistMono.variable
       )}>
         <Suspense fallback={null}>
           <TopProgressBar />

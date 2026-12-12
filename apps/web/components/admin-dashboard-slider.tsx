@@ -2,15 +2,16 @@
 
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
-const images = [
-    "/adminView_Images/adminView1.webp",
-    "/adminView_Images/adminView2.webp",
-    "/adminView_Images/adminView3.webp",
-    "/adminView_Images/adminView4.webp",
-    "/adminView_Images/adminView5.webp",
-    "/adminView_Images/adminView6.webp",
-    "/adminView_Images/adminView7.webp",
+const slides = [
+    { src: "/adminView_Images/adminView1.webp", caption: "Executive Overview & Institutional Metrics" },
+    { src: "/adminView_Images/adminView2.webp", caption: "Student Directory & Bulk Onboarding" },
+    { src: "/adminView_Images/adminView3.webp", caption: "Class & Subject Teacher Assignments" },
+    { src: "/adminView_Images/adminView4.webp", caption: "Automated 6-Stage Report Card Engine" },
+    { src: "/adminView_Images/adminView5.webp", caption: "Term Fee Billing & Financial Controls" },
+    { src: "/adminView_Images/adminView6.webp", caption: "CBT, CBP & CBE Assessment Hub" },
+    { src: "/adminView_Images/adminView7.webp", caption: "Custom School Branding & Settings" },
 ];
 
 export function AdminDashboardSlider() {
@@ -18,70 +19,101 @@ export function AdminDashboardSlider() {
     const [isHovered, setIsHovered] = useState(false);
 
     const nextSlide = () => {
-        setCurrentIndex((prev) => (prev + 1) % images.length);
+        setCurrentIndex((prev) => (prev + 1) % slides.length);
+    };
+
+    const prevSlide = () => {
+        setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length);
     };
 
     useEffect(() => {
         if (isHovered) return;
-        
-        const timer = setInterval(nextSlide, 10000);
+
+        const timer = setInterval(() => {
+            setCurrentIndex((prev) => (prev + 1) % slides.length);
+        }, 7000);
         return () => clearInterval(timer);
     }, [isHovered]);
 
+    const currentSlide = slides[currentIndex]!;
+
     return (
-        <div 
-            className="rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden transform hover:-translate-y-1 transition-all duration-500 group hover:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15),0_0_30px_-5px_rgba(var(--primary-rgb,59,130,246),0.2)] cursor-pointer"
+        <div
+            className="rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/5 overflow-hidden group"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
-            onClick={nextSlide}
         >
-            {/* Browser Header */}
-            <div className="h-10 bg-slate-100 border-b border-slate-200 flex items-center px-4 justify-between">
-                <div className="flex gap-2">
-                    <div className="h-3 w-3 rounded-full bg-rose-400 shadow-sm transition-transform group-hover:scale-110"></div>
-                    <div className="h-3 w-3 rounded-full bg-amber-400 shadow-sm transition-transform group-hover:scale-110 delay-75"></div>
-                    <div className="h-3 w-3 rounded-full bg-emerald-400 shadow-sm transition-transform group-hover:scale-110 delay-150"></div>
+            {/* Clean Workspace Header */}
+            <div className="h-11 bg-slate-50 border-b border-slate-200/80 flex items-center px-4 justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+                    <span className="text-xs font-semibold text-slate-700 truncate">
+                        {currentSlide.caption}
+                    </span>
                 </div>
-                <div className="h-4 w-48 bg-slate-200/50 rounded-full hidden sm:block"></div>
-                <div className="w-10"></div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="text-[11px] font-mono font-medium text-slate-400 mr-1 tabular-nums">
+                        {currentIndex + 1}/{slides.length}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={prevSlide}
+                        aria-label="Previous preview screen"
+                        className="h-7 w-7 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={nextSlide}
+                        aria-label="Next preview screen"
+                        className="h-7 w-7 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                </div>
             </div>
 
             {/* Slider Content */}
-            <div className="relative aspect-[16/10] bg-white overflow-hidden">
-                {images.map((src, index) => {
-                    const nextIndex = (currentIndex + 1) % images.length;
+            <div
+                className="relative aspect-[16/10] bg-white overflow-hidden cursor-pointer"
+                onClick={nextSlide}
+            >
+                {slides.map((slide, index) => {
+                    const nextIndex = (currentIndex + 1) % slides.length;
                     if (index !== currentIndex && index !== nextIndex) return null;
                     return (
                         <div
-                            key={src}
-                            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                            key={slide.src}
+                            className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
                                 index === currentIndex ? "opacity-100 z-10" : "opacity-0 z-0"
                             }`}
                         >
                             <Image
-                                src={src}
-                                alt={`Admin View ${index + 1}`}
+                                src={slide.src}
+                                alt={slide.caption}
                                 fill
-                                sizes="(max-width: 1024px) 100vw, 560px"
-                                className="object-contain p-1"
+                                sizes="(max-width: 1024px) 100vw, 620px"
+                                className="object-contain p-1.5 sm:p-2"
                             />
                         </div>
                     );
                 })}
-                
-                {/* Overlay Gradient for depth */}
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/5 to-transparent pointer-events-none z-20" />
-                
+
                 {/* Progress Indicators */}
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-30">
-                    {images.map((_, index) => (
+                <div
+                    className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-30 bg-white/90 backdrop-blur-sm border border-slate-200/80 px-2.5 py-1.5 rounded-full shadow-sm"
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    {slides.map((slide, index) => (
                         <button
-                            key={index}
+                            key={slide.src}
+                            type="button"
                             onClick={() => setCurrentIndex(index)}
-                            className={`h-1.5 transition-all duration-500 rounded-full ${
-                                index === currentIndex ? "w-6 bg-primary" : "w-1.5 bg-slate-300 hover:bg-slate-400"
+                            className={`h-1.5 transition-all duration-300 rounded-full cursor-pointer ${
+                                index === currentIndex ? "w-5 bg-primary" : "w-1.5 bg-slate-300 hover:bg-slate-400"
                             }`}
-                            aria-label={`Go to slide ${index + 1}`}
+                            aria-label={`View ${slide.caption}`}
                         />
                     ))}
                 </div>
