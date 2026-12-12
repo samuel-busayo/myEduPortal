@@ -7,41 +7,41 @@ import { Label } from "@/components/ui/label";
 
 export default function SuperAdminLoginPage() {
     return (
-        <div className="flex min-h-screen bg-slate-950">
+        <div className="flex h-[100dvh] w-full overflow-hidden bg-slate-950">
             {/* Left side: Form */}
-            <div className="flex w-full flex-col justify-center px-4 sm:px-6 lg:flex-none lg:w-1/2 lg:px-20 xl:px-24 bg-slate-900 border-r border-slate-800">
-                <div className="mx-auto w-full max-w-sm lg:w-[400px]">
+            <div className="flex w-full h-full items-center justify-center px-4 sm:px-6 lg:flex-none lg:w-1/2 lg:px-16 xl:px-24 bg-slate-900 border-r border-slate-800 overflow-hidden">
+                <div className="mx-auto w-full max-w-sm lg:w-[380px] max-h-[85dvh] overflow-y-auto px-1 py-2">
                     <div className="flex flex-col">
-                        <Link href="/" className="flex items-center gap-2 font-bold text-2xl tracking-tight text-white mb-2">
-                            <Image src="/schmgt_logo.png" alt="SchMgtPortal Logo" width={40} height={40} className="object-contain" style={{ height: '40px', width: 'auto' }} />
+                        <Link href="/" className="flex items-center gap-2 font-bold text-xl tracking-tight text-white">
+                            <Image src="/schmgt_logo.png" alt="SchMgtPortal Logo" width={36} height={36} className="object-contain" style={{ height: '36px', width: 'auto' }} />
                             <span>SchMgtPortal</span>
                         </Link>
-                        <h2 className="mt-8 text-3xl font-bold tracking-tight text-slate-900">SchMgtPortal Staff</h2>
-                        <p className="mt-2 text-sm text-slate-400">Restricted SchMgtPortal Staff Portal</p>
+                        <h2 className="mt-4 text-2xl font-bold tracking-tight text-white">SchMgtPortal Staff</h2>
+                        <p className="mt-1 text-xs sm:text-sm text-slate-400">Restricted SchMgtPortal Staff Portal</p>
                     </div>
 
-                    <form className="mt-8 space-y-6">
-                        <div className="space-y-5">
-                            <div className="space-y-2">
-                                <Label htmlFor="email" className="text-slate-300">Staff Email</Label>
-                                <Input id="email" type="email" required placeholder="staff@schmgtportal.com" className="h-11 bg-slate-50 border-slate-700 text-white placeholder:text-slate-600" />
+                    <form className="mt-4 space-y-3.5">
+                        <div className="space-y-3">
+                            <div className="space-y-1">
+                                <Label htmlFor="email" className="text-slate-300 text-xs">Staff Email</Label>
+                                <Input id="email" type="email" required placeholder="staff@schmgtportal.com" className="h-9 sm:h-10 bg-slate-950 border-slate-700 text-white placeholder:text-slate-500" />
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="password" className="text-slate-300">Password</Label>
-                                <PasswordInput id="password" type="password" required className="h-12 bg-slate-950 border-slate-700 text-white" />
+                            <div className="space-y-1">
+                                <Label htmlFor="password" className="text-slate-300 text-xs">Password</Label>
+                                <PasswordInput id="password" type="password" required className="h-9 sm:h-10 bg-slate-950 border-slate-700 text-white" />
                             </div>
-                            <div className="space-y-2 pt-2">
-                                <Label htmlFor="2fa" className="text-slate-300">2FA Security Code</Label>
-                                <Input id="2fa" type="text" maxLength={6} required placeholder="000000" className="h-12 bg-slate-950 border-slate-700 text-white tracking-[0.5em] text-center text-lg font-mono" />
+                            <div className="space-y-1">
+                                <Label htmlFor="2fa" className="text-slate-300 text-xs">2FA Security Code</Label>
+                                <Input id="2fa" type="text" maxLength={6} required placeholder="000000" className="h-9 sm:h-10 bg-slate-950 border-slate-700 text-white tracking-[0.5em] text-center text-base font-mono" />
                             </div>
                         </div>
-                        <Button type="button" className="w-full h-12 text-base font-bold bg-primary hover:bg-primary/90 text-white mt-6 transition-colors" asChild>
+                        <Button type="button" className="w-full h-10 text-sm font-bold bg-primary hover:bg-primary/90 text-white mt-2 transition-colors" asChild>
                             <Link href="/super">Authenticate</Link>
                         </Button>
                     </form>
 
-                    <div className="mt-10 pt-6 border-t border-slate-800 flex justify-center">
-                        <Link href="/" className="text-sm font-medium text-slate-500 hover:text-white transition-colors">
+                    <div className="mt-5 pt-3 border-t border-slate-800 flex justify-center">
+                        <Link href="/" className="text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition-colors">
                             &larr; Return to Public Site
                         </Link>
                     </div>

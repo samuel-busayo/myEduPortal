@@ -201,13 +201,13 @@ export default function RegisterPage() {
     };
 
     return (
-        <div className="h-screen w-full bg-white overflow-hidden flex">
+        <div className="h-[100dvh] w-full bg-white overflow-hidden flex">
             {/* Left side: Form or Success */}
-            <div className="flex w-full flex-col px-6 sm:px-12 lg:flex-none lg:w-[500px] xl:w-[600px] lg:px-12 xl:px-20 bg-white z-20 relative shadow-2xl lg:shadow-[20px_0_60px_-15px_rgba(0,0,0,0.05)] overflow-y-auto custom-scrollbar">
-                <div className="mx-auto w-full max-w-sm sm:max-w-md animate-in fade-in slide-in-from-left-8 duration-700 delay-150 fill-mode-both flex flex-col items-center text-center py-12 min-h-full">
-                    <div className="flex flex-col items-center group mt-4 sm:mt-6 transition-all duration-500 hover:scale-105">
-                        <Link href="/" className="inline-flex items-center gap-3">
-                            <img src="/schmgt_logo.png" alt="SchMgtPortal Logo" className="h-8 sm:h-10 w-auto object-contain" />
+            <div className="flex w-full h-full items-center justify-center px-6 sm:px-12 lg:flex-none lg:w-[500px] xl:w-[580px] lg:px-12 xl:px-16 bg-white z-20 relative shadow-2xl lg:shadow-[20px_0_60px_-15px_rgba(0,0,0,0.05)] overflow-hidden">
+                <div className="mx-auto w-full max-w-sm sm:max-w-md max-h-[85dvh] overflow-y-auto px-1 py-2 custom-scrollbar animate-in fade-in slide-in-from-left-8 duration-700 delay-150 fill-mode-both flex flex-col items-center text-center">
+                    <div className="flex flex-col items-center group transition-all duration-500 hover:scale-105 shrink-0">
+                        <Link href="/" className="inline-flex items-center gap-2.5">
+                            <img src="/schmgt_logo.png" alt="SchMgtPortal Logo" className="h-8 sm:h-9 w-auto object-contain" />
                             <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">SchMgtPortal</span>
                         </Link>
                     </div>
@@ -257,16 +257,16 @@ export default function RegisterPage() {
                         </div>
                     ) : (
                         <div className="w-full">
-                            <div className="mt-6 sm:mt-8">
-                                <h2 className="text-[19px] sm:text-[22px] font-bold text-primary tracking-tight leading-tight capitalize text-center">
+                            <div className="mt-3">
+                                <h2 className="text-lg sm:text-xl font-bold text-primary tracking-tight leading-tight capitalize text-center">
                                     Register Your School
                                 </h2>
-                                <p className="mt-1 text-[11px] sm:text-[12px] font-medium text-slate-500 leading-relaxed text-center">
+                                <p className="mt-0.5 text-[11px] sm:text-[12px] font-medium text-slate-500 leading-relaxed text-center">
                                     Instantly provision your bespoke SchMgtPortal platform.
                                 </p>
                             </div>
 
-                            <form onSubmit={handleSubmit} className="mt-6 space-y-4 text-left">
+                            <form onSubmit={handleSubmit} className="mt-3 space-y-3 text-left">
                                 {error && (
                                     <div className="p-3 text-[11px] sm:text-[12px] font-semibold bg-rose-50 text-rose-600 rounded-xl border border-rose-100 flex items-center gap-2">
                                         <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse shrink-0" />
@@ -403,7 +403,7 @@ export default function RegisterPage() {
                         </div>
                     )}
 
-                    <div className="mt-auto py-6 sm:py-8 border-t border-slate-100 w-full">
+                    <div className="mt-4 pt-3 border-t border-slate-100 w-full shrink-0">
                         <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
                             <span className="h-px w-6 sm:w-8 bg-slate-200" />
                             SchMgtPortal Engine v2.0

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { authenticateWebCbtStudent } from "@/lib/cbt-web-auth";
+import { authenticateWebCbtStudentFast } from "@/lib/cbt-web-auth";
 import { persistAndGradeCbtSubmission } from "@/lib/cbt-grading";
 
 export async function POST(req: Request) {
     try {
-        const auth = await authenticateWebCbtStudent(req);
+        const auth = await authenticateWebCbtStudentFast(req);
         if (!auth.ok) {
             return NextResponse.json({ error: auth.error }, { status: auth.status });
         }
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
             submissionMethod,
         } = body || {};
 
-        if (studentId && studentId !== auth.student.id) {
+        if (studentId && studentId !== auth.studentId) {
             return NextResponse.json(
                 { error: "Forbidden: Student scope mismatch." },
                 { status: 403 }
@@ -30,7 +30,8 @@ export async function POST(req: Request) {
         const result = await persistAndGradeCbtSubmission({
             submissionId,
             examId: String(examId || ""),
-            studentId: auth.student.id,
+            studentId: auth.studentId,
+            verifiedSchoolId: auth.schoolId,
             answers: Array.isArray(answers) ? answers : [],
             submittedAt,
             startedAt,

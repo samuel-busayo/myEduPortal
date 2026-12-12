@@ -166,11 +166,11 @@ export default function ParentRegisterPageClient({
     const schoolThemeColor = themePrimary || "#0284c7";
 
     return (
-        <div className="min-h-dvh w-full bg-slate-50 flex items-center justify-center p-4 py-8">
+        <div className="h-[100dvh] w-full bg-slate-50 flex items-center justify-center p-4 overflow-hidden">
             {themePrimary && getThemeStyles()}
 
             <div 
-                className="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-500 max-h-[92vh]"
+                className="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-500 max-h-[85dvh]"
                 style={{
                     border: `2px solid ${schoolThemeColor}`,
                     outline: `2px solid ${schoolThemeColor}33`,
@@ -178,22 +178,22 @@ export default function ParentRegisterPageClient({
                 }}
             >
                 {/* Header */}
-                <div className="p-8 border-b bg-white shrink-0 flex flex-col items-center text-center space-y-4">
+                <div className="p-5 sm:p-6 border-b bg-white shrink-0 flex flex-col items-center text-center space-y-2.5">
                     <Link href="/" className="inline-flex items-center gap-2">
                         <SchoolLogo src={schoolLogoUrl} schoolName={schoolName} variant="parent" />
                     </Link>
                     <div>
-                        <h2 className="text-xl font-black text-slate-800 tracking-tight leading-tight">
+                        <h2 className="text-lg sm:text-xl font-black text-slate-800 tracking-tight leading-tight">
                             Parent Portal Signup
                         </h2>
-                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mt-1">
+                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mt-0.5">
                             {schoolName || "School Workspace Portal"}
                         </p>
                     </div>
                 </div>
 
                 {/* Form or Success State */}
-                <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+                <div className="flex-1 overflow-y-auto p-5 sm:p-6 custom-scrollbar">
                     {success ? (
                         <div className="text-center space-y-6 py-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
                             <div className="mx-auto w-16 h-16 bg-emerald-50 border border-emerald-100 text-emerald-600 rounded-full flex items-center justify-center shadow-inner">

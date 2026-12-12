@@ -77,58 +77,47 @@ export async function persistAndGradeCbtSubmission(params: {
     submissionId?: string | null;
     examId: string;
     studentId: string;
+    verifiedSchoolId?: string | null;
     answers: IncomingCbtAnswerPayload[];
     submittedAt?: string | null;
     startedAt?: string | null;
     submissionMethod?: string | null;
 }): Promise<PersistCbtSubmissionResult> {
     const submissionId = params.submissionId?.trim() || randomUUID();
-    const { examId, studentId, answers, submittedAt, startedAt, submissionMethod } = params;
+    const {
+        examId,
+        studentId,
+        verifiedSchoolId,
+        answers,
+        submittedAt,
+        startedAt,
+        submissionMethod,
+    } = params;
 
     if (!examId || !studentId) {
         return { ok: false, status: 400, error: "examId and studentId are required." };
     }
 
-    if (params.submissionId) {
-        const existingById = await prisma.examSubmission.findUnique({
-            where: { id: params.submissionId },
-            select: { id: true, score: true, percentage: true },
-        });
-        if (existingById) {
-            return {
-                ok: false,
-                status: 409,
-                error: "Duplicate submission ignored.",
-                existingId: existingById.id,
-                existingScore: existingById.score,
-                existingPercentage: existingById.percentage,
-            };
-        }
-    }
-
-    const existingByPair = await prisma.examSubmission.findUnique({
-        where: { examId_studentId: { examId, studentId } },
-        select: { id: true, status: true, score: true, percentage: true },
-    });
-    if (
-        existingByPair &&
-        (existingByPair.status === "SUBMITTED" || existingByPair.status === "GRADED")
-    ) {
-        return {
-            ok: false,
-            status: 409,
-            error: "Student already submitted this exam.",
-            existingId: existingByPair.id,
-            existingScore: existingByPair.score,
-            existingPercentage: existingByPair.percentage,
-        };
-    }
-
-    const [student, exam, questions] = await Promise.all([
-        prisma.studentProfile.findUnique({
-            where: { id: studentId },
-            select: { schoolId: true },
+    const [existingSubmissions, student, exam, questions] = await Promise.all([
+        prisma.examSubmission.findMany({
+            where: params.submissionId
+                ? { OR: [{ id: params.submissionId }, { examId, studentId }] }
+                : { examId, studentId },
+            select: {
+                id: true,
+                examId: true,
+                studentId: true,
+                status: true,
+                score: true,
+                percentage: true,
+            },
         }),
+        verifiedSchoolId
+            ? Promise.resolve({ schoolId: verifiedSchoolId })
+            : prisma.studentProfile.findUnique({
+                  where: { id: studentId },
+                  select: { schoolId: true },
+              }),
         prisma.exam.findUnique({
             where: { id: examId },
             select: {
@@ -152,6 +141,37 @@ export async function persistAndGradeCbtSubmission(params: {
             },
         }),
     ]);
+
+    const existingById = params.submissionId
+        ? existingSubmissions.find((s) => s.id === params.submissionId)
+        : undefined;
+    if (existingById) {
+        return {
+            ok: false,
+            status: 409,
+            error: "Duplicate submission ignored.",
+            existingId: existingById.id,
+            existingScore: existingById.score,
+            existingPercentage: existingById.percentage,
+        };
+    }
+
+    const existingByPair = existingSubmissions.find(
+        (s) => s.examId === examId && s.studentId === studentId
+    );
+    if (
+        existingByPair &&
+        (existingByPair.status === "SUBMITTED" || existingByPair.status === "GRADED")
+    ) {
+        return {
+            ok: false,
+            status: 409,
+            error: "Student already submitted this exam.",
+            existingId: existingByPair.id,
+            existingScore: existingByPair.score,
+            existingPercentage: existingByPair.percentage,
+        };
+    }
 
     if (!student) {
         return { ok: false, status: 404, error: "Student not found." };
@@ -263,38 +283,64 @@ export async function persistAndGradeCbtSubmission(params: {
             ? submissionMethod
             : "NORMAL";
 
-    await prisma.$transaction(
-        async (tx) => {
-            const submission = await tx.examSubmission.upsert({
-                where: { examId_studentId: { examId, studentId } },
-                update: {
-                    startedAt: startedAt
-                        ? new Date(startedAt)
-                        : submittedAt
-                            ? new Date(submittedAt)
-                            : new Date(),
-                    submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
-                    status: submissionStatus,
-                    syncStatus: "SYNCED",
-                    submissionMethod: normalizedMethod,
-                    score: finalScore,
-                    percentage,
-                    grade,
-                    rejectionReason: null,
-                    rejectedAt: null,
-                    rejectedBy: null,
-                },
-                create: {
+    const resolvedSubmittedAt = submittedAt ? new Date(submittedAt) : new Date();
+    const resolvedStartedAt = startedAt ? new Date(startedAt) : resolvedSubmittedAt;
+    let persistedId = submissionId;
+
+    if (!existingByPair) {
+        try {
+            await prisma.examSubmission.create({
+                data: {
                     id: submissionId,
                     examId,
                     studentId,
                     schoolId: student.schoolId,
-                    startedAt: startedAt
-                        ? new Date(startedAt)
-                        : submittedAt
-                            ? new Date(submittedAt)
-                            : new Date(),
-                    submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
+                    startedAt: resolvedStartedAt,
+                    submittedAt: resolvedSubmittedAt,
+                    status: submissionStatus,
+                    syncStatus: "SYNCED",
+                    submissionMethod: normalizedMethod,
+                    score: finalScore,
+                    percentage,
+                    grade,
+                    ...(mappedAnswers.length > 0
+                        ? {
+                              answers: {
+                                  createMany: {
+                                      data: mappedAnswers,
+                                  },
+                              },
+                          }
+                        : {}),
+                },
+                select: { id: true },
+            });
+        } catch (err: any) {
+            if (err?.code === "P2002") {
+                const winner = await prisma.examSubmission.findFirst({
+                    where: { OR: [{ id: submissionId }, { examId, studentId }] },
+                    select: { id: true, score: true, percentage: true },
+                });
+                return {
+                    ok: false,
+                    status: 409,
+                    error: "Student already submitted this exam.",
+                    existingId: winner?.id,
+                    existingScore: winner?.score ?? null,
+                    existingPercentage: winner?.percentage ?? null,
+                };
+            }
+            throw err;
+        }
+    } else {
+        persistedId = existingByPair.id;
+        await prisma.$transaction([
+            prisma.examAnswer.deleteMany({ where: { submissionId: existingByPair.id } }),
+            prisma.examSubmission.update({
+                where: { id: existingByPair.id },
+                data: {
+                    startedAt: resolvedStartedAt,
+                    submittedAt: resolvedSubmittedAt,
                     status: submissionStatus,
                     syncStatus: "SYNCED",
                     submissionMethod: normalizedMethod,
@@ -305,24 +351,23 @@ export async function persistAndGradeCbtSubmission(params: {
                     rejectedAt: null,
                     rejectedBy: null,
                 },
-            });
-
-            await tx.examAnswer.deleteMany({ where: { submissionId: submission.id } });
-            if (mappedAnswers.length > 0) {
-                await tx.examAnswer.createMany({
-                    data: mappedAnswers.map((ans) => ({
-                        ...ans,
-                        submissionId: submission.id,
-                    })),
-                });
-            }
-        },
-        { timeout: 30000, maxWait: 10000 }
-    );
+            }),
+            ...(mappedAnswers.length > 0
+                ? [
+                      prisma.examAnswer.createMany({
+                          data: mappedAnswers.map((ans) => ({
+                              ...ans,
+                              submissionId: existingByPair.id,
+                          })),
+                      }),
+                  ]
+                : []),
+        ]);
+    }
 
     return {
         ok: true,
-        id: submissionId,
+        id: persistedId,
         score: finalScore,
         maxScore: isCbe ? cbtMaxScore : totalMaxScore,
         percentage,

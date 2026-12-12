@@ -1,7 +1,10 @@
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import {
     authenticatePortalApiRequest,
     signPortalSessionToken,
+    verifyPortalSessionToken,
 } from "@/lib/portal-token";
 
 export interface WebCbtCampusOption {
@@ -307,6 +310,79 @@ export async function authenticateWebCbtStudent(req: Request): Promise<
         ok: true,
         userId: auth.context.user.id,
         ...loaded,
+    };
+}
+
+export async function authenticateWebCbtStudentFast(req: Request): Promise<
+    | { ok: false; status: number; error: string }
+    | { ok: true; userId: string; studentId: string; schoolId: string }
+> {
+    const rawToken = req.headers.get("authorization") || req.headers.get("x-portal-token");
+    const claims = rawToken ? verifyPortalSessionToken(rawToken) : null;
+
+    let userId: string | null = null;
+    if (claims && claims.purpose !== "PORTAL_HANDOFF") {
+        if (claims.role && claims.role.toUpperCase() !== "STUDENT") {
+            return { ok: false, status: 403, error: "Forbidden: Requires STUDENT access." };
+        }
+        userId = claims.sub;
+    } else if (!rawToken) {
+        const session = await getServerSession(authOptions).catch(() => null);
+        const sessionUser = session?.user as { id?: string; role?: string } | undefined;
+        if (sessionUser?.id) {
+            if (sessionUser.role && sessionUser.role.toUpperCase() !== "STUDENT") {
+                return { ok: false, status: 403, error: "Forbidden: Requires STUDENT access." };
+            }
+            userId = sessionUser.id;
+        }
+    }
+
+    if (!userId) {
+        return {
+            ok: false,
+            status: 401,
+            error: "Authentication required or session expired. Please sign in again.",
+        };
+    }
+
+    const profile = await prisma.studentProfile.findUnique({
+        where: { userId },
+        select: {
+            id: true,
+            status: true,
+            schoolId: true,
+            school: {
+                select: {
+                    status: true,
+                    deletedAt: true,
+                    group: { select: { status: true } },
+                },
+            },
+        },
+    });
+
+    if (!profile || profile.status === "INACTIVE") {
+        return { ok: false, status: 403, error: "Active student profile not found." };
+    }
+
+    if (
+        !profile.school ||
+        profile.school.deletedAt !== null ||
+        profile.school.status !== "ACTIVE" ||
+        (profile.school.group && profile.school.group.status !== "ACTIVE")
+    ) {
+        return {
+            ok: false,
+            status: 403,
+            error: "This school portal is currently suspended or unavailable.",
+        };
+    }
+
+    return {
+        ok: true,
+        userId,
+        studentId: profile.id,
+        schoolId: profile.schoolId,
     };
 }
 

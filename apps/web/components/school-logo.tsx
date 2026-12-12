@@ -86,17 +86,17 @@ export function SchoolLogo({
             variant === "report-watermark"
                 ? { width: "100%", height: "100%", objectFit: "contain" }
                 : variant === "report-header"
-                  ? { width: 78, height: 78, objectFit: "contain" }
-                  : undefined;
+                    ? { width: 78, height: 78, objectFit: "contain" }
+                    : undefined;
 
         const defaultClassName =
             variant === "sidebar" || variant === "settings" || variant === "report-preview"
                 ? "h-full w-full object-contain"
                 : variant === "parent"
-                  ? "h-10 w-auto object-contain"
-                  : variant === "login"
-                    ? "h-12 sm:h-16 w-auto object-contain drop-shadow-sm transition-transform duration-300"
-                    : undefined;
+                    ? "h-10 w-auto object-contain"
+                    : variant === "login"
+                        ? "h-10 sm:h-12 w-auto object-contain drop-shadow-sm transition-transform duration-300"
+                        : undefined;
 
         const imgEl = (
             <img
@@ -235,11 +235,11 @@ export function SchoolLogo({
 
     if (schoolName) {
         return (
-            <div className="flex items-center gap-3">
-                <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-primary text-white flex items-center justify-center font-black text-xl sm:text-2xl shadow-sm shrink-0">
+            <div className="flex items-center gap-2.5">
+                <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-primary text-white flex items-center justify-center font-black text-lg sm:text-xl shadow-sm shrink-0">
                     {initial}
                 </div>
-                <span className="text-lg sm:text-xl font-bold tracking-tight text-primary text-left leading-tight">
+                <span className="text-base sm:text-lg font-bold tracking-tight text-primary text-left leading-tight">
                     {schoolName}
                 </span>
             </div>
@@ -253,7 +253,7 @@ export function SchoolLogo({
                 alt="SchMgtPortal Logo"
                 width={40}
                 height={40}
-                className="h-8 sm:h-10 w-auto object-contain"
+                className="h-8 sm:h-9 w-auto object-contain"
             />
             <span className="text-lg sm:text-xl font-bold tracking-tight text-primary">
                 SchMgtPortal

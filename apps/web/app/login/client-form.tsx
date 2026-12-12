@@ -138,17 +138,17 @@ export function LoginClientForm({
     };
 
     return (
-        <form onSubmit={handleSubmit} className="mt-4 sm:mt-6 space-y-4 sm:space-y-5">
+        <form onSubmit={handleSubmit} className="mt-2.5 sm:mt-3 space-y-3">
             {error && (
-                <div className="p-2 sm:p-3 text-[11px] sm:text-[12px] font-semibold bg-rose-50 text-rose-600 rounded-xl border border-rose-100 flex items-center gap-2">
+                <div className="p-2 sm:p-2.5 text-[11px] sm:text-[12px] font-semibold bg-rose-50 text-rose-600 rounded-xl border border-rose-100 flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse shrink-0" />
                     <span>{error}</span>
                 </div>
             )}
-            <div className="space-y-3 sm:space-y-4">
+            <div className="space-y-2.5">
                 {/* Multi-campus dropdown: only rendered if institution has multiple active campuses */}
                 {hasMultipleCampuses && (
-                    <div className="space-y-1.5 sm:space-y-2 animate-in fade-in duration-300">
+                    <div className="space-y-1 animate-in fade-in duration-300">
                         <div className="flex items-center justify-between">
                             <Label htmlFor="campusId" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary flex items-center gap-1.5">
                                 <Building2 className="h-3.5 w-3.5" />
@@ -162,7 +162,7 @@ export function LoginClientForm({
                             value={selectedCampusId}
                             onChange={(e) => setSelectedCampusId(e.target.value)}
                             disabled={isLoading}
-                            className="w-full h-10 sm:h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary/20 transition-all text-sm font-medium text-slate-900 outline-none cursor-pointer"
+                            className="w-full h-9 sm:h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary/20 transition-all text-sm font-medium text-slate-900 outline-none cursor-pointer"
                         >
                             <option value="">School Director</option>
                             {campuses.map((c) => (
@@ -174,7 +174,7 @@ export function LoginClientForm({
                     </div>
                 )}
 
-                <div className="space-y-1.5 sm:space-y-2">
+                <div className="space-y-1">
                     <Label htmlFor="email" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary">
                         {isControlRoom ? "Email" : "Email or Admission Number"}
                     </Label>
@@ -188,11 +188,11 @@ export function LoginClientForm({
                         onChange={(e) => setIdentifier(e.target.value)}
                         required
                         placeholder={isControlRoom ? "admin@schmgtportal.com" : "name@school.com"}
-                        className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium"
+                        className="h-9 sm:h-10 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium"
                         disabled={isLoading}
                     />
                 </div>
-                <div className="space-y-1.5 sm:space-y-2">
+                <div className="space-y-1">
                     <div className="flex items-center justify-between">
                         <Label htmlFor="password" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary">Password</Label>
                     </div>
@@ -201,7 +201,7 @@ export function LoginClientForm({
                         name="password"
                         autoComplete="current-password"
                         required
-                        className="h-10 sm:h-11 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium"
+                        className="h-9 sm:h-10 bg-slate-50 border-slate-200 rounded-xl focus:bg-white transition-all text-sm font-medium"
                         disabled={isLoading}
                     />
                     <div className={`flex items-center ${isControlRoom ? "justify-end" : "justify-between"} pt-0.5`}>
@@ -231,7 +231,7 @@ export function LoginClientForm({
                     </div>
                 </div>
             </div>
-            <Button type="submit" disabled={isLoading} className="w-full h-10 sm:h-11 flex items-center justify-center text-[11px] sm:text-[12px] font-bold uppercase tracking-widest bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
+            <Button type="submit" disabled={isLoading} className="w-full h-9 sm:h-10 flex items-center justify-center text-[11px] sm:text-[12px] font-bold uppercase tracking-widest bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Sign In"}
             </Button>
         </form>

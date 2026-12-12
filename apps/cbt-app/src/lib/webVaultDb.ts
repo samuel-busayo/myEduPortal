@@ -195,9 +195,13 @@ export class WebVaultDatabase {
     return Boolean(row?.hasTransitionedToPractical);
   }
 
-  private async purgeExamPaper(examId: string, studentId?: string | null): Promise<void> {
+  private async purgeExamPaper(
+    examId: string,
+    studentId?: string | null,
+    prefetchedQuestions?: any[]
+  ): Promise<void> {
     const [allQuestions, allOptions, allAnswers, allSessions, allExams] = await Promise.all([
-      this.getAll("questions"),
+      prefetchedQuestions ? Promise.resolve(prefetchedQuestions) : this.getAll("questions"),
       this.getAll("options"),
       this.getAll("answers"),
       this.getAll("exam_sessions"),
@@ -222,25 +226,55 @@ export class WebVaultDatabase {
       .filter((e) => e.id === examId && (!studentId || e.studentId === studentId || !e.studentId))
       .map((e) => String(e.id));
 
-    await Promise.all([
-      this.deleteByKeys("options", optKeys),
-      this.deleteByKeys("questions", qKeys),
-      this.deleteByKeys("answers", ansKeys),
-      this.deleteByKeys("exam_sessions", sesKeys),
-      this.deleteByKeys("exams", exKeys),
-    ]);
+    if (
+      optKeys.length === 0 &&
+      qKeys.length === 0 &&
+      ansKeys.length === 0 &&
+      sesKeys.length === 0 &&
+      exKeys.length === 0
+    ) {
+      return;
+    }
+
+    const db = await this.openDb();
+    if (!db) {
+      for (const k of optKeys) this.memoryStores.get("options")!.delete(k);
+      for (const k of qKeys) this.memoryStores.get("questions")!.delete(k);
+      for (const k of ansKeys) this.memoryStores.get("answers")!.delete(k);
+      for (const k of sesKeys) this.memoryStores.get("exam_sessions")!.delete(k);
+      for (const k of exKeys) this.memoryStores.get("exams")!.delete(k);
+      return;
+    }
+
+    const stores: StoreName[] = ["options", "questions", "answers", "exam_sessions", "exams"];
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(stores, "readwrite");
+      const deleteFrom = (store: StoreName, keys: string[]) => {
+        if (keys.length === 0) return;
+        const os = tx.objectStore(store);
+        for (const k of keys) os.delete(k);
+      };
+      deleteFrom("options", optKeys);
+      deleteFrom("questions", qKeys);
+      deleteFrom("answers", ansKeys);
+      deleteFrom("exam_sessions", sesKeys);
+      deleteFrom("exams", exKeys);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
   }
 
   async queueSubmission(submission: any) {
-    const exam = await this.getOne("exams", submission.examId);
-    const allQuestions = (await this.getAll("questions")).filter(
-      (q) => q.examId === submission.examId
-    );
+    const [exam, allQuestions] = await Promise.all([
+      this.getOne("exams", submission.examId),
+      this.getAll("questions"),
+    ]);
+    const examQuestions = allQuestions.filter((q) => q.examId === submission.examId);
 
-    const cbtMax = allQuestions
+    const cbtMax = examQuestions
       .filter((q) => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL")
       .reduce((acc, q) => acc + (Number(q.scoreValue) || 0), 0);
-    const practicalMax = allQuestions
+    const practicalMax = examQuestions
       .filter((q) => (q.questionType || "").toUpperCase() === "PRACTICAL")
       .reduce((acc, q) => acc + (Number(q.scoreValue) || 0), 0);
 
@@ -255,7 +289,7 @@ export class WebVaultDatabase {
       maxScore: exam?.totalScore ?? null,
       percentage: null,
       startedAt: submission.startedAt ?? nowIso(),
-      createdAt: nowIso(),
+      createdAt: submission.createdAt ?? nowIso(),
       syncedAt: null,
       assessmentType: submission.assessmentType ?? exam?.assessmentType ?? "CBT",
       examTitle: exam?.title ?? null,
@@ -264,7 +298,7 @@ export class WebVaultDatabase {
       practicalMaxScore: practicalMax > 0 ? practicalMax : null,
     });
 
-    await this.purgeExamPaper(submission.examId, submission.studentId);
+    await this.purgeExamPaper(submission.examId, submission.studentId, allQuestions);
   }
 
   async getPendingSubmissions() {

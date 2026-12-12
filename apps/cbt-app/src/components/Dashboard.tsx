@@ -11,7 +11,7 @@ import { ConnectivityStatus } from "./ConnectivityStatus";
 import { NotificationToast } from "./NotificationToast";
 import { NotificationCenter } from "./NotificationCenter";
 import { SyncProgressBar } from "./SyncProgressBar";
-import { triggerAppUpdateCheck } from "./UpdateChecker";
+import { triggerAppUpdateCheck } from "../lib/updateEvents";
 import {
   CBT_OPEN_NOTIFICATION_CENTER_EVENT,
   dispatchSystemNotification,
